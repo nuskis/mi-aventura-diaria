@@ -12,7 +12,10 @@ function loadFunction(path, name, globals = {}) {
   assert.ok(end > start);
   const context = vm.createContext(globals);
   vm.runInContext(source.slice(start, end + 2), context);
-  return (...args) => JSON.parse(JSON.stringify(context[name](...args)));
+  return (...args) => {
+    const result = context[name](...args);
+    return result === undefined ? undefined : JSON.parse(JSON.stringify(result));
+  };
 }
 
 test('Effective time excludes overlapping pauses', () => {
@@ -35,4 +38,17 @@ test('Closed work days are recognized', () => {
   const closed = loadFunction('js/planning.js', 'workClosed', {s:{workClosedDays:{'2026-12-04':true}}});
   assert.equal(closed('2026-12-04'), true);
   assert.equal(closed('2026-12-05'), false);
+});
+
+test('Finance preserves negative balances and cent precision', () => {
+  const state = { balances: { account: 0.1 } };
+  const adjust = loadFunction('js/finance.js', 'finAdjust', {
+    moneyState: () => state,
+    moneyNum: Number,
+  });
+  // La función modifica el estado y no devuelve un resultado.
+  adjust('account', 0.2);
+  assert.equal(state.balances.account, 0.3);
+  adjust('account', -1);
+  assert.equal(state.balances.account, -0.7);
 });
