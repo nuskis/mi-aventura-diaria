@@ -1,0 +1,38 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import vm from 'node:vm';
+
+// Ejecuta las funciones reales de producción con datos sintéticos, sin cuentas ni sincronización.
+function loadFunction(path, name, globals = {}) {
+  const source = readFileSync(path, 'utf8');
+  const start = source.indexOf('function ' + name + '(');
+  assert.ok(start >= 0, name);
+  const end = source.indexOf('\n}', start);
+  assert.ok(end > start);
+  const context = vm.createContext(globals);
+  vm.runInContext(source.slice(start, end + 2), context);
+  return (...args) => JSON.parse(JSON.stringify(context[name](...args)));
+}
+
+test('Effective time excludes overlapping pauses', () => {
+  const netSpans = loadFunction('js/execution.js', 'netSpans');
+  assert.deepEqual(netSpans(0, 60, [{start:10,end:25},{start:20,end:35}]), [[0,10],[35,60]]);
+  assert.deepEqual(netSpans(0, 60, [{start:30}]), [[0,30]]);
+  assert.deepEqual(netSpans(0, 60, []), [[0,60]]);
+});
+
+test('Duration learning requires enough valid samples and limits changes', () => {
+  const learn = loadFunction('js/routines-state.js', 'learnedStepMinutes');
+  assert.equal(learn([20,20], 10), 10);
+  assert.equal(learn([100,100,100], 10), 10);
+  assert.equal(learn([20,20,20], 20), 20);
+  assert.equal(learn([40,40,40], 20), 25);
+  assert.equal(learn([8,8,8], 20), 15);
+});
+
+test('Closed work days are recognized', () => {
+  const closed = loadFunction('js/planning.js', 'workClosed', {s:{workClosedDays:{'2026-12-04':true}}});
+  assert.equal(closed('2026-12-04'), true);
+  assert.equal(closed('2026-12-05'), false);
+});

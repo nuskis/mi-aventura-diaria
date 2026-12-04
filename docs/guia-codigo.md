@@ -45,3 +45,10 @@ Formatear funciones, reducir estado global, eliminar duplicidades y automatizar 
 
 - [Biblioteca de actividades](../js/activity-library.js)
 - [Resumen diario](../js/dashboard.js)
+
+## Interfaz y validación
+
+- [interface.js](../js/interface.js): renderizado y configuración.
+- [events.js](../js/events.js): eventos e inicialización.
+- [state-validation.js](../js/state-validation.js): validación de datos.
+- [Pruebas de reglas](../tests/business-rules.test.mjs): funciones de producción con datos sintéticos.

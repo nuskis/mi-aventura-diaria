@@ -1,0 +1,74 @@
+'use strict';
+
+// Configuración y renderizado de pantallas.
+function settings() {
+  return (
+    panel(
+      'Configuración',
+      `<p class="muted">${s.googleAgenda ? 'Calendario importado · ' + esc(new Date(s.googleAgenda.fetched).toLocaleString('es-ES')) : 'Calendario sin importar'}</p><button data-action="logout-proxy">Cerrar sesión</button>`
+    ) +
+    fold('Avisos sonoros', alarmOptions()) +
+    fold('Google Calendar', googleSettings()) +
+    fold('Rutina y jornada laboral', routinePanel()) +
+    fold('Actividades opcionales', optionalPanel()) +
+    fold(
+      'Tu contexto',
+      `<form data-form="context"><label>Ubicación actual<select name="context">${opts(['Valladolid', 'Mataró', 'Viaje', 'Otro'], s.context)}</select></label><button class="primary">Guardar</button></form><p class="muted">La ubicación adapta la rutina cuando generas o regeneras el horario.</p>`
+    ) +
+    fold(
+      'Datos y copias de seguridad',
+      `<p>Los datos se sincronizan con tu cuenta. El JSON es solo una copia de seguridad.</p><div class="actions"><button data-action="export">Exportar JSON</button><button data-action="import">Importar JSON</button></div><input id="file" type="file" accept="application/json,.json" hidden>`
+    ) +
+    fold(
+      'Zona de peligro',
+      `<p>Elimina el progreso de esta cuenta.</p><button class="danger" data-action="reset">Borrar todo</button>`
+    )
+  );
+}
+function render() {
+  let oldTab = $('app').dataset.screen,
+    open =
+      oldTab === tab
+        ? new Set(
+            [...$('app').querySelectorAll('details.fold[open]')].map(
+              (e) => e.firstElementChild.textContent
+            )
+          )
+        : new Set();
+  $('app').dataset.screen = tab;
+  document.querySelector('main').dataset.screen = tab;
+  $('date').textContent = new Intl.DateTimeFormat('es-ES', { dateStyle: 'full' }).format(
+    new Date()
+  );
+  $('location').textContent = '⌖ ' + s.context;
+  let group = Object.keys(navGroups).find((k) => navGroups[k].includes(tab));
+  $('nav').innerHTML = tabs
+    .map(
+      (t) =>
+        `<button data-tab="${t}" class="${tab === t || group === t ? 'active' : ''}" ${tab === t || group === t ? 'aria-current="page"' : ''}><span aria-hidden="true">${navIcons[t]}</span>${t}</button>`
+    )
+    .join('');
+  $('app').innerHTML =
+    alarmBanner() +
+    (group && group !== 'Más'
+      ? `<div class="subnav">${navGroups[group].map((t) => `<button data-tab="${t}" class="${tab === t ? 'active' : ''}">${t}</button>`).join('')}</div>`
+      : '') +
+    {
+      Hoy: today,
+      Agenda: agenda,
+      Objetivos: goals,
+      Hábitos: habits,
+      Historial: history,
+      Recompensas: rewards,
+      Mundo: world,
+      Personaje: character,
+      Ajustes: settings,
+    }[tab]();
+  for (const e of $('app').querySelectorAll('details.fold'))
+    if (
+      open.has(e.firstElementChild.textContent) &&
+      !/^Completadas \(/.test(e.firstElementChild.textContent)
+    )
+      e.open = true;
+  if (tab === 'Hoy' || tab === 'Agenda') loadWeather(planDate());
+}
