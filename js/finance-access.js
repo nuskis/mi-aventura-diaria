@@ -53,60 +53,6 @@ render = function () {
     moneyPinScreen();
 
 };
-document.addEventListener(
-  'submit',
-  async (e) => {
-    let form = e.target;
-    if (form.dataset.pinForm !== 'money') return;
-    e.preventDefault();
-    e.stopImmediatePropagation();
-    let pin = form.pin.value,
-      record = pinRecord(),
-      now = Date.now();
-    if (now < pinBlockedUntil) {
-      $('pin-error').textContent =
-        'Espera ' +
-        Math.ceil((pinBlockedUntil - now) / 1000) +
-        ' segundos antes de intentarlo de nuevo.';
-      return;
-    }
-    if (!/^\d{4,6}$/.test(pin)) {
-      $('pin-error').textContent = 'El PIN debe tener entre 4 y 6 cifras.';
-      return;
-    }
-    if (!record) {
-      if (pin !== form.confirmPin.value) {
-        $('pin-error').textContent = 'Los dos PIN no coinciden.';
-        return;
-      }
-      let salt = pinBytes(),
-        hash = await pinHash(pin, salt);
-      localStorage.setItem(
-        pinKey(),
-        JSON.stringify({ salt, hash, created: new Date().toISOString() })
-      );
-      moneyUnlocked = true;
-      render();
-      return;
-    }
-    if ((await pinHash(pin, record.salt)) === record.hash) {
-      pinFailures = 0;
-      moneyUnlocked = true;
-      render();
-      return;
-    }
-    pinFailures++;
-    form.pin.value = '';
-    if (pinFailures >= 5) {
-      pinBlockedUntil = Date.now() + 30000;
-      pinFailures = 0;
-      $('pin-error').textContent = 'Demasiados intentos. Espera 30 segundos.';
-    } else
-      $('pin-error').textContent =
-        'PIN incorrecto. Te quedan ' + (5 - pinFailures) + ' intentos antes de la pausa.';
-  },
-  true
-);
 const settingsWithoutMoneyPin = settings;
 settings = function () {
   let has = !!pinRecord();

@@ -52,3 +52,16 @@ test('Finance preserves negative balances and cent precision', () => {
   adjust('account', -1);
   assert.equal(state.balances.account, -0.7);
 });
+
+test('Transfers preserve total and can be reversed', () => {
+  const balances = { source: 100, target: 20 };
+  const apply = loadFunction('js/finance.js', 'finApply', {
+    moneyNum: Number,
+    finAdjust: (key, delta) => { balances[key] += delta; },
+  });
+  const movement = {type:'transfer', from:'source', to:'target', amount:35};
+  apply(movement);
+  assert.deepEqual(balances, {source:65,target:55});
+  apply(movement, -1);
+  assert.deepEqual(balances, {source:100,target:20});
+});
