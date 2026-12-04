@@ -10,3 +10,6 @@ jobs:
           node-version: '22'
       - name: Comprobar sintaxis de scripts
         run: find js -name '*.js' -print0 | xargs -0 -n1 node --check
+
+      - name: Comprobar estructura de la aplicación
+        run: node --test tests/*.test.mjs
