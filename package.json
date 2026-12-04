@@ -1,0 +1,11 @@
+{
+  "name": "mi-aventura-diaria",
+  "private": true,
+  "scripts": {
+    "format": "prettier --write js/*.js",
+    "format:check": "prettier --check js/*.js"
+  },
+  "devDependencies": {
+    "prettier": "3.6.2"
+  }
+}
