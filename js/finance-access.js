@@ -32,7 +32,7 @@ const renderWithoutMoneyPin = render;
 render = function () {
   if (tab !== 'Dinero' || moneyUnlocked) {
     renderWithoutMoneyPin();
-    document.querySelector('footer small').textContent = 'Versión 0.16.58 · Sincronización privada';
+
     return;
   }
   $('app').dataset.screen = tab;
@@ -51,7 +51,7 @@ render = function () {
     alarmBanner() +
     `<div class="subnav">${navGroups.Más.map((t) => `<button data-tab="${t}" class="${tab === t ? 'active' : ''}">${t}</button>`).join('')}</div>` +
     moneyPinScreen();
-  document.querySelector('footer small').textContent = 'Versión 0.16.58 · Sincronización privada';
+
 };
 document.addEventListener(
   'submit',

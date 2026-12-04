@@ -837,5 +837,5 @@ const finRenderBase = render;
 render = function () {
   finRenderBase();
   if (tab === 'Dinero' && moneyUnlocked) finTouch();
-  document.querySelector('footer small').textContent = 'Versión 0.16.60 · Sincronización privada';
+
 };

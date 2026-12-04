@@ -51,18 +51,18 @@ function resumeRun(i, n) {
   delete r.pausedAt;
   return true;
 }
-function netSpans(a, b, pauses) {
-  let out = [],
-    cursor = a;
-  for (const p of (pauses || []).slice().sort((x, y) => x.start - y.start)) {
-    let start = Math.max(a, p.start),
-      end = Math.min(b, p.end ?? b);
+function netSpans(startMinute, endMinute, pauses) {
+  const activeSpans = [];
+  let cursor = startMinute;
+  for (const pause of (pauses || []).slice().sort((x, y) => x.start - y.start)) {
+    const start = Math.max(startMinute, pause.start);
+    const end = Math.min(endMinute, pause.end ?? endMinute);
     if (end <= start) continue;
-    if (start > cursor) out.push([cursor, start]);
+    if (start > cursor) activeSpans.push([cursor, start]);
     cursor = Math.max(cursor, end);
   }
-  if (b > cursor) out.push([cursor, b]);
-  return out;
+  if (endMinute > cursor) activeSpans.push([cursor, endMinute]);
+  return activeSpans;
 }
 function executionConflict(p, i, n, end, d) {
   return [

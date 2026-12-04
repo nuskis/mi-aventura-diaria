@@ -17,3 +17,10 @@ test('Local styles exist', () => {
   assert.ok(styles.length >= 2);
   for (const path of styles) assert.ok(existsSync(path), path);
 });
+
+test('Version label and cache keys agree', () => {
+  const version = html.match(/class="app-version-badge">v([\d.]+)/)[1];
+  assert.ok(html.includes('Versión ' + version));
+  for (const match of html.matchAll(/(?:src|href)="(?:js|assets)\/[^"?]+\?v=([^"]+)"/g)) assert.equal(match[1], version);
+  for (const path of scripts) assert.doesNotMatch(readFileSync(path, 'utf8'), /footer small'\)\.textContent\s*=\s*'Versión \d/);
+});
