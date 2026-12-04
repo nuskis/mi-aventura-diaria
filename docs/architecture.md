@@ -13,3 +13,7 @@ El PIN de Dinero es un bloqueo local de interfaz, no cifrado de datos ni autoriz
 ## Deuda técnica
 
 Conservar finance-legacy.js hasta sustituir su cadena de renderizado y verificar migración, PIN y movimientos. Reducir ámbito global mediante cambios incrementales. Revisar estilos y datos persistidos sin cambiar su esquema accidentalmente.
+
+## Refactorización nocturna — bloque 1
+
+Se retira finance-legacy.js y se mantienen los auxiliares monetarios y las dos capas de renderizado en finance-access.js. El PIN actual conserva el formato de hash y la migración local; al restablecerlo se elimina el registro local antiguo para impedir que reaparezca. No se modifican datos remotos ni políticas de acceso. Pendiente: unificar renderizado y validar en navegador. Se han detectado importes personales preconfigurados en el código distribuido: deben revisarse antes de publicar, incluyendo el historial Git; no se reproducen aquí.

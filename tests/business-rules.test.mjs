@@ -65,3 +65,15 @@ test('Transfers preserve total and can be reversed', () => {
   apply(movement, -1);
   assert.deepEqual(balances, {source:100,target:20});
 });
+
+test('Migration preserves a paid-off loan and zero savings target', () => {
+  const migrate = loadFunction('js/finance.js', 'finMigrate', {
+    moneyDefaults2: () => ({balances:{}, budgets:{}, debts:{loan:{balance:100}}, goals:{japan:{target:5000}}}),
+    moneyNum: Number,
+    finMonth: () => '2026-12',
+  });
+  const result = migrate({debt:0, japan:0, japanGoal:0, movements:[{type:'expense',amount:12}]});
+  assert.equal(result.debts.loan.balance, 0);
+  assert.equal(result.goals.japan.target, 0);
+  assert.equal(result.movements[0].budgetAmount, 12);
+});
