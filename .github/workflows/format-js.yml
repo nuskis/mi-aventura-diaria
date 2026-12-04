@@ -1,0 +1,28 @@
+name: Formatear JavaScript
+on:
+  push:
+    paths:
+      - '.github/workflows/format-js.yml'
+permissions:
+  contents: write
+jobs:
+  format:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install --ignore-scripts --no-package-lock
+      - run: npm run format
+      - run: npm run format:check
+      - run: find js -name '*.js' -print0 | xargs -0 -n1 node --check
+      - name: Guardar formato validado
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add js
+          if ! git diff --cached --quiet; then
+            git commit -m "Format JavaScript with Prettier"
+            git push
+          fi
