@@ -42,3 +42,6 @@ Formatear funciones, reducir estado global, eliminar duplicidades y automatizar 
 - Comentarios y documentación: castellano.
 - Textos visibles de la interfaz: castellano.
 - No traducir claves persistidas sin una migración explícita.
+
+- [Biblioteca de actividades](../js/activity-library.js)
+- [Resumen diario](../js/dashboard.js)
