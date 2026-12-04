@@ -1,0 +1,19 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync, existsSync } from 'node:fs';
+import vm from 'node:vm';
+
+// Comprueba que las rutas activas existen y que los scripts comparten un ámbito válido.
+const html = readFileSync('index.html', 'utf8');
+const scripts = [...html.matchAll(/<script src="(js\/[^"?]+)\?[^"]+"[^>]*><\/script>/g)].map(match => match[1]);
+test('Active scripts exist and compile together', () => {
+  assert.ok(scripts.length >= 16);
+  assert.equal(new Set(scripts).size, scripts.length);
+  for (const path of scripts) assert.ok(existsSync(path), path);
+  new vm.Script(scripts.map(path => readFileSync(path, 'utf8')).join('\n;\n'));
+});
+test('Local styles exist', () => {
+  const styles = [...html.matchAll(/href="(assets\/[^"?]+)\?/g)].map(match => match[1]);
+  assert.ok(styles.length >= 2);
+  for (const path of styles) assert.ok(existsSync(path), path);
+});
