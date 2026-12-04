@@ -35,3 +35,10 @@ La aplicación usa scripts clásicos que comparten estado global. El orden de ca
 ## Pendiente
 
 Formatear funciones, reducir estado global, eliminar duplicidades y automatizar pruebas de regresión.
+
+## Convención de idioma
+
+- Identificadores, funciones, variables, constantes y nombres de archivos: inglés.
+- Comentarios y documentación: castellano.
+- Textos visibles de la interfaz: castellano.
+- No traducir claves persistidas sin una migración explícita.
