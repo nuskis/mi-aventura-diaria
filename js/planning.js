@@ -139,8 +139,8 @@ function workMinutes(p, d, n, forecast = false) {
   }
   return sum;
 }
-function workClosed(d) {
-  return !!s.workClosedDays?.[d];
+function workClosed(date) {
+  return !!s.workClosedDays?.[date];
 }
 function workTarget(d) {
   return workClosed(d)
