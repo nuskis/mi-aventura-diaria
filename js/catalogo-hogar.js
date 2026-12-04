@@ -1,16 +1,1198 @@
 'use strict';
 // Catálogo, frecuencia, habitaciones y ciclo de lavandería.
-const opportunityCatalog=[["guardar-ropa-en-el-armario","Guardar ropa en el armario","Casa",5,"habitual",1],["vaciar-el-escurridor","Vaciar el escurridor","Casa",5,"habitual",1],["colocar-cojines-y-mantas","Colocar cojines y mantas","Casa",5,"habitual",1],["recoger-objetos-salon","Recoger objetos fuera de sitio del salón","Casa",5,"habitual",1],["recoger-objetos-cocina","Recoger objetos fuera de sitio de la cocina","Casa",5,"habitual",1],["recoger-objetos-dormitorio","Recoger objetos fuera de sitio del dormitorio","Casa",5,"habitual",1],["recoger-objetos-bano","Recoger objetos fuera de sitio del baño","Casa",5,"habitual",1],["recoger-objetos-entrada","Recoger objetos fuera de sitio de la entrada","Casa",5,"habitual",1],["recoger-objetos-vestidor","Recoger objetos fuera de sitio del vestidor","Casa",5,"habitual",1],["recoger-objetos-despacho","Recoger objetos fuera de sitio del despacho","Casa",5,"habitual",1],["recoger-objetos-cagadero","Recoger objetos fuera de sitio del cagadero de gatos","Casa",5,"habitual",1],["aspirar-despacho","Aspirar el despacho","Casa",15,"periodic",4],["quitar-polvo-despacho","Quitar el polvo del despacho","Casa",10,"periodic",7],["limpiar-suelo-cagadero","Limpiar el suelo del cagadero de gatos","Casa",10,"periodic",3],["aspirar-entrada","Aspirar la entrada","Casa",10,"periodic",4],["aspirar-vestidor","Aspirar el vestidor","Casa",10,"periodic",4],["revisar-comida-y-agua-de-los-animales","Revisar comida y agua de los animales","Casa",5,"habitual",1],["ventilar-las-habitaciones","Ventilar las habitaciones","Casa",5,"habitual",1],["fregar-los-platos","Fregar los platos","Casa",10,"habitual",1],["sacar-la-basura","Sacar la basura","Casa",10,"habitual",1],["limpiar-el-arenero","Limpiar el arenero","Casa",10,"habitual",1],["ordenar-las-mesillas","Ordenar las mesillas","Casa",10,"periodic",3],["limpiar-el-fregadero","Limpiar el fregadero","Casa",10,"periodic",3],["limpiar-encimeras","Limpiar encimeras","Casa",10,"periodic",3],["limpiar-la-vitroceramica","Limpiar la vitrocerámica","Casa",10,"periodic",3],["barrer-la-cocina","Barrer la cocina","Casa",10,"periodic",3],["limpiar-el-lavabo","Limpiar el lavabo","Casa",10,"periodic",3],["limpiar-el-inodoro","Limpiar el inodoro","Casa",10,"periodic",3],["recoger-la-mesa","Recoger la mesa","Casa",10,"periodic",3],["separar-ropa-sucia","Separar ropa sucia","Casa",10,"periodic",3],["poner-una-lavadora","Poner una lavadora","Casa",10,"periodic",3],["limpiar-comederos-y-bebederos","Limpiar comederos y bebederos","Casa",10,"periodic",3],["revisar-la-humedad-de-la-tierra-de-las-plantas","Revisar la humedad de la tierra de las plantas","Casa",10,"periodic",3],["revisar-el-estado-de-las-plantas","Revisar el estado de las plantas","Casa",10,"periodic",3],["aspirar-el-dormitorio","Aspirar el dormitorio","Casa",15,"periodic",4],["fregar-el-suelo-de-la-cocina","Fregar el suelo de la cocina","Casa",15,"periodic",4],["limpiar-el-suelo-del-bano","Limpiar el suelo del baño","Casa",15,"periodic",4],["aspirar-el-salon","Aspirar el salón","Casa",15,"periodic",4],["fregar-el-suelo-del-salon","Fregar el suelo del salón","Casa",15,"periodic",4],["quitar-el-polvo-del-dormitorio","Quitar el polvo del dormitorio","Casa",10,"periodic",7],["limpiar-el-espejo-del-dormitorio","Limpiar el espejo del dormitorio","Casa",10,"periodic",7],["limpiar-el-espejo-del-bano","Limpiar el espejo del baño","Casa",10,"periodic",7],["cambiar-las-toallas","Cambiar las toallas","Casa",10,"periodic",7],["quitar-el-polvo-del-salon","Quitar el polvo del salón","Casa",10,"periodic",7],["limpiar-el-microondas","Limpiar el microondas","Casa",10,"periodic",7],["revisar-alimentos-de-la-nevera","Revisar alimentos de la nevera","Casa",10,"periodic",7],["cambiar-la-arena-completamente","Cambiar la arena completamente","Casa",10,"periodic",7],["limpiar-las-hojas-de-las-plantas","Limpiar las hojas de las plantas","Casa",10,"periodic",7],["cambiar-las-sabanas","Cambiar las sábanas","Casa",20,"periodic",7],["limpiar-la-ducha-o-banera","Limpiar la ducha o bañera","Casa",20,"periodic",7],["organizar-un-cajon","Organizar un cajón","Casa",15,"periodic",30],["organizar-el-armario","Organizar el armario","Casa",15,"periodic",30],["organizar-la-despensa","Organizar la despensa","Casa",15,"periodic",30],["limpiar-la-nevera","Limpiar la nevera","Casa",15,"periodic",30],["limpiar-pequenos-electrodomesticos","Limpiar pequeños electrodomésticos","Casa",15,"periodic",30],["limpiar-los-frentes-de-los-muebles","Limpiar los frentes de los muebles","Casa",15,"periodic",30],["limpiar-cristales","Limpiar cristales","Casa",15,"periodic",30],["ordenar-estanterias","Ordenar estanterías","Casa",15,"periodic",30],["recoger-cables-y-cargadores","Recoger cables y cargadores","Casa",15,"periodic",30],["ordenar-la-entrada-de-casa","Ordenar la entrada de casa","Casa",15,"periodic",30],["lavar-mantas-y-textiles","Lavar mantas y textiles","Casa",15,"periodic",30],["limpiar-la-lavadora","Limpiar la lavadora","Casa",15,"periodic",30],["ordenar-productos-de-limpieza","Ordenar productos de limpieza","Casa",15,"periodic",30],["revisar-cosas-para-donar-o-tirar","Revisar cosas para donar o tirar","Casa",15,"periodic",30],["organizar-un-pequeno-espacio-olvidado","Organizar un pequeño espacio olvidado","Casa",15,"periodic",30],["limpiar-puertas-e-interruptores","Limpiar puertas e interruptores","Casa",15,"periodic",30],["limpiar-rodapies","Limpiar rodapiés","Casa",15,"periodic",30],["limpiar-radiadores","Limpiar radiadores","Casa",20,"periodic",90],["limpiar-detras-de-los-muebles","Limpiar detrás de los muebles","Casa",20,"periodic",90],["reponer-productos-de-higiene","Reponer productos de higiene","Casa",10,"optional",0],["ordenar-cosmeticos","Ordenar cosméticos","Casa",10,"optional",0],["revisar-suministros-de-casa","Revisar suministros de casa","Casa",10,"optional",0],["tender-la-ropa","Tender la ropa","Casa",10,"conditional",0],["recoger-la-ropa-seca","Recoger la ropa seca","Casa",10,"conditional",0],["regar-las-plantas-que-lo-necesiten","Regar las plantas que lo necesiten","Casa",10,"conditional",0],["cepillar-y-desenredar-el-pelo","Cepillar y desenredar el pelo","Salud",5,"habitual",1],["beber-un-vaso-de-agua","Beber un vaso de agua","Salud",5,"habitual",1],["limpiar-el-rostro","Limpiar el rostro","Salud",5,"periodic",2],["aplicar-serum","Aplicar sérum","Salud",5,"periodic",2],["aplicar-crema-hidratante","Aplicar crema hidratante","Salud",5,"periodic",2],["cuidar-los-labios","Cuidar los labios","Salud",5,"periodic",2],["hidratar-el-cuerpo","Hidratar el cuerpo","Salud",5,"periodic",2],["lavarme-el-pelo","Lavarme el pelo","Salud",15,"periodic",3],["aplicar-mascarilla-capilar","Aplicar mascarilla capilar","Salud",15,"periodic",7],["probar-peinados-diferentes","Probar peinados diferentes","Salud",15,"periodic",7],["exfoliar-el-cuerpo","Exfoliar el cuerpo","Salud",15,"periodic",7],["hidratar-los-pies","Hidratar los pies","Salud",15,"periodic",7],["revisar-y-cuidar-mi-calzado","Revisar y cuidar mi calzado","Salud",15,"periodic",7],["organizar-mis-joyas-y-accesorios","Organizar mis joyas y accesorios","Salud",15,"periodic",7],["limpiar-las-brochas-de-maquillaje","Limpiar las brochas de maquillaje","Salud",15,"periodic",7],["retocar-el-color","Retocar el color","Salud",25,"periodic",14],["arreglarme-el-flequillo","Arreglarme el flequillo","Salud",25,"periodic",14],["hacerme-la-manicura","Hacerme la manicura","Salud",25,"periodic",14],["pintarme-las-unas","Pintarme las uñas","Salud",25,"periodic",14],["hacerme-la-pedicura","Hacerme la pedicura","Salud",25,"periodic",14],["depilarme-cuando-quiera","Depilarme cuando quiera","Salud",25,"periodic",14],["aplicar-proteccion-solar","Aplicar protección solar","Salud",5,"optional",0],["desmaquillarme","Desmaquillarme","Salud",5,"optional",0],["ponerme-perfume","Ponerme perfume","Salud",5,"optional",0],["maquillarme-ligeramente","Maquillarme ligeramente","Salud",10,"optional",0],["elegir-un-conjunto-que-me-guste","Elegir un conjunto que me guste","Salud",10,"optional",0],["rutina-facial-de-manana","Rutina facial de mañana","Salud",10,"optional",0],["escuchar-musica-sin-hacer-otra-cosa","Escuchar música sin hacer otra cosa","Salud",10,"periodic",3],["dedicarme-un-rato-sin-movil","Dedicarme un rato sin móvil","Salud",10,"periodic",3],["escribir-como-me-siento","Escribir cómo me siento","Salud",10,"periodic",3],["descansar-sin-obligaciones","Descansar sin obligaciones","Salud",10,"periodic",3],["dar-pequenos-paseos-durante-el-teletrabajo","Dar pequeños paseos durante el teletrabajo","Salud",10,"periodic",3],["dar-un-paseo-sola","Dar un paseo sola","Salud",25,"periodic",7],["hacer-algo-creativo","Hacer algo creativo","Salud",25,"periodic",7],["tener-una-cita-conmigo-misma","Tener una cita conmigo misma","Salud",25,"periodic",7],["salir-a-caminar","Salir a caminar","Salud",25,"periodic",7],["pasar-tiempo-al-aire-libre","Pasar tiempo al aire libre","Salud",25,"periodic",7],["revisar-mi-progresion","Revisar mi progresión","Salud",20,"periodic",7],["aprender-sobre-tecnica-de-entrenamiento","Aprender sobre técnica de entrenamiento","Salud",20,"periodic",7],["practicar-otros-deportes","Practicar otros deportes","Salud",20,"periodic",7],["registrar-mi-peso","Registrar mi peso","Salud",10,"periodic",30],["registrar-medidas-corporales","Registrar medidas corporales","Salud",10,"periodic",30],["revisar-mi-evolucion-fisica","Revisar mi evolución física","Salud",10,"periodic",30],["gestionar-citas-medicas","Gestionar citas médicas","Salud",10,"optional",0],["gestionar-revisiones-dentales","Gestionar revisiones dentales","Salud",10,"optional",0],["leer-en-el-kindle","Leer en el Kindle","Hobbies",10,"priority",1],["leer-libros-fisicos","Leer libros físicos","Hobbies",10,"priority",1],["avanzar-en-mi-lectura-compartida-con-una-amiga","Avanzar en mi lectura compartida con una amiga","Hobbies",10,"priority",1],["leer-textos-en-ingles","Leer textos en inglés","Hobbies",10,"priority",1],["ver-videos-en-ingles","Ver vídeos en inglés","Hobbies",15,"priority",2],["descubrir-herramientas-de-inteligencia-artificial","Descubrir herramientas de inteligencia artificial","Hobbies",15,"priority",2],["aprender-a-utilizar-mejor-chatgpt","Aprender a utilizar mejor ChatGPT","Hobbies",15,"priority",2],["aprender-a-utilizar-mejor-claude","Aprender a utilizar mejor Claude","Hobbies",15,"priority",2],["comentar-libros-con-amigas","Comentar libros con amigas","Hobbies",15,"priority",2],["buscar-nuevas-lecturas","Buscar nuevas lecturas","Hobbies",10,"optional",0],["escuchar-audiolibros","Escuchar audiolibros","Hobbies",10,"optional",0],["escuchar-mis-discos-favoritos","Escuchar mis discos favoritos","Hobbies",10,"optional",0],["descubrir-nuevos-grupos-de-metal","Descubrir nuevos grupos de metal","Hobbies",10,"optional",0],["aprender-vocabulario-cotidiano","Aprender vocabulario cotidiano","Hobbies",10,"optional",0],["aprender-vocabulario-profesional","Aprender vocabulario profesional","Hobbies",10,"optional",0],["repasar-vocabulario-aprendido","Repasar vocabulario aprendido","Hobbies",10,"optional",0],["aprender-vocabulario-en-catalan","Aprender vocabulario en catalán","Hobbies",10,"optional",0],["aprender-expresiones-coloquiales-en-catalan","Aprender expresiones coloquiales en catalán","Hobbies",10,"optional",0],["leer-textos-en-catalan","Leer textos en catalán","Hobbies",10,"optional",0],["escuchar-contenido-en-catalan","Escuchar contenido en catalán","Hobbies",10,"optional",0],["escribir-mensajes-en-catalan","Escribir mensajes en catalán","Hobbies",10,"optional",0],["repasar-conocimientos-anteriores-de-catalan","Repasar conocimientos anteriores de catalán","Hobbies",10,"optional",0],["escuchar-podcasts-en-ingles","Escuchar podcasts en inglés","Hobbies",10,"optional",0],["practicar-gramatica-inglesa","Practicar gramática inglesa","Hobbies",10,"optional",0],["practicar-comprension-oral-en-ingles","Practicar comprensión oral en inglés","Hobbies",10,"optional",0],["escribir-pequenos-textos-en-ingles","Escribir pequeños textos en inglés","Hobbies",10,"optional",0],["preparar-conversaciones-reales-en-ingles","Preparar conversaciones reales en inglés","Hobbies",10,"optional",0],["practicar-conversaciones-cotidianas-en-catalan","Practicar conversaciones cotidianas en catalán","Hobbies",10,"optional",0],["montar-miniaturas","Montar miniaturas","Hobbies",20,"optional",0],["montar-puzzles","Montar puzzles","Hobbies",20,"optional",0],["continuar-una-serie-empezada","Continuar una serie empezada","Hobbies",20,"optional",0],["descubrir-nuevas-series-y-peliculas","Descubrir nuevas series y películas","Hobbies",20,"optional",0],["organizar-mi-cuenta-de-trakt","Organizar mi cuenta de Trakt","Hobbies",20,"optional",0],["experimentar-con-mi-estetica-alternativa","Experimentar con mi estética alternativa","Hobbies",20,"optional",0],["personalizar-mis-espacios","Personalizar mis espacios","Hobbies",20,"optional",0],["aprender-sobre-mis-plantas","Aprender sobre mis plantas","Hobbies",20,"optional",0],["propagar-plantas","Propagar plantas","Hobbies",20,"optional",0],["trasplantar-plantas","Trasplantar plantas","Hobbies",20,"optional",0],["disenar-rincones-verdes","Diseñar rincones verdes","Hobbies",20,"optional",0],["desarrollar-mi-aplicacion-personal","Desarrollar mi aplicación personal","Hobbies",20,"optional",0],["aprender-a-escribir-mejores-prompts","Aprender a escribir mejores prompts","Hobbies",20,"optional",0],["crear-aplicaciones-con-ia","Crear aplicaciones con IA","Hobbies",20,"optional",0],["aprender-automatizaciones-con-ia","Aprender automatizaciones con IA","Hobbies",20,"optional",0],["aprender-conceptos-de-programacion","Aprender conceptos de programación","Hobbies",20,"optional",0],["explorar-herramientas-digitales-de-productividad","Explorar herramientas digitales de productividad","Hobbies",20,"optional",0],["realizar-pequenos-proyectos-tecnologicos","Realizar pequeños proyectos tecnológicos","Hobbies",20,"optional",0],["investigar-novedades-tecnologicas","Investigar novedades tecnológicas","Hobbies",20,"optional",0],["explorar-modulos-de-odoo-que-no-domino","Explorar módulos de Odoo que no domino","Hobbies",20,"optional",0],["practicar-configuraciones-en-una-base-de-pruebas","Practicar configuraciones en una base de pruebas","Hobbies",20,"optional",0],["estudiar-novedades-de-nuevas-versiones","Estudiar novedades de nuevas versiones","Hobbies",20,"optional",0],["realizar-ejercicios-de-flujos-funcionales","Realizar ejercicios de flujos funcionales","Hobbies",20,"optional",0],["profundizar-en-contabilidad-y-fiscalidad","Profundizar en contabilidad y fiscalidad","Hobbies",20,"optional",0],["aprender-automatizaciones-de-odoo","Aprender automatizaciones de Odoo","Hobbies",20,"optional",0],["aprender-odoo-studio","Aprender Odoo Studio","Hobbies",20,"optional",0],["estudiar-integraciones-y-api","Estudiar integraciones y API","Hobbies",20,"optional",0],["explorar-modulos-de-oca","Explorar módulos de OCA","Hobbies",20,"optional",0],["preparar-certificaciones-de-odoo","Preparar certificaciones de Odoo","Hobbies",20,"optional",0],["leer-documentacion-funcional","Leer documentación funcional","Hobbies",20,"optional",0],["crear-mi-propia-base-de-conocimiento","Crear mi propia base de conocimiento","Hobbies",20,"optional",0],["aprender-metodologias-de-gestion-de-proyectos","Aprender metodologías de gestión de proyectos","Hobbies",20,"optional",0],["mejorar-la-planificacion-y-estimacion","Mejorar la planificación y estimación","Hobbies",20,"optional",0],["estudiar-tecnicas-de-toma-de-requisitos","Estudiar técnicas de toma de requisitos","Hobbies",20,"optional",0],["mejorar-la-comunicacion-con-clientes","Mejorar la comunicación con clientes","Hobbies",20,"optional",0],["aprender-tecnicas-de-negociacion","Aprender técnicas de negociación","Hobbies",20,"optional",0],["desarrollar-habilidades-de-liderazgo","Desarrollar habilidades de liderazgo","Hobbies",20,"optional",0],["aprender-gestion-de-riesgos","Aprender gestión de riesgos","Hobbies",20,"optional",0],["mejorar-mis-conocimientos-de-negocio","Mejorar mis conocimientos de negocio","Hobbies",20,"optional",0],["practicar-presentaciones-y-formaciones","Practicar presentaciones y formaciones","Hobbies",20,"optional",0],["actualizar-mi-cv-y-linkedin","Actualizar mi CV y LinkedIn","Hobbies",20,"optional",0],["explorar-oportunidades-profesionales","Explorar oportunidades profesionales","Hobbies",20,"optional",0],["aprender-historia-de-espana","Aprender historia de España","Hobbies",20,"optional",0],["aprender-historia-universal","Aprender historia universal","Hobbies",20,"optional",0],["aprender-sobre-las-culturas-y-lenguas-de-espana","Aprender sobre las culturas y lenguas de España","Hobbies",20,"optional",0],["investigar-temas-que-despierten-mi-curiosidad","Investigar temas que despierten mi curiosidad","Hobbies",20,"optional",0],["visitar-museos-y-exposiciones","Visitar museos y exposiciones","Hobbies",60,"optional",0],["descubrir-actividades-culturales","Descubrir actividades culturales","Hobbies",60,"optional",0],["dar-paseos-por-la-naturaleza","Dar paseos por la naturaleza","Hobbies",60,"optional",0],["descubrir-lugares-nuevos","Descubrir lugares nuevos","Hobbies",60,"optional",0],["explorar-tiendas-curiosas","Explorar tiendas curiosas","Hobbies",60,"optional",0],["cocinar-una-receta-nueva-por-placer","Cocinar una receta nueva por placer","Hobbies",60,"optional",0],["disfrutar-de-un-cafe-fuera-de-casa","Disfrutar de un café fuera de casa","Hobbies",60,"optional",0],["ver-documentales","Ver documentales","Hobbies",60,"optional",0],["ver-una-pelicula","Ver una película","Hobbies",100,"optional",0],["revisar-los-movimientos-bancarios","Revisar los movimientos bancarios","Finanzas",5,"habitual",1],["revisar-mis-saldos","Revisar mis saldos","Finanzas",5,"habitual",1],["registrar-mis-gastos","Registrar mis gastos","Finanzas",10,"periodic",7],["preparar-la-recarga-semanal-de-revolut","Preparar la recarga semanal de Revolut","Finanzas",10,"periodic",7],["mantener-una-lista-de-cosas-que-necesito","Mantener una lista de cosas que necesito","Finanzas",10,"periodic",7],["mantener-una-lista-de-caprichos","Mantener una lista de caprichos","Finanzas",10,"periodic",7],["revisar-mis-suscripciones","Revisar mis suscripciones","Finanzas",15,"periodic",30],["revisar-mi-colchon-de-emergencia","Revisar mi colchón de emergencia","Finanzas",15,"periodic",30],["revisar-mis-objetivos-de-ahorro","Revisar mis objetivos de ahorro","Finanzas",15,"periodic",30],["revisar-mis-prestamos-e-hipoteca","Revisar mis préstamos e hipoteca","Finanzas",15,"periodic",30],["revisar-suscripciones-digitales","Revisar suscripciones digitales","Finanzas",15,"periodic",30],["planificar-las-comidas-de-la-semana","Planificar las comidas de la semana","Organización",15,"periodic",7],["preparar-la-lista-de-la-compra","Preparar la lista de la compra","Organización",15,"periodic",7],["revisar-los-alimentos-disponibles-en-casa","Revisar los alimentos disponibles en casa","Organización",15,"periodic",7],["revisar-la-agenda-de-la-proxima-semana","Revisar la agenda de la próxima semana","Organización",15,"periodic",7],["revisar-compromisos-personales","Revisar compromisos personales","Organización",15,"periodic",7],["elegir-prioridades-semanales","Elegir prioridades semanales","Organización",15,"periodic",7],["reservar-tiempo-para-mis-aficiones","Reservar tiempo para mis aficiones","Organización",15,"periodic",7],["revisar-necesidades-de-limpieza-de-la-casa","Revisar necesidades de limpieza de la casa","Organización",15,"periodic",7],["reservar-tiempo-para-descansar","Reservar tiempo para descansar","Organización",15,"periodic",7],["hacer-la-compra","Hacer la compra","Organización",45,"periodic",7],["preparar-comidas-con-antelacion","Preparar comidas con antelación","Organización",45,"periodic",7],["cocinar-recetas-saludables","Cocinar recetas saludables","Organización",45,"periodic",7],["limpiar-la-galeria-del-movil","Limpiar la galería del móvil","Organización",15,"periodic",30],["revisar-aplicaciones-que-no-utilizo","Revisar aplicaciones que no utilizo","Organización",15,"periodic",30],["revisar-los-objetivos-del-mes","Revisar los objetivos del mes","Organización",15,"periodic",30],["revisar-fechas-y-acontecimientos-importantes","Revisar fechas y acontecimientos importantes","Organización",15,"periodic",30],["revisar-mis-habitos-y-modificar-los-que-no-me-funcionan","Revisar mis hábitos y modificar los que no me funcionan","Organización",15,"periodic",30],["revisar-nuevas-ideas-para-mi-aplicacion","Revisar nuevas ideas para mi aplicación","Organización",10,"optional",0],["definir-objetivos-personales-a-corto-plazo","Definir objetivos personales a corto plazo","Organización",10,"optional",0],["definir-objetivos-personales-a-largo-plazo","Definir objetivos personales a largo plazo","Organización",10,"optional",0],["dividir-objetivos-en-pequenos-pasos","Dividir objetivos en pequeños pasos","Organización",10,"optional",0],["revisar-mensajes-personales","Revisar mensajes personales","Organización",10,"optional",0],["mirar-redes-sociales-durante-un-rato-limitado","Mirar redes sociales durante un rato limitado","Organización",10,"optional",0],["establecer-prioridades-del-dia","Establecer prioridades del día","Organización",10,"optional",0],["preparar-la-maleta","Preparar la maleta","Organización",20,"conditional",0],["deshacer-la-maleta-al-volver","Deshacer la maleta al volver","Organización",20,"conditional",0],["organizar-desplazamientos-entre-valladolid-y-mataro","Organizar desplazamientos entre Valladolid y Mataró","Organización",20,"conditional",0],["organizar-el-cuidado-de-los-animales","Organizar el cuidado de los animales","Organización",20,"conditional",0],["dejar-la-casa-recogida-antes-de-salir","Dejar la casa recogida antes de salir","Organización",20,"conditional",0],["revisar-alimentos-que-puedan-caducar","Revisar alimentos que puedan caducar","Organización",20,"conditional",0],["revisar-el-tiempo-antes-de-viajar","Revisar el tiempo antes de viajar","Organización",20,"conditional",0],["adaptar-mis-rutinas-a-la-ubicacion","Adaptar mis rutinas a la ubicación","Organización",20,"conditional",0],["prepararme-con-antelacion-para-compromisos","Prepararme con antelación para compromisos","Organización",20,"conditional",0]];
-function availableGap(p,d,n){let blocks=[...googleBlocks(d),...(p?.items||[]).filter(i=>i.status==='pending'&&!i.unscheduled&&!i.run).map(i=>({start:i.start,end:i.end}))];if(blocks.some(e=>e.start<=n&&e.end>n))return 0;return Math.max(0,Math.min(p?.end??parseClock(dayPreferences(d).end),...blocks.filter(e=>e.start>n).map(e=>e.start))-n)}
+const opportunityCatalog = [
+  ['guardar-ropa-en-el-armario', 'Guardar ropa en el armario', 'Casa', 5, 'habitual', 1],
+  ['vaciar-el-escurridor', 'Vaciar el escurridor', 'Casa', 5, 'habitual', 1],
+  ['colocar-cojines-y-mantas', 'Colocar cojines y mantas', 'Casa', 5, 'habitual', 1],
+  ['recoger-objetos-salon', 'Recoger objetos fuera de sitio del salón', 'Casa', 5, 'habitual', 1],
+  [
+    'recoger-objetos-cocina',
+    'Recoger objetos fuera de sitio de la cocina',
+    'Casa',
+    5,
+    'habitual',
+    1,
+  ],
+  [
+    'recoger-objetos-dormitorio',
+    'Recoger objetos fuera de sitio del dormitorio',
+    'Casa',
+    5,
+    'habitual',
+    1,
+  ],
+  ['recoger-objetos-bano', 'Recoger objetos fuera de sitio del baño', 'Casa', 5, 'habitual', 1],
+  [
+    'recoger-objetos-entrada',
+    'Recoger objetos fuera de sitio de la entrada',
+    'Casa',
+    5,
+    'habitual',
+    1,
+  ],
+  [
+    'recoger-objetos-vestidor',
+    'Recoger objetos fuera de sitio del vestidor',
+    'Casa',
+    5,
+    'habitual',
+    1,
+  ],
+  [
+    'recoger-objetos-despacho',
+    'Recoger objetos fuera de sitio del despacho',
+    'Casa',
+    5,
+    'habitual',
+    1,
+  ],
+  [
+    'recoger-objetos-cagadero',
+    'Recoger objetos fuera de sitio del cagadero de gatos',
+    'Casa',
+    5,
+    'habitual',
+    1,
+  ],
+  ['aspirar-despacho', 'Aspirar el despacho', 'Casa', 15, 'periodic', 4],
+  ['quitar-polvo-despacho', 'Quitar el polvo del despacho', 'Casa', 10, 'periodic', 7],
+  ['limpiar-suelo-cagadero', 'Limpiar el suelo del cagadero de gatos', 'Casa', 10, 'periodic', 3],
+  ['aspirar-entrada', 'Aspirar la entrada', 'Casa', 10, 'periodic', 4],
+  ['aspirar-vestidor', 'Aspirar el vestidor', 'Casa', 10, 'periodic', 4],
+  [
+    'revisar-comida-y-agua-de-los-animales',
+    'Revisar comida y agua de los animales',
+    'Casa',
+    5,
+    'habitual',
+    1,
+  ],
+  ['ventilar-las-habitaciones', 'Ventilar las habitaciones', 'Casa', 5, 'habitual', 1],
+  ['fregar-los-platos', 'Fregar los platos', 'Casa', 10, 'habitual', 1],
+  ['sacar-la-basura', 'Sacar la basura', 'Casa', 10, 'habitual', 1],
+  ['limpiar-el-arenero', 'Limpiar el arenero', 'Casa', 10, 'habitual', 1],
+  ['ordenar-las-mesillas', 'Ordenar las mesillas', 'Casa', 10, 'periodic', 3],
+  ['limpiar-el-fregadero', 'Limpiar el fregadero', 'Casa', 10, 'periodic', 3],
+  ['limpiar-encimeras', 'Limpiar encimeras', 'Casa', 10, 'periodic', 3],
+  ['limpiar-la-vitroceramica', 'Limpiar la vitrocerámica', 'Casa', 10, 'periodic', 3],
+  ['barrer-la-cocina', 'Barrer la cocina', 'Casa', 10, 'periodic', 3],
+  ['limpiar-el-lavabo', 'Limpiar el lavabo', 'Casa', 10, 'periodic', 3],
+  ['limpiar-el-inodoro', 'Limpiar el inodoro', 'Casa', 10, 'periodic', 3],
+  ['recoger-la-mesa', 'Recoger la mesa', 'Casa', 10, 'periodic', 3],
+  ['separar-ropa-sucia', 'Separar ropa sucia', 'Casa', 10, 'periodic', 3],
+  ['poner-una-lavadora', 'Poner una lavadora', 'Casa', 10, 'periodic', 3],
+  ['limpiar-comederos-y-bebederos', 'Limpiar comederos y bebederos', 'Casa', 10, 'periodic', 3],
+  [
+    'revisar-la-humedad-de-la-tierra-de-las-plantas',
+    'Revisar la humedad de la tierra de las plantas',
+    'Casa',
+    10,
+    'periodic',
+    3,
+  ],
+  [
+    'revisar-el-estado-de-las-plantas',
+    'Revisar el estado de las plantas',
+    'Casa',
+    10,
+    'periodic',
+    3,
+  ],
+  ['aspirar-el-dormitorio', 'Aspirar el dormitorio', 'Casa', 15, 'periodic', 4],
+  ['fregar-el-suelo-de-la-cocina', 'Fregar el suelo de la cocina', 'Casa', 15, 'periodic', 4],
+  ['limpiar-el-suelo-del-bano', 'Limpiar el suelo del baño', 'Casa', 15, 'periodic', 4],
+  ['aspirar-el-salon', 'Aspirar el salón', 'Casa', 15, 'periodic', 4],
+  ['fregar-el-suelo-del-salon', 'Fregar el suelo del salón', 'Casa', 15, 'periodic', 4],
+  ['quitar-el-polvo-del-dormitorio', 'Quitar el polvo del dormitorio', 'Casa', 10, 'periodic', 7],
+  [
+    'limpiar-el-espejo-del-dormitorio',
+    'Limpiar el espejo del dormitorio',
+    'Casa',
+    10,
+    'periodic',
+    7,
+  ],
+  ['limpiar-el-espejo-del-bano', 'Limpiar el espejo del baño', 'Casa', 10, 'periodic', 7],
+  ['cambiar-las-toallas', 'Cambiar las toallas', 'Casa', 10, 'periodic', 7],
+  ['quitar-el-polvo-del-salon', 'Quitar el polvo del salón', 'Casa', 10, 'periodic', 7],
+  ['limpiar-el-microondas', 'Limpiar el microondas', 'Casa', 10, 'periodic', 7],
+  ['revisar-alimentos-de-la-nevera', 'Revisar alimentos de la nevera', 'Casa', 10, 'periodic', 7],
+  ['cambiar-la-arena-completamente', 'Cambiar la arena completamente', 'Casa', 10, 'periodic', 7],
+  [
+    'limpiar-las-hojas-de-las-plantas',
+    'Limpiar las hojas de las plantas',
+    'Casa',
+    10,
+    'periodic',
+    7,
+  ],
+  ['cambiar-las-sabanas', 'Cambiar las sábanas', 'Casa', 20, 'periodic', 7],
+  ['limpiar-la-ducha-o-banera', 'Limpiar la ducha o bañera', 'Casa', 20, 'periodic', 7],
+  ['organizar-un-cajon', 'Organizar un cajón', 'Casa', 15, 'periodic', 30],
+  ['organizar-el-armario', 'Organizar el armario', 'Casa', 15, 'periodic', 30],
+  ['organizar-la-despensa', 'Organizar la despensa', 'Casa', 15, 'periodic', 30],
+  ['limpiar-la-nevera', 'Limpiar la nevera', 'Casa', 15, 'periodic', 30],
+  [
+    'limpiar-pequenos-electrodomesticos',
+    'Limpiar pequeños electrodomésticos',
+    'Casa',
+    15,
+    'periodic',
+    30,
+  ],
+  [
+    'limpiar-los-frentes-de-los-muebles',
+    'Limpiar los frentes de los muebles',
+    'Casa',
+    15,
+    'periodic',
+    30,
+  ],
+  ['limpiar-cristales', 'Limpiar cristales', 'Casa', 15, 'periodic', 30],
+  ['ordenar-estanterias', 'Ordenar estanterías', 'Casa', 15, 'periodic', 30],
+  ['recoger-cables-y-cargadores', 'Recoger cables y cargadores', 'Casa', 15, 'periodic', 30],
+  ['ordenar-la-entrada-de-casa', 'Ordenar la entrada de casa', 'Casa', 15, 'periodic', 30],
+  ['lavar-mantas-y-textiles', 'Lavar mantas y textiles', 'Casa', 15, 'periodic', 30],
+  ['limpiar-la-lavadora', 'Limpiar la lavadora', 'Casa', 15, 'periodic', 30],
+  ['ordenar-productos-de-limpieza', 'Ordenar productos de limpieza', 'Casa', 15, 'periodic', 30],
+  [
+    'revisar-cosas-para-donar-o-tirar',
+    'Revisar cosas para donar o tirar',
+    'Casa',
+    15,
+    'periodic',
+    30,
+  ],
+  [
+    'organizar-un-pequeno-espacio-olvidado',
+    'Organizar un pequeño espacio olvidado',
+    'Casa',
+    15,
+    'periodic',
+    30,
+  ],
+  [
+    'limpiar-puertas-e-interruptores',
+    'Limpiar puertas e interruptores',
+    'Casa',
+    15,
+    'periodic',
+    30,
+  ],
+  ['limpiar-rodapies', 'Limpiar rodapiés', 'Casa', 15, 'periodic', 30],
+  ['limpiar-radiadores', 'Limpiar radiadores', 'Casa', 20, 'periodic', 90],
+  ['limpiar-detras-de-los-muebles', 'Limpiar detrás de los muebles', 'Casa', 20, 'periodic', 90],
+  ['reponer-productos-de-higiene', 'Reponer productos de higiene', 'Casa', 10, 'optional', 0],
+  ['ordenar-cosmeticos', 'Ordenar cosméticos', 'Casa', 10, 'optional', 0],
+  ['revisar-suministros-de-casa', 'Revisar suministros de casa', 'Casa', 10, 'optional', 0],
+  ['tender-la-ropa', 'Tender la ropa', 'Casa', 10, 'conditional', 0],
+  ['recoger-la-ropa-seca', 'Recoger la ropa seca', 'Casa', 10, 'conditional', 0],
+  [
+    'regar-las-plantas-que-lo-necesiten',
+    'Regar las plantas que lo necesiten',
+    'Casa',
+    10,
+    'conditional',
+    0,
+  ],
+  ['cepillar-y-desenredar-el-pelo', 'Cepillar y desenredar el pelo', 'Salud', 5, 'habitual', 1],
+  ['beber-un-vaso-de-agua', 'Beber un vaso de agua', 'Salud', 5, 'habitual', 1],
+  ['limpiar-el-rostro', 'Limpiar el rostro', 'Salud', 5, 'periodic', 2],
+  ['aplicar-serum', 'Aplicar sérum', 'Salud', 5, 'periodic', 2],
+  ['aplicar-crema-hidratante', 'Aplicar crema hidratante', 'Salud', 5, 'periodic', 2],
+  ['cuidar-los-labios', 'Cuidar los labios', 'Salud', 5, 'periodic', 2],
+  ['hidratar-el-cuerpo', 'Hidratar el cuerpo', 'Salud', 5, 'periodic', 2],
+  ['lavarme-el-pelo', 'Lavarme el pelo', 'Salud', 15, 'periodic', 3],
+  ['aplicar-mascarilla-capilar', 'Aplicar mascarilla capilar', 'Salud', 15, 'periodic', 7],
+  ['probar-peinados-diferentes', 'Probar peinados diferentes', 'Salud', 15, 'periodic', 7],
+  ['exfoliar-el-cuerpo', 'Exfoliar el cuerpo', 'Salud', 15, 'periodic', 7],
+  ['hidratar-los-pies', 'Hidratar los pies', 'Salud', 15, 'periodic', 7],
+  ['revisar-y-cuidar-mi-calzado', 'Revisar y cuidar mi calzado', 'Salud', 15, 'periodic', 7],
+  [
+    'organizar-mis-joyas-y-accesorios',
+    'Organizar mis joyas y accesorios',
+    'Salud',
+    15,
+    'periodic',
+    7,
+  ],
+  [
+    'limpiar-las-brochas-de-maquillaje',
+    'Limpiar las brochas de maquillaje',
+    'Salud',
+    15,
+    'periodic',
+    7,
+  ],
+  ['retocar-el-color', 'Retocar el color', 'Salud', 25, 'periodic', 14],
+  ['arreglarme-el-flequillo', 'Arreglarme el flequillo', 'Salud', 25, 'periodic', 14],
+  ['hacerme-la-manicura', 'Hacerme la manicura', 'Salud', 25, 'periodic', 14],
+  ['pintarme-las-unas', 'Pintarme las uñas', 'Salud', 25, 'periodic', 14],
+  ['hacerme-la-pedicura', 'Hacerme la pedicura', 'Salud', 25, 'periodic', 14],
+  ['depilarme-cuando-quiera', 'Depilarme cuando quiera', 'Salud', 25, 'periodic', 14],
+  ['aplicar-proteccion-solar', 'Aplicar protección solar', 'Salud', 5, 'optional', 0],
+  ['desmaquillarme', 'Desmaquillarme', 'Salud', 5, 'optional', 0],
+  ['ponerme-perfume', 'Ponerme perfume', 'Salud', 5, 'optional', 0],
+  ['maquillarme-ligeramente', 'Maquillarme ligeramente', 'Salud', 10, 'optional', 0],
+  [
+    'elegir-un-conjunto-que-me-guste',
+    'Elegir un conjunto que me guste',
+    'Salud',
+    10,
+    'optional',
+    0,
+  ],
+  ['rutina-facial-de-manana', 'Rutina facial de mañana', 'Salud', 10, 'optional', 0],
+  [
+    'escuchar-musica-sin-hacer-otra-cosa',
+    'Escuchar música sin hacer otra cosa',
+    'Salud',
+    10,
+    'periodic',
+    3,
+  ],
+  ['dedicarme-un-rato-sin-movil', 'Dedicarme un rato sin móvil', 'Salud', 10, 'periodic', 3],
+  ['escribir-como-me-siento', 'Escribir cómo me siento', 'Salud', 10, 'periodic', 3],
+  ['descansar-sin-obligaciones', 'Descansar sin obligaciones', 'Salud', 10, 'periodic', 3],
+  [
+    'dar-pequenos-paseos-durante-el-teletrabajo',
+    'Dar pequeños paseos durante el teletrabajo',
+    'Salud',
+    10,
+    'periodic',
+    3,
+  ],
+  ['dar-un-paseo-sola', 'Dar un paseo sola', 'Salud', 25, 'periodic', 7],
+  ['hacer-algo-creativo', 'Hacer algo creativo', 'Salud', 25, 'periodic', 7],
+  ['tener-una-cita-conmigo-misma', 'Tener una cita conmigo misma', 'Salud', 25, 'periodic', 7],
+  ['salir-a-caminar', 'Salir a caminar', 'Salud', 25, 'periodic', 7],
+  ['pasar-tiempo-al-aire-libre', 'Pasar tiempo al aire libre', 'Salud', 25, 'periodic', 7],
+  ['revisar-mi-progresion', 'Revisar mi progresión', 'Salud', 20, 'periodic', 7],
+  [
+    'aprender-sobre-tecnica-de-entrenamiento',
+    'Aprender sobre técnica de entrenamiento',
+    'Salud',
+    20,
+    'periodic',
+    7,
+  ],
+  ['practicar-otros-deportes', 'Practicar otros deportes', 'Salud', 20, 'periodic', 7],
+  ['registrar-mi-peso', 'Registrar mi peso', 'Salud', 10, 'periodic', 30],
+  ['registrar-medidas-corporales', 'Registrar medidas corporales', 'Salud', 10, 'periodic', 30],
+  ['revisar-mi-evolucion-fisica', 'Revisar mi evolución física', 'Salud', 10, 'periodic', 30],
+  ['gestionar-citas-medicas', 'Gestionar citas médicas', 'Salud', 10, 'optional', 0],
+  ['gestionar-revisiones-dentales', 'Gestionar revisiones dentales', 'Salud', 10, 'optional', 0],
+  ['leer-en-el-kindle', 'Leer en el Kindle', 'Hobbies', 10, 'priority', 1],
+  ['leer-libros-fisicos', 'Leer libros físicos', 'Hobbies', 10, 'priority', 1],
+  [
+    'avanzar-en-mi-lectura-compartida-con-una-amiga',
+    'Avanzar en mi lectura compartida con una amiga',
+    'Hobbies',
+    10,
+    'priority',
+    1,
+  ],
+  ['leer-textos-en-ingles', 'Leer textos en inglés', 'Hobbies', 10, 'priority', 1],
+  ['ver-videos-en-ingles', 'Ver vídeos en inglés', 'Hobbies', 15, 'priority', 2],
+  [
+    'descubrir-herramientas-de-inteligencia-artificial',
+    'Descubrir herramientas de inteligencia artificial',
+    'Hobbies',
+    15,
+    'priority',
+    2,
+  ],
+  [
+    'aprender-a-utilizar-mejor-chatgpt',
+    'Aprender a utilizar mejor ChatGPT',
+    'Hobbies',
+    15,
+    'priority',
+    2,
+  ],
+  [
+    'aprender-a-utilizar-mejor-claude',
+    'Aprender a utilizar mejor Claude',
+    'Hobbies',
+    15,
+    'priority',
+    2,
+  ],
+  ['comentar-libros-con-amigas', 'Comentar libros con amigas', 'Hobbies', 15, 'priority', 2],
+  ['buscar-nuevas-lecturas', 'Buscar nuevas lecturas', 'Hobbies', 10, 'optional', 0],
+  ['escuchar-audiolibros', 'Escuchar audiolibros', 'Hobbies', 10, 'optional', 0],
+  ['escuchar-mis-discos-favoritos', 'Escuchar mis discos favoritos', 'Hobbies', 10, 'optional', 0],
+  [
+    'descubrir-nuevos-grupos-de-metal',
+    'Descubrir nuevos grupos de metal',
+    'Hobbies',
+    10,
+    'optional',
+    0,
+  ],
+  [
+    'aprender-vocabulario-cotidiano',
+    'Aprender vocabulario cotidiano',
+    'Hobbies',
+    10,
+    'optional',
+    0,
+  ],
+  [
+    'aprender-vocabulario-profesional',
+    'Aprender vocabulario profesional',
+    'Hobbies',
+    10,
+    'optional',
+    0,
+  ],
+  ['repasar-vocabulario-aprendido', 'Repasar vocabulario aprendido', 'Hobbies', 10, 'optional', 0],
+  [
+    'aprender-vocabulario-en-catalan',
+    'Aprender vocabulario en catalán',
+    'Hobbies',
+    10,
+    'optional',
+    0,
+  ],
+  [
+    'aprender-expresiones-coloquiales-en-catalan',
+    'Aprender expresiones coloquiales en catalán',
+    'Hobbies',
+    10,
+    'optional',
+    0,
+  ],
+  ['leer-textos-en-catalan', 'Leer textos en catalán', 'Hobbies', 10, 'optional', 0],
+  ['escuchar-contenido-en-catalan', 'Escuchar contenido en catalán', 'Hobbies', 10, 'optional', 0],
+  ['escribir-mensajes-en-catalan', 'Escribir mensajes en catalán', 'Hobbies', 10, 'optional', 0],
+  [
+    'repasar-conocimientos-anteriores-de-catalan',
+    'Repasar conocimientos anteriores de catalán',
+    'Hobbies',
+    10,
+    'optional',
+    0,
+  ],
+  ['escuchar-podcasts-en-ingles', 'Escuchar podcasts en inglés', 'Hobbies', 10, 'optional', 0],
+  ['practicar-gramatica-inglesa', 'Practicar gramática inglesa', 'Hobbies', 10, 'optional', 0],
+  [
+    'practicar-comprension-oral-en-ingles',
+    'Practicar comprensión oral en inglés',
+    'Hobbies',
+    10,
+    'optional',
+    0,
+  ],
+  [
+    'escribir-pequenos-textos-en-ingles',
+    'Escribir pequeños textos en inglés',
+    'Hobbies',
+    10,
+    'optional',
+    0,
+  ],
+  [
+    'preparar-conversaciones-reales-en-ingles',
+    'Preparar conversaciones reales en inglés',
+    'Hobbies',
+    10,
+    'optional',
+    0,
+  ],
+  [
+    'practicar-conversaciones-cotidianas-en-catalan',
+    'Practicar conversaciones cotidianas en catalán',
+    'Hobbies',
+    10,
+    'optional',
+    0,
+  ],
+  ['montar-miniaturas', 'Montar miniaturas', 'Hobbies', 20, 'optional', 0],
+  ['montar-puzzles', 'Montar puzzles', 'Hobbies', 20, 'optional', 0],
+  ['continuar-una-serie-empezada', 'Continuar una serie empezada', 'Hobbies', 20, 'optional', 0],
+  [
+    'descubrir-nuevas-series-y-peliculas',
+    'Descubrir nuevas series y películas',
+    'Hobbies',
+    20,
+    'optional',
+    0,
+  ],
+  ['organizar-mi-cuenta-de-trakt', 'Organizar mi cuenta de Trakt', 'Hobbies', 20, 'optional', 0],
+  [
+    'experimentar-con-mi-estetica-alternativa',
+    'Experimentar con mi estética alternativa',
+    'Hobbies',
+    20,
+    'optional',
+    0,
+  ],
+  ['personalizar-mis-espacios', 'Personalizar mis espacios', 'Hobbies', 20, 'optional', 0],
+  ['aprender-sobre-mis-plantas', 'Aprender sobre mis plantas', 'Hobbies', 20, 'optional', 0],
+  ['propagar-plantas', 'Propagar plantas', 'Hobbies', 20, 'optional', 0],
+  ['trasplantar-plantas', 'Trasplantar plantas', 'Hobbies', 20, 'optional', 0],
+  ['disenar-rincones-verdes', 'Diseñar rincones verdes', 'Hobbies', 20, 'optional', 0],
+  [
+    'desarrollar-mi-aplicacion-personal',
+    'Desarrollar mi aplicación personal',
+    'Hobbies',
+    20,
+    'optional',
+    0,
+  ],
+  [
+    'aprender-a-escribir-mejores-prompts',
+    'Aprender a escribir mejores prompts',
+    'Hobbies',
+    20,
+    'optional',
+    0,
+  ],
+  ['crear-aplicaciones-con-ia', 'Crear aplicaciones con IA', 'Hobbies', 20, 'optional', 0],
+  [
+    'aprender-automatizaciones-con-ia',
+    'Aprender automatizaciones con IA',
+    'Hobbies',
+    20,
+    'optional',
+    0,
+  ],
+  [
+    'aprender-conceptos-de-programacion',
+    'Aprender conceptos de programación',
+    'Hobbies',
+    20,
+    'optional',
+    0,
+  ],
+  [
+    'explorar-herramientas-digitales-de-productividad',
+    'Explorar herramientas digitales de productividad',
+    'Hobbies',
+    20,
+    'optional',
+    0,
+  ],
+  [
+    'realizar-pequenos-proyectos-tecnologicos',
+    'Realizar pequeños proyectos tecnológicos',
+    'Hobbies',
+    20,
+    'optional',
+    0,
+  ],
+  [
+    'investigar-novedades-tecnologicas',
+    'Investigar novedades tecnológicas',
+    'Hobbies',
+    20,
+    'optional',
+    0,
+  ],
+  [
+    'explorar-modulos-de-odoo-que-no-domino',
+    'Explorar módulos de Odoo que no domino',
+    'Hobbies',
+    20,
+    'optional',
+    0,
+  ],
+  [
+    'practicar-configuraciones-en-una-base-de-pruebas',
+    'Practicar configuraciones en una base de pruebas',
+    'Hobbies',
+    20,
+    'optional',
+    0,
+  ],
+  [
+    'estudiar-novedades-de-nuevas-versiones',
+    'Estudiar novedades de nuevas versiones',
+    'Hobbies',
+    20,
+    'optional',
+    0,
+  ],
+  [
+    'realizar-ejercicios-de-flujos-funcionales',
+    'Realizar ejercicios de flujos funcionales',
+    'Hobbies',
+    20,
+    'optional',
+    0,
+  ],
+  [
+    'profundizar-en-contabilidad-y-fiscalidad',
+    'Profundizar en contabilidad y fiscalidad',
+    'Hobbies',
+    20,
+    'optional',
+    0,
+  ],
+  [
+    'aprender-automatizaciones-de-odoo',
+    'Aprender automatizaciones de Odoo',
+    'Hobbies',
+    20,
+    'optional',
+    0,
+  ],
+  ['aprender-odoo-studio', 'Aprender Odoo Studio', 'Hobbies', 20, 'optional', 0],
+  ['estudiar-integraciones-y-api', 'Estudiar integraciones y API', 'Hobbies', 20, 'optional', 0],
+  ['explorar-modulos-de-oca', 'Explorar módulos de OCA', 'Hobbies', 20, 'optional', 0],
+  [
+    'preparar-certificaciones-de-odoo',
+    'Preparar certificaciones de Odoo',
+    'Hobbies',
+    20,
+    'optional',
+    0,
+  ],
+  ['leer-documentacion-funcional', 'Leer documentación funcional', 'Hobbies', 20, 'optional', 0],
+  [
+    'crear-mi-propia-base-de-conocimiento',
+    'Crear mi propia base de conocimiento',
+    'Hobbies',
+    20,
+    'optional',
+    0,
+  ],
+  [
+    'aprender-metodologias-de-gestion-de-proyectos',
+    'Aprender metodologías de gestión de proyectos',
+    'Hobbies',
+    20,
+    'optional',
+    0,
+  ],
+  [
+    'mejorar-la-planificacion-y-estimacion',
+    'Mejorar la planificación y estimación',
+    'Hobbies',
+    20,
+    'optional',
+    0,
+  ],
+  [
+    'estudiar-tecnicas-de-toma-de-requisitos',
+    'Estudiar técnicas de toma de requisitos',
+    'Hobbies',
+    20,
+    'optional',
+    0,
+  ],
+  [
+    'mejorar-la-comunicacion-con-clientes',
+    'Mejorar la comunicación con clientes',
+    'Hobbies',
+    20,
+    'optional',
+    0,
+  ],
+  [
+    'aprender-tecnicas-de-negociacion',
+    'Aprender técnicas de negociación',
+    'Hobbies',
+    20,
+    'optional',
+    0,
+  ],
+  [
+    'desarrollar-habilidades-de-liderazgo',
+    'Desarrollar habilidades de liderazgo',
+    'Hobbies',
+    20,
+    'optional',
+    0,
+  ],
+  ['aprender-gestion-de-riesgos', 'Aprender gestión de riesgos', 'Hobbies', 20, 'optional', 0],
+  [
+    'mejorar-mis-conocimientos-de-negocio',
+    'Mejorar mis conocimientos de negocio',
+    'Hobbies',
+    20,
+    'optional',
+    0,
+  ],
+  [
+    'practicar-presentaciones-y-formaciones',
+    'Practicar presentaciones y formaciones',
+    'Hobbies',
+    20,
+    'optional',
+    0,
+  ],
+  ['actualizar-mi-cv-y-linkedin', 'Actualizar mi CV y LinkedIn', 'Hobbies', 20, 'optional', 0],
+  [
+    'explorar-oportunidades-profesionales',
+    'Explorar oportunidades profesionales',
+    'Hobbies',
+    20,
+    'optional',
+    0,
+  ],
+  ['aprender-historia-de-espana', 'Aprender historia de España', 'Hobbies', 20, 'optional', 0],
+  ['aprender-historia-universal', 'Aprender historia universal', 'Hobbies', 20, 'optional', 0],
+  [
+    'aprender-sobre-las-culturas-y-lenguas-de-espana',
+    'Aprender sobre las culturas y lenguas de España',
+    'Hobbies',
+    20,
+    'optional',
+    0,
+  ],
+  [
+    'investigar-temas-que-despierten-mi-curiosidad',
+    'Investigar temas que despierten mi curiosidad',
+    'Hobbies',
+    20,
+    'optional',
+    0,
+  ],
+  ['visitar-museos-y-exposiciones', 'Visitar museos y exposiciones', 'Hobbies', 60, 'optional', 0],
+  [
+    'descubrir-actividades-culturales',
+    'Descubrir actividades culturales',
+    'Hobbies',
+    60,
+    'optional',
+    0,
+  ],
+  ['dar-paseos-por-la-naturaleza', 'Dar paseos por la naturaleza', 'Hobbies', 60, 'optional', 0],
+  ['descubrir-lugares-nuevos', 'Descubrir lugares nuevos', 'Hobbies', 60, 'optional', 0],
+  ['explorar-tiendas-curiosas', 'Explorar tiendas curiosas', 'Hobbies', 60, 'optional', 0],
+  [
+    'cocinar-una-receta-nueva-por-placer',
+    'Cocinar una receta nueva por placer',
+    'Hobbies',
+    60,
+    'optional',
+    0,
+  ],
+  [
+    'disfrutar-de-un-cafe-fuera-de-casa',
+    'Disfrutar de un café fuera de casa',
+    'Hobbies',
+    60,
+    'optional',
+    0,
+  ],
+  ['ver-documentales', 'Ver documentales', 'Hobbies', 60, 'optional', 0],
+  ['ver-una-pelicula', 'Ver una película', 'Hobbies', 100, 'optional', 0],
+  [
+    'revisar-los-movimientos-bancarios',
+    'Revisar los movimientos bancarios',
+    'Finanzas',
+    5,
+    'habitual',
+    1,
+  ],
+  ['revisar-mis-saldos', 'Revisar mis saldos', 'Finanzas', 5, 'habitual', 1],
+  ['registrar-mis-gastos', 'Registrar mis gastos', 'Finanzas', 10, 'periodic', 7],
+  [
+    'preparar-la-recarga-semanal-de-revolut',
+    'Preparar la recarga semanal de Revolut',
+    'Finanzas',
+    10,
+    'periodic',
+    7,
+  ],
+  [
+    'mantener-una-lista-de-cosas-que-necesito',
+    'Mantener una lista de cosas que necesito',
+    'Finanzas',
+    10,
+    'periodic',
+    7,
+  ],
+  [
+    'mantener-una-lista-de-caprichos',
+    'Mantener una lista de caprichos',
+    'Finanzas',
+    10,
+    'periodic',
+    7,
+  ],
+  ['revisar-mis-suscripciones', 'Revisar mis suscripciones', 'Finanzas', 15, 'periodic', 30],
+  [
+    'revisar-mi-colchon-de-emergencia',
+    'Revisar mi colchón de emergencia',
+    'Finanzas',
+    15,
+    'periodic',
+    30,
+  ],
+  [
+    'revisar-mis-objetivos-de-ahorro',
+    'Revisar mis objetivos de ahorro',
+    'Finanzas',
+    15,
+    'periodic',
+    30,
+  ],
+  [
+    'revisar-mis-prestamos-e-hipoteca',
+    'Revisar mis préstamos e hipoteca',
+    'Finanzas',
+    15,
+    'periodic',
+    30,
+  ],
+  [
+    'revisar-suscripciones-digitales',
+    'Revisar suscripciones digitales',
+    'Finanzas',
+    15,
+    'periodic',
+    30,
+  ],
+  [
+    'planificar-las-comidas-de-la-semana',
+    'Planificar las comidas de la semana',
+    'Organización',
+    15,
+    'periodic',
+    7,
+  ],
+  [
+    'preparar-la-lista-de-la-compra',
+    'Preparar la lista de la compra',
+    'Organización',
+    15,
+    'periodic',
+    7,
+  ],
+  [
+    'revisar-los-alimentos-disponibles-en-casa',
+    'Revisar los alimentos disponibles en casa',
+    'Organización',
+    15,
+    'periodic',
+    7,
+  ],
+  [
+    'revisar-la-agenda-de-la-proxima-semana',
+    'Revisar la agenda de la próxima semana',
+    'Organización',
+    15,
+    'periodic',
+    7,
+  ],
+  [
+    'revisar-compromisos-personales',
+    'Revisar compromisos personales',
+    'Organización',
+    15,
+    'periodic',
+    7,
+  ],
+  [
+    'elegir-prioridades-semanales',
+    'Elegir prioridades semanales',
+    'Organización',
+    15,
+    'periodic',
+    7,
+  ],
+  [
+    'reservar-tiempo-para-mis-aficiones',
+    'Reservar tiempo para mis aficiones',
+    'Organización',
+    15,
+    'periodic',
+    7,
+  ],
+  [
+    'revisar-necesidades-de-limpieza-de-la-casa',
+    'Revisar necesidades de limpieza de la casa',
+    'Organización',
+    15,
+    'periodic',
+    7,
+  ],
+  [
+    'reservar-tiempo-para-descansar',
+    'Reservar tiempo para descansar',
+    'Organización',
+    15,
+    'periodic',
+    7,
+  ],
+  ['hacer-la-compra', 'Hacer la compra', 'Organización', 45, 'periodic', 7],
+  [
+    'preparar-comidas-con-antelacion',
+    'Preparar comidas con antelación',
+    'Organización',
+    45,
+    'periodic',
+    7,
+  ],
+  ['cocinar-recetas-saludables', 'Cocinar recetas saludables', 'Organización', 45, 'periodic', 7],
+  [
+    'limpiar-la-galeria-del-movil',
+    'Limpiar la galería del móvil',
+    'Organización',
+    15,
+    'periodic',
+    30,
+  ],
+  [
+    'revisar-aplicaciones-que-no-utilizo',
+    'Revisar aplicaciones que no utilizo',
+    'Organización',
+    15,
+    'periodic',
+    30,
+  ],
+  [
+    'revisar-los-objetivos-del-mes',
+    'Revisar los objetivos del mes',
+    'Organización',
+    15,
+    'periodic',
+    30,
+  ],
+  [
+    'revisar-fechas-y-acontecimientos-importantes',
+    'Revisar fechas y acontecimientos importantes',
+    'Organización',
+    15,
+    'periodic',
+    30,
+  ],
+  [
+    'revisar-mis-habitos-y-modificar-los-que-no-me-funcionan',
+    'Revisar mis hábitos y modificar los que no me funcionan',
+    'Organización',
+    15,
+    'periodic',
+    30,
+  ],
+  [
+    'revisar-nuevas-ideas-para-mi-aplicacion',
+    'Revisar nuevas ideas para mi aplicación',
+    'Organización',
+    10,
+    'optional',
+    0,
+  ],
+  [
+    'definir-objetivos-personales-a-corto-plazo',
+    'Definir objetivos personales a corto plazo',
+    'Organización',
+    10,
+    'optional',
+    0,
+  ],
+  [
+    'definir-objetivos-personales-a-largo-plazo',
+    'Definir objetivos personales a largo plazo',
+    'Organización',
+    10,
+    'optional',
+    0,
+  ],
+  [
+    'dividir-objetivos-en-pequenos-pasos',
+    'Dividir objetivos en pequeños pasos',
+    'Organización',
+    10,
+    'optional',
+    0,
+  ],
+  ['revisar-mensajes-personales', 'Revisar mensajes personales', 'Organización', 10, 'optional', 0],
+  [
+    'mirar-redes-sociales-durante-un-rato-limitado',
+    'Mirar redes sociales durante un rato limitado',
+    'Organización',
+    10,
+    'optional',
+    0,
+  ],
+  [
+    'establecer-prioridades-del-dia',
+    'Establecer prioridades del día',
+    'Organización',
+    10,
+    'optional',
+    0,
+  ],
+  ['preparar-la-maleta', 'Preparar la maleta', 'Organización', 20, 'conditional', 0],
+  [
+    'deshacer-la-maleta-al-volver',
+    'Deshacer la maleta al volver',
+    'Organización',
+    20,
+    'conditional',
+    0,
+  ],
+  [
+    'organizar-desplazamientos-entre-valladolid-y-mataro',
+    'Organizar desplazamientos entre Valladolid y Mataró',
+    'Organización',
+    20,
+    'conditional',
+    0,
+  ],
+  [
+    'organizar-el-cuidado-de-los-animales',
+    'Organizar el cuidado de los animales',
+    'Organización',
+    20,
+    'conditional',
+    0,
+  ],
+  [
+    'dejar-la-casa-recogida-antes-de-salir',
+    'Dejar la casa recogida antes de salir',
+    'Organización',
+    20,
+    'conditional',
+    0,
+  ],
+  [
+    'revisar-alimentos-que-puedan-caducar',
+    'Revisar alimentos que puedan caducar',
+    'Organización',
+    20,
+    'conditional',
+    0,
+  ],
+  [
+    'revisar-el-tiempo-antes-de-viajar',
+    'Revisar el tiempo antes de viajar',
+    'Organización',
+    20,
+    'conditional',
+    0,
+  ],
+  [
+    'adaptar-mis-rutinas-a-la-ubicacion',
+    'Adaptar mis rutinas a la ubicación',
+    'Organización',
+    20,
+    'conditional',
+    0,
+  ],
+  [
+    'prepararme-con-antelacion-para-compromisos',
+    'Prepararme con antelación para compromisos',
+    'Organización',
+    20,
+    'conditional',
+    0,
+  ],
+];
+function availableGap(p, d, n) {
+  let blocks = [
+    ...googleBlocks(d),
+    ...(p?.items || [])
+      .filter((i) => i.status === 'pending' && !i.unscheduled && !i.run)
+      .map((i) => ({ start: i.start, end: i.end })),
+  ];
+  if (blocks.some((e) => e.start <= n && e.end > n)) return 0;
+  return Math.max(
+    0,
+    Math.min(
+      p?.end ?? parseClock(dayPreferences(d).end),
+      ...blocks.filter((e) => e.start > n).map((e) => e.start)
+    ) - n
+  );
+}
 
-function opportunityLast(x,d){let l=dayPreferences(d);let all=s.tasks.filter(t=>t.done&&(t.optionalKey===x[0]||t.name.toLowerCase()===x[1].toLowerCase())&&(x[2]!=='Casa'||!t.optionalContext||t.optionalContext===l.context)).map(t=>t.doneDate).filter(v=>v&&v<=d).sort();return all.at(-1)}
-function opportunityAge(x,d){let last=opportunityLast(x,d);return last?Math.max(0,Math.round((new Date(d+'T12:00:00')-new Date(last+'T12:00:00'))/86400000)):null}
-function opportunityRandom(key){let h=2166136261;for(let i=0;i<key.length;i++){h^=key.charCodeAt(i);h=Math.imul(h,16777619)}h^=h>>>16;h=Math.imul(h,0x7feb352d);h^=h>>>15;h=Math.imul(h,0x846ca68b);h^=h>>>16;return (h>>>0)/4294967296}
-function opportunityScore(x,d){let age=opportunityAge(x,d),p=s.activityPrefs?.[x[0]]?.priority,base=p==='alta'?600:p==='media'?350:p==='baja'?100:x[4]==='habitual'?500:x[4]==='priority'?350:x[4]==='periodic'?200:100;if(x[4]==='conditional')return 100000;if(x[2]==='Casa'&&Number(x[5])>0){let freq=Number(x[5]),late=age===null?0:Math.max(0,age-freq);return Math.min(800,base+Math.min(450,late*25+Math.floor(late/freq*100))+(age===null?30:0));}return base+Math.min(90,age===null?30:Math.max(0,age)*3)}
-function domesticRoom(x){if(x[2]!=='Casa')return '';let k=x[0];if(/arenero|arena-completamente|comederos|comida-y-agua/.test(k))return '';if(/cagadero/.test(k))return 'cagadero';if(/despacho|cables-y-cargadores/.test(k))return 'despacho';if(/vestidor|armario/.test(k))return 'vestidor';if(/entrada/.test(k))return 'entrada';if(/dormitorio|mesillas|sabanas/.test(k))return 'dormitorio';if(/bano|lavabo|inodoro|toallas|ducha|cosmeticos/.test(k))return 'bano';if(/cocina|escurridor|platos|fregadero|encimeras|vitroceramica|microondas|nevera|despensa|electrodomesticos/.test(k))return 'cocina';if(/salon|cojines/.test(k))return 'salon';return ''}
-function domesticFocus(d){if(dayPreferences(d).context!=='Valladolid')return '';let rooms=['salon','cocina','dormitorio','bano','entrada','vestidor','despacho','cagadero'],scores=rooms.map(r=>({r,score:0,last:''}));for(let x of activityCatalog()){let r=domesticRoom(x),f=Number(x[5]);if(!r||f<=1||s.optionalDisabled?.includes(x[0]))continue;let v=scores.find(z=>z.r===r),last=opportunityLast(x,d),age=opportunityAge(x,d);if(last&&last<d&&last>v.last)v.last=last;if(age===null||age>=f)v.score=Math.max(v.score,age===null?1:age/f);}let offset=Math.floor(Date.parse(d)/86400000)%rooms.length;return scores.filter(v=>v.score>0).sort((a,b)=>b.score-a.score||a.last.localeCompare(b.last)||((rooms.indexOf(a.r)-offset+8)%8)-((rooms.indexOf(b.r)-offset+8)%8))[0]?.r||''}
-function rankOpportunities(choices,d,seed){let focus=domesticFocus(d);let scores=choices.map(x=>({x,score:opportunityScore(x,d)+(focus&&domesticRoom(x)===focus&&Number(x[5])>1?80:0)+opportunityRandom(d+':'+seed+':'+x[0])*9}));return scores.sort((a,b)=>b.score-a.score).map(v=>v.x)}
-function opportunityReason(x,d){let age=opportunityAge(x,d);return x[4]==='conditional'?'Siguiente paso disponible':age===null?'Sin registro anterior':age===0?'Realizada hoy':age===1?'Última vez: ayer':'Última vez: hace '+age+' días'}
-function laundryState(d){let ctx=dayPreferences(d).context,rows=s.tasks.filter(t=>t.done&&t.doneDate&&t.doneDate<=d&&t.optionalContext===ctx&&['poner-una-lavadora','tender-la-ropa','recoger-la-ropa-seca'].includes(t.optionalKey)).map(t=>{let p=s.plans?.[t.doneDate],i=p?.items.find(i=>i.taskId===t.id);return {key:t.optionalKey,date:t.doneDate,end:i?.end??t.manualEnd??0}}).sort((a,b)=>a.date.localeCompare(b.date)||a.end-b.end);return rows.at(-1)}
-function laundryReady(x,d,n){let last=laundryState(d);if(x[0]==='tender-la-ropa')return last?.key==='poner-una-lavadora'&&(Math.round((Date.parse(d)-Date.parse(last.date))/86400000)*1440+n-last.end>=60);if(x[0]==='recoger-la-ropa-seca')return last?.key==='tender-la-ropa'&&(Math.round((Date.parse(d)-Date.parse(last.date))/86400000)*1440+n-last.end>=1440);return false}
-function equivalentActivity(x,t){if(t.optionalKey===x[0]||t.name.toLowerCase()===x[1].toLowerCase())return true;let k=t.routineKey?.split(':').at(-1);return (k==='morning'||k?.startsWith('pet'))&&x[0]==='revisar-comida-y-agua-de-los-animales'||k==='read'&&['leer-en-el-kindle','leer-libros-fisicos','avanzar-en-mi-lectura-compartida-con-una-amiga'].includes(x[0])||(k==='finance'||['revisar-los-movimientos-bancarios','revisar-mis-saldos'].includes(t.optionalKey))&&['revisar-los-movimientos-bancarios','revisar-mis-saldos'].includes(x[0])||k==='kitchen'&&x[0]==='fregar-los-platos'||k==='morning'&&['beber-un-vaso-de-agua','cepillar-y-desenredar-el-pelo','ventilar-las-habitaciones'].includes(x[0])}
+function opportunityLast(x, d) {
+  let l = dayPreferences(d);
+  let all = s.tasks
+    .filter(
+      (t) =>
+        t.done &&
+        (t.optionalKey === x[0] || t.name.toLowerCase() === x[1].toLowerCase()) &&
+        (x[2] !== 'Casa' || !t.optionalContext || t.optionalContext === l.context)
+    )
+    .map((t) => t.doneDate)
+    .filter((v) => v && v <= d)
+    .sort();
+  return all.at(-1);
+}
+function opportunityAge(x, d) {
+  let last = opportunityLast(x, d);
+  return last
+    ? Math.max(0, Math.round((new Date(d + 'T12:00:00') - new Date(last + 'T12:00:00')) / 86400000))
+    : null;
+}
+function opportunityRandom(key) {
+  let h = 2166136261;
+  for (let i = 0; i < key.length; i++) {
+    h ^= key.charCodeAt(i);
+    h = Math.imul(h, 16777619);
+  }
+  h ^= h >>> 16;
+  h = Math.imul(h, 0x7feb352d);
+  h ^= h >>> 15;
+  h = Math.imul(h, 0x846ca68b);
+  h ^= h >>> 16;
+  return (h >>> 0) / 4294967296;
+}
+function opportunityScore(x, d) {
+  let age = opportunityAge(x, d),
+    p = s.activityPrefs?.[x[0]]?.priority,
+    base =
+      p === 'alta'
+        ? 600
+        : p === 'media'
+          ? 350
+          : p === 'baja'
+            ? 100
+            : x[4] === 'habitual'
+              ? 500
+              : x[4] === 'priority'
+                ? 350
+                : x[4] === 'periodic'
+                  ? 200
+                  : 100;
+  if (x[4] === 'conditional') return 100000;
+  if (x[2] === 'Casa' && Number(x[5]) > 0) {
+    let freq = Number(x[5]),
+      late = age === null ? 0 : Math.max(0, age - freq);
+    return Math.min(
+      800,
+      base + Math.min(450, late * 25 + Math.floor((late / freq) * 100)) + (age === null ? 30 : 0)
+    );
+  }
+  return base + Math.min(90, age === null ? 30 : Math.max(0, age) * 3);
+}
+function domesticRoom(x) {
+  if (x[2] !== 'Casa') return '';
+  let k = x[0];
+  if (/arenero|arena-completamente|comederos|comida-y-agua/.test(k)) return '';
+  if (/cagadero/.test(k)) return 'cagadero';
+  if (/despacho|cables-y-cargadores/.test(k)) return 'despacho';
+  if (/vestidor|armario/.test(k)) return 'vestidor';
+  if (/entrada/.test(k)) return 'entrada';
+  if (/dormitorio|mesillas|sabanas/.test(k)) return 'dormitorio';
+  if (/bano|lavabo|inodoro|toallas|ducha|cosmeticos/.test(k)) return 'bano';
+  if (
+    /cocina|escurridor|platos|fregadero|encimeras|vitroceramica|microondas|nevera|despensa|electrodomesticos/.test(
+      k
+    )
+  )
+    return 'cocina';
+  if (/salon|cojines/.test(k)) return 'salon';
+  return '';
+}
+function domesticFocus(d) {
+  if (dayPreferences(d).context !== 'Valladolid') return '';
+  let rooms = [
+      'salon',
+      'cocina',
+      'dormitorio',
+      'bano',
+      'entrada',
+      'vestidor',
+      'despacho',
+      'cagadero',
+    ],
+    scores = rooms.map((r) => ({ r, score: 0, last: '' }));
+  for (let x of activityCatalog()) {
+    let r = domesticRoom(x),
+      f = Number(x[5]);
+    if (!r || f <= 1 || s.optionalDisabled?.includes(x[0])) continue;
+    let v = scores.find((z) => z.r === r),
+      last = opportunityLast(x, d),
+      age = opportunityAge(x, d);
+    if (last && last < d && last > v.last) v.last = last;
+    if (age === null || age >= f) v.score = Math.max(v.score, age === null ? 1 : age / f);
+  }
+  let offset = Math.floor(Date.parse(d) / 86400000) % rooms.length;
+  return (
+    scores
+      .filter((v) => v.score > 0)
+      .sort(
+        (a, b) =>
+          b.score - a.score ||
+          a.last.localeCompare(b.last) ||
+          ((rooms.indexOf(a.r) - offset + 8) % 8) - ((rooms.indexOf(b.r) - offset + 8) % 8)
+      )[0]?.r || ''
+  );
+}
+function rankOpportunities(choices, d, seed) {
+  let focus = domesticFocus(d);
+  let scores = choices.map((x) => ({
+    x,
+    score:
+      opportunityScore(x, d) +
+      (focus && domesticRoom(x) === focus && Number(x[5]) > 1 ? 80 : 0) +
+      opportunityRandom(d + ':' + seed + ':' + x[0]) * 9,
+  }));
+  return scores.sort((a, b) => b.score - a.score).map((v) => v.x);
+}
+function opportunityReason(x, d) {
+  let age = opportunityAge(x, d);
+  return x[4] === 'conditional'
+    ? 'Siguiente paso disponible'
+    : age === null
+      ? 'Sin registro anterior'
+      : age === 0
+        ? 'Realizada hoy'
+        : age === 1
+          ? 'Última vez: ayer'
+          : 'Última vez: hace ' + age + ' días';
+}
+function laundryState(d) {
+  let ctx = dayPreferences(d).context,
+    rows = s.tasks
+      .filter(
+        (t) =>
+          t.done &&
+          t.doneDate &&
+          t.doneDate <= d &&
+          t.optionalContext === ctx &&
+          ['poner-una-lavadora', 'tender-la-ropa', 'recoger-la-ropa-seca'].includes(t.optionalKey)
+      )
+      .map((t) => {
+        let p = s.plans?.[t.doneDate],
+          i = p?.items.find((i) => i.taskId === t.id);
+        return { key: t.optionalKey, date: t.doneDate, end: i?.end ?? t.manualEnd ?? 0 };
+      })
+      .sort((a, b) => a.date.localeCompare(b.date) || a.end - b.end);
+  return rows.at(-1);
+}
+function laundryReady(x, d, n) {
+  let last = laundryState(d);
+  if (x[0] === 'tender-la-ropa')
+    return (
+      last?.key === 'poner-una-lavadora' &&
+      Math.round((Date.parse(d) - Date.parse(last.date)) / 86400000) * 1440 + n - last.end >= 60
+    );
+  if (x[0] === 'recoger-la-ropa-seca')
+    return (
+      last?.key === 'tender-la-ropa' &&
+      Math.round((Date.parse(d) - Date.parse(last.date)) / 86400000) * 1440 + n - last.end >= 1440
+    );
+  return false;
+}
+function equivalentActivity(x, t) {
+  if (t.optionalKey === x[0] || t.name.toLowerCase() === x[1].toLowerCase()) return true;
+  let k = t.routineKey?.split(':').at(-1);
+  return (
+    ((k === 'morning' || k?.startsWith('pet')) &&
+      x[0] === 'revisar-comida-y-agua-de-los-animales') ||
+    (k === 'read' &&
+      [
+        'leer-en-el-kindle',
+        'leer-libros-fisicos',
+        'avanzar-en-mi-lectura-compartida-con-una-amiga',
+      ].includes(x[0])) ||
+    ((k === 'finance' ||
+      ['revisar-los-movimientos-bancarios', 'revisar-mis-saldos'].includes(t.optionalKey)) &&
+      ['revisar-los-movimientos-bancarios', 'revisar-mis-saldos'].includes(x[0])) ||
+    (k === 'kitchen' && x[0] === 'fregar-los-platos') ||
+    (k === 'morning' &&
+      [
+        'beber-un-vaso-de-agua',
+        'cepillar-y-desenredar-el-pelo',
+        'ventilar-las-habitaciones',
+      ].includes(x[0]))
+  );
+}

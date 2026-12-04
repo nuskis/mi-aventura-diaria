@@ -1,13 +1,121 @@
 'use strict';
 // Preferencias, aprendizaje y selección de actividades.
-function activityTime(x){if(x[0]==='sacar-la-basura'&&!s.activityPrefs?.[x[0]]?.time)return 'evening';let custom=s.activityPrefs?.[x[0]]?.time;if(['any','morning','day','evening'].includes(custom))return custom;if(/desmaquillar|nocturna|reducir-el-uso-del-movil-antes-de-dormir/.test(x[0]))return 'evening';if(/serum|limpiar-el-rostro|crema-hidratante|rutina-facial-de-manana|proteccion-solar|maquillarme-ligeramente|ponerme-perfume/.test(x[0]))return 'morning';return 'any'}
-function activityFitsTime(x,n){let t=activityTime(x);if(x[0]==='sacar-la-basura'&&t==='evening')return n>=1080&&n<1320;return t==='any'||t==='morning'&&n>=300&&n<660||t==='day'&&n>=540&&n<1140||t==='evening'&&n>=1140}
-function baseActivityCatalog(){return [...opportunityCatalog,...(s.customActivities||[])]}
+function activityTime(x) {
+  if (x[0] === 'sacar-la-basura' && !s.activityPrefs?.[x[0]]?.time) return 'evening';
+  let custom = s.activityPrefs?.[x[0]]?.time;
+  if (['any', 'morning', 'day', 'evening'].includes(custom)) return custom;
+  if (/desmaquillar|nocturna|reducir-el-uso-del-movil-antes-de-dormir/.test(x[0])) return 'evening';
+  if (
+    /serum|limpiar-el-rostro|crema-hidratante|rutina-facial-de-manana|proteccion-solar|maquillarme-ligeramente|ponerme-perfume/.test(
+      x[0]
+    )
+  )
+    return 'morning';
+  return 'any';
+}
+function activityFitsTime(x, n) {
+  let t = activityTime(x);
+  if (x[0] === 'sacar-la-basura' && t === 'evening') return n >= 1080 && n < 1320;
+  return (
+    t === 'any' ||
+    (t === 'morning' && n >= 300 && n < 660) ||
+    (t === 'day' && n >= 540 && n < 1140) ||
+    (t === 'evening' && n >= 1140)
+  );
+}
+function baseActivityCatalog() {
+  return [...opportunityCatalog, ...(s.customActivities || [])];
+}
 
 // ===== APRENDIZAJE DE ACTIVIDADES DOMÉSTICAS
 // Respeta las duraciones configuradas manualmente y el contexto de la actividad.
-function learnedActivityMinutes(key,base,d){let ctx=dayPreferences(d).context,ids=new Set(s.tasks.filter(t=>t.optionalKey===key&&t.done&&t.optionalContext===ctx).map(t=>t.id));let samples=Object.entries(s.plans||{}).filter(([date])=>date<d).sort(([a],[b])=>b.localeCompare(a)).slice(0,30).flatMap(([date,p])=>p.items.filter(i=>ids.has(i.taskId)&&i.status==='done'&&i.actualSteps?.length===1&&!i.actualSteps[0].outcome).map(i=>{let x=i.actualSteps[0];return netSpans(x.start,x.end,i.actualPauses||[]).reduce((sum,[a,b])=>sum+b-a,0)}));return learnedStepMinutes(samples,base)}
-function activityCatalog(d=day()){return baseActivityCatalog().map(x=>{let p=s.activityPrefs?.[x[0]],base=p?.mins??x[3],mins=p?.mins==null&&x[2]==='Casa'&&x[4]!=='conditional'&&!/lavadora|tender-la-ropa|recoger-la-ropa-seca|animales|arenero|comederos/.test(x[0])?learnedActivityMinutes(x[0],base,d):base;return [x[0],x[1],x[2],mins,x[4],p?.freq??x[5]]})}
-function cycleBound(x){return /^(hidratar-el-cuerpo|aplicar-crema-hidratante|aplicar-serum|aplicar-proteccion-solar|aplicar-mascarilla-capilar|lavarme-el-pelo|exfoliar-el-cuerpo|depilarme-cuando-quiera|retocar-el-color|arreglarme-el-flequillo|ponerme-perfume|maquillarme-ligeramente|rutina-facial-de-manana)$/.test(x[0])}
-function optionalChoices(d,cat,mins,n=d===day()?nowMinutes():0,ignoreTime=false){let l=dayPreferences(d);return rankOpportunities(activityCatalog(d).filter(x=>!cycleBound(x)&&(!cat||x[2]===cat)&&x[3]<=mins&&(ignoreTime||activityFitsTime(x,n)&&weatherAllows(x,d,n))&&!s.optionalDisabled?.includes(x[0])&&(x[4]!=='conditional'||laundryReady(x,d,n))&&!(l.context!=='Valladolid'&&x[2]==='Casa'&&x[4]!=='habitual')&&!(l.context==='De viaje'&&x[2]==='Casa')&&(!['Baja','Agotada'].includes(l.energy)||x[3]<=15)&&!s.tasks.some(t=>(t.date||day())===d&&equivalentActivity(x,t))&&(!x[5]||!opportunityLast(x,d)||datePlus(opportunityLast(x,d),x[5])<=d)),d,'general:'+Math.floor(n/30))}
-function gapSuggestion(d,a,b,used){let n=d===day()?Math.max(a,nowMinutes()):a,mins=b-n;if(mins<5||d<day()||s.gapRest?.[d]>=b)return null;let choices=optionalChoices(d,null,mins,n).filter(x=>!used.has(x[0]));let groups=new Set([...used].map(k=>baseActivityCatalog().find(x=>x[0]===k)?.[2]));let key=d+':'+a+':'+b,skip=s.gapAlternatives?.[key]||[];if(s.restSlots?.[key])return null;let eligible=choices.filter(x=>!skip.includes(x[0]));if(!eligible.length)eligible=choices;eligible=rankOpportunities(eligible,d,key+':'+skip.length);let x=eligible[0];if(x){let top=opportunityScore(x,d);x=eligible.find(y=>opportunityScore(y,d)===top&&!groups.has(y[2]))||x;}if(x)used.add(x[0]);return x}
+function learnedActivityMinutes(key, base, d) {
+  let ctx = dayPreferences(d).context,
+    ids = new Set(
+      s.tasks
+        .filter((t) => t.optionalKey === key && t.done && t.optionalContext === ctx)
+        .map((t) => t.id)
+    );
+  let samples = Object.entries(s.plans || {})
+    .filter(([date]) => date < d)
+    .sort(([a], [b]) => b.localeCompare(a))
+    .slice(0, 30)
+    .flatMap(([date, p]) =>
+      p.items
+        .filter(
+          (i) =>
+            ids.has(i.taskId) &&
+            i.status === 'done' &&
+            i.actualSteps?.length === 1 &&
+            !i.actualSteps[0].outcome
+        )
+        .map((i) => {
+          let x = i.actualSteps[0];
+          return netSpans(x.start, x.end, i.actualPauses || []).reduce(
+            (sum, [a, b]) => sum + b - a,
+            0
+          );
+        })
+    );
+  return learnedStepMinutes(samples, base);
+}
+function activityCatalog(d = day()) {
+  return baseActivityCatalog().map((x) => {
+    let p = s.activityPrefs?.[x[0]],
+      base = p?.mins ?? x[3],
+      mins =
+        p?.mins == null &&
+        x[2] === 'Casa' &&
+        x[4] !== 'conditional' &&
+        !/lavadora|tender-la-ropa|recoger-la-ropa-seca|animales|arenero|comederos/.test(x[0])
+          ? learnedActivityMinutes(x[0], base, d)
+          : base;
+    return [x[0], x[1], x[2], mins, x[4], p?.freq ?? x[5]];
+  });
+}
+function cycleBound(x) {
+  return /^(hidratar-el-cuerpo|aplicar-crema-hidratante|aplicar-serum|aplicar-proteccion-solar|aplicar-mascarilla-capilar|lavarme-el-pelo|exfoliar-el-cuerpo|depilarme-cuando-quiera|retocar-el-color|arreglarme-el-flequillo|ponerme-perfume|maquillarme-ligeramente|rutina-facial-de-manana)$/.test(
+    x[0]
+  );
+}
+function optionalChoices(d, cat, mins, n = d === day() ? nowMinutes() : 0, ignoreTime = false) {
+  let l = dayPreferences(d);
+  return rankOpportunities(
+    activityCatalog(d).filter(
+      (x) =>
+        !cycleBound(x) &&
+        (!cat || x[2] === cat) &&
+        x[3] <= mins &&
+        (ignoreTime || (activityFitsTime(x, n) && weatherAllows(x, d, n))) &&
+        !s.optionalDisabled?.includes(x[0]) &&
+        (x[4] !== 'conditional' || laundryReady(x, d, n)) &&
+        !(l.context !== 'Valladolid' && x[2] === 'Casa' && x[4] !== 'habitual') &&
+        !(l.context === 'De viaje' && x[2] === 'Casa') &&
+        (!['Baja', 'Agotada'].includes(l.energy) || x[3] <= 15) &&
+        !s.tasks.some((t) => (t.date || day()) === d && equivalentActivity(x, t)) &&
+        (!x[5] || !opportunityLast(x, d) || datePlus(opportunityLast(x, d), x[5]) <= d)
+    ),
+    d,
+    'general:' + Math.floor(n / 30)
+  );
+}
+function gapSuggestion(d, a, b, used) {
+  let n = d === day() ? Math.max(a, nowMinutes()) : a,
+    mins = b - n;
+  if (mins < 5 || d < day() || s.gapRest?.[d] >= b) return null;
+  let choices = optionalChoices(d, null, mins, n).filter((x) => !used.has(x[0]));
+  let groups = new Set([...used].map((k) => baseActivityCatalog().find((x) => x[0] === k)?.[2]));
+  let key = d + ':' + a + ':' + b,
+    skip = s.gapAlternatives?.[key] || [];
+  if (s.restSlots?.[key]) return null;
+  let eligible = choices.filter((x) => !skip.includes(x[0]));
+  if (!eligible.length) eligible = choices;
+  eligible = rankOpportunities(eligible, d, key + ':' + skip.length);
+  let x = eligible[0];
+  if (x) {
+    let top = opportunityScore(x, d);
+    x = eligible.find((y) => opportunityScore(y, d) === top && !groups.has(y[2])) || x;
+  }
+  if (x) used.add(x[0]);
+  return x;
+}

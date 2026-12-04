@@ -1,16 +1,291 @@
 'use strict';
 // Importación de calendarios y clasificación de compromisos.
-const GOOGLE_ID='814699603366-eid6ngkp5duborqgjjvk9aaudf4u502a.apps.googleusercontent.com';
-const GOOGLE_SCOPES='https://www.googleapis.com/auth/calendar.calendarlist.readonly https://www.googleapis.com/auth/calendar.events.readonly';
-let gToken='',gExpiry=0,gCalendars=[],gSelected=new Set(),gMessage='',gBusy=false,gModes={},gDiag=[];
-function googleKey(e){return e.key||JSON.stringify([e.date,e.start,e.end,e.name])}function googleBlocks(d){return googleEvents(d).filter(e=>e.busy!==false)}function googleEvents(d){return (s.googleAgenda?.blocks||[]).filter(e=>e.date===d&&Number.isFinite(e.start)&&Number.isFinite(e.end)&&e.start>=0&&e.end<=1440&&e.end>e.start).map(e=>({...e,busy:s.googleOverrides?.[googleKey(e)]??e.busy}))}
-function googleDay(d){let a=googleEvents(d).sort((a,b)=>a.start-b.start),g=s.googleAgenda;if(!g)return panel('Calendario personal',`<button data-tab="Ajustes">Conectar Google Calendar</button>`);let p=s.plans?.[d];if(p)return panel('Google Calendar',`<small>Última importación: ${esc(new Date(g.fetched).toLocaleString('es-ES'))}. ${a.length} eventos; consulta la agenda unificada.</small><button data-tab="Ajustes">Gestionar calendarios</button>`);return panel('Google Calendar · compromisos fijos',`<small>Última importación: ${esc(new Date(g.fetched).toLocaleString('es-ES'))} · ${esc(g.from)} a ${esc(g.until)} (excluido)</small>${d<g.from||d>=g.until?'<p>Fecha fuera del intervalo importado.</p>':''}${a.map(e=>`<div class="row"><span>${e.busy===false?'ℹ':'🔒'} ${clock(e.start)}–${clock(e.end)}</span><div class="grow">${esc(e.name)}</div>${p?.items.some(i=>i.kind==='fixed'&&i.status==='pending'&&i.at<e.end&&i.at+i.duration>e.start)?'<small>⚠ Coincide con una misión fija</small>':''}</div>`).join('')||'<p>No hay compromisos importados para esta fecha.</p>'}<button data-tab="Ajustes">Gestionar calendarios</button>`)}
-function googleSettings(){let g=s.googleAgenda;return panel('Google Calendar',`<p>Consulta tus calendarios personales y reserva sus horas ocupadas. Solo lectura.</p><div class="actions"><button class="primary" data-google="connect" ${gBusy?'disabled':''}>${gToken&&Date.now()<gExpiry?'Cambiar cuenta / renovar acceso':'Conectar con Google'}</button>${gCalendars.length?'<button data-google="import" '+(gBusy?'disabled':'')+'>Importar / actualizar</button>':''}${g?'<button data-google="remove" '+(gBusy?'disabled':'')+'>Quitar datos importados</button>':''}</div><p role="status">${esc(gMessage)}</p>${gCalendars.map((c,i)=>`<label class="calendar-choice"><input type="checkbox" data-google-choice="${i}" ${gSelected.has(c.id)?'checked':''} ${gBusy?'disabled':''}><span>${esc(c.summaryOverride||c.summary||'Calendario')}${c.primary?' (principal)':''}</span><select aria-label="Tipo de calendario" data-google-mode="${i}"><option value="busy" ${!['info','strict'].includes(gModes[c.id])?'selected':''}>Bloquea</option><option value="strict" ${gModes[c.id]==='strict'?'selected':''}>Bloquea con hora</option><option value="info" ${gModes[c.id]==='info'?'selected':''}>Informativo</option></select></label>`).join('')}${g?`<p>Última importación: ${esc(new Date(g.fetched).toLocaleString('es-ES'))} · ${g.blocks.length} bloques ocupados.</p>`:''}${gDiag.length?`<details><summary>Diagnóstico de importación (sin nombres)</summary>${gDiag.map(x=>`<p>${esc(x.date)} · ${esc(x.type)} · ${esc(x.result)} · ${x.count}</p>`).join('')}</details>`:''}<small>Importación de 31 días. Los horarios se guardan en tu cuenta; el acceso temporal a Google no se guarda. Actualiza manualmente antes de planificar si hay cambios.</small>`)}
-async function googlePages(path,params,token){let out=[],page;do{let q=new URLSearchParams(params);if(params.eventTypes){q.delete('eventTypes');for(const type of params.eventTypes.split(','))q.append('eventTypes',type)}if(page)q.set('pageToken',page);let r=await fetch('https://www.googleapis.com/calendar/v3/'+path+'?'+q,{headers:{Authorization:'Bearer '+token}});if(!r.ok)throw Error('Google Calendar: HTTP '+r.status);let j=await r.json();out.push(...(j.items||[]));page=j.nextPageToken}while(page);return out}
-function googleConnect(){if(!ready||conflict||gBusy)return;if(!window.google?.accounts?.oauth2){gMessage='Google todavía no está disponible. Recarga la página.';render();return}let owner=account;try{let tc=google.accounts.oauth2.initTokenClient({client_id:GOOGLE_ID,scope:GOOGLE_SCOPES,include_granted_scopes:false,callback:async r=>{if(owner!==account||!ready)return;if(r.error||!r.access_token){gMessage='Autorización no completada: '+(r.error||'sin acceso');render();return}if(!google.accounts.oauth2.hasGrantedAllScopes(r,...GOOGLE_SCOPES.split(' '))){gMessage='Debes autorizar ambos permisos de lectura.';render();return}gToken=r.access_token;gExpiry=Date.now()+Number(r.expires_in||3600)*1000-30000;gBusy=true;gMessage='Consultando calendarios…';render();try{gCalendars=(await googlePages('users/me/calendarList',{maxResults:'250'},gToken)).filter(c=>['owner','writer','reader'].includes(c.accessRole));let previous=s.googleAgenda?.selected||[];gModes={...(s.googleAgenda?.modes||{})};gSelected=new Set(gCalendars.filter(c=>previous.length?previous.includes(c.id):c.primary).map(c=>c.id));gMessage='Selecciona los calendarios y pulsa Importar / actualizar.'}catch(e){gMessage=e.message}finally{gBusy=false;render()}},error_callback:e=>{gMessage='No se abrió o se cerró la autorización de Google.';render()}});tc.requestAccessToken({prompt:'select_account'})}catch(e){gMessage=e.message;render()}}
-function googleLocalDate(x){return `${x.getFullYear()}-${String(x.getMonth()+1).padStart(2,'0')}-${String(x.getDate()).padStart(2,'0')}`}
-function googleEventBlocks(e,from,until,mode='busy'){if(e.status==='cancelled'||e.attendees?.some(a=>a.self&&a.responseStatus==='declined'))return [];let all=!!e.start?.date, a=all?new Date(e.start.date+'T00:00:00'):new Date(e.start?.dateTime),b=all?new Date(e.end?.date+'T00:00:00'):new Date(e.end?.dateTime);if(!Number.isFinite(+a)||!Number.isFinite(+b)||b<=a)return [];let out=[];for(let d=from;d<until;d=datePlus(d,1)){let lo=new Date(d+'T00:00:00'),hi=new Date(datePlus(d,1)+'T00:00:00');if(a>=hi||b<=lo)continue;let start=a<=lo?0:a.getHours()*60+a.getMinutes(),end=b>=hi?1440:b.getHours()*60+b.getMinutes()+(b.getSeconds()>0?1:0);if(end>start)out.push({date:d,start,end,busy:mode!=='info'&&((!all&&(mode==='strict'||e.eventType==='fromGmail'||/\b(flight|vuelo)\b/i.test(e.summary||'')))||(e.transparency!=='transparent'&&!['birthday','workingLocation'].includes(e.eventType))),name:String(e.summary||(e.visibility==='private'?'Ocupado (privado)':'Ocupado')).slice(0,250),key:JSON.stringify([e.calendarKey||'',e.id||e.summary||'',d,start,end]),type:e.eventType||'default'})}return out}
-async function googleImport(){if(gBusy||!ready||conflict)return;if(!gToken||Date.now()>=gExpiry){gMessage='El permiso temporal ha caducado. Pulsa Conectar con Google.';render();return}if(!gSelected.size){gMessage='Selecciona al menos un calendario.';render();return}let owner=account,selected=[...gSelected],from=day(),until=datePlus(from,31),token=gToken;gBusy=true;gMessage='Importando compromisos…';render();try{let blocks=[],diag=new Map();for(let id of selected){let events=await googlePages('calendars/'+encodeURIComponent(id)+'/events',{timeMin:new Date(from+'T00:00:00').toISOString(),timeMax:new Date(until+'T00:00:00').toISOString(),singleEvents:'true',showDeleted:'false',maxResults:'2500',eventTypes:'default,fromGmail,birthday,focusTime,outOfOffice,workingLocation'},token);for(let e of events){let b=googleEventBlocks({...e,calendarKey:id},from,until,gModes[id]);blocks.push(...b);let date=String(e.start?.date||e.start?.dateTime||'sin fecha').slice(0,10),type=e.eventType||'default',result=b.length?(b.some(x=>x.busy)?'ocupado':'informativo'):'omitido';let k=JSON.stringify([date,type,result+(e.transparency==='transparent'?' · disponible':'')]);diag.set(k,(diag.get(k)||0)+1)}}if(owner!==account||!ready||conflict)throw Error('La sesión ha cambiado');let unique=new Map(blocks.map(e=>[googleKey(e),e]));gDiag=[...diag].map(([k,count])=>{let [date,type,result]=JSON.parse(k);return {date,type,result,count}}).sort((a,b)=>a.date.localeCompare(b.date));s.googleAgenda={selected,modes:{...gModes},from,until,fetched:new Date().toISOString(),blocks:[...unique.values()]};for(let d of Object.keys(s.plans||{}).sort())if(d>=from&&d<until){let p=s.plans[d];reschedule(p,d===day()?nowMinutes():p.start,d)}normalizePlans();gMessage='Importación completada. Los horarios existentes se han reajustado.';save()}catch(e){gMessage=e.message+' · Se conserva la última importación si existe.'}finally{gBusy=false;render()}}
-document.addEventListener('change',e=>{if(e.target.matches('[data-google-mode]')){let c=gCalendars[Number(e.target.dataset.googleMode)];if(c)gModes[c.id]=e.target.value;return}if(!e.target.matches('[data-google-choice]'))return;let c=gCalendars[Number(e.target.dataset.googleChoice)];if(c){if(e.target.checked)gSelected.add(c.id);else gSelected.delete(c.id)}});
-document.addEventListener('click',e=>{let b=e.target.closest('[data-google]');if(!b)return;if(b.dataset.google==='connect')googleConnect();else if(b.dataset.google==='import')googleImport();else if(b.dataset.google==='remove'&&ready&&!conflict&&!gBusy&&confirm('¿Quitar los compromisos importados de Mi aventura diaria? No se borrarán de Google.')){delete s.googleAgenda;gMessage='Datos importados retirados. Regenera el horario si lo necesitas.';save()}});
-
+const GOOGLE_ID = '814699603366-eid6ngkp5duborqgjjvk9aaudf4u502a.apps.googleusercontent.com';
+const GOOGLE_SCOPES =
+  'https://www.googleapis.com/auth/calendar.calendarlist.readonly https://www.googleapis.com/auth/calendar.events.readonly';
+let gToken = '',
+  gExpiry = 0,
+  gCalendars = [],
+  gSelected = new Set(),
+  gMessage = '',
+  gBusy = false,
+  gModes = {},
+  gDiag = [];
+function googleKey(e) {
+  return e.key || JSON.stringify([e.date, e.start, e.end, e.name]);
+}
+function googleBlocks(d) {
+  return googleEvents(d).filter((e) => e.busy !== false);
+}
+function googleEvents(d) {
+  return (s.googleAgenda?.blocks || [])
+    .filter(
+      (e) =>
+        e.date === d &&
+        Number.isFinite(e.start) &&
+        Number.isFinite(e.end) &&
+        e.start >= 0 &&
+        e.end <= 1440 &&
+        e.end > e.start
+    )
+    .map((e) => ({ ...e, busy: s.googleOverrides?.[googleKey(e)] ?? e.busy }));
+}
+function googleDay(d) {
+  let a = googleEvents(d).sort((a, b) => a.start - b.start),
+    g = s.googleAgenda;
+  if (!g)
+    return panel(
+      'Calendario personal',
+      `<button data-tab="Ajustes">Conectar Google Calendar</button>`
+    );
+  let p = s.plans?.[d];
+  if (p)
+    return panel(
+      'Google Calendar',
+      `<small>Última importación: ${esc(new Date(g.fetched).toLocaleString('es-ES'))}. ${a.length} eventos; consulta la agenda unificada.</small><button data-tab="Ajustes">Gestionar calendarios</button>`
+    );
+  return panel(
+    'Google Calendar · compromisos fijos',
+    `<small>Última importación: ${esc(new Date(g.fetched).toLocaleString('es-ES'))} · ${esc(g.from)} a ${esc(g.until)} (excluido)</small>${d < g.from || d >= g.until ? '<p>Fecha fuera del intervalo importado.</p>' : ''}${a.map((e) => `<div class="row"><span>${e.busy === false ? 'ℹ' : '🔒'} ${clock(e.start)}–${clock(e.end)}</span><div class="grow">${esc(e.name)}</div>${p?.items.some((i) => i.kind === 'fixed' && i.status === 'pending' && i.at < e.end && i.at + i.duration > e.start) ? '<small>⚠ Coincide con una misión fija</small>' : ''}</div>`).join('') || '<p>No hay compromisos importados para esta fecha.</p>'}<button data-tab="Ajustes">Gestionar calendarios</button>`
+  );
+}
+function googleSettings() {
+  let g = s.googleAgenda;
+  return panel(
+    'Google Calendar',
+    `<p>Consulta tus calendarios personales y reserva sus horas ocupadas. Solo lectura.</p><div class="actions"><button class="primary" data-google="connect" ${gBusy ? 'disabled' : ''}>${gToken && Date.now() < gExpiry ? 'Cambiar cuenta / renovar acceso' : 'Conectar con Google'}</button>${gCalendars.length ? '<button data-google="import" ' + (gBusy ? 'disabled' : '') + '>Importar / actualizar</button>' : ''}${g ? '<button data-google="remove" ' + (gBusy ? 'disabled' : '') + '>Quitar datos importados</button>' : ''}</div><p role="status">${esc(gMessage)}</p>${gCalendars.map((c, i) => `<label class="calendar-choice"><input type="checkbox" data-google-choice="${i}" ${gSelected.has(c.id) ? 'checked' : ''} ${gBusy ? 'disabled' : ''}><span>${esc(c.summaryOverride || c.summary || 'Calendario')}${c.primary ? ' (principal)' : ''}</span><select aria-label="Tipo de calendario" data-google-mode="${i}"><option value="busy" ${!['info', 'strict'].includes(gModes[c.id]) ? 'selected' : ''}>Bloquea</option><option value="strict" ${gModes[c.id] === 'strict' ? 'selected' : ''}>Bloquea con hora</option><option value="info" ${gModes[c.id] === 'info' ? 'selected' : ''}>Informativo</option></select></label>`).join('')}${g ? `<p>Última importación: ${esc(new Date(g.fetched).toLocaleString('es-ES'))} · ${g.blocks.length} bloques ocupados.</p>` : ''}${gDiag.length ? `<details><summary>Diagnóstico de importación (sin nombres)</summary>${gDiag.map((x) => `<p>${esc(x.date)} · ${esc(x.type)} · ${esc(x.result)} · ${x.count}</p>`).join('')}</details>` : ''}<small>Importación de 31 días. Los horarios se guardan en tu cuenta; el acceso temporal a Google no se guarda. Actualiza manualmente antes de planificar si hay cambios.</small>`
+  );
+}
+async function googlePages(path, params, token) {
+  let out = [],
+    page;
+  do {
+    let q = new URLSearchParams(params);
+    if (params.eventTypes) {
+      q.delete('eventTypes');
+      for (const type of params.eventTypes.split(',')) q.append('eventTypes', type);
+    }
+    if (page) q.set('pageToken', page);
+    let r = await fetch('https://www.googleapis.com/calendar/v3/' + path + '?' + q, {
+      headers: { Authorization: 'Bearer ' + token },
+    });
+    if (!r.ok) throw Error('Google Calendar: HTTP ' + r.status);
+    let j = await r.json();
+    out.push(...(j.items || []));
+    page = j.nextPageToken;
+  } while (page);
+  return out;
+}
+function googleConnect() {
+  if (!ready || conflict || gBusy) return;
+  if (!window.google?.accounts?.oauth2) {
+    gMessage = 'Google todavía no está disponible. Recarga la página.';
+    render();
+    return;
+  }
+  let owner = account;
+  try {
+    let tc = google.accounts.oauth2.initTokenClient({
+      client_id: GOOGLE_ID,
+      scope: GOOGLE_SCOPES,
+      include_granted_scopes: false,
+      callback: async (r) => {
+        if (owner !== account || !ready) return;
+        if (r.error || !r.access_token) {
+          gMessage = 'Autorización no completada: ' + (r.error || 'sin acceso');
+          render();
+          return;
+        }
+        if (!google.accounts.oauth2.hasGrantedAllScopes(r, ...GOOGLE_SCOPES.split(' '))) {
+          gMessage = 'Debes autorizar ambos permisos de lectura.';
+          render();
+          return;
+        }
+        gToken = r.access_token;
+        gExpiry = Date.now() + Number(r.expires_in || 3600) * 1000 - 30000;
+        gBusy = true;
+        gMessage = 'Consultando calendarios…';
+        render();
+        try {
+          gCalendars = (
+            await googlePages('users/me/calendarList', { maxResults: '250' }, gToken)
+          ).filter((c) => ['owner', 'writer', 'reader'].includes(c.accessRole));
+          let previous = s.googleAgenda?.selected || [];
+          gModes = { ...(s.googleAgenda?.modes || {}) };
+          gSelected = new Set(
+            gCalendars
+              .filter((c) => (previous.length ? previous.includes(c.id) : c.primary))
+              .map((c) => c.id)
+          );
+          gMessage = 'Selecciona los calendarios y pulsa Importar / actualizar.';
+        } catch (e) {
+          gMessage = e.message;
+        } finally {
+          gBusy = false;
+          render();
+        }
+      },
+      error_callback: (e) => {
+        gMessage = 'No se abrió o se cerró la autorización de Google.';
+        render();
+      },
+    });
+    tc.requestAccessToken({ prompt: 'select_account' });
+  } catch (e) {
+    gMessage = e.message;
+    render();
+  }
+}
+function googleLocalDate(x) {
+  return `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, '0')}-${String(x.getDate()).padStart(2, '0')}`;
+}
+function googleEventBlocks(e, from, until, mode = 'busy') {
+  if (
+    e.status === 'cancelled' ||
+    e.attendees?.some((a) => a.self && a.responseStatus === 'declined')
+  )
+    return [];
+  let all = !!e.start?.date,
+    a = all ? new Date(e.start.date + 'T00:00:00') : new Date(e.start?.dateTime),
+    b = all ? new Date(e.end?.date + 'T00:00:00') : new Date(e.end?.dateTime);
+  if (!Number.isFinite(+a) || !Number.isFinite(+b) || b <= a) return [];
+  let out = [];
+  for (let d = from; d < until; d = datePlus(d, 1)) {
+    let lo = new Date(d + 'T00:00:00'),
+      hi = new Date(datePlus(d, 1) + 'T00:00:00');
+    if (a >= hi || b <= lo) continue;
+    let start = a <= lo ? 0 : a.getHours() * 60 + a.getMinutes(),
+      end = b >= hi ? 1440 : b.getHours() * 60 + b.getMinutes() + (b.getSeconds() > 0 ? 1 : 0);
+    if (end > start)
+      out.push({
+        date: d,
+        start,
+        end,
+        busy:
+          mode !== 'info' &&
+          ((!all &&
+            (mode === 'strict' ||
+              e.eventType === 'fromGmail' ||
+              /\b(flight|vuelo)\b/i.test(e.summary || ''))) ||
+            (e.transparency !== 'transparent' &&
+              !['birthday', 'workingLocation'].includes(e.eventType))),
+        name: String(
+          e.summary || (e.visibility === 'private' ? 'Ocupado (privado)' : 'Ocupado')
+        ).slice(0, 250),
+        key: JSON.stringify([e.calendarKey || '', e.id || e.summary || '', d, start, end]),
+        type: e.eventType || 'default',
+      });
+  }
+  return out;
+}
+async function googleImport() {
+  if (gBusy || !ready || conflict) return;
+  if (!gToken || Date.now() >= gExpiry) {
+    gMessage = 'El permiso temporal ha caducado. Pulsa Conectar con Google.';
+    render();
+    return;
+  }
+  if (!gSelected.size) {
+    gMessage = 'Selecciona al menos un calendario.';
+    render();
+    return;
+  }
+  let owner = account,
+    selected = [...gSelected],
+    from = day(),
+    until = datePlus(from, 31),
+    token = gToken;
+  gBusy = true;
+  gMessage = 'Importando compromisos…';
+  render();
+  try {
+    let blocks = [],
+      diag = new Map();
+    for (let id of selected) {
+      let events = await googlePages(
+        'calendars/' + encodeURIComponent(id) + '/events',
+        {
+          timeMin: new Date(from + 'T00:00:00').toISOString(),
+          timeMax: new Date(until + 'T00:00:00').toISOString(),
+          singleEvents: 'true',
+          showDeleted: 'false',
+          maxResults: '2500',
+          eventTypes: 'default,fromGmail,birthday,focusTime,outOfOffice,workingLocation',
+        },
+        token
+      );
+      for (let e of events) {
+        let b = googleEventBlocks({ ...e, calendarKey: id }, from, until, gModes[id]);
+        blocks.push(...b);
+        let date = String(e.start?.date || e.start?.dateTime || 'sin fecha').slice(0, 10),
+          type = e.eventType || 'default',
+          result = b.length ? (b.some((x) => x.busy) ? 'ocupado' : 'informativo') : 'omitido';
+        let k = JSON.stringify([
+          date,
+          type,
+          result + (e.transparency === 'transparent' ? ' · disponible' : ''),
+        ]);
+        diag.set(k, (diag.get(k) || 0) + 1);
+      }
+    }
+    if (owner !== account || !ready || conflict) throw Error('La sesión ha cambiado');
+    let unique = new Map(blocks.map((e) => [googleKey(e), e]));
+    gDiag = [...diag]
+      .map(([k, count]) => {
+        let [date, type, result] = JSON.parse(k);
+        return { date, type, result, count };
+      })
+      .sort((a, b) => a.date.localeCompare(b.date));
+    s.googleAgenda = {
+      selected,
+      modes: { ...gModes },
+      from,
+      until,
+      fetched: new Date().toISOString(),
+      blocks: [...unique.values()],
+    };
+    for (let d of Object.keys(s.plans || {}).sort())
+      if (d >= from && d < until) {
+        let p = s.plans[d];
+        reschedule(p, d === day() ? nowMinutes() : p.start, d);
+      }
+    normalizePlans();
+    gMessage = 'Importación completada. Los horarios existentes se han reajustado.';
+    save();
+  } catch (e) {
+    gMessage = e.message + ' · Se conserva la última importación si existe.';
+  } finally {
+    gBusy = false;
+    render();
+  }
+}
+document.addEventListener('change', (e) => {
+  if (e.target.matches('[data-google-mode]')) {
+    let c = gCalendars[Number(e.target.dataset.googleMode)];
+    if (c) gModes[c.id] = e.target.value;
+    return;
+  }
+  if (!e.target.matches('[data-google-choice]')) return;
+  let c = gCalendars[Number(e.target.dataset.googleChoice)];
+  if (c) {
+    if (e.target.checked) gSelected.add(c.id);
+    else gSelected.delete(c.id);
+  }
+});
+document.addEventListener('click', (e) => {
+  let b = e.target.closest('[data-google]');
+  if (!b) return;
+  if (b.dataset.google === 'connect') googleConnect();
+  else if (b.dataset.google === 'import') googleImport();
+  else if (
+    b.dataset.google === 'remove' &&
+    ready &&
+    !conflict &&
+    !gBusy &&
+    confirm('¿Quitar los compromisos importados de Mi aventura diaria? No se borrarán de Google.')
+  ) {
+    delete s.googleAgenda;
+    gMessage = 'Datos importados retirados. Regenera el horario si lo necesitas.';
+    save();
+  }
+});
