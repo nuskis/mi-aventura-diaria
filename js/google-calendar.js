@@ -15,7 +15,8 @@ function googleKey(e) {
   return e.key || JSON.stringify([e.date, e.start, e.end, e.name]);
 }
 function googleBlocks(d) {
-  return googleEvents(d).filter((e) => e.busy !== false);
+  const events = googleEvents(d).filter((e) => e.busy !== false);
+  return [...events, ...socialPreparationBlocks(events)];
 }
 function googleEvents(d) {
   return (s.googleAgenda?.blocks || [])
