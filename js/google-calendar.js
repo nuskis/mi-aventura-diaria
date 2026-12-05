@@ -14,11 +14,41 @@ let gToken = '',
 function googleKey(e) {
   return e.key || JSON.stringify([e.date, e.start, e.end, e.name]);
 }
+function googleOccurrenceIdentity(uid, original) {
+  const time = original && original.includes('T') ? Date.parse(original) : NaN;
+  return JSON.stringify(['ical', uid, Number.isFinite(time) ? new Date(time).toISOString() : original]);
+}
+
+function googleStableOccurrence(event) {
+  if (event.identity) return event.identity;
+  if (!event.occurrence || event.allDay) return event.occurrence;
+  // Los estados de antes de esta versión guardaban también la fecha de la agenda.
+  try {
+    const [uid, original, date] = JSON.parse(event.occurrence);
+    if (typeof uid !== 'string' || typeof original !== 'string' || date !== event.date)
+      return event.occurrence;
+    const [calendar, eventId] = JSON.parse(googleKey(event));
+    if (uid === calendar && original === eventId)
+      return JSON.stringify(['calendar', calendar, eventId]);
+    return googleOccurrenceIdentity(uid, original);
+  } catch {
+    return event.occurrence;
+  }
+}
+
 function googlePreferenceKey(event) {
-  return event.occurrence ? 'occurrence:' + event.occurrence : googleKey(event);
+  const identity = googleStableOccurrence(event);
+  return identity ? 'occurrence:' + identity : googleKey(event);
 }
 function googlePreference(preferences, event) {
-  return preferences?.[googlePreferenceKey(event)] ?? preferences?.[googleKey(event)];
+  return preferences?.[googlePreferenceKey(event)] ??
+    preferences?.['occurrence:' + event.occurrence] ?? preferences?.[googleKey(event)];
+}
+function googleOutingKey(event) {
+  return 'google:' + (event.occurrence || googleKey(event));
+}
+function googleOutingPreferenceKey(event) {
+  return 'google:' + (googleStableOccurrence(event) || googleKey(event));
 }
 function googleIsWork(event) {
   return googlePreference(s.googleWork, event) === true;
@@ -43,19 +73,43 @@ function googleEvents(d) {
 // Promueve ajustes antiguos antes de reemplazar los eventos durante una importación.
 function preserveGooglePreferences(events) {
   for (const event of events) {
-    if (!event.occurrence) continue;
-    const oldKey = googleKey(event);
+    if (!event.occurrence && !event.identity) continue;
     const stableKey = googlePreferenceKey(event);
     for (const preferences of [s.googleWork, s.googleOverrides]) {
-      if (preferences?.[oldKey] !== undefined && preferences[stableKey] === undefined)
-        preferences[stableKey] = preferences[oldKey];
+      const previous = googlePreference(preferences, event);
+      if (previous !== undefined && preferences[stableKey] === undefined)
+        preferences[stableKey] = previous;
     }
     const settings = s.outingPreferences;
-    const oldOuting = 'google:' + oldKey;
-    const stableOuting = 'google:' + event.occurrence;
-    if (settings?.[oldOuting] && !settings[stableOuting]) settings[stableOuting] = settings[oldOuting];
+    const stableOuting = googleOutingPreferenceKey(event);
+    const previous = settings?.[googleOutingKey(event)] ?? settings?.['google:' + googleKey(event)];
+    if (previous && !settings[stableOuting]) settings[stableOuting] = previous;
   }
 }
+
+function replaceGoogleAgenda(agenda) {
+  const previous = s.googleAgenda?.blocks || [];
+  preserveGooglePreferences([...previous, ...agenda.blocks]);
+  const plannedSources = new Map(previous.filter((event) => !event.continues && s.plans?.[event.date])
+    .map((event) => [googlePreferenceKey(event), event.date]));
+  s.googleAgenda = agenda;
+
+  for (const event of agenda.blocks) {
+    if (s.plans?.[event.date] || googleIsWork(event)) continue;
+    const busy = googlePreference(s.googleOverrides, event) ?? event.busy;
+    if (!outingEligible({ ...event, busy })) continue;
+    const oldDate = plannedSources.get(googlePreferenceKey(event));
+    if (!oldDate || oldDate === event.date) continue;
+    if (outingPlanSegments({ items: [] }, event.date).length) getOrCreateDayPlan(event.date);
+  }
+  for (const date of Object.keys(s.plans || {}).sort()) {
+    if (date < agenda.from || date >= agenda.until) continue;
+    const plan = s.plans[date];
+    reschedule(plan, date === day() ? nowMinutes() : plan.start, date);
+  }
+  normalizePlans();
+}
+
 function googleDay(d) {
   let a = googleEvents(d).sort((a, b) => a.start - b.start),
     g = s.googleAgenda;
@@ -72,7 +126,7 @@ function googleDay(d) {
     );
   return panel(
     'Google Calendar · compromisos fijos',
-    `<small>Última importación: ${esc(new Date(g.fetched).toLocaleString('es-ES'))} · ${esc(g.from)} a ${esc(g.until)} (excluido)</small>${d < g.from || d >= g.until ? '<p>Fecha fuera del intervalo importado.</p>' : ''}${a.map((e) => `<div class="row"><span>${e.busy === false ? 'ℹ' : '🔒'} ${clock(e.start)}–${clock(e.end)}</span><div class="grow">${esc(e.name)}</div>${outingEligible(e) && !googleIsWork(e) && d >= day() ? outingButton('google:' + (e.occurrence || googleKey(e))) : ''}${p?.items.some((i) => i.kind === 'fixed' && i.status === 'pending' && i.at < e.end && i.at + i.duration > e.start) ? '<small>⚠ Coincide con una misión fija</small>' : ''}</div>`).join('') || '<p>No hay compromisos importados para esta fecha.</p>'}<button data-tab="Ajustes">Gestionar calendarios</button>`
+    `<small>Última importación: ${esc(new Date(g.fetched).toLocaleString('es-ES'))} · ${esc(g.from)} a ${esc(g.until)} (excluido)</small>${d < g.from || d >= g.until ? '<p>Fecha fuera del intervalo importado.</p>' : ''}${a.map((e) => `<div class="row"><span>${e.busy === false ? 'ℹ' : '🔒'} ${clock(e.start)}–${clock(e.end)}</span><div class="grow">${esc(e.name)}</div>${outingEligible(e) && !googleIsWork(e) && d >= day() ? outingButton(googleOutingKey(e)) : ''}${p?.items.some((i) => i.kind === 'fixed' && i.status === 'pending' && i.at < e.end && i.at + i.duration > e.start) ? '<small>⚠ Coincide con una misión fija</small>' : ''}</div>`).join('') || '<p>No hay compromisos importados para esta fecha.</p>'}<button data-tab="Ajustes">Gestionar calendarios</button>`
   );
 }
 function googleSettings() {
@@ -208,6 +262,9 @@ function googleEventBlocks(e, from, until, mode = 'busy') {
           : undefined,
         occurrence: e.iCalUID ? JSON.stringify([e.iCalUID, e.originalStartTime?.dateTime || '', d]) :
           e.id ? JSON.stringify([e.calendarKey || '', e.id, d]) : undefined,
+        identity: all ? undefined : e.iCalUID
+          ? googleOccurrenceIdentity(e.iCalUID, e.originalStartTime?.dateTime || '')
+          : e.id ? JSON.stringify(['calendar', e.calendarKey || '', e.id]) : undefined,
         type: e.eventType || 'default',
       });
   }
@@ -271,21 +328,14 @@ async function googleImport() {
         return { date, type, result, count };
       })
       .sort((a, b) => a.date.localeCompare(b.date));
-    preserveGooglePreferences([...(s.googleAgenda?.blocks || []), ...unique.values()]);
-    s.googleAgenda = {
+    replaceGoogleAgenda({
       selected,
       modes: { ...gModes },
       from,
       until,
       fetched: new Date().toISOString(),
       blocks: [...unique.values()],
-    };
-    for (let d of Object.keys(s.plans || {}).sort())
-      if (d >= from && d < until) {
-        let p = s.plans[d];
-        reschedule(p, d === day() ? nowMinutes() : p.start, d);
-      }
-    normalizePlans();
+    });
     gMessage = 'Importación completada. Los horarios existentes se han reajustado.';
     save();
   } catch (e) {
