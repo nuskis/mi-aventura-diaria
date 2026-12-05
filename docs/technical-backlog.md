@@ -28,6 +28,7 @@ Supabase y Google Calendar se describen en la [arquitectura](architecture.md) y 
 | 0.16.96 | Hora alternativa automática cuando la franja de alimentación está completamente ocupada. |
 | 0.16.97 | La ducha reservada para una salida sustituye el paso de ducharse de la rutina pendiente. |
 | 0.16.98 | La agenda explica los bloqueos de las actividades pendientes. Regresión móvil de una comida que se alarga con otra cita el mismo día. |
+| 0.16.99 | Al volver a la app, el plan recupera el tiempo extra de la actividad en curso y avisa si afecta a un compromiso fijo. |
 
 Las PR #3 y #4 introdujeron copias cifradas y la reserva social preliminar. La PR #4 corrigió
 también la captura del estado para exportación y quedó incorporada en `dc8109a`.

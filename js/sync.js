@@ -111,7 +111,8 @@ async function enter(session) {
     $('app').inert = false;
     status('Conectado');
     if (row && !dirty) recordConfirmedVersion(row.data, revision);
-    if (dirty) queueSync();
+    if (catchUpOverdueRun()) save();
+    else if (dirty) queueSync();
   } catch (e) {
     if (generation !== sessionGeneration) return;
     msg.textContent = 'No se pudo cargar tu aventura: ' + e.message;
@@ -220,11 +221,16 @@ function recordConfirmedVersion(data, confirmedRevision) {
   }
 }
 
-function canRefresh() {
-  return ready && (typeof financeVaultSaving === 'undefined' || !financeVaultSaving) && !busy && !dirty && !conflict && !document.hidden &&
+function canUpdateVisibleState() {
+  return ready && (typeof financeVaultSaving === 'undefined' || !financeVaultSaving) &&
+    !conflict && !document.hidden &&
     !ritualEditing && ritualStep === 0 && !document.querySelector('dialog[open]') &&
     !document.querySelector('[data-form="prepare-day"]')?.closest('details')?.open &&
     !['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement?.tagName);
+}
+
+function canRefresh() {
+  return !busy && !dirty && canUpdateVisibleState();
 }
 
 async function refresh() {
@@ -348,8 +354,16 @@ setInterval(() => {
   if (dirty) flush();
   else refresh();
 }, 15000);
-document.addEventListener('visibilitychange', refresh);
-window.addEventListener('focus', refresh);
+async function resumeAdventure() {
+  if (!canUpdateVisibleState()) return;
+  await refresh();
+  if (canUpdateVisibleState() && catchUpOverdueRun()) save();
+}
+document.addEventListener('visibilitychange', resumeAdventure);
+window.addEventListener('focus', resumeAdventure);
+window.addEventListener('pageshow', (event) => {
+  if (event.persisted) resumeAdventure();
+});
 window.addEventListener('beforeunload', (e) => {
   if (dirty || (typeof financeVaultSaving !== 'undefined' && financeVaultSaving)) {
     e.preventDefault();
