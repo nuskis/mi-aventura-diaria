@@ -1,0 +1,151 @@
+"""Prueba con Auth y PostgREST reales en Supabase local. Solo usa datos ficticios."""
+import json
+from datetime import datetime, timedelta
+import re
+from mimetypes import guess_type
+from os import environ
+from pathlib import Path
+from urllib.error import HTTPError
+from urllib.request import ProxyHandler, Request, build_opener
+from uuid import uuid4
+
+from playwright.sync_api import expect, sync_playwright
+
+root = Path(__file__).resolve().parents[2]
+api = 'http://127.0.0.1:54321'
+origin = api
+public_key = environ['ADVENTURE_TEST_SUPABASE_KEY']
+client_bundle = Path(environ['ADVENTURE_TEST_SUPABASE_JS'])
+local_http = build_opener(ProxyHandler({}))
+
+
+def request(path, method='GET', payload=None, token=None):
+    headers = {'apikey': public_key, 'Content-Type': 'application/json', 'Prefer': 'return=representation'}
+    if token:
+        headers['Authorization'] = 'Bearer ' + token
+    data = json.dumps(payload).encode() if payload is not None else None
+    with local_http.open(Request(api + path, data=data, headers=headers, method=method), timeout=10) as response:
+        return json.load(response)
+
+
+def state(context):
+    return {'version': 1, 'tasks': [], 'habits': [], 'goals': [], 'rewards': [],
+            'redemptions': [], 'logs': {}, 'context': context}
+
+
+def account(context):
+    email = f'aventura-{uuid4().hex}@example.com'
+    password = uuid4().hex
+    session = request('/auth/v1/signup', 'POST', {'email': email, 'password': password})
+    owner = session['user']['id']
+    token = session['access_token']
+    request('/rest/v1/adventure_state', 'POST', {'user_id': owner, 'data': state(context)}, token)
+    return owner, email, password, token
+
+
+def rows(token, owner=None):
+    query = '?select=user_id,data,updated_at'
+    if owner:
+        query += '&user_id=eq.' + owner
+    return request('/rest/v1/adventure_state' + query, token=token)
+
+
+def serve(route):
+    url = route.request.url
+    if url.startswith((api + '/auth/v1/', api + '/rest/v1/')):
+        request = route.request
+        upstream = Request(url, method=request.method, data=request.post_data_buffer,
+                           headers=request.headers)
+        try:
+            response = local_http.open(upstream, timeout=10)
+        except HTTPError as error:
+            response = error
+        headers = {key: value for key, value in response.headers.items()
+                   if key.lower() not in ('content-length', 'content-encoding', 'transfer-encoding')}
+        route.fulfill(status=response.code, headers=headers, body=response.read())
+        return
+    if url == 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2':
+        route.fulfill(path=client_bundle, content_type='application/javascript')
+        return
+    if not url.startswith(origin + '/'):
+        route.abort()
+        return
+    relative = url.removeprefix(origin + '/').split('?')[0] or 'index.html'
+    path = root / relative
+    if relative == 'js/sync.js':
+        source = path.read_text()
+        # Sustituye todo el bloque del cliente antes de que el navegador lo ejecute.
+        client = f'const client = window.supabase?.createClient({json.dumps(api)}, {json.dumps(public_key)});'
+        source, count = re.subn(r'const client = window\.supabase\?\.createClient\([\s\S]*?\);', client, source, count=1)
+        assert count == 1
+        route.fulfill(body=source, content_type='application/javascript')
+    elif path.is_file():
+        route.fulfill(path=path, content_type=guess_type(path)[0])
+    else:
+        route.fulfill(status=404)
+
+
+def login(page, email, password):
+    page.get_by_label('Correo electrónico').fill(email)
+    page.get_by_label('Contraseña', exact=True).fill(password)
+    page.get_by_role('button', name='Entrar', exact=True).click()
+    expect(page.locator('main')).to_be_visible()
+
+
+def open_history(page):
+    page.locator('nav [data-tab="Más"]').click()
+    page.get_by_text('Datos y copias de seguridad', exact=True).click()
+    page.get_by_text('Historial y recuperación', exact=True).click()
+
+
+first, first_email, first_password, first_token = account('Viaje')
+initial_revision = rows(first_token)[0]['updated_at']
+# Una sesión de la misma cuenta guarda una versión posterior antes de reabrir el navegador.
+changed = request('/rest/v1/adventure_state?user_id=eq.' + first, 'PATCH',
+                  {'data': state('Mataró'), 'updated_at': (datetime.fromisoformat(initial_revision) + timedelta(seconds=1)).isoformat()}, first_token)
+assert len(changed) == 1
+second, second_email, second_password, second_token = account('Otro')
+assert [row['user_id'] for row in rows(first_token)] == [first]
+assert [row['user_id'] for row in rows(second_token)] == [second]
+assert rows(first_token, second) == []
+assert request('/rest/v1/adventure_state?user_id=eq.' + second, 'PATCH',
+               {'data': state('Viaje')}, first_token) == []
+assert rows(second_token)[0]['data']['context'] == 'Otro'
+
+with sync_playwright() as playwright:
+    browser = playwright.chromium.launch(
+        executable_path=environ.get('PLAYWRIGHT_CHROMIUM_EXECUTABLE'), args=['--no-sandbox'])
+    errors = []
+
+    def tab():
+        page = browser.new_page(viewport={'width': 390, 'height': 844})
+        page.route('**/*', serve)
+        page.on('pageerror', lambda error: errors.append(str(error)))
+        page.on('dialog', lambda dialog: dialog.accept())
+        page.goto(origin)
+        return page
+
+    first_page = tab()
+    first_page.evaluate("""([owner, revision]) => localStorage.setItem(KEY + '-pending-' + owner,
+      JSON.stringify({ data: {...fresh(), context:'Valladolid'}, revision, dirty:true }))
+      """, [first, initial_revision])
+    login(first_page, first_email, first_password)
+    second_page = tab()
+    login(second_page, second_email, second_password)
+
+    first_page.get_by_role('button', name='Resolver conflicto').click()
+    first_page.get_by_role('button', name='Continuar con la nube').click()
+    expect(first_page.locator('#syncstatus')).to_contain_text('Ambas versiones')
+    assert rows(first_token)[0]['data']['context'] == 'Mataró'
+    open_history(first_page)
+    local = first_page.locator('.row').filter(has_text='Cambios locales en conflicto')
+    local.get_by_role('button', name='Restaurar', exact=True).click()
+    expect(first_page.locator('#syncstatus')).to_contain_text('Sincronizado')
+    assert rows(first_token)[0]['data']['context'] == 'Valladolid'
+
+    open_history(second_page)
+    expect(second_page.locator('.row').filter(has_text='Copia diaria')).to_be_visible()
+    expect(second_page.locator('.row').filter(has_text='Cambios locales en conflicto')).to_have_count(0)
+    assert rows(second_token)[0]['data']['context'] == 'Otro'
+    assert not errors, errors
+    print('Supabase local real: dos cuentas, RLS de lectura/escritura, conflicto y restauración en navegador')

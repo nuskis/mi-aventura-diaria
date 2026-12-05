@@ -15,6 +15,7 @@ Supabase y Google Calendar se describen en la [arquitectura](architecture.md) y 
 | 0.16.83 | Contexto permanente, ajustes de Google por ocurrencia y protección frente a revisiones remotas anteriores. |
 | 0.16.84 | Avance parcial con minutos pendientes, desbloqueo por otra actividad y preferencia de áreas en huecos automáticos. |
 | 0.16.85 | Avance parcial también en rutinas, trabajo, preparación y actividades fijas. |
+| 0.16.86 | Acceso a Dinero restaurado desde Más y prueba de recuperación para una instancia Supabase local. |
 
 Las PR #3 y #4 introdujeron copias cifradas y la reserva social preliminar. La PR #4 corrigió
 también la captura del estado para exportación y quedó incorporada en `dc8109a`.
@@ -45,8 +46,9 @@ La [guía del código](guia-codigo.md) orienta las revisiones por módulo.
   Mantener RLS y políticas por propietario de `public.adventure_state`. No usar datos de producción
   en pruebas ni contratar Supabase Pro.
 - Ampliar pruebas de migraciones, motor completo, dependencias y recuperación. Ejecutar dos
-  sesiones reales únicamente en un entorno Supabase aislado. Las pruebas actuales de navegador
-  simulan Supabase y bloquean la red externa.
+  sesiones reales únicamente en un entorno Supabase aislado. La prueba local con Auth y PostgREST
+  reales ya verifica aislamiento y restauración con dos cuentas ficticias. Ampliar a carreras,
+  desconexiones y sesiones simultáneas de la misma cuenta.
 
 ## Mantenimiento y financiación
 
