@@ -930,6 +930,32 @@ function activityDependencies(p, i, d) {
 function mandatoryActivity(i) {
   return isPetFeeding(i) || isPetFeeding(s.tasks.find((t) => t.id === i?.taskId));
 }
+// Busca dentro del día sin mover una comida a la franja de otra.
+function alternativePetFeedingSlot(plan, item, earliest, isBusy) {
+  if (!Number.isFinite(item.from) || !Number.isFinite(item.to)) return undefined;
+  let start = Math.max(earliest, item.deferUntil || 0);
+  let end = plan.end;
+  for (const other of plan.items) {
+    if (other === item || other.status === 'skipped' || !mandatoryActivity(other)) continue;
+    const from = other.kind === 'fixed' ? other.at : other.from;
+    const to = other.kind === 'fixed' ? other.at + other.duration : other.to;
+    if (to <= item.from) start = Math.max(start, to);
+    if (from >= item.to) end = Math.min(end, from);
+  }
+  let chosen;
+  let closest = Infinity;
+  for (let at = start; at + item.duration <= end; at++) {
+    const finish = at + item.duration;
+    if ((at >= item.from && finish <= item.to) || isBusy(at, finish)) continue;
+    const distance = Math.abs(at - Math.min(Math.max(at, item.from), item.to - item.duration));
+    if (distance < closest) {
+      closest = distance;
+      chosen = at;
+    }
+  }
+  return chosen;
+}
+
 function planningPriority(i) {
   if (mandatoryActivity(i)) return 120;
   if (s.tasks.some((task) => !task.done && task.continuation?.after === i.taskId)) return 92;
@@ -1042,6 +1068,7 @@ function replan(p, start, d = planDate()) {
               s.tasks.find((t) => t.id === x.taskId)?.routineKey === 'routine:' + d + ':morning'
           )
         : null;
+    if (mandatoryActivity(i)) delete i.outsideMealWindow;
     let dependency = activityDependencies(p, i, d);
     if (dependency.blocked) {
       i.unscheduled = true;
@@ -1065,11 +1092,20 @@ function replan(p, start, d = planDate()) {
     if (mandatoryActivity(i) && i.kind === 'window') {
       let preferred = i.outingMealAt ?? i.from + 30,
         slots = [];
-      for (let q = Math.max(cursor, i.from); q + i.duration <= limit; q++) {
-        if (!occupied.some(([a, b]) => q < b && q + i.duration > a)) slots.push(q);
+      const isBusy = (start, end) => occupied.some(([a, b]) => start < b && end > a);
+      for (let q = Math.max(earliest, i.from, i.deferUntil || 0); q + i.duration <= limit; q++) {
+        if (!isBusy(q, q + i.duration)) slots.push(q);
       }
-      if (slots.length)
+      if (slots.length) {
         c = slots.sort((a, b) => Math.abs(a - preferred) - Math.abs(b - preferred) || a - b)[0];
+      } else {
+        const alternative = alternativePetFeedingSlot(p, i, earliest, isBusy);
+        if (alternative !== undefined) {
+          c = alternative;
+          limit = c + i.duration;
+          i.outsideMealWindow = true;
+        } else c = limit;
+      }
     }
     if (task?.routineKey?.endsWith(':gym') && c + i.duration > limit) {
       let pets = p.items.filter(
@@ -1108,7 +1144,7 @@ function replan(p, start, d = planDate()) {
         limit = p.end;
       }
     }
-    if (i.deferUntil) {
+    if (i.deferUntil && !(mandatoryActivity(i) && i.kind === 'window')) {
       let lo = Math.max(earliest, i.kind === 'window' ? i.from : 0),
         slots = [];
       for (let q = lo; q + i.duration <= limit; q++)
