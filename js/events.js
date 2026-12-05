@@ -41,7 +41,9 @@ document.addEventListener('submit', (e) => {
       const durations = ['shower', 'outbound', 'return'].map((key) => Number(v[key]));
       if (durations.some((minutes) => !Number.isInteger(minutes) || minutes < 0 || minutes > 360)) return;
       const [shower, outbound, returnMinutes] = durations;
-      (s.outingPreferences ??= {})[event.preferenceKey || event.key] = { type: v.type, shower, outbound, return: returnMinutes };
+      (s.outingPreferences ??= {})[event.preferenceKey || event.key] = {
+        type: v.type, reusePreparation: !!v.reusePreparation, shower, outbound, return: returnMinutes,
+      };
       if (d < day()) {
         const current = getPlan();
         if (current) reschedule(current, planNow(), planDate());

@@ -209,3 +209,16 @@ test('Mover una instancia recurrente no traslada las preferencias a otra', () =>
   assert.equal(context.googlePreferenceKey(first), context.googlePreferenceKey(same));
   assert.notEqual(context.googlePreferenceKey(first), context.googlePreferenceKey(different));
 });
+
+test('Reutilizar la preparación conserva la ducha adicional y los trayectos configurados', () => {
+  const { plan, replan } = scenario({
+    items: [{ taskId: 'second', name: 'Tomar algo', kind: 'fixed', at: 1080, duration: 30, status: 'pending' }],
+    preferences: { 'manual:second': { type: 'full', reusePreparation: true, shower: 10, outbound: 20, return: 15 } },
+  });
+  replan();
+  assert.deepEqual(Array.from(plan.items.filter((item) => item.outing), (item) => [item.name, item.start, item.end]), [
+    ['Ducharme antes de salir', 1050, 1060],
+    ['Desplazamiento de ida', 1060, 1080],
+    ['Desplazamiento de vuelta', 1110, 1125],
+  ]);
+});

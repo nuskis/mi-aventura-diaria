@@ -55,7 +55,7 @@ function outingPlanSegments(p, d) {
     if (seen.has(identity) || seen.has(signature)) continue;
     seen.add(identity);
     seen.add(signature);
-    const steps = settings.type === 'full' ? [...outingSteps] :
+    const steps = settings.reusePreparation ? [] : settings.type === 'full' ? [...outingSteps] :
       settings.type === 'basic' ? outingSteps.slice(0, 1) : [];
     const gym = /\bgimnasio\b/i.test(event.name) && p.items.some((i) =>
       i.status !== 'skipped' && s.tasks.find((t) => t.id === i.taskId)?.routineKey === 'routine:' + d + ':gym'
@@ -125,8 +125,8 @@ function syncOutings(p, d, start) {
     ...googleBlocks(d),
     ...p.items.filter((i) => i.run || i.status === 'done' ||
       (i.kind === 'fixed' && !i.outing && i.status === 'pending' && !isAutoWork(s.tasks.find((t) => t.id === i.taskId))))
-      .map((i) => i.run ? { start: i.run.started, end: executionEnd(i, start) } :
-        i.status === 'done' ? i : { start: i.at, end: i.at + i.duration }),
+      .map((i) => i.run ? { name: i.name, start: i.run.started, end: executionEnd(i, start) } :
+        i.status === 'done' ? i : { name: i.name, start: i.at, end: i.at + i.duration }),
   ];
   const pending = [];
   const conflicts = [];
@@ -141,10 +141,11 @@ function syncOutings(p, d, start) {
     const limit = crossesDay ? 1440 : p.end;
     const expired = crossesDay ? at + duration <= threshold : at < threshold;
     if (expired || at + duration > limit) reason = 'fuera del tiempo disponible';
-    else if (reserved.some((block) => block.start < at + duration && at < block.end))
-      reason = 'coincide con otra actividad reservada';
-    if (reason) conflicts.push({ key: event.key, event: event.name, step: name, reason });
-    else reserved.push({ start: at, end: at + duration });
+    const overlap = reserved.find((block) => block.start < at + duration && at < block.end);
+    if (!reason && overlap) reason = 'coincide con «' + overlap.name + '»';
+    if (reason) conflicts.push({ key: event.key, event: event.name, step: name, reason,
+      start: at, end: at + duration });
+    else reserved.push({ name: name + ' · ' + event.name, start: at, end: at + duration });
     const task = { id: taskId, name, mins: duration, date: d, cat: 'Organización',
       kind: 'fixed', at, done: false, priority: true, noReward: true, outing: true, keepDate: true };
     const stored = s.tasks.find((t) => t.id === taskId);
@@ -171,7 +172,9 @@ function outingConflictPanel(p) {
   }
   return [...groups].map(([key, conflicts]) =>
     '<div class="notice"><strong>⚠️ ' + esc(conflicts[0].event) + '</strong><ul>' +
-    conflicts.map(({ step, reason }) => '<li>' + esc(step + ' · ' + reason) + '</li>').join('') +
+    conflicts.map(({ step, reason, start, end }) => '<li>' +
+      esc(step + (Number.isFinite(start) ? ' (' + clock(start) + '–' + clock(end) + ')' : '') + ' · ' + reason) +
+      '</li>').join('') +
     '</ul><p>Revisa la hora, la preparación o los minutos de trayecto.</p>' + outingButton(key) + '</div>'
   ).join('');
 }
@@ -191,7 +194,10 @@ function openOutingEditor(event) {
     '"><h2>' + esc(event.name) + '</h2><label>Preparación<select name="type">' +
     [['none', 'Sin preparación'], ['basic', 'Básica'], ['full', 'Completa']].map(([value, label]) =>
       '<option value="' + value + '"' + (settings.type === value ? ' selected' : '') + '>' + label + '</option>'
-    ).join('') + '</select></label>' + minutes('shower', 'Ducha (minutos)') +
+    ).join('') + '</select></label>' +
+    '<label class="wish-check"><input type="checkbox" name="reusePreparation"' +
+    (settings.reusePreparation ? ' checked' : '') + '><span>Ya voy arreglada para este plan</span></label>' +
+    minutes('shower', 'Ducha adicional (minutos)') +
     minutes('outbound', 'Trayecto de ida (minutos)') + minutes('return', 'Trayecto de vuelta (minutos)') +
     '<div class="actions"><button type="button" data-action="outing-close">Cancelar</button>' +
     '<button class="primary">Guardar y reajustar</button></div></form>';
