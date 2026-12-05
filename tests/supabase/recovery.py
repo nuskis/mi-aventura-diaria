@@ -262,3 +262,42 @@ with sync_playwright() as playwright:
         assert second_page.evaluate('moneyState()') == first_finance
         assert not errors, errors
         print('Activación real: descarga verificada, revisión cifrada en Supabase y reapertura de Dinero')
+
+        recover_owner, recover_email, recover_password, recover_token = account('Viaje')
+        recover_page = tab()
+        login(recover_page, recover_email, recover_password)
+        recover_page.locator('nav [data-tab="Más"]').click()
+        recover_page.locator('.subnav [data-tab="Dinero"]').click()
+        recover_page.get_by_role('button', name='Recuperar copia de Dinero').click()
+        restore = recover_page.locator('#finance-activation')
+        fixture_data = {**state('Mataró'), 'finance': {**first_finance, 'balances': {'ing': 61}}}
+        independent_copy = second_device.evaluate('args => prepareFinanceMigration(...args)',
+                                                [fixture_data, recover_owner, password])['financeVault']
+
+        def select_copy(vault, phrase):
+            restore.locator('input[type="file"]').set_input_files({
+                'name': 'copia-dinero.json', 'mimeType': 'application/json',
+                'buffer': json.dumps(vault).encode(),
+            })
+            restore.get_by_label('Frase de cifrado').fill(phrase)
+            restore.get_by_role('button', name='Comprobar copia').click()
+
+        select_copy(locked['financeVault'], password)
+        expect(restore.get_by_role('status')).to_contain_text('no pertenece a la cuenta actual')
+        select_copy(independent_copy, 'Frase incorrecta')
+        expect(restore.get_by_role('status')).to_contain_text('No se pudo abrir')
+        select_copy(independent_copy, password)
+        expect(restore.get_by_role('heading', name='Copia de Dinero comprobada')).to_be_visible()
+        assert 'financeVault' not in rows(recover_token)[0]['data']
+        restore.get_by_role('button', name='Recuperar Dinero', exact=True).click()
+        expect(recover_page.get_by_role('heading', name='Dinero está cifrado')).to_be_visible()
+        recovered_row = rows(recover_token)[0]['data']
+        assert recovered_row['financeVault'] == independent_copy
+        assert 'finance' not in recovered_row
+        assert recovered_row['context'] == 'Viaje'
+        recover_page.get_by_label('Frase de cifrado').fill(password)
+        recover_page.get_by_role('button', name='Desbloquear Dinero').click()
+        expect(recover_page.get_by_role('heading', name='Dinero', exact=True)).to_be_visible()
+        assert recover_page.evaluate('moneyState().balances.ing') == 61
+        assert not errors, errors
+        print('Recuperación independiente: rechaza otra cuenta y frase errónea, restaura Dinero y conserva la agenda')

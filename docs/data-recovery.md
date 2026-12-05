@@ -81,6 +81,21 @@ en memoria. **Copia cifrada** descarga el sobre de la revisión actual.
 Las copias anteriores conservan su formato. Guarda el archivo en un lugar
 independiente y conserva la frase por separado.
 
+### Recuperar solo Dinero desde una copia independiente
+
+En **Más → Dinero → Recuperar copia de Dinero**, selecciona el archivo
+descargado desde Dinero e introduce su frase. La aplicación verifica la
+cuenta y permite confirmar cuando la revisión actual está sincronizada y
+Dinero está vacío. El archivo debe pertenecer a la misma identidad de
+Supabase. Si la identidad original se ha eliminado, una cuenta nueva con
+el mismo correo tiene otro identificador y no puede usar esta vía.
+
+La operación escribe el sobre cifrado y conserva las misiones, los hábitos
+y los demás datos actuales. Si otra sesión cambia la revisión entre la
+comprobación y la confirmación, Supabase rechaza la escritura. El flujo
+se probó en una instancia local con una cuenta ficticia sin datos de
+Dinero, una copia de otra cuenta y una frase incorrecta.
+
 La [protección de base de datos](../supabase/migrations/20261205080939_protect_adventure_finance_vault.sql)
 rechaza una actualización que retire el sobre o vuelva a introducir datos
 financieros en claro en la misma fila. En Supabase local, se verificó con
