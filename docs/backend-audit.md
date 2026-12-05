@@ -68,3 +68,7 @@ Las pruebas de `tests/sync-isolation.test.mjs` utilizan el código real de `js/s
 - No ejecutar pruebas de escritura ni cambios de acceso directamente en producción.
 
 Referencias: https://supabase.com/docs/guides/database/postgres/row-level-security y https://supabase.com/docs/guides/database/database-linter.
+
+## Actualización: correcciones aplicadas el 5 de diciembre de 2026
+
+Con autorización de la propietaria se aplicaron las migraciones `20261205062929_restrict_unused_adventure_privileges` y `20261205063240_optimize_adventure_owner_policies`. Se verificó la retirada de TRUNCATE, TRIGGER, REFERENCES y EXECUTE innecesarios, la conservación de SELECT/INSERT/UPDATE y del disparador habilitado, y las tres políticas de propietario optimizadas mediante `(select auth.uid())`. La propietaria confirmó la sincronización tras la primera migración. Los asesores actuales no muestran avisos de rendimiento ni salud; queda el aviso de contraseñas filtradas, cuya configuración no está disponible mediante la integración. No se modificaron filas personales. Pendiente validación de navegador tras la segunda migración y pruebas de aislamiento entre cuentas.
