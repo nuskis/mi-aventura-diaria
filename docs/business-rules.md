@@ -52,6 +52,10 @@ Preparación completa: vestirse 10 min, peinado 25 min, maquillaje 10 min y marg
 Ducha según necesidad y trayectos adicionales según el compromiso. Proteger los huecos antes
 de la salida. Ejemplo: cena a las 21:00 e ida de 20 minutos. Vestirse a las 19:40, peinarse a
 las 19:50, maquillarse a las 20:15, retoques a las 20:25 y salir a las 20:40.
+Si la preparación incluye ducha, elegir y dejar lista la ropa va antes. Al salir de la ducha,
+vestirse se combina con el peinado en la preparación completa. La básica reparte sus diez
+minutos entre elegir la ropa y vestirse. La ducha conserva su propia duración.
+
 Reutilizar preparaciones y duchas compatibles. Al marcar **Ya voy arreglada para este plan**,
 se libera la preparación básica o completa de ese compromiso. La ducha adicional y los
 trayectos configurados mantienen su reserva. Si la ducha del evento tiene hueco,

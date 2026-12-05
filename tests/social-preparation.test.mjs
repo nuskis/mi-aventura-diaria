@@ -315,11 +315,65 @@ test('Si la ducha del evento no cabe, se conserva la ducha diaria', () => {
   const routine = { taskId: task.id, name: task.name, kind: 'window', status: 'pending', from: 420, to: 1440, duration: 17 };
   const { plan, replan } = scenario({
     tasks: [task],
-    items: [{ taskId: 'dinner', name: 'Cena con amigos', kind: 'fixed', at: 590, duration: 60, status: 'pending' }, routine],
+    items: [{ taskId: 'dinner', name: 'Cena con amigos', kind: 'fixed', at: 580, duration: 60, status: 'pending' }, routine],
     preferences: { 'manual:dinner': { type: 'full', shower: 15 } },
   });
   replan();
   assert.equal(routine.name, 'Ducha y arreglo personal');
   assert.equal(routine.duration, 17);
   assert.ok(plan.items.some((item) => item.outingStep === 'shower' && item.unscheduled));
+});
+
+
+test('Con ducha se elige la ropa antes y se combina el peinado con vestirse', () => {
+  const { plan, replan } = scenario({
+    items: [{ taskId: 'dinner', name: 'Cena con amigos', kind: 'fixed', at: 1260, duration: 60, status: 'pending' }],
+    preferences: { 'manual:dinner': { type: 'full', shower: 15, outbound: 20 } },
+  });
+  replan();
+  assert.deepEqual(Array.from(plan.items.filter((item) => item.outing), (item) => [item.name, item.start, item.end]), [
+    ['Elegir y dejar lista la ropa', 1165, 1175],
+    ['Ducharme antes de salir', 1175, 1190],
+    ['Peinarme y vestirme', 1190, 1215],
+    ['Maquillarme', 1215, 1225],
+    ['Margen y retoques', 1225, 1240],
+    ['Desplazamiento de ida', 1240, 1260],
+  ]);
+  const clothes = plan.items.find((item) => item.outingStep === 'clothes');
+  clothes.status = 'done';
+  replan();
+  assert.equal(plan.items.find((item) => item.outingStep === 'clothes'), clothes);
+  assert.equal(plan.items.find((item) => item.outingStep === 'shower').start, 1175);
+});
+
+test('La preparación básica separa la ropa de la ducha dentro de los diez minutos habituales', () => {
+  const { plan, replan } = scenario({
+    items: [{ taskId: 'errands', name: 'Recados', kind: 'fixed', at: 720, duration: 30, status: 'pending' }],
+    preferences: { 'manual:errands': { type: 'basic', shower: 10 } },
+  });
+  replan();
+  assert.deepEqual(Array.from(plan.items.filter((item) => item.outing), (item) => [item.name, item.start, item.end]), [
+    ['Elegir y dejar lista la ropa', 700, 705],
+    ['Ducharme antes de salir', 705, 715],
+    ['Vestirme', 715, 720],
+  ]);
+});
+
+test('Una salida ya iniciada conserva la secuencia guardada', () => {
+  const key = 'manual:dinner';
+  const step = (stepKey, name, at, duration, status) => ({
+    taskId: JSON.stringify(['outing', date, key, stepKey]), outing: key,
+    outingStep: stepKey, name, kind: 'fixed', at, start: at, end: at + duration, duration, status,
+  });
+  const shower = step('shower', 'Ducharme antes de salir', 1165, 15, 'done');
+  const clothes = step('clothes', 'Elegir ropa y vestirme', 1180, 10, 'pending');
+  const { plan, replan } = scenario({
+    items: [{ taskId: 'dinner', name: 'Cena con amigos', kind: 'fixed', at: 1260, duration: 60, status: 'pending' },
+      shower, clothes],
+    preferences: { [key]: { type: 'full', shower: 15, outbound: 20 } },
+  });
+  replan();
+  assert.equal(plan.items.find((item) => item.outingStep === 'shower'), shower);
+  const pending = plan.items.find((item) => item.outingStep === 'clothes');
+  assert.deepEqual([pending.name, pending.start, pending.unscheduled], [clothes.name, shower.end, false]);
 });

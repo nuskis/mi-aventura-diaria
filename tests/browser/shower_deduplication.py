@@ -41,6 +41,14 @@ with sync_playwright() as playwright:
     dialog.get_by_label('Ducha antes del evento (minutos)').fill('15')
     dialog.get_by_role('button', name='Guardar y reajustar').click()
     expect(page.get_by_text('Ducharme antes de salir', exact=True)).to_be_visible()
+    expect(page.get_by_text('Elegir y dejar lista la ropa', exact=True)).to_be_visible()
+    expect(page.get_by_text('Peinarme y vestirme', exact=True)).to_be_visible()
+    assert page.evaluate("""() => {
+      const steps = s.plans[agendaDate].items.filter(item => item.outing === 'manual:dinner');
+      const [clothes, shower, hair, makeup] = ['clothes', 'shower', 'hair', 'makeup']
+        .map(key => steps.find(item => item.outingStep === key));
+      return clothes.end <= shower.start && shower.end <= hair.start && hair.end <= makeup.start;
+    }""")
     care = page.locator('.slot').filter(has_text='Arreglo personal')
     expect(care).to_be_visible()
     care.get_by_text('Ver pasos de la rutina', exact=True).click()
