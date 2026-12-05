@@ -33,6 +33,7 @@ Supabase y Google Calendar se describen en la [arquitectura](architecture.md) y 
 | 0.17.1 | Permite dejar de proponer actividades opcionales desde Hoy y Agenda, con reactivación en Ajustes. Las misiones manuales pendientes se pueden eliminar de la agenda. Las propuestas de huecos respetan primero las áreas del ritual. |
 | 0.17.2 | En la preparación con ducha, la ropa se elige antes y se usa después de ducharse, con el peinado cuando corresponde. |
 | 0.17.3 | Permite iniciar y completar pasos de una salida que estén sin hueco, manteniendo el aviso de solapamiento y la hora del compromiso. |
+| 0.17.4 | La ventilación independiente añade un cierre de ventanas en la misma vivienda y avisa si no cabe antes de salir. |
 
 Las PR #3 y #4 introdujeron copias cifradas y la reserva social preliminar. La PR #4 corrigió
 también la captura del estado para exportación y quedó incorporada en `dc8109a`.

@@ -121,7 +121,8 @@ function lunarEvolution() {
 function currentActivityOptions(i) {
   if (i.run || i.status !== 'pending') return '';
   const id = esc(i.id);
-  const omit = i.kind === 'fixed' || mandatoryActivity(i)
+  const omit = i.kind === 'fixed' || mandatoryActivity(i) ||
+    s.tasks.some((task) => task.id === i.taskId && task.ventilationSource)
     ? ''
     : ` <button data-action="plan-omit" data-id="${id}">Omitir hoy</button>`;
   const defer = i.kind === 'fixed' ? '' : `<button data-action="plan-defer" data-id="${id}">Aplazar</button>`;

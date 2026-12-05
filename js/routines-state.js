@@ -655,6 +655,7 @@ function eligibleTask(t, d) {
   return (
     !t.done &&
     !optionalActivityHidden(t) &&
+    (!t.ventilationSource || t.optionalContext === (d === day() ? s.context : dayPreferences(d).context)) &&
     !t.outing &&
     (!t.autoGap || t.date === d) &&
     (!t.optionalKey || t.date === d || t.laundryStart || t.laundryFollowup ||
@@ -954,6 +955,7 @@ function agenda() {
           (t) =>
             !t.done &&
             !optionalActivityHidden(t) &&
+            (!t.ventilationSource || t.optionalContext === (d === day() ? s.context : dayPreferences(d).context)) &&
             (t.date || day()) === d &&
             !Object.values(s.plans || {}).some((p) => p.items.some((i) => i.taskId === t.id))
         )
