@@ -33,16 +33,19 @@ document.addEventListener('submit', (e) => {
       break;
     }
     case 'outing-edit': {
-      const d = planDate();
-      if (d < day()) return;
-      const p = getPlan();
-      const event = outingSources(p || { items: [] }, d).find((event) => event.key === f.dataset.id);
+      if (planDate() < day()) return;
+      const event = findOutingEvent(f.dataset.id, f.dataset.date || planDate());
+      const d = event?.sourceDate;
+      const p = s.plans?.[d];
       if (!event || !['none', 'basic', 'full'].includes(v.type)) return;
       const durations = ['shower', 'outbound', 'return'].map((key) => Number(v[key]));
       if (durations.some((minutes) => !Number.isInteger(minutes) || minutes < 0 || minutes > 360)) return;
       const [shower, outbound, returnMinutes] = durations;
       (s.outingPreferences ??= {})[event.key] = { type: v.type, shower, outbound, return: returnMinutes };
-      if (p) reschedule(p, planNow(), d);
+      if (d < day()) {
+        const current = getPlan();
+        if (current) reschedule(current, planNow(), planDate());
+      } else if (p) reschedule(p, d === day() ? nowMinutes() : p.start, d);
       else {
         const preferences = dayPreferences(d);
         buildDay(d, parseClock(preferences.wake), parseClock(preferences.end), preferences);
@@ -616,7 +619,7 @@ document.addEventListener('click', async (e) => {
       return;
     case 'outing-edit': {
       if (planDate() < day()) return;
-      const event = outingSources(getPlan() || { items: [] }, planDate()).find((event) => event.key === id);
+      const event = findOutingEvent(id, planDate());
       if (event) openOutingEditor(event);
       return;
     }

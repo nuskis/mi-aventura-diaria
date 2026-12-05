@@ -837,7 +837,7 @@ function syncLaundryFollowup(p, d) {
 
 // ===== ORQUESTACIÓN DEL PLAN
 // Punto de entrada del reajuste: coordina rutinas, trabajo, dependencias y huecos.
-function reschedule(p, start, d = planDate()) {
+function reschedule(p, start, d = planDate(), includeNeighbors = true) {
   if (d >= day()) {
     let stale = new Set(
       p.items
@@ -889,6 +889,7 @@ function reschedule(p, start, d = planDate()) {
   validateFocus20(p, d);
   fillAutoGaps(p, d, start);
   overflow(p, d);
+  if (includeNeighbors && d >= day()) rescheduleOutingNeighbors(p, d);
 }
 
 // ===== DEPENDENCIAS Y ASIGNACIÓN HORARIA

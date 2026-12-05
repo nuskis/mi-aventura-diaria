@@ -21,6 +21,7 @@ Supabase y Google Calendar se describen en la [arquitectura](architecture.md) y 
 | 0.16.89 | Buscador de tareas para Hoy y activación voluntaria de Dinero con copia comprobada. |
 | 0.16.90 | Las prioridades manuales reajustan la jornada y avisan por nombre cuando no caben. |
 | 0.16.91 | Recuperación desde una copia independiente con la misma cuenta y Dinero vacío. |
+| 0.16.92 | Trayectos nocturnos repartidos entre fechas y edición desde ambos tramos. |
 
 Las PR #3 y #4 introdujeron copias cifradas y la reserva social preliminar. La PR #4 corrigió
 también la captura del estado para exportación y quedó incorporada en `dc8109a`.
@@ -28,7 +29,8 @@ La [guía del código](guia-codigo.md) orienta las revisiones por módulo.
 
 ## Planificador y calendario
 
-- Extender trayectos que cruzan medianoche y enlazar su estado con la jornada siguiente.
+- Explorar continuidad automática del temporizador para un trayecto que cruza medianoche.
+  La reserva y el registro por tramos ya están disponibles en las dos jornadas.
 - Revisar cambios de fecha en Google y duplicados antiguos sin identidad de ocurrencia.
   Mantener por separado cálculo laboral y reservas personales.
 - Probar planificación completa ante cambios de ubicación, energía, clima y dependencias.

@@ -18,7 +18,7 @@ function outingType(name) {
 
 function outingEligible(event) {
   return event.busy !== false && !event.allDay && !event.continues &&
-    (event.type == null || event.type === 'default') && event.end - event.start < 720;
+    (event.type == null || event.type === 'default') && (event.outingEnd ?? event.end) - event.start < 720;
 }
 
 function outingSources(p, d) {
@@ -31,32 +31,22 @@ function outingSources(p, d) {
           work: workTask({ taskId: id }), task, item: i.reservationOnly ? { status: 'done' } : i };
       }),
     ...googleEvents(d).filter(outingEligible).map((event) => ({
-      ...event, key: 'google:' + (event.occurrence || googleKey(event)),
+      ...event, end: event.outingEnd ?? event.end, key: 'google:' + (event.occurrence || googleKey(event)),
       work: googleIsWork(event),
     })),
   ];
-  return events.filter((event) => !event.work && Number.isFinite(event.start));
+  return events.filter((event) => !event.work && Number.isFinite(event.start))
+    .map((event) => ({ ...event, sourceDate: d }));
 }
 
 function outingPreferences(event) {
   return s.outingPreferences?.[event.key] || { type: outingType(event.name) };
 }
 
-// Mantiene los pasos terminados o en ejecución aunque el compromiso cambie de hora.
-function syncOutings(p, d, start) {
-  const existing = new Map(p.items.filter((i) => i.outing).map((i) => [i.taskId, i]));
+function outingPlanSegments(p, d) {
   const sources = outingSources(p, d);
   const seen = new Set();
-  const reserved = [
-    ...googleBlocks(d),
-    ...p.items.filter((i) => i.run || i.status === 'done' ||
-      (i.kind === 'fixed' && !i.outing && i.status === 'pending' && !isAutoWork(s.tasks.find((t) => t.id === i.taskId))))
-      .map((i) => i.run ? { start: i.run.started, end: executionEnd(i, start) } :
-        i.status === 'done' ? i : { start: i.at, end: i.at + i.duration }),
-  ];
-  const pending = [];
-  const conflicts = [];
-  const earliest = Math.max(p.start, start, d === day() ? nowMinutes() : 0);
+  const segments = [];
   for (const event of sources.sort((a, b) => a.start - b.start)) {
     const settings = outingPreferences(event);
     const signature = JSON.stringify([event.name.trim().toLowerCase(), event.start, event.end]);
@@ -83,24 +73,84 @@ function syncOutings(p, d, start) {
     for (const [key, name, duration] of steps) {
       const at = key === 'return' ? event.end : cursor;
       cursor += duration;
-      const taskId = JSON.stringify(['outing', d, event.key, key]);
-      const old = existing.get(taskId);
-      if (old && (old.status !== 'pending' || old.run || old.kind !== 'fixed')) continue;
       if (event.item?.status === 'done' && key !== 'return') continue;
-      let reason = '';
-      if (at < earliest || at + duration > p.end) reason = 'fuera del tiempo disponible';
-      else if (reserved.some((block) => block.start < at + duration && at < block.end))
-        reason = 'coincide con otra actividad reservada';
-      if (reason) conflicts.push({ key: event.key, event: event.name, step: name, reason });
-      else reserved.push({ start: at, end: at + duration });
-      const task = { id: taskId, name, mins: duration, date: d, cat: 'Organización',
-        kind: 'fixed', at, done: false, priority: true, noReward: true, outing: true, keepDate: true };
-      const stored = s.tasks.find((t) => t.id === taskId);
-      if (stored) Object.assign(stored, task);
-      else s.tasks.push(task);
-      pending.push({ ...old, id: taskId, taskId, name, duration, at, start: at, end: at + duration,
-        kind: 'fixed', status: 'pending', outing: event.key, unscheduled: !!reason });
+      const end = at + duration;
+      const firstOffset = Math.floor(at / 1440);
+      const lastOffset = Math.floor((end - 1) / 1440);
+      for (let offset = firstOffset; offset <= lastOffset; offset++) {
+        const start = Math.max(0, at - offset * 1440);
+        const finish = Math.min(1440, end - offset * 1440);
+        const split = firstOffset !== lastOffset;
+        const segmentName = split ? name + (offset === firstOffset ? ' · antes de medianoche' : ' · después de medianoche') : name;
+        segments.push({
+          event, key, name: segmentName, at: start, duration: finish - start,
+          date: offset ? datePlus(d, offset) : d, crossesDay: split || offset !== 0,
+        });
+      }
     }
+  }
+  return segments;
+}
+
+function findOutingEvent(key, date) {
+  return [date, datePlus(date, -1), datePlus(date, 1)]
+    .flatMap((sourceDate) => outingSources(s.plans?.[sourceDate] || { items: [] }, sourceDate))
+    .find((event) => event.key === key);
+}
+
+// Reajusta solo las fechas vecinas afectadas, sin volver a llamar desde ellas.
+function rescheduleOutingNeighbors(plan, date) {
+  const linkedDates = new Set(outingPlanSegments(plan, date).map((segment) => segment.date));
+  for (const offset of [-1, 1]) {
+    const neighbor = datePlus(date, offset);
+    if (neighbor < day()) continue;
+    const existing = s.plans?.[neighbor];
+    if (!linkedDates.has(neighbor) && !existing?.items.some((item) => item.outingSourceDate === date)) continue;
+    const related = existing || getOrCreateDayPlan(neighbor);
+    reschedule(related, neighbor === day() ? nowMinutes() : related.start, neighbor, false);
+  }
+}
+
+// Mantiene los pasos terminados o en ejecución aunque el compromiso cambie de hora.
+function syncOutings(p, d, start) {
+  const existing = new Map(p.items.filter((i) => i.outing).map((i) => [i.taskId, i]));
+  const segments = outingPlanSegments(p, d);
+  for (const offset of [-1, 1]) {
+    const sourceDate = datePlus(d, offset);
+    segments.push(...outingPlanSegments(s.plans?.[sourceDate] || { items: [] }, sourceDate)
+      .filter((segment) => segment.date === d));
+  }
+  const reserved = [
+    ...googleBlocks(d),
+    ...p.items.filter((i) => i.run || i.status === 'done' ||
+      (i.kind === 'fixed' && !i.outing && i.status === 'pending' && !isAutoWork(s.tasks.find((t) => t.id === i.taskId))))
+      .map((i) => i.run ? { start: i.run.started, end: executionEnd(i, start) } :
+        i.status === 'done' ? i : { start: i.at, end: i.at + i.duration }),
+  ];
+  const pending = [];
+  const conflicts = [];
+  const earliest = Math.max(p.start, start, d === day() ? nowMinutes() : 0);
+  for (const segment of segments.filter((entry) => entry.date === d).sort((a, b) => a.at - b.at)) {
+    const { event, key, name, at, duration, crossesDay } = segment;
+    const taskId = JSON.stringify(['outing', d, event.key, key]);
+    const old = existing.get(taskId);
+    if (old && (old.status !== 'pending' || old.run || old.kind !== 'fixed')) continue;
+    let reason = '';
+    const threshold = crossesDay ? (d === day() ? nowMinutes() : 0) : earliest;
+    const limit = crossesDay ? 1440 : p.end;
+    const expired = crossesDay ? at + duration <= threshold : at < threshold;
+    if (expired || at + duration > limit) reason = 'fuera del tiempo disponible';
+    else if (reserved.some((block) => block.start < at + duration && at < block.end))
+      reason = 'coincide con otra actividad reservada';
+    if (reason) conflicts.push({ key: event.key, event: event.name, step: name, reason });
+    else reserved.push({ start: at, end: at + duration });
+    const task = { id: taskId, name, mins: duration, date: d, cat: 'Organización',
+      kind: 'fixed', at, done: false, priority: true, noReward: true, outing: true, keepDate: true };
+    const stored = s.tasks.find((t) => t.id === taskId);
+    if (stored) Object.assign(stored, task);
+    else s.tasks.push(task);
+    pending.push({ ...old, id: taskId, taskId, name, duration, at, start: at, end: at + duration,
+      kind: 'fixed', status: 'pending', outing: event.key, outingSourceDate: event.sourceDate, unscheduled: !!reason });
   }
   p.items = p.items.filter((i) => !i.outing || i.run || i.status !== 'pending' || i.kind !== 'fixed').concat(pending);
   const kept = new Set(p.items.map((i) => i.taskId));
@@ -136,7 +186,7 @@ function openOutingEditor(event) {
   const minutes = (key, label) => '<label>' + label +
     '<input type="number" name="' + key + '" min="0" max="360" step="1" required value="' +
     esc(settings[key] || 0) + '"></label>';
-  dialog.innerHTML = '<form data-form="outing-edit" data-id="' + esc(event.key) +
+  dialog.innerHTML = '<form data-form="outing-edit" data-id="' + esc(event.key) + '" data-date="' + esc(event.sourceDate) +
     '"><h2>' + esc(event.name) + '</h2><label>Preparación<select name="type">' +
     [['none', 'Sin preparación'], ['basic', 'Básica'], ['full', 'Completa']].map(([value, label]) =>
       '<option value="' + value + '"' + (settings.type === value ? ' selected' : '') + '>' + label + '</option>'

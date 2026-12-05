@@ -33,6 +33,11 @@ function scenario(kind = 'flex', taskFields = {}, itemFields = {}) {
     routineConfig: () => ({ workTarget: 60, microbreaks: false }),
     ensureRoutine: () => {},
     googleBlocks: () => [],
+    datePlus: (source, offset) => {
+      const cursor = new Date(source + 'T12:00:00Z');
+      cursor.setUTCDate(cursor.getUTCDate() + offset);
+      return cursor.toISOString().slice(0, 10);
+    },
     googleEvents: () => [],
     laundryState: () => null,
     optionalChoices: () => [],
