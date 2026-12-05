@@ -242,3 +242,42 @@ test('La alimentación cabe dentro de su franja aunque haya preparación antes d
   assert.equal(steps.find((item) => item.name === 'Desplazamiento de ida').start, 800);
   assert.equal(plan.items.find((item) => item.taskId === 'lunch').start, 840);
 });
+
+test('Si la cita y la ida cubren toda la franja, la comida queda antes de salir', () => {
+  const name = 'Comida húmeda de los animales';
+  const meal = { taskId: 'food', name, kind: 'window', status: 'pending', from: 780, to: 870, duration: 5 };
+  const { plan, replan } = scenario({
+    tasks: [{ id: 'food', name, cat: 'Casa' }],
+    items: [{ taskId: 'lunch', name: 'Comer fuera', kind: 'fixed', at: 770, duration: 180, status: 'pending' }, meal],
+    preferences: { 'manual:lunch': { type: 'full', outbound: 10, return: 20 } },
+  });
+  replan();
+  assert.deepEqual([meal.start, meal.end, meal.unscheduled, meal.outsideMealWindow], [755, 760, false, true]);
+  assert.equal(plan.items.find((item) => item.name === 'Desplazamiento de ida').start, 760);
+  assert.equal(plan.items.find((item) => item.name === 'Desplazamiento de vuelta').start, 950);
+  assert.equal(plan.outingConflicts.length, 0);
+});
+
+test('Si ya pasó la franja, se busca después de lo que está ocupado', () => {
+  const name = 'Comida húmeda de los animales';
+  const meal = { taskId: 'food', name, kind: 'window', status: 'pending', from: 450, to: 500, duration: 5 };
+  const { replan } = scenario({
+    tasks: [{ id: 'food', name, cat: 'Casa' }],
+    items: [{ taskId: 'meeting', name: 'Reunión', kind: 'fixed', at: 520, duration: 40, status: 'pending' }, meal],
+  });
+  replan();
+  assert.deepEqual([meal.start, meal.end, meal.unscheduled, meal.outsideMealWindow], [560, 565, false, true]);
+});
+
+test('Si no hay hueco real en todo el día, la comida queda pendiente sin pisar el compromiso', () => {
+  const name = 'Comida húmeda de los animales';
+  const meal = { taskId: 'food', name, kind: 'window', status: 'pending', from: 780, to: 870, duration: 5 };
+  const { plan, replan } = scenario({
+    tasks: [{ id: 'food', name, cat: 'Casa' }],
+    items: [{ taskId: 'fixed', name: 'Compromiso', kind: 'fixed', at: 540, duration: 900, status: 'pending' }, meal],
+  });
+  replan();
+  assert.equal(meal.unscheduled, true);
+  assert.equal(meal.outsideMealWindow, undefined);
+  assert.equal(plan.items[0].start, 540);
+});

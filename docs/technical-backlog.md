@@ -25,6 +25,7 @@ Supabase y Google Calendar se describen en la [arquitectura](architecture.md) y 
 | 0.16.93 | Los ajustes de preparación y trayecto acompañan a la cita cuando cambia de fecha. |
 | 0.16.94 | Duración en horas:minutos al editar misiones y compromisos. |
 | 0.16.95 | Reutilizar preparación, detallar los solapamientos y proteger la alimentación entre pasos. |
+| 0.16.96 | Hora alternativa automática cuando la franja de alimentación está completamente ocupada. |
 
 Las PR #3 y #4 introdujeron copias cifradas y la reserva social preliminar. La PR #4 corrigió
 también la captura del estado para exportación y quedó incorporada en `dc8109a`.

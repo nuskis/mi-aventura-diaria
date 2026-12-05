@@ -56,7 +56,9 @@ Reutilizar preparaciones y duchas compatibles. Al marcar **Ya voy arreglada para
 se libera la preparación básica o completa de ese compromiso. La ducha adicional y los
 trayectos configurados mantienen su reserva. La alimentación obligatoria tiene prioridad
 sobre la preparación: si hace falta, se adelantan sus pasos para encajar la comida dentro
-de su franja, conservando el trayecto y la hora del evento. Si un bloque no cabe, mostrar qué bloque
+de su franja, conservando el trayecto y la hora del evento. Si los compromisos y
+trayectos ya ocupan toda la franja, se busca el hueco más cercano dentro del día,
+sin invadir la franja de otra comida. El aviso indica la nueva hora. Si un bloque no cabe, mostrar qué bloque
 es, su hora prevista y la actividad con la que coincide.
 
 ## Dinero

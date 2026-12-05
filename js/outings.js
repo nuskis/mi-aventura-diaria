@@ -148,15 +148,17 @@ function fitPetFeedingAroundPreparation(plan, segments, reserved, existing, date
     const end = Math.min(plan.end, item.to);
     const preferred = item.from + 30;
     const slots = [];
+    const isBusy = (start, end) => hard.some((block) => overlapsOutingBlock(block, start, end));
     for (let at = start; at + item.duration <= end; at++) {
-      if (!hard.some((block) => overlapsOutingBlock(block, at, at + item.duration))) slots.push(at);
+      if (!isBusy(at, at + item.duration)) slots.push(at);
     }
     const distance = (at) => Math.abs(at - preferred);
     const fullGap = slots.filter((at) => !preparations.some((step) =>
       overlapsOutingBlock({ start: step.at, end: step.at + step.duration }, at, at + item.duration)));
     const boundary = (at) => Number(preparations.some((step) => at + item.duration === step.at));
     const at = fullGap.sort((a, b) => distance(a) - distance(b))[0] ??
-      slots.sort((a, b) => boundary(b) - boundary(a) || distance(a) - distance(b))[0];
+      slots.sort((a, b) => boundary(b) - boundary(a) || distance(a) - distance(b))[0] ??
+      alternativePetFeedingSlot(plan, item, earliest, isBusy);
     if (at === undefined) continue;
     item.outingMealAt = at;
     const meal = { name: item.name, start: at, end: at + item.duration };

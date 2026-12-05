@@ -653,13 +653,20 @@ function dayLoadPanel(p, d) {
         '">Elegir hora alternativa</button></div>'
     )
     .join('');
+  const movedMeals = p.items.filter((item) =>
+    item.status === 'pending' && item.outsideMealWindow && !item.unscheduled);
+  const movedMealsNotice = movedMeals.length
+    ? '<div class="notice load-warning"><strong>⚠️ Alimentación en horario alternativo</strong><ul>' +
+      movedMeals.map((item) => '<li>' + esc(item.name) + ' · ' + clock(item.start) + '–' +
+        clock(item.end) + '</li>').join('') + '</ul></div>'
+    : '';
   let label = l.over
     ? 'Hay actividades que no encajan'
     : l.tight
       ? 'Jornada con poco margen'
       : 'Margen disponible';
   return (
-    petAlert +
+    petAlert + movedMealsNotice +
     (prioritiesWithoutSlot.length
       ? '<div class="notice load-warning"><strong>⚠️ Prioridad sin hueco</strong><p>' +
         prioritiesWithoutSlot.map((item) => esc(item.name)).join(' · ') + '</p></div>'
