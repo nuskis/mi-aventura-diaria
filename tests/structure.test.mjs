@@ -32,3 +32,9 @@ test('Finance uses the shared screen renderer', () => {
     assert.doesNotMatch(readFileSync(path, 'utf8'), /^render\s*=/m);
   }
 });
+
+// El orden de la cascada es intencionado: no ordenar alfabéticamente.
+test('Stylesheets preserve cascade order', () => {
+  const styles = [...html.matchAll(/href="(assets\/[^"?]+\.css)\?/g)].map(match => match[1]);
+  assert.deepEqual(styles, ['assets/finance.css','assets/app.css','assets/lunar-theme.css','assets/lunar-components.css','assets/lunar-art.css','assets/overrides.css']);
+});

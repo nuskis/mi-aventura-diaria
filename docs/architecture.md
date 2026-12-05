@@ -25,3 +25,7 @@ Se retira finance-legacy.js y se mantienen los auxiliares monetarios y las dos c
 ## Privacidad de valores iniciales (0.16.74)
 
 Los nuevos estados financieros parten de importes cero y listas vacías de ingresos y recibos. Los estados existentes conservan sus campos explícitos mediante la combinación de valores guardados con los predeterminados. Los campos ausentes ya no recuperan importes personales del código. Antes de publicar, comprobar que el estado remoto contiene todos los valores esperados; no se ha consultado ni modificado ese estado. La retirada del código actual no borra el historial Git ni copias anteriores. Revisar también nombres de categorías, archivos históricos y políticas RLS; no reescribir historial ni cambiar políticas sin autorización.
+
+## Separación de estilos (0.16.75)
+
+La cascada se conserva exactamente: finance.css, app.css (base), lunar-theme.css (tema y diseño compacto), lunar-components.css (componentes RPG), lunar-art.css (ilustraciones y ajustes posteriores), overrides.css. Se ha comprobado que concatenar los cinco primeros archivos reproduce byte por byte el CSS anterior. No se han eliminado reglas ni cambiado selectores. Las imágenes siguen embebidas; queda pendiente extraerlas y comprobar visualmente la interfaz en navegador. No cambiar el orden sin revisar especificidad y media queries.
