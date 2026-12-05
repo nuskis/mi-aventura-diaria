@@ -25,9 +25,10 @@ function outingSources(p, d) {
   const events = [
     ...p.items.filter((i) => i.kind === 'fixed' && !i.outing && i.status !== 'skipped')
       .map((i) => {
-        const task = s.tasks.find((t) => t.id === i.taskId);
-        return { name: i.name, start: i.at, end: i.at + i.duration, key: 'manual:' + i.taskId,
-          work: workTask(i), task, item: i };
+        const id = i.originalTaskId || i.taskId;
+        const task = s.tasks.find((t) => t.id === id);
+        return { name: i.name, start: i.at, end: i.at + i.duration, key: 'manual:' + id,
+          work: workTask({ taskId: id }), task, item: i.reservationOnly ? { status: 'done' } : i };
       }),
     ...googleEvents(d).filter(outingEligible).map((event) => ({
       ...event, key: 'google:' + (event.occurrence || googleKey(event)),
@@ -84,7 +85,7 @@ function syncOutings(p, d, start) {
       cursor += duration;
       const taskId = JSON.stringify(['outing', d, event.key, key]);
       const old = existing.get(taskId);
-      if (old && (old.status !== 'pending' || old.run)) continue;
+      if (old && (old.status !== 'pending' || old.run || old.kind !== 'fixed')) continue;
       if (event.item?.status === 'done' && key !== 'return') continue;
       let reason = '';
       if (at < earliest || at + duration > p.end) reason = 'fuera del tiempo disponible';
@@ -101,7 +102,7 @@ function syncOutings(p, d, start) {
         kind: 'fixed', status: 'pending', outing: event.key, unscheduled: !!reason });
     }
   }
-  p.items = p.items.filter((i) => !i.outing || i.run || i.status !== 'pending').concat(pending);
+  p.items = p.items.filter((i) => !i.outing || i.run || i.status !== 'pending' || i.kind !== 'fixed').concat(pending);
   const kept = new Set(p.items.map((i) => i.taskId));
   s.tasks = s.tasks.filter((t) => !t.outing || t.date !== d || kept.has(t.id));
   p.outingConflicts = conflicts;

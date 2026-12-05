@@ -4,6 +4,7 @@
 function executionSteps(i, d) {
   let t = s.tasks.find((t) => t.id === i.taskId),
     l = dayPreferences(d);
+  if (t?.continuation?.steps) return t.continuation.steps;
   let key = t?.routineKey?.split(':').at(-1);
   if (['morning', 'night', 'shower'].includes(key))
     return routineSteps(key, d).map(([name, mins]) => ({ name, mins }));
@@ -249,7 +250,7 @@ function updateRunClocks() {
   }
 }
 function executionButtons(i, d) {
-  if (d !== day() || i.status !== 'pending' || (i.outing && i.unscheduled) || continuationBlocker(i)) return '';
+  if (i.reservationOnly || d !== day() || i.status !== 'pending' || (i.outing && i.unscheduled) || continuationBlocker(i)) return '';
   if (i.run) {
     let r = i.run;
     return (

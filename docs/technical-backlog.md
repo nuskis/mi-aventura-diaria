@@ -14,6 +14,7 @@ Supabase y Google Calendar se describen en la [arquitectura](architecture.md) y 
 | 0.16.82 | Historial local por cuenta, restauración, resolución de conflictos y contraseñas enmascaradas. PR #7. |
 | 0.16.83 | Contexto permanente, ajustes de Google por ocurrencia y protección frente a revisiones remotas anteriores. |
 | 0.16.84 | Avance parcial con minutos pendientes, desbloqueo por otra actividad y preferencia de áreas en huecos automáticos. |
+| 0.16.85 | Avance parcial también en rutinas, trabajo, preparación y actividades fijas. |
 
 Las PR #3 y #4 introdujeron copias cifradas y la reserva social preliminar. La PR #4 corrigió
 también la captura del estado para exportación y quedó incorporada en `dc8109a`.

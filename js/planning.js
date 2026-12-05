@@ -111,11 +111,15 @@ function workTask(i) {
 }
 // Calcula minutos efectivos o previstos mediante la unión de intervalos laborales.
 function workMinutes(p, d, n, forecast = false) {
-  let spans = [];
+  let spans = s.tasks.flatMap((task) => (task.continuation?.records || [])
+    .filter((record) => record.date === d)
+    .flatMap((record) => record.workSpans || [])
+    .map(([start, end]) => [start, forecast ? end : Math.min(end, n)])
+    .filter(([start, end]) => end > start));
   for (let i of p.items) {
     if (!workTask(i) || i.unscheduled || i.status === 'skipped') continue;
     let t = s.tasks.find((t) => t.id === i.taskId);
-    if (i.status === 'done' || forecast || i.run || isWorkMeeting(t)) {
+    if (i.status === 'done' || forecast || i.run || (i.kind === 'fixed' && isWorkMeeting(t))) {
       let a = i.start ?? i.at,
         b = i.end ?? a + i.duration;
       if (!forecast) b = i.run ? n : Math.min(b, n);
