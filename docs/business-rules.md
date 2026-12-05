@@ -95,3 +95,8 @@ Los eventos importados de Google se consultan como compromisos de calendario.
 ## Áreas prioritarias del ritual
 
 - En los huecos flexibles, el motor propone primero tareas que quepan de las áreas elegidas. Entre ellas aplica duración, urgencia y variedad. Las demás áreas siguen disponibles cuando no cabe una tarea preferida. Se mantienen los compromisos, necesidades básicas y dependencias del plan.
+
+## Ventilación
+
+- Completar la actividad independiente «Ventilar las habitaciones» añade un cierre de dos minutos en la misma vivienda. Se procura ventilar quince minutos y se puede adelantar el cierre antes de una salida con trayecto.
+- Si el cierre no cabe, permanece pendiente y se muestra un aviso en Hoy. Solo se programa en su ubicación. El ritual de la mañana conserva sus propios pasos de apertura y cierre.

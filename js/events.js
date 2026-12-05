@@ -398,6 +398,10 @@ document.addEventListener('submit', (e) => {
         alert('No se pudo registrar: revisa la fecha, duración o si ya está hecha o en curso.');
         return;
       }
+      if (x[0] === ventilationKey && v.date === day()) {
+        const plan = getOrCreateDayPlan(day());
+        reschedule(plan, nowMinutes(), day());
+      }
       libraryMode = '';
       librarySelected = '';
       break;
@@ -470,9 +474,12 @@ document.addEventListener('submit', (e) => {
         sleep: v.sleep,
       };
       break;
-    case 'context':
+    case 'context': {
       s.context = v.context;
+      const plan = s.plans?.[day()];
+      if (plan) reschedule(plan, nowMinutes(), day());
       break;
+    }
   }
   save();
 });
@@ -731,6 +738,7 @@ document.addEventListener('click', async (e) => {
         t = s.tasks.find((t) => t.id === i?.taskId);
       if (!p || !i || !t || i.run || i.status !== 'pending' || i.kind === 'fixed' || planDate() < day())
         return;
+      if (t.ventilationSource) return;
       if (mandatoryActivity(i)) {
         alert('La alimentación es obligatoria. Elige otra hora para hoy.');
         return;

@@ -375,6 +375,7 @@ function fillAutoGaps(p, d, start) {
           (i) =>
             i.unscheduled &&
             i.status === 'pending' &&
+            !s.tasks.find((task) => task.id === i.taskId)?.ventilationSource &&
             !i.run &&
             i.kind !== 'fixed' &&
             !workTask(i) &&
@@ -838,6 +839,58 @@ function syncLaundryFollowup(p, d) {
   return true;
 }
 
+// La ventilación independiente se cierra donde se abrió. El ritual ya incluye su propio cierre.
+const ventilationKey = 'ventilar-las-habitaciones';
+const windowClosingKey = 'cerrar-ventanas-tras-ventilar';
+const windowClosingMinutes = 2;
+const preferredVentilationMinutes = 15;
+
+function syncVentilation(plan, date, now) {
+  const context = date === day() ? s.context : dayPreferences(date).context;
+  plan.items = plan.items.filter((item) => {
+    const task = s.tasks.find((task) => task.id === item.taskId);
+    return !task?.ventilationSource || item.status !== 'pending' || item.run ||
+      (task.optionalContext === context && s.tasks.some((source) =>
+        source.id === task.ventilationSource && source.done));
+  });
+  if (!['Valladolid', 'Mataró'].includes(context) || date !== day()) return;
+  const openings = s.tasks.filter((task) => task.done && task.doneDate === date &&
+    task.optionalKey === ventilationKey && task.optionalContext === context);
+  const latest = openings.map((task) => ({
+    task, end: plan.items.find((item) => item.taskId === task.id && item.status === 'done')?.end ?? task.manualEnd,
+  })).filter((record) => Number.isFinite(record.end)).sort((a, b) => b.end - a.end)[0];
+  const pending = s.tasks.find((task) => !task.done && task.ventilationSource &&
+    task.optionalContext === context &&
+    s.tasks.some((source) => source.id === task.ventilationSource && source.done));
+  let task = pending;
+  if (!task && latest && !s.tasks.some((task) => task.ventilationSource === latest.task.id)) {
+    task = { id: uid(), name: 'Cerrar ventanas', cat: 'Casa', mins: windowClosingMinutes,
+      kind: 'window', optionalKey: windowClosingKey, optionalContext: context,
+      ventilationSource: latest.task.id, priority: true, done: false };
+    s.tasks.push(task);
+  }
+  if (!task) return;
+  if (Object.values(s.plans || {}).some((other) =>
+    other.items.some((item) => item.taskId === task.id && item.run))) return;
+
+  const from = latest?.end ?? plan.start;
+  const departure = outingSources(plan, date).map((event) => {
+    const preferences = outingPreferences(event);
+    return { start: event.start - preferences.outbound,
+      returnAt: event.end + (preferences.return || 0) };
+  }).filter((outing) => outing.start >= from && outing.returnAt > now)
+    .reduce((first, outing) => Math.min(first, outing.start), plan.end);
+
+  for (const other of Object.values(s.plans || {})) {
+    if (other !== plan)
+      other.items = other.items.filter((item) => item.taskId !== task.id || item.status !== 'pending');
+  }
+  Object.assign(task, { date, from, to: departure });
+  const item = plan.items.find((item) => item.taskId === task.id && item.status === 'pending');
+  if (item) Object.assign(item, { kind: 'window', from, to: departure });
+  else plan.items.push(planItem(task));
+}
+
 // ===== ORQUESTACIÓN DEL PLAN
 // Punto de entrada del reajuste: coordina rutinas, trabajo, dependencias y huecos.
 // Recupera el tiempo transcurrido mientras la aplicación estaba en segundo plano.
@@ -882,6 +935,7 @@ function reschedule(p, start, d = planDate(), includeNeighbors = true) {
   if (d >= day()) syncOutings(p, d, start);
   for (const item of p.items) releasePriorityGap(s.tasks.find((task) => task.id === item.taskId), item);
   clearAutoGaps(p, d);
+  if (d >= day()) syncVentilation(p, d, start);
   syncLaundryFollowup(p, d);
   syncLaundryStart(p, d);
   replan(p, start, d);
@@ -987,6 +1041,7 @@ function alternativePetFeedingSlot(plan, item, earliest, isBusy) {
 
 function planningPriority(i) {
   if (mandatoryActivity(i)) return 120;
+  if (s.tasks.find((task) => task.id === i.taskId)?.ventilationSource) return 119;
   if (s.tasks.some((task) => !task.done && task.continuation?.after === i.taskId)) return 92;
   let t = s.tasks.find((t) => t.id === i.taskId) || {},
     k = t.routineKey?.split(':').at(-1);
@@ -1141,6 +1196,16 @@ function replan(p, start, d = planDate()) {
           limit = c + i.duration;
           i.outsideMealWindow = true;
         } else c = limit;
+      }
+    }
+    if (task?.ventilationSource) {
+      const first = Math.max(earliest, i.from, i.deferUntil || 0);
+      const preferred = i.from + preferredVentilationMinutes;
+      let slot = first;
+      for (; slot + i.duration <= limit; slot++) {
+        if (occupied.some(([a, b]) => slot < b && slot + i.duration > a)) continue;
+        c = slot;
+        if (slot >= preferred) break;
       }
     }
     if (task?.routineKey?.endsWith(':gym') && c + i.duration > limit) {
