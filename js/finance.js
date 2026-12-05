@@ -39,50 +39,24 @@ function moneyDefaults2() {
     version: 2,
     updated: day(),
     month,
-    balances: { ing: 1820, revolut: 40.74, monzo: 832.92, remunerada: 5, ropa: 5, muebles: 10 },
-    budgets: {
-      Supermercado: 200,
-      Gasolina: 45,
-      'Restaurantes, ocio y planes': 90,
-      'Ropa, libros, juegos y caprichos': 45,
-      'Belleza, farmacia y salud': 45,
-      'Viajes y Dídac': 80,
-      'Casa, gatos y otros': 50.92,
-    },
+    balances: Object.fromEntries(Object.values(FIN_ACCOUNTS).map((key) => [key, 0])),
+    budgets: Object.fromEntries(FIN_CATEGORIES.map((category) => [category, 0])),
     movements: [],
-    bills: [
-      ['Hipoteca', 183.44, 'Vivienda'],
-      ['Préstamo personal', 371.62, 'Deuda'],
-      ['Seguro del préstamo', 26.29, 'Deuda'],
-      ['Adeslas', 21.42, 'Salud'],
-      ['Seguro de vida', 9.16, 'Seguros'],
-      ['Psicóloga', 65, 'Salud'],
-      ['Preply', 72.41, 'Formación'],
-      ['Synergym', 36.99, 'Salud'],
-      ['Entrenador', 65, 'Salud'],
-      ['Garaje', 65, 'Transporte'],
-      ['Comunidad', 25, 'Vivienda'],
-      ['Digi', 15, 'Suministros'],
-      ['Spotify', 22, 'Suscripciones'],
-      ['Luz y Teaming', 26.49, 'Suministros'],
-    ].map(([name, amount, group]) => ({ id: uid(), name, amount, group, chargedMonths: [] })),
-    incomes: [
-      { id: uid(), name: 'Nómina', amount: 1718.97, months: 'monthly', confirmedMonths: [month] },
-      { id: uid(), name: 'Paga extra', amount: 1900, months: 'extra', confirmedMonths: [] },
-    ],
+    bills: [],
+    incomes: [],
     debts: {
       loan: {
         name: 'Préstamo personal',
-        balance: 19000.77,
-        payment: 371.62,
-        insurance: 26.29,
+        balance: 0,
+        payment: 0,
+        insurance: 0,
         rate: null,
       },
-      mortgage: { name: 'Hipoteca', balance: 19000, payment: 183.44, insurance: 0, rate: null },
+      mortgage: { name: 'Hipoteca', balance: 0, payment: 0, insurance: 0, rate: null },
     },
     goals: {
-      japan: { name: 'Japón · octubre 2027', target: 5000, saved: 0, due: '2027-10' },
-      cushion: { name: 'Colchón', target: 3000 },
+      japan: { name: 'Japón', target: 0, saved: 0, due: '' },
+      cushion: { name: 'Colchón', target: 0 },
     },
     reconciliations: [],
     closes: [],
@@ -120,7 +94,7 @@ function finMigrate(old) {
     }));
   f.debts.loan.balance = moneyNum(old.debt ?? f.debts.loan.balance);
   f.goals.japan.saved = moneyNum(old.japan);
-  f.goals.japan.target = moneyNum(old.japanGoal ?? 5000);
+  f.goals.japan.target = moneyNum(old.japanGoal ?? f.goals.japan.target);
   f.reconciliations = old.reconciliations || [];
   f.closes = old.closes || old.snapshots || [];
   f.lastReconcile = old.lastReconcile || '';

@@ -77,3 +77,17 @@ test('Migration preserves a paid-off loan and zero savings target', () => {
   assert.equal(result.goals.japan.target, 0);
   assert.equal(result.movements[0].budgetAmount, 12);
 });
+
+test('New finance state contains no personal financial seed amounts', () => {
+  const defaults = loadFunction('js/finance.js', 'moneyDefaults2', {
+    finMonth: () => '2026-12', day: () => '2026-12-05',
+    FIN_ACCOUNTS: {Bank:'bank'}, FIN_CATEGORIES: ['Food'],
+  });
+  const state = defaults();
+  assert.deepEqual(state.balances, {bank:0});
+  assert.deepEqual(state.budgets, {Food:0});
+  assert.deepEqual(state.bills, []);
+  assert.deepEqual(state.incomes, []);
+  assert.equal(state.debts.loan.balance, 0);
+  assert.equal(state.goals.japan.target, 0);
+});

@@ -21,3 +21,7 @@ Se retira finance-legacy.js y se mantienen los auxiliares monetarios y las dos c
 ## Renderizado de pantallas (0.16.73)
 
 `interface.js` es el punto único de renderizado de la navegación y de Dinero. El contenido financiero se selecciona según `moneyUnlocked`; el temporizador de bloqueo se reactiva únicamente al mostrar Dinero desbloqueado. Se conserva el orden de scripts y la persistencia existente. La validación de navegación real y del PIN en navegador sigue pendiente.
+
+## Privacidad de valores iniciales (0.16.74)
+
+Los nuevos estados financieros parten de importes cero y listas vacías de ingresos y recibos. Los estados existentes conservan sus campos explícitos mediante la combinación de valores guardados con los predeterminados. Los campos ausentes ya no recuperan importes personales del código. Antes de publicar, comprobar que el estado remoto contiene todos los valores esperados; no se ha consultado ni modificado ese estado. La retirada del código actual no borra el historial Git ni copias anteriores. Revisar también nombres de categorías, archivos históricos y políticas RLS; no reescribir historial ni cambiar políticas sin autorización.
