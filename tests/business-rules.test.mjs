@@ -119,3 +119,12 @@ test('Protected savings transfer preserves total and reverses', () => {
   apply(movement, -1);
   assert.deepEqual(balances, {bank:100, protected:20});
 });
+
+// Una copia que solo contiene Finanzas también merece conservarse.
+test('Finance-only local state is meaningful for migration', () => {
+  const meaningful = loadFunction('js/sync.js', 'meaningful');
+  assert.ok(meaningful({finance:{version:2, balances:{bank:42}}}));
+  assert.ok(!meaningful({finance:{}}));
+  assert.ok(!meaningful({}));
+  assert.ok(meaningful({tasks:[{}]}));
+});

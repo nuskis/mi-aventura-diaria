@@ -12,7 +12,7 @@ El PIN de Dinero es un bloqueo local de interfaz, no cifrado de datos ni autoriz
 
 ## Deuda técnica
 
-Conservar finance-legacy.js hasta sustituir su cadena de renderizado y verificar migración, PIN y movimientos. Reducir ámbito global mediante cambios incrementales. Revisar estilos y datos persistidos sin cambiar su esquema accidentalmente.
+La capa finance-legacy.js ya se ha retirado en desarrollo; verificar migración, PIN y movimientos antes de publicar. Reducir ámbito global mediante cambios incrementales. Revisar estilos y datos persistidos sin cambiar su esquema accidentalmente.
 
 ## Refactorización nocturna — bloque 1
 
@@ -37,3 +37,7 @@ La pantalla de ajustes delega el bloque financiero en financeSettings(), sin sob
 ## Movimientos financieros (0.16.77)
 
 Los gastos, gastos compartidos y recibos disminuyen el saldo de origen; ingresos, devoluciones y reintegros lo aumentan. Los traspasos y el ahorro protegido mueven el mismo importe entre cuentas. La reversión aplica el signo contrario. Los ajustes de saldo operan en céntimos. Estas reglas se prueban con datos ficticios; no equivalen a una prueba de persistencia o de la interfaz.
+
+## Conservación de copias locales (0.16.78)
+
+Un estado con datos financieros también se considera significativo aunque no contenga tareas, hábitos ni planes. Así participa en la decisión de importar una copia anterior al crear el estado remoto. Se conserva la confirmación explícita de importación y no se cambia el esquema ni las políticas del servidor. La prueba utiliza únicamente objetos ficticios. Queda pendiente comprobar el flujo completo de autenticación y sincronización con un servidor simulado.
