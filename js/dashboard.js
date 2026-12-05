@@ -119,12 +119,16 @@ function lunarEvolution() {
   );
 }
 function currentActivityOptions(i) {
-  if (i.run || i.status !== 'pending' || i.kind === 'fixed') return '';
+  if (i.run || i.status !== 'pending') return '';
   const id = esc(i.id);
-  const omit = mandatoryActivity(i)
+  const omit = i.kind === 'fixed' || mandatoryActivity(i)
     ? ''
     : ` <button data-action="plan-omit" data-id="${id}">Omitir hoy</button>`;
-  return `<div class="actions"><button data-action="plan-defer" data-id="${id}">Aplazar</button>${omit}</div>`;
+  const defer = i.kind === 'fixed' ? '' : `<button data-action="plan-defer" data-id="${id}">Aplazar</button>`;
+  const retire = retirementButton(s.tasks.find((task) => task.id === i.taskId));
+  if (!defer && !retire) return '';
+  return '<div class="actions">' + defer + omit +
+    (retire ? '<details class="slot-more"><summary>Opciones</summary>' + retire + '</details>' : '') + '</div>';
 }
 
 function currentActivityCard(p, item, date) {

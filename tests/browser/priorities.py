@@ -74,3 +74,31 @@ with sync_playwright() as playwright:
     expect(page.locator('.notice.load-warning').filter(has_text='Prioridad sin hueco')).to_contain_text('Cambiar las sábanas')
     assert not errors, errors
     print('Móvil: las sábanas adelantan su hueco, la cita se conserva y la estrella añade una misión pendiente')
+
+    page.evaluate("""() => {
+      const d = day();
+      const n = nowMinutes();
+      s = fresh();
+      s.logs[d] = {morning:{priorities:['Casa', 'Organización']}};
+      s.routine = {enabled: false};
+      s.optionalDisabled = opportunityCatalog.map(x => x[0]);
+      s.customActivities = [
+        ['fixture-hobby', 'Montar una maqueta', 'Hobbies', 5, 'habitual', 1],
+        ['fixture-house', 'Ordenar cajas', 'Casa', 10, 'periodic', 0],
+        ['fixture-admin', 'Clasificar notas', 'Organización', 5, 'optional', 0],
+      ];
+      const fixed = {id:'fixed', name:'Cita de prueba', date:d, kind:'fixed', at:n+20, mins:10, cat:'Hobbies'};
+      s.tasks = [fixed];
+      const plan = {start:n,end:n+30,items:[{...planItem(fixed),start:n+20,end:n+30}]};
+      s.plans = {[d]:plan};
+      fillAutoGaps(plan, d, n);
+      render();
+    }""")
+    assert page.evaluate("""() => {
+      const items = s.plans[day()].items.slice().sort((a,b) => a.start-b.start);
+      return items.map(i => i.name).join('|') ===
+        'Ordenar cajas|Clasificar notas|Montar una maqueta|Cita de prueba' &&
+        items[3].start === items[3].at;
+    }""")
+    assert not errors, errors
+    print('Ritual: Casa y Organización se programan primero y Hobbies ocupa solo el hueco restante')

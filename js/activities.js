@@ -114,7 +114,10 @@ function gapSuggestion(d, a, b, used) {
   let x = eligible[0];
   if (x) {
     let top = opportunityScore(x, d);
-    x = eligible.find((y) => opportunityScore(y, d) === top && !groups.has(y[2])) || x;
+    const priorities = dayPreferences(d).priorities;
+    const tier = opportunityTier(x, priorities);
+    x = eligible.find((y) => opportunityTier(y, priorities) === tier &&
+      opportunityScore(y, d) === top && !groups.has(y[2])) || x;
   }
   if (x) used.add(x[0]);
   return x;

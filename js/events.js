@@ -419,7 +419,10 @@ document.addEventListener('submit', (e) => {
         return;
       (s.activityPrefs ??= {})[x[0]] = { mins, freq, time: v.time };
       s.optionalDisabled = (s.optionalDisabled || []).filter((k) => k !== x[0]);
-      if (!v.enabled) s.optionalDisabled.push(x[0]);
+      if (!v.enabled) {
+        if (x[4] === 'conditional') s.optionalDisabled.push(x[0]);
+        else hideOptionalActivity(x[0]);
+      }
       librarySelected = '';
       break;
     }
@@ -574,6 +577,10 @@ document.addEventListener('click', async (e) => {
       librarySelected = '';
       render();
       return;
+    case 'activity-hide':
+      if (retirementAction(t) !== 'activity-hide') return;
+      hideOptionalActivity(t.optionalKey);
+      break;
     case 'activity-reset':
       if (s.activityPrefs) delete s.activityPrefs[id];
       s.optionalDisabled = (s.optionalDisabled || []).filter((k) => k !== id);
@@ -962,7 +969,8 @@ document.addEventListener('click', async (e) => {
           i.status !== (a === 'plan-restore' ? 'skipped' : a === 'plan-undo' ? 'done' : 'pending'))
       )
         return;
-      if (a === 'plan-restore' && planDate() < day()) return;
+      if (a === 'plan-restore' && (planDate() < day() ||
+          optionalActivityHidden(s.tasks.find((task) => task.id === i.taskId)))) return;
       if (a === 'plan-restore' || a === 'plan-undo') {
         i.status = 'pending';
         delete i.deferUntil;
@@ -1174,24 +1182,21 @@ document.addEventListener('click', async (e) => {
     case 'habit-delete':
     case 'goal-delete':
     case 'reward-delete': {
-      if (a === 'task-delete' && isPetFeeding(t)) {
-        alert('La alimentación es obligatoria. Edita su horario.');
-        return;
+      if (a === 'task-delete') {
+        if (retirementAction(t) !== 'task-delete' || !confirm('¿Eliminar esta misión pendiente?')) return;
+        s.tasks = s.tasks.filter((task) => task.id !== id);
+        replanAffectedMissions((item) => item.taskId === id);
+        for (const plan of Object.values(s.plans || {}))
+          plan.items = plan.items.filter((item) => item.taskId !== id);
+        break;
       }
-      if (!confirm('¿Eliminar este elemento? Se perderán sus registros y puntos asociados.'))
-        return;
+      if (!confirm('¿Eliminar este elemento? Se perderán sus registros y puntos asociados.')) return;
       let k = {
-        'task-delete': 'tasks',
         'habit-delete': 'habits',
         'goal-delete': 'goals',
         'reward-delete': 'rewards',
       }[a];
       s[k] = s[k].filter((i) => i.id !== id);
-      if (a === 'task-delete') {
-        if (t?.routineKey) (s.routineOmissions ??= []).push(t.routineKey);
-        for (const p of Object.values(s.plans || {}))
-          p.items = p.items.filter((i) => i.taskId !== id);
-      }
       break;
     }
     case 'redeem':

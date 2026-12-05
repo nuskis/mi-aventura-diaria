@@ -340,6 +340,7 @@ function clearAutoGaps(p, d) {
 function fillAutoGaps(p, d, start) {
   if (d < day()) return;
   let cursor = Math.max(p.start, start, d === day() ? nowMinutes() : 0),
+    priorities = dayPreferences(d).priorities,
     used = new Set(),
     blocks = [
       ...googleBlocks(d),
@@ -388,7 +389,7 @@ function fillAutoGaps(p, d, start) {
           const dependency = activityDependencies(p, item, d);
           return !dependency.blocked && dependency.earliest <= n;
         })
-        .sort((a, b) => planningPriority(b) - planningPriority(a));
+        .sort((a, b) => comparePlanningPriority(a, b, d));
       if (pending.length) {
         const i = pending[0];
         const q = Math.max(n, i.kind === 'window' ? i.from : 0);
@@ -411,12 +412,13 @@ function fillAutoGaps(p, d, start) {
       let ready = candidates.find(
         (x) => Object.hasOwn(laundryDependencies, x[0]) && laundryReady(x, d, n)
       );
-      let x =
-        ready ||
-        choices.find(
-          (x) => x[2] !== lastCat && opportunityScore(x, d) >= opportunityScore(choices[0], d) - 100
-        ) ||
-        choices[0];
+      const preferred = choices[0];
+      const alternate = preferred && choices.find((candidate) =>
+        opportunityTier(candidate, priorities) === opportunityTier(preferred, priorities) &&
+        candidate[2] !== lastCat &&
+        opportunityScore(candidate, d) >= opportunityScore(preferred, d) - 100
+      );
+      const x = ready || alternate || preferred;
       if (!x) break;
       let t = {
         id: uid(),
@@ -616,7 +618,7 @@ function recoverWorkPriority(p, d, start) {
       .filter((k) => k.startsWith(d + ':') && s.restSlots[k])
       .map((k) => [+k.split(':')[1], +k.split(':')[2]]),
   ];
-  for (let i of lower.sort((a, b) => planningPriority(b) - planningPriority(a))) {
+  for (let i of lower.sort((a, b) => comparePlanningPriority(a, b, d))) {
     let dep = activityDependencies(p, i, d);
     let c = Math.max(
         start,
@@ -735,7 +737,7 @@ function validateFocus20(p, d) {
 // Evalúa si corresponde iniciar un nuevo ciclo de lavado.
 function syncLaundryStart(p, d) {
   let ctx = dayPreferences(d).context;
-  if (ctx !== 'Valladolid') return;
+  if (ctx !== 'Valladolid' || s.optionalDisabled?.includes('poner-una-lavadora')) return;
   let last = laundryState(d);
   if (last && last.key !== 'guardar-la-colada') return;
   let washed = s.tasks
@@ -1039,6 +1041,13 @@ function planningPriority(i) {
                                       ? 0
                                       : 30;
 }
+function comparePlanningPriority(a, b, date) {
+  const difference = planningPriority(b) - planningPriority(a);
+  if (difference) return difference;
+  const priorities = dayPreferences(date).priorities;
+  const category = (item) => s.tasks.find((task) => task.id === item.taskId)?.cat;
+  return Number(priorities.includes(category(b))) - Number(priorities.includes(category(a)));
+}
 function replan(p, start, d = planDate()) {
   let cursor = Math.max(start, p.start, d === day() ? nowMinutes() : 0),
     occupied = [
@@ -1079,7 +1088,7 @@ function replan(p, start, d = planDate()) {
   }
   for (const i of p.items
     .filter((i) => i.status === 'pending' && i.kind !== 'fixed' && !i.run)
-    .sort((a, b) => planningPriority(b) - planningPriority(a))) {
+    .sort((a, b) => comparePlanningPriority(a, b, d))) {
     let task = s.tasks.find((t) => t.id === i.taskId),
       shower = task?.routineKey?.endsWith(':shower'),
       gym = shower

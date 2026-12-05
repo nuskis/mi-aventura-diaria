@@ -1119,16 +1119,23 @@ function domesticFocus(d) {
       )[0]?.r || ''
   );
 }
+// Las áreas del ritual ordenan los huecos antes que la frecuencia y la variedad.
+function opportunityTier(activity, priorities) {
+  if (activity[4] === 'conditional') return 2;
+  return priorities.includes(activity[2]) ? 1 : 0;
+}
 function rankOpportunities(choices, d, seed) {
-  let focus = domesticFocus(d);
+  const focus = domesticFocus(d);
+  const priorities = dayPreferences(d).priorities;
   let scores = choices.map((x) => ({
     x,
+    tier: opportunityTier(x, priorities),
     score:
       opportunityScore(x, d) +
       (focus && domesticRoom(x) === focus && Number(x[5]) > 1 ? 80 : 0) +
       opportunityRandom(d + ':' + seed + ':' + x[0]) * 9,
   }));
-  return scores.sort((a, b) => b.score - a.score).map((v) => v.x);
+  return scores.sort((a, b) => b.tier - a.tier || b.score - a.score).map((v) => v.x);
 }
 function opportunityReason(x, d) {
   let age = opportunityAge(x, d);
