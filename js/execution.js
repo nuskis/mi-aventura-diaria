@@ -250,7 +250,7 @@ function updateRunClocks() {
   }
 }
 function executionButtons(i, d) {
-  if (i.reservationOnly || d !== day() || i.status !== 'pending' || (i.outing && i.unscheduled) || continuationBlocker(i)) return '';
+  if (i.reservationOnly || d !== day() || i.status !== 'pending' || continuationBlocker(i)) return '';
   if (i.run) {
     let r = i.run;
     return (
