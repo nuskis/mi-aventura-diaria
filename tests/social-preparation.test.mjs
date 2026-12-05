@@ -20,10 +20,12 @@ function scenario({ imported = [], tasks = [], items = [], preferences = {}, wor
       return cursor.toISOString().slice(0, 10);
     },
     isAutoWork: () => false,
+    dayPreferences: () => ({}),
+    routineSteps: () => [['Ducharme', 8], ['Cuidado facial', 3], ['Peinarme', 3], ['Vestirme', 3]],
     isPetFeeding: (item) => /Comida húmeda/.test(item?.name || ''),
     executionEnd: (item) => item.end,
   });
-  for (const script of ['google-calendar', 'outings', 'continuation', 'planning']) {
+  for (const script of ['google-calendar', 'outings', 'execution', 'continuation', 'planning']) {
     vm.runInContext(readFileSync('js/' + script + '.js', 'utf8'), context);
   }
   return {
@@ -280,4 +282,44 @@ test('Si no hay hueco real en todo el día, la comida queda pendiente sin pisar 
   assert.equal(meal.unscheduled, true);
   assert.equal(meal.outsideMealWindow, undefined);
   assert.equal(plan.items[0].start, 540);
+});
+
+test('La ducha del evento reemplaza solo el paso de ducharse, y retirarla devuelve la rutina original', () => {
+  const task = { id: 'daily', name: 'Ducha y arreglo personal', cat: 'Salud',
+    routineKey: 'routine:' + date + ':shower' };
+  const routine = { taskId: task.id, name: task.name, kind: 'window', status: 'pending', from: 420, to: 1440, duration: 17 };
+  const { plan, context, replan } = scenario({
+    tasks: [task],
+    items: [{ taskId: 'dinner', name: 'Cena con amigos', kind: 'fixed', at: 1260, duration: 60, status: 'pending' }, routine],
+    preferences: { 'manual:dinner': { type: 'full', shower: 15, outbound: 20 } },
+  });
+  replan();
+  assert.equal(routine.name, 'Arreglo personal');
+  assert.equal(routine.duration, 9);
+  assert.deepEqual(Array.from(context.executionSteps(routine, date), (step) => step.name),
+    ['Cuidado facial', 'Peinarme', 'Vestirme']);
+  assert.ok(plan.items.some((item) => item.outingStep === 'shower' && !item.unscheduled));
+  replan();
+  assert.equal(routine.duration, 9);
+
+  context.s.outingPreferences['manual:dinner'].shower = 0;
+  replan();
+  assert.equal(routine.name, 'Ducha y arreglo personal');
+  assert.equal(routine.duration, 17);
+  assert.equal(context.executionSteps(routine, date)[0].name, 'Ducharme');
+});
+
+test('Si la ducha del evento no cabe, se conserva la ducha diaria', () => {
+  const task = { id: 'daily', name: 'Ducha y arreglo personal', cat: 'Salud',
+    routineKey: 'routine:' + date + ':shower' };
+  const routine = { taskId: task.id, name: task.name, kind: 'window', status: 'pending', from: 420, to: 1440, duration: 17 };
+  const { plan, replan } = scenario({
+    tasks: [task],
+    items: [{ taskId: 'dinner', name: 'Cena con amigos', kind: 'fixed', at: 590, duration: 60, status: 'pending' }, routine],
+    preferences: { 'manual:dinner': { type: 'full', shower: 15 } },
+  });
+  replan();
+  assert.equal(routine.name, 'Ducha y arreglo personal');
+  assert.equal(routine.duration, 17);
+  assert.ok(plan.items.some((item) => item.outingStep === 'shower' && item.unscheduled));
 });

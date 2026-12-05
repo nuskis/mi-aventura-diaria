@@ -4,10 +4,13 @@
 function executionSteps(i, d) {
   let t = s.tasks.find((t) => t.id === i.taskId),
     l = dayPreferences(d);
-  if (t?.continuation?.steps) return t.continuation.steps;
+  const filterShower = (steps) => i.showerCovered
+    ? steps.filter((step) => step.name !== 'Ducharme')
+    : steps;
+  if (t?.continuation?.steps) return filterShower(t.continuation.steps);
   let key = t?.routineKey?.split(':').at(-1);
   if (['morning', 'night', 'shower'].includes(key))
-    return routineSteps(key, d).map(([name, mins]) => ({ name, mins }));
+    return filterShower(routineSteps(key, d).map(([name, mins]) => ({ name, mins })));
   if (key !== 'gym') return [{ name: i.name, mins: i.duration }];
   let a = l.gymDress ?? 10,
     b = l.gymOut ?? 20,
