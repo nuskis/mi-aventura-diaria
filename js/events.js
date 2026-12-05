@@ -917,12 +917,11 @@ document.addEventListener('click', async (e) => {
         n = nowMinutes();
       if (d !== day() || !i || i.reservationOnly || i.status !== 'pending') return;
       if (a === 'run-start') {
-        if (i.outing && i.unscheduled) return;
         if (p.items.some((x) => x.run && x.status === 'pending')) {
           alert('Termina o detén primero la actividad en curso.');
           return;
         }
-        if (i.kind === 'fixed' && !isAutoWork(s.tasks.find((t) => t.id === i.taskId)) && n < i.at) {
+        if (i.kind === 'fixed' && !i.outing && !isAutoWork(s.tasks.find((t) => t.id === i.taskId)) && n < i.at) {
           alert('Este compromiso tiene una hora fija.');
           return;
         }
@@ -985,7 +984,6 @@ document.addEventListener('click', async (e) => {
         }
       }
       if (a === 'plan-done' && continuationBlocker(i)) return;
-      if (a === 'plan-done' && i.outing && i.unscheduled) return;
       if (a === 'plan-done' && planDate() > day()) {
         alert('No puedes completar una actividad futura.');
         return;
@@ -1016,6 +1014,9 @@ document.addEventListener('click', async (e) => {
           }
           i.end = nowMinutes();
           i.start = Math.max(0, i.end - mins);
+        } else if (i.outing && planDate() === day()) {
+          i.end = nowMinutes();
+          i.start = Math.max(0, i.end - i.duration);
         } else if (i.kind !== 'fixed') {
           i.end = nowMinutes();
           i.start = Math.min(i.start ?? i.end, i.end);

@@ -54,7 +54,9 @@ de la salida. Ejemplo: cena a las 21:00 e ida de 20 minutos. Vestirse a las 19:4
 las 19:50, maquillarse a las 20:15, retoques a las 20:25 y salir a las 20:40.
 Si la preparación incluye ducha, elegir y dejar lista la ropa va antes. Al salir de la ducha,
 vestirse se combina con el peinado en la preparación completa. La básica reparte sus diez
-minutos entre elegir la ropa y vestirse. La ducha conserva su propia duración.
+minutos entre elegir la ropa y vestirse. La ducha conserva su propia duración. Los pasos de preparación y trayecto se pueden
+iniciar manualmente aunque el plan no les encuentre hueco. Si existe un solapamiento, se pide
+confirmación y el compromiso mantiene su hora.
 
 Reutilizar preparaciones y duchas compatibles. Al marcar **Ya voy arreglada para este plan**,
 se libera la preparación básica o completa de ese compromiso. La ducha adicional y los
