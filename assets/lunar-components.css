@@ -26,3 +26,13 @@ progress{accent-color:#b7a3e6}progress::-webkit-progress-value{background:linear
 #app .quick-actions button{background:linear-gradient(140deg,#343047,#27263b);border-color:#706381}#app .panel h2{color:#e8dcef}
 @media(min-width:950px){.lunar-command .mission:has(.next-preview){display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);column-gap:18px}.lunar-command .mission>.current-activity{grid-column:1;min-width:0}.lunar-command .mission>.next-preview{grid-column:2;grid-row:1;border-top:0;border-left:1px solid #645578;padding:12px 0 0 14px;margin:0}}
 @media(max-width:750px){.lunar-focus-grid,.lunar-overview{grid-template-columns:1fr;gap:8px}.lunar-banner{min-height:135px}.lunar-banner:before{font-size:30px;left:10px}.lunar-banner-copy{margin-left:26px}.lunar-avatar{width:94px;height:109px}.lunar-banner h2{font-size:21px}.lunar-daily-stats>div{display:flex;justify-content:center;padding:8px 3px}.lunar-stat-icon{font-size:19px}.lunar-daily-stats small{flex-basis:100%;text-align:center}.lunar-command .run-clock{grid-template-columns:62px minmax(0,1fr);gap:5px 9px}.lunar-command .arcane-dial{width:60px;height:60px}.dial-inner svg{width:38px;height:38px}.lunar-command .mission h3{font-size:20px}}
+
+
+#today-task-picker,#finance-activation{box-sizing:border-box;width:min(34rem,calc(100% - 2rem));max-height:calc(100dvh - 2rem);overflow:auto;background:#211d2b;border:1px solid #665b79;border-radius:12px;color:var(--text);padding:16px}
+#today-task-picker form,#finance-activation form{display:grid;gap:12px}
+#today-task-picker h2,#finance-activation h2{margin:0}
+.today-task-results{max-height:min(50dvh,26rem);overflow:auto}
+.today-task-results fieldset{margin:0 0 8px;padding:4px 0;border:0;min-width:0}
+.today-task-results legend{font-weight:600;padding:0}
+.today-task-result{display:flex;justify-content:space-between;align-items:center;width:100%;gap:12px;text-align:left;margin:3px 0}
+.today-task-result small{white-space:nowrap}

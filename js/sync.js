@@ -126,6 +126,50 @@ function queueSync() {
   backup();
   flush();
 }
+function writeCloudSnapshot(snapshot, owner, base) {
+  const next = new Date(Math.max(Date.now(), base ? Date.parse(base) + 1 : 0)).toISOString();
+  const query = base
+    ? client.from('adventure_state').update({ data: snapshot, updated_at: next })
+      .eq('user_id', owner).eq('updated_at', base)
+    : client.from('adventure_state').insert({ user_id: owner, data: snapshot, updated_at: next });
+  return query.select('updated_at').maybeSingle();
+}
+
+// Confirma la revisión cifrada antes de sustituir la copia de trabajo.
+async function commitInitialFinanceVault(draft) {
+  if (!ready || busy || dirty || conflict || !revision || s.financeVault ||
+      account !== draft.owner || revision !== draft.revision ||
+      JSON.stringify(s.finance) !== draft.source)
+    throw Error('Dinero ha cambiado o hay una sincronización pendiente. Empieza de nuevo.');
+
+  const { finance, ...remainingState } = s;
+  const snapshot = structuredClone({ ...remainingState, financeVault: draft.vault });
+  if (!valid(snapshot)) throw Error('El sobre financiero no es válido');
+  const generation = sessionGeneration;
+  busy = true;
+  status('Activando el cifrado de Dinero…');
+  try {
+    const { data, error } = await writeCloudSnapshot(snapshot, draft.owner, draft.revision);
+    if (generation !== sessionGeneration) throw Error('La sesión ha cambiado');
+    if (error || !data) throw Error('No se pudo confirmar la revisión. Comprueba la sincronización e inténtalo de nuevo.');
+    delete s.finance;
+    s.financeVault = draft.vault;
+    revision = data.updated_at;
+    dirty = JSON.stringify(s) !== JSON.stringify(snapshot);
+    backup();
+    status(dirty ? 'Guardando…' : 'Cifrado de Dinero activado ✓');
+    recordConfirmedVersion(snapshot, revision);
+  } catch (error) {
+    if (generation === sessionGeneration) status('⚠️ ' + error.message, true);
+    throw error;
+  } finally {
+    if (generation === sessionGeneration) {
+      busy = false;
+      if (dirty) flush();
+    }
+  }
+}
+
 async function flush() {
   if (!ready || busy || conflict || !dirty) return;
   busy = true;
@@ -137,17 +181,7 @@ async function flush() {
   try {
     if (!valid(snapshot))
       throw Error('Datos locales incompatibles: se conserva la copia y no se sobrescribe la nube');
-    let next = new Date(Math.max(Date.now(), base ? Date.parse(base) + 1 : 0)).toISOString();
-    let q = base
-      ? client
-          .from('adventure_state')
-          .update({ data: snapshot, updated_at: next })
-          .eq('user_id', owner)
-          .eq('updated_at', base)
-      : client
-          .from('adventure_state')
-          .insert({ user_id: owner, data: snapshot, updated_at: next });
-    let { data, error } = await q.select('updated_at').maybeSingle();
+    const { data, error } = await writeCloudSnapshot(snapshot, owner, base);
     if (generation !== sessionGeneration) return;
     if (error) {
       if (error.code === '23505') conflict = true;

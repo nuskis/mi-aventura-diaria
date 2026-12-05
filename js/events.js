@@ -10,7 +10,9 @@ document.addEventListener('submit', (e) => {
     id = uid();
   switch (f.dataset.form) {
     case 'today-add-task': {
-      const item = addTaskToToday(v.choice);
+      const choice = e.submitter?.value;
+      if (!choice) return;
+      const item = addTaskToToday(choice);
       if (!item) {
         alert('⚠️ Esta tarea ya está programada o no está disponible.');
         return;

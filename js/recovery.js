@@ -113,10 +113,14 @@ async function exportEncryptedVersion(data) {
   const password = await backupPassword(true);
   if (!password) return;
   const envelope = await encryptAdventureBackup(snapshot, password);
+  downloadRecoveryFile(envelope, 'mi-aventura-cifrada-' + day() + '.json');
+}
+
+function downloadRecoveryFile(envelope, filename) {
   const url = URL.createObjectURL(new Blob([JSON.stringify(envelope)], { type: 'application/json' }));
   const link = document.createElement('a');
   link.href = url;
-  link.download = 'mi-aventura-cifrada-' + day() + '.json';
+  link.download = filename;
   link.click();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }

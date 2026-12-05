@@ -5,6 +5,7 @@ import re
 from mimetypes import guess_type
 from os import environ
 from pathlib import Path
+from tempfile import TemporaryDirectory
 from urllib.error import HTTPError
 from urllib.parse import quote
 from urllib.request import ProxyHandler, Request, build_opener
@@ -220,3 +221,44 @@ with sync_playwright() as playwright:
         assert rows(first_token)[0]['data'] == restored
     assert rows(second_token)[0]['data']['context'] == 'Otro'
     print('Migración local: dos navegadores aislados, copia independiente, revisión obsoleta rechazada y reversión exacta')
+
+
+    if environ.get('ADVENTURE_TEST_FINANCE_GUARD') == '1':
+        # La segunda cuenta sigue sin cifrar. Recorre el asistente real, incluida la descarga.
+        second_page.locator('.subnav [data-tab="Dinero"]').click()
+        second_page.get_by_label('PIN', exact=True).fill('7268')
+        second_page.get_by_label('Repite el PIN', exact=True).fill('7268')
+        second_page.get_by_role('button', name='Guardar y entrar').click()
+        expect(second_page.locator('#syncstatus')).to_contain_text('Sincronizado')
+        first_finance = rows(second_token)[0]['data']['finance']
+        second_page.get_by_role('button', name='Cifrar Dinero', exact=True).click()
+        activation = second_page.locator('#finance-activation')
+        activation.get_by_label('Frase de cifrado', exact=True).fill(password)
+        activation.get_by_label('Repetir frase', exact=True).fill(password)
+        activation.get_by_role('button', name='Preparar copia cifrada').click()
+        confirm_activation = activation.get_by_role('button', name='Activar cifrado', exact=True)
+        expect(confirm_activation).to_be_disabled()
+        activation.locator('input[type="file"]').set_input_files({
+            'name': 'copia-incorrecta.json', 'mimeType': 'application/json', 'buffer': b'{}',
+        })
+        expect(activation.get_by_role('status')).to_contain_text('No es la copia descargada')
+        expect(confirm_activation).to_be_disabled()
+        assert rows(second_token)[0]['data']['finance'] == first_finance
+        with TemporaryDirectory() as directory:
+            with second_page.expect_download() as downloaded:
+                activation.get_by_role('button', name='Descargar copia cifrada').click()
+            file = Path(directory) / 'dinero.json'
+            downloaded.value.save_as(file)
+            activation.locator('input[type="file"]').set_input_files(file)
+            expect(confirm_activation).to_be_enabled()
+            confirm_activation.click()
+            expect(second_page.get_by_role('heading', name='Dinero está cifrado')).to_be_visible()
+            row = rows(second_token)[0]
+            assert 'finance' not in row['data']
+            assert row['data']['financeVault'] == json.loads(file.read_text())
+        second_page.get_by_label('Frase de cifrado').fill(password)
+        second_page.get_by_role('button', name='Desbloquear Dinero').click()
+        expect(second_page.get_by_role('heading', name='Dinero', exact=True)).to_be_visible()
+        assert second_page.evaluate('moneyState()') == first_finance
+        assert not errors, errors
+        print('Activación real: descarga verificada, revisión cifrada en Supabase y reapertura de Dinero')

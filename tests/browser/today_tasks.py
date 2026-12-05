@@ -27,7 +27,7 @@ with sync_playwright() as playwright:
       s.tasks = [
         { id:'pending', name:'Preparar documentación', cat:'Organización', mins:15,
           kind:'flex', done:false, priority:false },
-        { id:'other', name:'Pedir cita', cat:'Organización', mins:10,
+        { id:'other', name:'Pedir cita médica', cat:'Organización', mins:10,
           kind:'flex', done:false, priority:false },
       ];
       document.querySelector('main').hidden = false;
@@ -37,13 +37,21 @@ with sync_playwright() as playwright:
     page.on('dialog', lambda dialog: dialog.accept())
     page.get_by_role('button', name='Añadir tarea a hoy').click()
     dialog = page.get_by_role('dialog')
-    dialog.get_by_role('combobox', name='Tarea', exact=True).select_option('task:pending')
-    dialog.get_by_role('button', name='Añadir a hoy').click()
+    search = dialog.get_by_role('searchbox', name='Buscar tarea')
+    search.fill('medica')
+    expect(dialog.get_by_role('button', name='Pedir cita médica', exact=False)).to_be_visible()
+    expect(dialog.get_by_role('button', name='Preparar documentación', exact=False)).to_have_count(0)
+    search.fill('frase sin coincidencia')
+    expect(dialog.get_by_role('status')).to_have_text('No hay tareas que coincidan.')
+    search.fill('preparar documentacion')
+    search.press('Enter')
+    expect(dialog).to_be_visible()
+    dialog.get_by_role('button', name='Preparar documentación', exact=False).click()
     expect(dialog).to_have_count(0)
     assert page.evaluate("s.plans[day()].items.filter(i => i.taskId === 'pending').length") == 1
     assert page.evaluate("!s.plans[day()].items.some(i => i.taskId === 'other')")
     page.get_by_role('button', name='Añadir tarea a hoy').click()
-    expect(dialog.locator('option[value="task:pending"]')).to_have_count(0)
-    expect(dialog.locator('option[value="task:other"]')).to_have_count(1)
+    search.fill('preparar documentacion')
+    expect(dialog.get_by_role('status')).to_have_text('No hay tareas que coincidan.')
     assert not errors, errors
-    print('Hoy: selección de una pendiente sin plan previo, inclusión individual y protección contra duplicados')
+    print('Hoy: búsqueda sin tildes, resultados vacíos, elección individual y protección contra duplicados')

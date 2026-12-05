@@ -12,20 +12,36 @@ function todayTaskChoices(date = day()) {
   return { pending, suggestions };
 }
 
+function todayTaskResults({ pending, suggestions }, query) {
+  const words = libraryNormalize(query).split(/\s+/).filter(Boolean);
+  const group = (title, choices) => {
+    const matches = choices.filter((choice) =>
+      words.every((word) => libraryNormalize(choice.name).includes(word)));
+    if (!matches.length) return '';
+    return '<fieldset><legend>' + title + '</legend>' + matches.map((choice) =>
+      '<button class="today-task-result" name="choice" value="' + esc(choice.value) + '">' +
+      '<span>' + esc(choice.name) + '</span><small>' + esc(durationText(choice.mins)) +
+      '</small></button>').join('') + '</fieldset>';
+  };
+  return group('Misiones pendientes', pending) + group('Sugerencias', suggestions) ||
+    '<p role="status">No hay tareas que coincidan.</p>';
+}
+
 function openTodayTaskPicker() {
-  const { pending, suggestions } = todayTaskChoices();
-  const options = (label, choices) => choices.length ? '<optgroup label="' + label + '">' +
-    choices.map((choice) => '<option value="' + esc(choice.value) + '">' +
-      esc(choice.name) + ' · ' + esc(durationText(choice.mins)) + '</option>').join('') + '</optgroup>' : '';
-  const content = pending.length || suggestions.length
-    ? '<form data-form="today-add-task"><h2>Añadir tarea a hoy</h2><label>Tarea' +
-      '<select name="choice" required><option value="">Elige una tarea</option>' +
-      options('Misiones pendientes', pending) + options('Sugerencias', suggestions) +
-      '</select></label><p>El plan buscará un hueco. Si no cabe, quedará pendiente en la Agenda.</p>' +
-      '<div class="actions"><button type="button" data-action="today-task-close">Cancelar</button>' +
-      '<button class="primary">Añadir a hoy</button></div></form>'
-    : '<h2>Añadir tarea a hoy</h2><p>No hay tareas disponibles para añadir.</p><form method="dialog"><button>Cerrar</button></form>';
-  recoveryDialog('today-task-picker', content);
+  const choices = todayTaskChoices();
+  const dialog = recoveryDialog('today-task-picker',
+    '<form data-form="today-add-task"><h2>Añadir tarea a hoy</h2>' +
+    '<label>Buscar tarea<input type="search" autocomplete="off" autofocus></label>' +
+    '<div class="today-task-results"></div>' +
+    '<div class="actions"><button type="button" data-action="today-task-close">Cancelar</button></div></form>');
+  const search = dialog.querySelector('input');
+  const results = dialog.querySelector('.today-task-results');
+  const refreshResults = () => { results.innerHTML = todayTaskResults(choices, search.value); };
+  search.addEventListener('input', refreshResults);
+  search.addEventListener('keydown', (event) => {
+    if (event.key === 'Enter') event.preventDefault();
+  });
+  refreshResults();
 }
 
 function addTaskToToday(value) {

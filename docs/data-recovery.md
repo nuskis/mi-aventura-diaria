@@ -66,11 +66,20 @@ los cambios posteriores de agenda. La API rechazó una escritura con una
 revisión antigua. Las pruebas unitarias cubren además PIN corto, contraseña
 incorrecta, manipulación del sobre y otra cuenta.
 
-La interfaz de Dinero ya abre cuentas con un sobre cifrado mediante una frase
-independiente. El contenido descifrado se mantiene en memoria mientras se usa
-Dinero. Los cambios se cifran antes de pasar a sincronización, historial o
-exportación. La activación para cuentas existentes queda pendiente del flujo
-voluntario de migración, con una copia independiente verificada antes de confirmar.
+### Activación voluntaria desde Dinero
+
+Con el PIN actual abierto y la sesión sincronizada, pulsa **Cifrar Dinero**.
+Elige una frase de al menos 16 caracteres, descarga la copia y vuelve a
+seleccionar el archivo descargado. La aplicación comprueba que la frase
+abre el archivo y que reproduce la versión financiera que se va a migrar.
+Solo entonces se habilita **Activar cifrado**. Supabase debe confirmar la
+revisión antes de que la app sustituya el estado de trabajo. Una revisión
+que cambie durante el proceso obliga a empezar de nuevo.
+
+Después de activar, Dinero usa la frase y mantiene los datos abiertos solo
+en memoria. **Copia cifrada** descarga el sobre de la revisión actual.
+Las copias anteriores conservan su formato. Guarda el archivo en un lugar
+independiente y conserva la frase por separado.
 
 La [protección de base de datos](../supabase/migrations/20261205080939_protect_adventure_finance_vault.sql)
 rechaza una actualización que retire el sobre o vuelva a introducir datos
