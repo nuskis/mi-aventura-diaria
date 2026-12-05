@@ -127,6 +127,19 @@ function currentActivityOptions(i) {
   return `<div class="actions"><button data-action="plan-defer" data-id="${id}">Aplazar</button>${omit}</div>`;
 }
 
+function currentActivityCard(p, item, date) {
+  const label = item.run ? 'EN CURSO' : item.unscheduled ? 'SIN HUECO' :
+    item.start <= nowMinutes() ? 'ACTIVIDAD ACTUAL' : 'PRÓXIMA ACTIVIDAD';
+  const complete = item.run ? '' :
+    '<button data-action="plan-done" data-id="' + esc(item.id) + '">✓ Hecho</button>';
+  const completion = complete + continuationControls(item);
+  return '<div class="mission"><div class="current-activity"><small>' + label +
+    (item.unscheduled ? '' : ' · ' + clock(item.start)) + '</small><h3>' + esc(item.name) +
+    '</h3>' + executionButtons(item, date) +
+    (completion ? '<div class="actions">' + completion + '</div>' : '') +
+    currentActivityOptions(item) + '</div>' + nextActivity(p, item, date) + '</div>';
+}
+
 function today() {
   let d = day(),
     l = s.logs[d]?.morning,
@@ -158,7 +171,7 @@ function today() {
       .sort((a, b) => Number(b.priority) - Number(a.priority) || a.mins - b.mins)[0];
   return (
     lunarScene(i, d) +
-    `<h2 class="command-title">✧ Tu centro de mando</h2><div class="lunar-overview"><div class="lunar-daily-stats"><div><span class="lunar-stat-icon" aria-hidden="true">✓</span><strong>${done}</strong><small>Completadas</small></div><div><span class="lunar-stat-icon" aria-hidden="true">◴</span><strong>${remaining}</strong><small>Pendientes</small></div><div><span class="lunar-stat-icon" aria-hidden="true">✧</span><strong>${hab}/${s.habits.length}</strong><small>Hábitos</small></div></div><details class="fold lunar-weather"><summary>Tiempo y ropa · ${esc(s.context)} ${weatherHour(d, nowMinutes()) ? '· ' + Math.round(weatherHour(d, nowMinutes()).temp) + ' °C' : ''}</summary><div class="fold-body">${weatherPanel(d)}</div></details></div><div class="lunar-focus-grid"><section class="panel lunar-command" aria-label="Actividad actual">${i ? '<div class="mission"><small>' + (i.run ? 'EN CURSO' : i.unscheduled ? 'SIN HUECO' : i.start <= nowMinutes() ? 'ACTIVIDAD ACTUAL' : 'PRÓXIMA ACTIVIDAD') + (i.unscheduled ? '' : ' · ' + clock(i.start)) + '</small><h3>' + esc(i.name) + '</h3>' + executionButtons(i, d) + (i.run ? '' : '<button data-action="plan-done" data-id="' + esc(i.id) + '">✓ Hecho</button>') + currentActivityOptions(i) + '<div class="actions">' + continuationControls(i) + '</div>' + nextActivity(p, i, d) + '</div>' : ''}</section><aside class="lunar-side">${workSummary(p, d)}${nextFixedPanel(p, d)}</aside></div>` +
+    `<h2 class="command-title">✧ Tu centro de mando</h2><div class="lunar-overview"><div class="lunar-daily-stats"><div><span class="lunar-stat-icon" aria-hidden="true">✓</span><strong>${done}</strong><small>Completadas</small></div><div><span class="lunar-stat-icon" aria-hidden="true">◴</span><strong>${remaining}</strong><small>Pendientes</small></div><div><span class="lunar-stat-icon" aria-hidden="true">✧</span><strong>${hab}/${s.habits.length}</strong><small>Hábitos</small></div></div><details class="fold lunar-weather"><summary>Tiempo y ropa · ${esc(s.context)} ${weatherHour(d, nowMinutes()) ? '· ' + Math.round(weatherHour(d, nowMinutes()).temp) + ' °C' : ''}</summary><div class="fold-body">${weatherPanel(d)}</div></details></div><div class="lunar-focus-grid"><section class="panel lunar-command" aria-label="Actividad actual">${i ? currentActivityCard(p, i, d) : ''}</section><aside class="lunar-side">${workSummary(p, d)}${nextFixedPanel(p, d)}</aside></div>` +
     dayLoadPanel(p, d) +
     chooseActivityPanel(d) +
     missionFinder() +

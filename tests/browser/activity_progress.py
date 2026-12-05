@@ -29,16 +29,27 @@ with sync_playwright() as playwright:
         done: false, priority: false, autoGap: true, optionalKey: 'recoger-objetos-dormitorio',
         optionalContext: 'Valladolid' };
       s = fresh();
-      s.tasks = [task];
+      const next = { id: 'later', name: 'Leer', cat: 'Hobbies', mins: 10, date: d,
+        done: false, priority: false };
+      s.tasks = [task, next];
       s.plans = { [d]: { start: n, end: n + 180, items: [
         { ...planItem(task), start: n, end: n + 5 },
+        { ...planItem(next), start: n + 5, end: n + 15 },
       ] } };
       document.querySelector('main').hidden = false;
       document.querySelector('#authbox').hidden = true;
       render();
     }""")
     current = page.locator('[aria-label="Actividad actual"]')
-    current.get_by_role('button', name='Hecho en parte', exact=True).click()
+    page.set_viewport_size({'width': 1173, 'height': 913})
+    partial = current.get_by_role('button', name='Hecho en parte', exact=True)
+    complete = current.get_by_role('button', name='✓ Hecho', exact=True)
+    expect(partial).to_be_visible()
+    assert partial.evaluate("button => button.parentElement === button.previousElementSibling.parentElement")
+    assert abs(partial.bounding_box()['y'] - complete.bounding_box()['y']) < 5
+    assert partial.bounding_box()['x'] + partial.bounding_box()['width'] < current.locator('.next-preview').bounding_box()['x']
+    page.set_viewport_size({'width': 390, 'height': 844})
+    partial.click()
     dialog = page.get_by_role('dialog')
     dialog.get_by_label('Minutos que faltan').fill('7')
     dialog.get_by_role('combobox').select_option('dressing-room')
@@ -55,4 +66,4 @@ with sync_playwright() as playwright:
     assert page.evaluate("""() => !s.plans[day()].items.find(i => i.taskId === 'bedroom').unscheduled""")
     assert page.evaluate('document.documentElement.scrollWidth <= innerWidth')
     assert not errors, errors
-    print('Móvil: avance parcial, vestidor como condición y dormitorio desbloqueado')
+    print('Escritorio: Hecho y Hecho en parte juntos. Móvil: avance y desbloqueo por dependencia')
