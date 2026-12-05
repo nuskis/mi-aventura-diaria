@@ -1162,3 +1162,11 @@ function taskColor(i) {
         t?.cat
       ] || 'org';
 }
+
+// Reserva la preparación completa de compromisos sociales reconocibles.
+function socialPreparationBlocks(events) {
+  return events.filter(e => /\b(cena|comida|boda|fiesta|concierto|cumpleaños|cita|copas|tomar algo)\b/i.test(e.name || '') &&
+    !/\b(trabajo|laboral|reunión|cliente|médica|médico|dentista|gimnasio)\b/i.test(e.name || '') &&
+    e.start >= 60 && e.end - e.start < 720)
+    .map(e => ({start: e.start - 60, end: e.start, name: 'Preparación personal · ' + e.name, busy: true}));
+}
