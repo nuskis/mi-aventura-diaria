@@ -15,6 +15,15 @@ function repairState(v) {
   }
   return v;
 }
+function validFinanceVault(vault) {
+  const bytes = (value, length) => Array.isArray(value) &&
+    (length === undefined || value.length === length) &&
+    value.every((byte) => Number.isInteger(byte) && byte >= 0 && byte <= 255);
+  return vault?.format === 'adventure-encrypted' && vault.version === 1 &&
+    bytes(vault.salt, 16) && bytes(vault.iv, 12) &&
+    bytes(vault.ciphertext) && vault.ciphertext.length >= 16;
+}
+
 function valid(v) {
   v = repairState(v);
   const str = (x) => typeof x === 'string',
@@ -24,6 +33,7 @@ function valid(v) {
     bool = (x) => typeof x === 'boolean';
   return (
     v &&
+    (!Object.hasOwn(v, 'financeVault') || (!Object.hasOwn(v, 'finance') && validFinanceVault(v.financeVault))) &&
     (!v.plans ||
       (typeof v.plans === 'object' &&
         Object.values(v.plans).every(

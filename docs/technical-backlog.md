@@ -17,6 +17,7 @@ Supabase y Google Calendar se describen en la [arquitectura](architecture.md) y 
 | 0.16.85 | Avance parcial también en rutinas, trabajo, preparación y actividades fijas. |
 | 0.16.86 | Acceso a Dinero restaurado desde Más y prueba de recuperación para una instancia Supabase local. |
 | 0.16.87 | Acciones de la actividad actual agrupadas y ensayo reversible del cifrado financiero en entorno aislado. |
+| 0.16.88 | Selección explícita de tareas para Hoy, desbloqueo cifrado de Dinero y protección del sobre en sincronización. |
 
 Las PR #3 y #4 introdujeron copias cifradas y la reserva social preliminar. La PR #4 corrigió
 también la captura del estado para exportación y quedó incorporada en `dc8109a`.
@@ -40,8 +41,9 @@ La [guía del código](guia-codigo.md) orienta las revisiones por módulo.
 - El historial local es por cuenta y navegador. Diseñar historial privado entre dispositivos,
   retención limitada y copias automáticas independientes del proyecto. La opción de copias
   diarias gestionadas no está disponible en el plan gratuito.
-- Integrar el cifrado financiero en la aplicación y proteger el sobre ante clientes antiguos.
-  El ensayo aislado de migración, reversión y recuperación entre navegadores ya pasa.
+- Completar el flujo voluntario de activación de cifrado para cuentas existentes, con una copia
+  independiente verificada. El desbloqueo, la escritura cifrada y el rechazo de clientes antiguos
+  ya se comprobaron en Supabase local.
   Véanse [copias y recuperación](data-recovery.md). El cifrado de exportación existe.
 - El aviso de contraseñas filtradas de Supabase se acepta mientras se use el plan gratuito.
   Mantener RLS y políticas por propietario de `public.adventure_state`. No usar datos de producción

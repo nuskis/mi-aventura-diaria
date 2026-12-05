@@ -102,9 +102,15 @@ function finMigrate(old) {
   return f;
 }
 function moneyState() {
-  if (!s.finance || s.finance.version !== 2) s.finance = finMigrate(s.finance);
-  let f = s.finance,
-    d = moneyDefaults2();
+  const secured = !!s.financeVault;
+  if (secured && !financeAccessGranted()) throw Error('Dinero está bloqueado');
+  let f = secured ? financeVaultSession.finance : s.finance;
+  if (!f || f.version !== 2) {
+    f = finMigrate(f);
+    if (secured) financeVaultSession.finance = f;
+    else s.finance = f;
+  }
+  let d = moneyDefaults2();
   f.balances = { ...d.balances, ...(f.balances || {}) };
   f.budgets = { ...d.budgets, ...(f.budgets || {}) };
   f.debts = {
@@ -120,7 +126,7 @@ function moneyState() {
   f.incomes = Array.isArray(f.incomes) ? f.incomes : d.incomes;
   f.reconciliations = Array.isArray(f.reconciliations) ? f.reconciliations : [];
   f.closes = Array.isArray(f.closes) ? f.closes : [];
-  if (!f.pin && account) {
+  if (!secured && !f.pin && account) {
     try {
       let local = JSON.parse(localStorage.getItem(KEY + '-money-pin-' + account) || 'null');
       if (local?.hash) f.pin = local;
@@ -427,7 +433,7 @@ function money() {
       budget: () => finBudgetPanel(c) + finBillsPanel(c),
       goals: () => finGoalsDebt(c) + finFullPanel(c) + finClosePanel(c),
     };
-  return `<section class="panel"><div class="money-section-head"><div><span class="eyebrow">✦ ZONA FINANCIERA PRIVADA</span><h2>Dinero</h2></div><div class="actions"><button data-fin-pin-action="change">Cambiar PIN</button><button data-fin-pin-action="lock">Bloquear</button></div></div><div class="money-view-tabs">${[
+  return `<section class="panel"><div class="money-section-head"><div><span class="eyebrow">✦ ZONA FINANCIERA PRIVADA</span><h2>Dinero</h2></div><div class="actions">${s.financeVault ? '' : '<button data-fin-pin-action="change">Cambiar PIN</button>'}<button data-fin-pin-action="lock">Bloquear</button></div></div><div class="money-view-tabs">${[
     ['summary', 'Resumen'],
     ['moves', 'Movimientos'],
     ['budget', 'Presupuesto'],
@@ -443,17 +449,19 @@ function pinRecord() {
   return moneyState().pin || null;
 };
 function moneyPinScreen() {
+  if (s.financeVault) return financeVaultScreen();
   let setup = !pinRecord();
   return `<section class="panel pinbox"><span class="eyebrow">✦ ZONA PRIVADA</span><h2>${setup ? 'Crea el PIN de Dinero' : 'Dinero está protegido'}</h2><p>${setup ? 'Elige entre 4 y 6 cifras. Será el mismo en todos tus dispositivos.' : 'Introduce tu PIN para consultar cuentas, presupuestos y movimientos.'}</p><form data-fin-pin="unlock"><label>PIN<input name="pin" type="password" inputmode="numeric" autocomplete="off" pattern="[0-9]{4,6}" minlength="4" maxlength="6" required autofocus></label><label ${setup ? '' : 'hidden'}>Repite el PIN<input name="confirmPin" type="password" inputmode="numeric" autocomplete="off" pattern="[0-9]{4,6}" minlength="4" maxlength="6" ${setup ? 'required' : ''}></label><p id="pin-error" class="pin-error" role="alert"></p><div class="actions"><button class="primary">${setup ? 'Guardar y entrar' : 'Entrar en Dinero'}</button><button type="button" data-fin-pin-action="back">Volver</button></div></form>${setup ? '' : `<button type="button" data-fin-pin-action="recover">He olvidado el PIN</button>`}${finRecovery ? `<form data-fin-pin="recover"><label>Contraseña de Mi aventura diaria<input name="password" type="password" required autocomplete="current-password"></label><button class="primary">Verificar y crear otro PIN</button></form>` : ''}<p class="pin-note">La agenda, hábitos y el resto de la app no están bloqueados.</p></section>`;
 };
 function finLock() {
+  clearFinanceVaultSession();
   moneyUnlocked = false;
   clearTimeout(finTimer);
   if (tab === 'Dinero') render();
 }
 function finTouch() {
   clearTimeout(finTimer);
-  if (tab === 'Dinero' && moneyUnlocked) finTimer = setTimeout(finLock, 5 * 60 * 1000);
+  if (tab === 'Dinero' && financeAccessGranted()) finTimer = setTimeout(finLock, 5 * 60 * 1000);
 }
 function financeSettings() {
   return fold(
@@ -473,6 +481,7 @@ document.addEventListener(
     if (form.dataset.finForm) {
       e.preventDefault();
       e.stopImmediatePropagation();
+      if (!financeAccessGranted() || financeVaultSaving) return;
       let f = moneyState(),
         v = Object.fromEntries(new FormData(form));
       if (form.dataset.finForm === 'reconcile') {
@@ -542,13 +551,17 @@ document.addEventListener(
           f.debts[k].rate = v[k + 'Rate'] === '' ? null : moneyNum(v[k + 'Rate']);
         }
       }
-      save();
+      await saveFinance();
       finTouch();
       return;
     }
     if (form.dataset.finPin) {
       e.preventDefault();
       e.stopImmediatePropagation();
+      if (s.financeVault) {
+        if (form.dataset.finPin === 'vault') await unlockFinanceVault(form, form.elements.password.value);
+        return;
+      }
       let f = moneyState(),
         v = Object.fromEntries(new FormData(form));
       if (form.dataset.finPin === 'recover') {
@@ -563,7 +576,7 @@ document.addEventListener(
         localStorage.removeItem(pinKey());
         f.pin = null;
         finRecovery = false;
-        save();
+        await saveFinance();
         return;
       }
       let pin = v.pin,
@@ -586,7 +599,7 @@ document.addEventListener(
         let salt = pinBytes();
         f.pin = { salt, hash: await pinHash(pin, salt), created: new Date().toISOString() };
         moneyUnlocked = true;
-        save();
+        await saveFinance();
         finTouch();
         return;
       }
@@ -594,7 +607,7 @@ document.addEventListener(
         pinFailures = 0;
         moneyUnlocked = true;
         if (f.lastReconcile !== day()) finView = 'summary';
-        save();
+        await saveFinance();
         finTouch();
         return;
       }
@@ -616,31 +629,32 @@ document.addEventListener(
     let b = e.target.closest('[data-fin],[data-fin-pin-action]');
     if (!b) return;
     e.stopImmediatePropagation();
+    if (b.dataset.finPinAction === 'manage' || b.dataset.finPinAction === 'back' || b.dataset.finPinAction === 'lock') {
+      const action = b.dataset.finPinAction;
+      moneyUnlocked = false;
+      clearFinanceVaultSession();
+      clearTimeout(finTimer);
+      if (action !== 'lock') tab = action === 'manage' ? 'Dinero' : 'Hoy';
+      render();
+      if (action !== 'lock') window.scrollTo(0, 0);
+      return;
+    }
+    if (s.financeVault && (!financeAccessGranted() || financeVaultSaving || b.dataset.finPinAction)) return;
+    if (b.dataset.fin && (!financeAccessGranted() || financeVaultSaving)) return;
     let f = moneyState(),
       a = b.dataset.fin,
       id = b.dataset.id;
     if (b.dataset.finPinAction) {
       let p = b.dataset.finPinAction;
-      if (p === 'back') {
-        finLock();
-        tab = 'Hoy';
-        render();
-        window.scrollTo(0, 0);
-      } else if (p === 'lock') finLock();
-      else if (p === 'recover') {
+      if (p === 'recover') {
         finRecovery = true;
         render();
-      } else if (p === 'manage') {
-        moneyUnlocked = false;
-        tab = 'Dinero';
-        render();
-        window.scrollTo(0, 0);
       } else if (p === 'change' && moneyUnlocked) {
         if (!confirm('¿Crear un PIN nuevo para Dinero en todos tus dispositivos?')) return;
         localStorage.removeItem(pinKey());
         f.pin = null;
         moneyUnlocked = false;
-        save();
+        await saveFinance();
       }
       return;
     }
@@ -657,7 +671,7 @@ document.addEventListener(
     }
     if (a === 'reconcile-skip') {
       f.lastReconcile = day();
-      save();
+      await saveFinance();
       return;
     }
     if (a === 'bill-charge') {
@@ -679,7 +693,7 @@ document.addEventListener(
       finApply(m);
       f.movements.unshift(m);
       (bill.chargedMonths ??= []).push(finMonth());
-      save();
+      await saveFinance();
       return;
     }
     if (a === 'income-confirm') {
@@ -701,7 +715,7 @@ document.addEventListener(
       finApply(m);
       f.movements.unshift(m);
       (inc.confirmedMonths ??= []).push(finMonth());
-      save();
+      await saveFinance();
       return;
     }
     if (a === 'repay') {
@@ -722,7 +736,7 @@ document.addEventListener(
       finApply(r);
       f.movements.unshift(r);
       m.repaid = true;
-      save();
+      await saveFinance();
       return;
     }
     if (a === 'move-delete') {
@@ -730,7 +744,7 @@ document.addEventListener(
       if (!m || !confirm('¿Eliminar este movimiento y deshacer su efecto en el saldo?')) return;
       finApply(m, -1);
       f.movements = f.movements.filter((x) => x.id !== id && x.sourceId !== id);
-      save();
+      await saveFinance();
       return;
     }
     if (a === 'move-edit') {
@@ -752,7 +766,7 @@ document.addEventListener(
       }
       if (m.type === 'refund') m.budgetAmount = -amount;
       finApply(m, 1);
-      save();
+      await saveFinance();
       return;
     }
     if (a === 'month-close') {
@@ -785,7 +799,7 @@ document.addEventListener(
           history.reduce((a, x, i) => a + moneyNum(x.categoryActuals[cat]) * weights[i], 0) / sum;
         if (value > 0) f.budgets[cat] = moneyNum(value);
       }
-      save();
+      await saveFinance();
       return;
     }
     if (a === 'debt-edit') {
@@ -800,7 +814,7 @@ document.addEventListener(
       loan.rate = lr === '' ? null : moneyNum(lr);
       mort.balance = moneyNum(mb);
       mort.rate = mr === '' ? null : moneyNum(mr);
-      save();
+      await saveFinance();
       return;
     }
   },

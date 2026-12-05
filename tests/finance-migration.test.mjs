@@ -6,7 +6,7 @@ import { readFileSync } from 'node:fs';
 
 function device() {
   const context = vm.createContext({ crypto: webcrypto, TextEncoder, TextDecoder, Uint8Array, structuredClone });
-  for (const script of ['js/backup-crypto.js', 'tests/fixtures/finance-migration.js'])
+  for (const script of ['js/backup-crypto.js', 'js/finance-vault.js'])
     vm.runInContext(readFileSync(script, 'utf8'), context);
   return context;
 }
