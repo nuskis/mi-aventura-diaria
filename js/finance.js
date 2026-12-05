@@ -433,7 +433,7 @@ function money() {
       budget: () => finBudgetPanel(c) + finBillsPanel(c),
       goals: () => finGoalsDebt(c) + finFullPanel(c) + finClosePanel(c),
     };
-  return `<section class="panel"><div class="money-section-head"><div><span class="eyebrow">✦ ZONA FINANCIERA PRIVADA</span><h2>Dinero</h2></div><div class="actions">${s.financeVault ? '' : '<button data-fin-pin-action="change">Cambiar PIN</button>'}<button data-fin-pin-action="lock">Bloquear</button></div></div><div class="money-view-tabs">${[
+  return `<section class="panel"><div class="money-section-head"><div><span class="eyebrow">✦ ZONA FINANCIERA PRIVADA</span><h2>Dinero</h2></div><div class="actions">${s.financeVault ? '<button data-fin-pin-action="download-vault">Copia cifrada</button>' : '<button data-fin-pin-action="activate-vault">Cifrar Dinero</button><button data-fin-pin-action="change">Cambiar PIN</button>'}<button data-fin-pin-action="lock">Bloquear</button></div></div><div class="money-view-tabs">${[
     ['summary', 'Resumen'],
     ['moves', 'Movimientos'],
     ['budget', 'Presupuesto'],
@@ -637,6 +637,14 @@ document.addEventListener(
       if (action !== 'lock') tab = action === 'manage' ? 'Dinero' : 'Hoy';
       render();
       if (action !== 'lock') window.scrollTo(0, 0);
+      return;
+    }
+    if (b.dataset.finPinAction === 'activate-vault') {
+      openFinanceActivation();
+      return;
+    }
+    if (b.dataset.finPinAction === 'download-vault') {
+      if (s.financeVault && financeAccessGranted() && !financeVaultSaving) downloadFinanceVault(s.financeVault);
       return;
     }
     if (s.financeVault && (!financeAccessGranted() || financeVaultSaving || b.dataset.finPinAction)) return;
