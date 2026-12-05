@@ -20,6 +20,7 @@ function scenario({ imported = [], tasks = [], items = [], preferences = {}, wor
       return cursor.toISOString().slice(0, 10);
     },
     isAutoWork: () => false,
+    isPetFeeding: (item) => /Comida húmeda/.test(item?.name || ''),
     executionEnd: (item) => item.end,
   });
   for (const script of ['google-calendar', 'outings', 'continuation', 'planning']) {
@@ -221,4 +222,23 @@ test('Reutilizar la preparación conserva la ducha adicional y los trayectos con
     ['Desplazamiento de ida', 1060, 1080],
     ['Desplazamiento de vuelta', 1110, 1125],
   ]);
+});
+
+test('La alimentación cabe dentro de su franja aunque haya preparación antes de salir', () => {
+  const pet = { id: 'food', name: 'Comida húmeda de los animales', kind: 'window', cat: 'Casa' };
+  const meal = { taskId: pet.id, name: pet.name, kind: 'window', status: 'pending', from: 780, to: 785, duration: 5 };
+  const { plan, replan } = scenario({
+    tasks: [pet],
+    items: [{ taskId: 'lunch', name: 'Comer con las chicas', kind: 'fixed', at: 840, duration: 120, status: 'pending' }, meal],
+    preferences: { 'manual:lunch': { type: 'full', outbound: 40 } },
+  });
+  replan();
+  assert.deepEqual([meal.start, meal.end, meal.unscheduled], [780, 785, false]);
+  const steps = plan.items.filter((item) => item.outing);
+  assert.equal(steps.length, 5);
+  assert.equal(steps.filter((item) => item.unscheduled).length, 0);
+  assert.ok(steps.find((item) => item.name === 'Maquillarme').end <= meal.start);
+  assert.ok(steps.find((item) => item.name === 'Margen y retoques').start >= meal.end);
+  assert.equal(steps.find((item) => item.name === 'Desplazamiento de ida').start, 800);
+  assert.equal(plan.items.find((item) => item.taskId === 'lunch').start, 840);
 });

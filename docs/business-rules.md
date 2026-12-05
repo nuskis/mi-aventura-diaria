@@ -54,7 +54,9 @@ de la salida. Ejemplo: cena a las 21:00 e ida de 20 minutos. Vestirse a las 19:4
 las 19:50, maquillarse a las 20:15, retoques a las 20:25 y salir a las 20:40.
 Reutilizar preparaciones y duchas compatibles. Al marcar **Ya voy arreglada para este plan**,
 se libera la preparación básica o completa de ese compromiso. La ducha adicional y los
-trayectos configurados mantienen su reserva. Si un bloque no cabe, mostrar qué bloque
+trayectos configurados mantienen su reserva. La alimentación obligatoria tiene prioridad
+sobre la preparación: si hace falta, se adelantan sus pasos para encajar la comida dentro
+de su franja, conservando el trayecto y la hora del evento. Si un bloque no cabe, mostrar qué bloque
 es, su hora prevista y la actividad con la que coincide.
 
 ## Dinero

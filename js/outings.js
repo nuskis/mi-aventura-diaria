@@ -112,6 +112,77 @@ function rescheduleOutingNeighbors(plan, date) {
   }
 }
 
+function overlapsOutingBlock(block, start, end) {
+  return block.start < end && start < block.end;
+}
+
+// Si la comida no cabe entre las reservas previstas, se protege su hueco y se adelanta
+// la preparación que la invadía, manteniendo el orden de los pasos y la hora de salida.
+function fitPetFeedingAroundPreparation(plan, segments, reserved, existing, date, earliest) {
+  const petItems = plan.items.filter((item) =>
+    mandatoryActivity(item) && item.status === 'pending' && item.kind === 'window' && !item.run)
+    .sort((a, b) => a.to - b.to);
+  for (const item of petItems) delete item.outingMealAt;
+  if (!petItems.length) return;
+
+  const available = segments.filter((segment) => {
+    const old = existing.get(JSON.stringify(['outing', date, segment.event.key, segment.key]));
+    return !old || (old.status === 'pending' && !old.run && old.kind === 'fixed');
+  });
+  const preparations = available.filter(({ key, crossesDay }) =>
+    !crossesDay && key !== 'outbound' && key !== 'return');
+  if (!preparations.length) return;
+  const hard = [...reserved];
+  const movable = new Set(preparations);
+  for (const segment of available) {
+    if (movable.has(segment)) continue;
+    const end = segment.at + segment.duration;
+    const limit = segment.crossesDay ? 1440 : plan.end;
+    if (end <= limit && !reserved.some((block) => overlapsOutingBlock(block, segment.at, end)))
+      hard.push({ start: segment.at, end });
+  }
+  const meals = [];
+  for (const item of petItems) {
+    if (continuationBlocker(item)) continue;
+    const start = Math.max(earliest, item.from, item.deferUntil || 0);
+    const end = Math.min(plan.end, item.to);
+    const preferred = item.from + 30;
+    const slots = [];
+    for (let at = start; at + item.duration <= end; at++) {
+      if (!hard.some((block) => overlapsOutingBlock(block, at, at + item.duration))) slots.push(at);
+    }
+    const distance = (at) => Math.abs(at - preferred);
+    const fullGap = slots.filter((at) => !preparations.some((step) =>
+      overlapsOutingBlock({ start: step.at, end: step.at + step.duration }, at, at + item.duration)));
+    const boundary = (at) => Number(preparations.some((step) => at + item.duration === step.at));
+    const at = fullGap.sort((a, b) => distance(a) - distance(b))[0] ??
+      slots.sort((a, b) => boundary(b) - boundary(a) || distance(a) - distance(b))[0];
+    if (at === undefined) continue;
+    item.outingMealAt = at;
+    const meal = { name: item.name, start: at, end: at + item.duration };
+    meals.push(meal);
+    hard.push(meal);
+  }
+
+  const nextStep = new Map();
+  for (const step of preparations.sort((a, b) => b.at - a.at)) {
+    const after = nextStep.get(step.event.key) ?? Infinity;
+    const originalEnd = step.at + step.duration;
+    if (originalEnd <= after && !meals.some((meal) => overlapsOutingBlock(meal, step.at, originalEnd))) continue;
+    let end = Math.min(originalEnd, after);
+    for (const block of hard.slice().sort((a, b) => b.end - a.end)) {
+      if (overlapsOutingBlock(block, end - step.duration, end)) end = block.start;
+    }
+    if (end - step.duration < earliest) {
+      step.preparationNeedsMoreTime = true;
+      continue;
+    }
+    step.at = end - step.duration;
+    nextStep.set(step.event.key, step.at);
+  }
+  reserved.push(...meals);
+}
+
 // Mantiene los pasos terminados o en ejecución aunque el compromiso cambie de hora.
 function syncOutings(p, d, start) {
   const existing = new Map(p.items.filter((i) => i.outing).map((i) => [i.taskId, i]));
@@ -131,7 +202,9 @@ function syncOutings(p, d, start) {
   const pending = [];
   const conflicts = [];
   const earliest = Math.max(p.start, start, d === day() ? nowMinutes() : 0);
-  for (const segment of segments.filter((entry) => entry.date === d).sort((a, b) => a.at - b.at)) {
+  const daySegments = segments.filter((entry) => entry.date === d);
+  fitPetFeedingAroundPreparation(p, daySegments, reserved, existing, d, earliest);
+  for (const segment of daySegments.sort((a, b) => a.at - b.at)) {
     const { event, key, name, at, duration, crossesDay } = segment;
     const taskId = JSON.stringify(['outing', d, event.key, key]);
     const old = existing.get(taskId);
@@ -140,7 +213,8 @@ function syncOutings(p, d, start) {
     const threshold = crossesDay ? (d === day() ? nowMinutes() : 0) : earliest;
     const limit = crossesDay ? 1440 : p.end;
     const expired = crossesDay ? at + duration <= threshold : at < threshold;
-    if (expired || at + duration > limit) reason = 'fuera del tiempo disponible';
+    if (segment.preparationNeedsMoreTime) reason = 'no queda tiempo antes de salir tras reservar la alimentación';
+    else if (expired || at + duration > limit) reason = 'fuera del tiempo disponible';
     const overlap = reserved.find((block) => block.start < at + duration && at < block.end);
     if (!reason && overlap) reason = 'coincide con «' + overlap.name + '»';
     if (reason) conflicts.push({ key: event.key, event: event.name, step: name, reason,

@@ -72,3 +72,29 @@ with sync_playwright() as playwright:
     expect(editor.get_by_role('checkbox', name='Ya voy arreglada para este plan')).to_be_checked()
     assert not errors, errors
     print('Dos salidas: vuelta reajustada, conflicto con nombre y hora, y preparación reutilizada sin mover el segundo evento')
+
+
+    editor.get_by_role('button', name='Cancelar').click()
+    page.evaluate("""() => {
+      const pet = {id:'pet-meal', name:'Comida húmeda de los animales', cat:'Casa',
+        kind:'window', date:agendaDate, from:780, to:785, mins:5, done:false, priority:true};
+      const plan = s.plans[agendaDate];
+      s.tasks.push(pet);
+      plan.items.push(planItem(pet));
+      s.outingPreferences['manual:lunch'].outbound = 40;
+      reschedule(plan, plan.start, agendaDate);
+      render();
+    }""")
+    expect(page.locator('[data-mission-id="pet-meal"]')).to_be_visible()
+    assert page.evaluate("""() => {
+      const items = s.plans[agendaDate].items;
+      const meal = items.find(i => i.taskId === 'pet-meal');
+      const makeup = items.find(i => i.outing === 'manual:lunch' && i.name === 'Maquillarme');
+      const buffer = items.find(i => i.outing === 'manual:lunch' && i.name === 'Margen y retoques');
+      const outbound = items.find(i => i.outing === 'manual:lunch' && i.name === 'Desplazamiento de ida');
+      return meal.start === 780 && meal.end === 785 && !meal.unscheduled &&
+        makeup.end <= meal.start && buffer.start >= meal.end && outbound.start === 800 &&
+        items.find(i => i.taskId === 'lunch').start === 840;
+    }""")
+    assert not errors, errors
+    print('Alimentación obligatoria: cabe entre los pasos de preparación y conserva la salida de las 13:20')
