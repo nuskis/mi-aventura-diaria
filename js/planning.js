@@ -837,6 +837,18 @@ function syncLaundryFollowup(p, d) {
 
 // ===== ORQUESTACIÓN DEL PLAN
 // Punto de entrada del reajuste: coordina rutinas, trabajo, dependencias y huecos.
+// Recupera el tiempo transcurrido mientras la aplicación estaba en segundo plano.
+function catchUpOverdueRun() {
+  const date = day();
+  const plan = s.plans?.[date];
+  const active = plan?.items.find((item) => item.run && item.status === 'pending');
+  if (!active || active.run.pausedAt != null) return false;
+  const now = nowMinutes();
+  if (now <= runDeadline(active.run) || executionEnd(active, now) <= active.end) return false;
+  reschedule(plan, now, date);
+  return true;
+}
+
 function reschedule(p, start, d = planDate(), includeNeighbors = true) {
   if (d >= day()) {
     let stale = new Set(

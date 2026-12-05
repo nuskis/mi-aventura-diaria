@@ -186,7 +186,7 @@ function planner() {
   rows = grouped.pending.map((x) => x.html).join('');
   return panel(
     '✦ Tu jornada de aventura',
-    `<p class="muted">${p.items.filter((i) => i.status === 'done').length}/${p.items.length} actividades · ${clock(p.start)}–${clock(p.end)}</p>${tab === 'Hoy' ? '' : workSummary(p, planDate())}${fold('Configurar horario', form + `<button data-action="plan-adjust">Reajustar pendientes</button>`)}${outingConflictPanel(p)}<div class="timeline">${rows || empty('No tienes actividades programadas pendientes.')}</div><div class="timeline-archive">${completed ? fold('Completadas (' + grouped.done.length + ')', completed) : ''}${past ? fold('Compromisos pasados (' + grouped.past.length + ')', past) : ''}${deferred ? fold('Omitidas (' + grouped.deferred.length + ')', deferred) : ''}${unscheduled ? fold('Sin hueco (' + grouped.unscheduled.length + ')', unscheduled) : ''}</div>`
+    `<p class="muted">${p.items.filter((i) => i.status === 'done').length}/${p.items.length} actividades · ${clock(p.start)}–${clock(p.end)}</p>${tab === 'Hoy' ? '' : workSummary(p, planDate())}${fold('Configurar horario', form + `<button data-action="plan-adjust">Reajustar pendientes</button>`)}${overdueCommitmentNotice(p, planDate())}${outingConflictPanel(p)}<div class="timeline">${rows || empty('No tienes actividades programadas pendientes.')}</div><div class="timeline-archive">${completed ? fold('Completadas (' + grouped.done.length + ')', completed) : ''}${past ? fold('Compromisos pasados (' + grouped.past.length + ')', past) : ''}${deferred ? fold('Omitidas (' + grouped.deferred.length + ')', deferred) : ''}${unscheduled ? fold('Sin hueco (' + grouped.unscheduled.length + ')', unscheduled) : ''}</div>`
   );
 }
 
@@ -609,6 +609,27 @@ function dayLoad(p, d) {
     over: unscheduled.length > 0 || missing > 0,
   };
 }
+function overdueCommitmentNotice(plan, date) {
+  if (date !== day()) return '';
+  const active = plan.items.find((item) => item.run && item.status === 'pending');
+  if (!active || active.run.pausedAt != null) return '';
+  const deadline = runDeadline(active.run);
+  const now = nowMinutes();
+  if (now <= deadline) return '';
+  const end = executionEnd(active, now);
+  const commitments = [
+    ...googleBlocks(date).filter((event) => !event.allDay),
+    ...plan.items.filter((item) => item !== active && item.kind === 'fixed' &&
+      item.status === 'pending' && !item.outing &&
+      !isAutoWork(s.tasks.find((task) => task.id === item.taskId))),
+  ].filter((item) => item.start < end && item.end > deadline)
+    .sort((a, b) => a.start - b.start);
+  if (!commitments.length) return '';
+  return '<div class="notice load-warning"><strong>⚠️ La actividad en curso coincide con un compromiso</strong><ul>' +
+    commitments.map((item) => '<li>' + clock(item.start) + ' · ' + esc(item.name) + '</li>').join('') +
+    '</ul></div>';
+}
+
 function unscheduledReason(p, i, d) {
   const prerequisite = continuationBlocker(i);
   if (prerequisite) return 'Pendiente de terminar «' + prerequisite.name + '».';

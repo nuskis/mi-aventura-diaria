@@ -153,3 +153,47 @@ with sync_playwright() as playwright:
     }"""), page.evaluate("s.plans[agendaDate].items")
     assert not errors, errors
     print('Retraso en móvil: historial y temporizador intactos, cita fija, comida de gatos recolocada y pendiente explicada')
+
+    # Al volver a la app, el tiempo extra se aplica sin tocar el temporizador.
+    page.evaluate("""() => {
+      const d = day();
+      const n = nowMinutes();
+      const plan = s.plans[d];
+      const task = {id:'nearby', name:'Cita de prueba', date:d, cat:'Hobbies', kind:'fixed',
+        at:n+13, mins:10, keepDate:true};
+      const flexible = {id:'afternoon', name:'Preparar la mochila', date:d, cat:'Casa',
+        kind:'window', from:n+8, to:n+70, mins:5, keepDate:true};
+      s.tasks.push(task, flexible);
+      plan.items.push(planItem(task), planItem(flexible));
+      reschedule(plan, n, d);
+      window.beforeResume = structuredClone(plan.items.find(i => i.taskId === 'active').run);
+      window.flexStart = plan.items.find(i => i.taskId === 'afternoon').start;
+      window.resumeSaves = 0;
+      refresh = async () => {};
+      queueSync = () => { window.resumeSaves++; };
+      ready = true;
+      render();
+    }""")
+    page.clock.set_fixed_time(datetime(2026, 12, 5, 12, 15, tzinfo=timezone.utc))
+    page.evaluate("window.dispatchEvent(new Event('focus'))")
+    expect(page.get_by_text('La actividad en curso coincide con un compromiso')).to_be_visible()
+    expect(page.locator('.notice').filter(has_text='La actividad en curso')).to_contain_text('Cita de prueba')
+    assert page.evaluate("""() => {
+      const items = Object.fromEntries(s.plans[day()].items.map(i => [i.taskId, i]));
+      return items.done.status === 'done' && items.active.status === 'pending' &&
+        JSON.stringify(items.active.run) === JSON.stringify(window.beforeResume) &&
+        items.active.end === nowMinutes() && items.nearby.start === items.nearby.at &&
+        !items.afternoon.unscheduled && items.afternoon.start > window.flexStart &&
+        window.resumeSaves === 1;
+    }""")
+    page.evaluate("document.dispatchEvent(new Event('visibilitychange'))")
+    assert page.evaluate("window.resumeSaves") == 1
+    page.evaluate("""() => {
+      const active = s.plans[day()].items.find(i => i.taskId === 'active');
+      pauseRun(active, nowMinutes());
+    }""")
+    page.clock.set_fixed_time(datetime(2026, 12, 5, 12, 20, tzinfo=timezone.utc))
+    page.evaluate("window.dispatchEvent(new Event('focus'))")
+    assert page.evaluate("window.resumeSaves") == 1
+    assert not errors, errors
+    print('Vuelta a la app: tiempo extra aplicado una vez, aviso de cita, tarea recolocada y pausa respetada')
