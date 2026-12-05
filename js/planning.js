@@ -1062,8 +1062,8 @@ function replan(p, start, d = planDate()) {
     for (const [a, b] of occupied.slice().sort((x, y) => x[0] - y[0])) {
       if (c < b + margin && c + i.duration + margin > a) c = b + margin;
     }
-    if (task?.routineKey?.split(':').at(-1)?.startsWith('pet') && i.kind === 'window') {
-      let preferred = i.from + 30,
+    if (mandatoryActivity(i) && i.kind === 'window') {
+      let preferred = i.outingMealAt ?? i.from + 30,
         slots = [];
       for (let q = Math.max(cursor, i.from); q + i.duration <= limit; q++) {
         if (!occupied.some(([a, b]) => q < b && q + i.duration > a)) slots.push(q);
