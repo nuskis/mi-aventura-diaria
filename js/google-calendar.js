@@ -15,8 +15,7 @@ function googleKey(e) {
   return e.key || JSON.stringify([e.date, e.start, e.end, e.name]);
 }
 function googleBlocks(d) {
-  const events = googleEvents(d).filter((e) => e.busy !== false);
-  return [...events, ...socialPreparationBlocks(events)];
+  return googleEvents(d).filter((e) => e.busy !== false);
 }
 function googleEvents(d) {
   return (s.googleAgenda?.blocks || [])
@@ -47,7 +46,7 @@ function googleDay(d) {
     );
   return panel(
     'Google Calendar · compromisos fijos',
-    `<small>Última importación: ${esc(new Date(g.fetched).toLocaleString('es-ES'))} · ${esc(g.from)} a ${esc(g.until)} (excluido)</small>${d < g.from || d >= g.until ? '<p>Fecha fuera del intervalo importado.</p>' : ''}${a.map((e) => `<div class="row"><span>${e.busy === false ? 'ℹ' : '🔒'} ${clock(e.start)}–${clock(e.end)}</span><div class="grow">${esc(e.name)}</div>${p?.items.some((i) => i.kind === 'fixed' && i.status === 'pending' && i.at < e.end && i.at + i.duration > e.start) ? '<small>⚠ Coincide con una misión fija</small>' : ''}</div>`).join('') || '<p>No hay compromisos importados para esta fecha.</p>'}<button data-tab="Ajustes">Gestionar calendarios</button>`
+    `<small>Última importación: ${esc(new Date(g.fetched).toLocaleString('es-ES'))} · ${esc(g.from)} a ${esc(g.until)} (excluido)</small>${d < g.from || d >= g.until ? '<p>Fecha fuera del intervalo importado.</p>' : ''}${a.map((e) => `<div class="row"><span>${e.busy === false ? 'ℹ' : '🔒'} ${clock(e.start)}–${clock(e.end)}</span><div class="grow">${esc(e.name)}</div>${outingEligible(e) && !s.googleWork?.[googleKey(e)] && d >= day() ? outingButton('google:' + (e.occurrence || googleKey(e))) : ''}${p?.items.some((i) => i.kind === 'fixed' && i.status === 'pending' && i.at < e.end && i.at + i.duration > e.start) ? '<small>⚠ Coincide con una misión fija</small>' : ''}</div>`).join('') || '<p>No hay compromisos importados para esta fecha.</p>'}<button data-tab="Ajustes">Gestionar calendarios</button>`
   );
 }
 function googleSettings() {
@@ -174,6 +173,10 @@ function googleEventBlocks(e, from, until, mode = 'busy') {
           e.summary || (e.visibility === 'private' ? 'Ocupado (privado)' : 'Ocupado')
         ).slice(0, 250),
         key: JSON.stringify([e.calendarKey || '', e.id || e.summary || '', d, start, end]),
+        allDay: all,
+        continues: a < lo,
+        occurrence: e.iCalUID ? JSON.stringify([e.iCalUID, e.originalStartTime?.dateTime || '', d]) :
+          e.id ? JSON.stringify([e.calendarKey || '', e.id, d]) : undefined,
         type: e.eventType || 'default',
       });
   }
@@ -286,6 +289,8 @@ document.addEventListener('click', (e) => {
     confirm('¿Quitar los compromisos importados de Mi aventura diaria? No se borrarán de Google.')
   ) {
     delete s.googleAgenda;
+    for (const [d, p] of Object.entries(s.plans || {}))
+      if (d >= day()) reschedule(p, d === day() ? nowMinutes() : p.start, d);
     gMessage = 'Datos importados retirados. Regenera el horario si lo necesitas.';
     save();
   }

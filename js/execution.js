@@ -72,6 +72,7 @@ function executionConflict(p, i, n, end, d) {
         (x) =>
           x !== i &&
           x.kind === 'fixed' &&
+          !x.unscheduled &&
           x.status === 'pending' &&
           !isAutoWork(s.tasks.find((t) => t.id === x.taskId))
       )
@@ -247,7 +248,7 @@ function updateRunClocks() {
   }
 }
 function executionButtons(i, d) {
-  if (d !== day() || i.status !== 'pending') return '';
+  if (d !== day() || i.status !== 'pending' || (i.outing && i.unscheduled)) return '';
   if (i.run) {
     let r = i.run;
     return (

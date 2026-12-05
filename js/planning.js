@@ -838,6 +838,7 @@ function reschedule(p, start, d = planDate()) {
     ))
       if (!p.items.some((i) => i.taskId === t.id)) p.items.push(planItem(t));
   }
+  if (d >= day()) syncOutings(p, d, start);
   clearAutoGaps(p, d);
   syncLaundryFollowup(p, d);
   syncLaundryStart(p, d);
@@ -971,6 +972,7 @@ function replan(p, start, d = planDate()) {
   for (const i of p.items) {
     if (i.status === 'done') occupied.push([i.start, i.end]);
     else if (i.status === 'pending' && i.kind === 'fixed' && !i.run) {
+      if (i.outing && i.unscheduled) continue;
       i.start = i.at;
       i.end = i.at + i.duration;
       i.unscheduled = false;
@@ -1164,17 +1166,9 @@ function freeRow(a, b, used = new Set()) {
 }
 function taskColor(i) {
   let t = s.tasks.find((t) => t.id === i.taskId);
-  return t?.noReward || t?.cat === 'Trabajo'
+  return (t?.noReward && !t.outing) || t?.cat === 'Trabajo'
     ? 'work'
     : { Salud: 'health', Casa: 'home', Hobbies: 'hobby', Finanzas: 'money', Organización: 'org' }[
         t?.cat
       ] || 'org';
-}
-
-// Reserva la preparación completa de compromisos sociales reconocibles.
-function socialPreparationBlocks(events) {
-  return events.filter(e => /\b(cena|comida|boda|fiesta|concierto|cumpleaños|cita|copas|tomar algo)\b/i.test(e.name || '') &&
-    !/\b(trabajo|laboral|reunión|cliente|médica|médico|dentista|gimnasio)\b/i.test(e.name || '') &&
-    e.start >= 60 && e.end - e.start < 720)
-    .map(e => ({start: e.start - 60, end: e.start, name: 'Preparación personal · ' + e.name, busy: true}));
 }

@@ -1,0 +1,147 @@
+'use strict';
+
+const outingSteps = [
+  ['clothes', 'Elegir ropa y vestirme', 10],
+  ['hair', 'Peinarme', 25],
+  ['makeup', 'Maquillarme', 10],
+  ['buffer', 'Margen y retoques', 15],
+];
+
+function outingType(name) {
+  const title = name.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase();
+  if (/\b(laboral|trabajo|cliente|reunion|medic[ao]|dentista|veterinari[ao]|entrevista)\b/.test(title))
+    return 'none';
+  if (/\b(boda|concierto|cumpleanos|tomar algo|copas|(?:cena|comida) con (?:amig[oa]s?|la familia)|fiesta de|cita romantica)\b/.test(title))
+    return 'full';
+  return /\b(recados|gimnasio)\b/.test(title) ? 'basic' : 'none';
+}
+
+function outingEligible(event) {
+  return event.busy !== false && !event.allDay && !event.continues &&
+    (event.type == null || event.type === 'default') && event.end - event.start < 720;
+}
+
+function outingSources(p, d) {
+  const events = [
+    ...p.items.filter((i) => i.kind === 'fixed' && !i.outing && i.status !== 'skipped')
+      .map((i) => {
+        const task = s.tasks.find((t) => t.id === i.taskId);
+        return { name: i.name, start: i.at, end: i.at + i.duration, key: 'manual:' + i.taskId,
+          work: workTask(i), task, item: i };
+      }),
+    ...googleEvents(d).filter(outingEligible).map((event) => ({
+      ...event, key: 'google:' + (event.occurrence || googleKey(event)),
+      work: !!s.googleWork?.[googleKey(event)],
+    })),
+  ];
+  return events.filter((event) => !event.work && Number.isFinite(event.start));
+}
+
+function outingPreferences(event) {
+  return s.outingPreferences?.[event.key] || { type: outingType(event.name) };
+}
+
+// Mantiene los pasos terminados o en ejecución aunque el compromiso cambie de hora.
+function syncOutings(p, d, start) {
+  const existing = new Map(p.items.filter((i) => i.outing).map((i) => [i.taskId, i]));
+  const sources = outingSources(p, d);
+  const seen = new Set();
+  const reserved = [
+    ...googleBlocks(d),
+    ...p.items.filter((i) => i.run || i.status === 'done' ||
+      (i.kind === 'fixed' && !i.outing && i.status === 'pending' && !isAutoWork(s.tasks.find((t) => t.id === i.taskId))))
+      .map((i) => i.run ? { start: i.run.started, end: executionEnd(i, start) } :
+        i.status === 'done' ? i : { start: i.at, end: i.at + i.duration }),
+  ];
+  const pending = [];
+  const conflicts = [];
+  const earliest = Math.max(p.start, start, d === day() ? nowMinutes() : 0);
+  for (const event of sources.sort((a, b) => a.start - b.start)) {
+    const settings = outingPreferences(event);
+    const signature = JSON.stringify([event.name.trim().toLowerCase(), event.start, event.end]);
+    const identity = JSON.stringify([event.key, event.start]);
+    if (seen.has(identity) || seen.has(signature)) continue;
+    seen.add(identity);
+    seen.add(signature);
+    const steps = settings.type === 'full' ? [...outingSteps] :
+      settings.type === 'basic' ? outingSteps.slice(0, 1) : [];
+    const gym = /\bgimnasio\b/i.test(event.name) && p.items.some((i) =>
+      i.status !== 'skipped' && s.tasks.find((t) => t.id === i.taskId)?.routineKey === 'routine:' + d + ':gym'
+    );
+    if (gym && settings.type === 'basic') continue;
+    const leave = event.start - (settings.outbound || 0);
+    const recentShower = p.items.some((i) => {
+      const task = s.tasks.find((t) => t.id === i.taskId);
+      return (i.status === 'done' || i.run) && task?.routineKey?.endsWith(':shower') &&
+        i.end <= leave && i.end >= leave - 120;
+    });
+    if (settings.shower && !recentShower) steps.unshift(['shower', 'Ducharme antes de salir', settings.shower]);
+    if (settings.outbound) steps.push(['outbound', 'Desplazamiento de ida', settings.outbound]);
+    if (settings.return) steps.push(['return', 'Desplazamiento de vuelta', settings.return]);
+    let cursor = event.start - steps.filter(([key]) => key !== 'return').reduce((total, step) => total + step[2], 0);
+    for (const [key, name, duration] of steps) {
+      const at = key === 'return' ? event.end : cursor;
+      cursor += duration;
+      const taskId = JSON.stringify(['outing', d, event.key, key]);
+      const old = existing.get(taskId);
+      if (old && (old.status !== 'pending' || old.run)) continue;
+      if (event.item?.status === 'done' && key !== 'return') continue;
+      let reason = '';
+      if (at < earliest || at + duration > p.end) reason = 'fuera del tiempo disponible';
+      else if (reserved.some((block) => block.start < at + duration && at < block.end))
+        reason = 'coincide con otra actividad reservada';
+      if (reason) conflicts.push({ key: event.key, event: event.name, step: name, reason });
+      else reserved.push({ start: at, end: at + duration });
+      const task = { id: taskId, name, mins: duration, date: d, cat: 'Organización',
+        kind: 'fixed', at, done: false, priority: true, noReward: true, outing: true, keepDate: true };
+      const stored = s.tasks.find((t) => t.id === taskId);
+      if (stored) Object.assign(stored, task);
+      else s.tasks.push(task);
+      pending.push({ ...old, id: taskId, taskId, name, duration, at, start: at, end: at + duration,
+        kind: 'fixed', status: 'pending', outing: event.key, unscheduled: !!reason });
+    }
+  }
+  p.items = p.items.filter((i) => !i.outing || i.run || i.status !== 'pending').concat(pending);
+  const kept = new Set(p.items.map((i) => i.taskId));
+  s.tasks = s.tasks.filter((t) => !t.outing || t.date !== d || kept.has(t.id));
+  p.outingConflicts = conflicts;
+}
+
+function outingButton(key) {
+  return '<button data-action="outing-edit" data-id="' + esc(key) + '">Preparación y trayecto</button>';
+}
+
+function outingConflictPanel(p) {
+  const groups = new Map();
+  for (const conflict of p?.outingConflicts || []) {
+    if (!groups.has(conflict.key)) groups.set(conflict.key, []);
+    groups.get(conflict.key).push(conflict);
+  }
+  return [...groups].map(([key, conflicts]) =>
+    '<div class="notice"><strong>⚠️ ' + esc(conflicts[0].event) + '</strong><ul>' +
+    conflicts.map(({ step, reason }) => '<li>' + esc(step + ' · ' + reason) + '</li>').join('') +
+    '</ul><p>Revisa la hora, la preparación o los minutos de trayecto.</p>' + outingButton(key) + '</div>'
+  ).join('');
+}
+
+function openOutingEditor(event) {
+  const settings = outingPreferences(event);
+  let dialog = document.getElementById('outing-editor');
+  if (!dialog) {
+    dialog = document.createElement('dialog');
+    dialog.id = 'outing-editor';
+    document.body.append(dialog);
+  }
+  const minutes = (key, label) => '<label>' + label +
+    '<input type="number" name="' + key + '" min="0" max="360" step="1" required value="' +
+    esc(settings[key] || 0) + '"></label>';
+  dialog.innerHTML = '<form data-form="outing-edit" data-id="' + esc(event.key) +
+    '"><h2>' + esc(event.name) + '</h2><label>Preparación<select name="type">' +
+    [['none', 'Sin preparación'], ['basic', 'Básica'], ['full', 'Completa']].map(([value, label]) =>
+      '<option value="' + value + '"' + (settings.type === value ? ' selected' : '') + '>' + label + '</option>'
+    ).join('') + '</select></label>' + minutes('shower', 'Ducha (minutos)') +
+    minutes('outbound', 'Trayecto de ida (minutos)') + minutes('return', 'Trayecto de vuelta (minutos)') +
+    '<div class="actions"><button type="button" data-action="outing-close">Cancelar</button>' +
+    '<button class="primary">Guardar y reajustar</button></div></form>';
+  dialog.showModal();
+}

@@ -55,3 +55,34 @@ Si se omite un bloque de trabajo automático, su duración se descuenta del trab
 que el motor intenta programar ese día sin modificar el objetivo laboral habitual.
 Desde la Agenda se puede recuperar una omisión del día. Los compromisos fijos se
 gestionan desde el horario y la alimentación de los animales admite aplazamiento.
+
+### Preparación y trayectos de compromisos
+
+En **Agenda**, el botón **Preparación y trayecto** está disponible en compromisos
+manuales fijos y eventos ocupados de Google Calendar con hora. Las coincidencias
+claras, como cenas con amigos o bodas, sugieren preparación completa. La
+clasificación se puede corregir. Los eventos laborales, informativos y de día
+completo quedan fuera de esta automatización.
+
+La preparación completa reserva 10 minutos para vestirse, 25 para el peinado,
+10 para el maquillaje y 15 para retoques. La básica reserva 10 minutos para
+vestirse y reutiliza la preparación del gimnasio si ya existe en la rutina.
+Los minutos de ducha e ida y vuelta se indican por compromiso. Se aprovecha
+una ducha de rutina reciente si ya está hecha o en curso y terminará a tiempo.
+Cada paso tiene su propio temporizador y su finalización se conserva al reajustar
+la jornada. Solo los minutos reservados entran en la planificación. El cálculo
+de trabajo usa los eventos originales del calendario.
+
+Si un paso queda fuera de la jornada o coincide con otro bloque reservado, la
+Agenda muestra un aviso y permite cambiar la configuración. Los trayectos que
+cruzan la medianoche quedan pendientes de un tratamiento entre jornadas. La
+actualización del calendario usa la importación manual existente.
+
+#### Prueba de Agenda en navegador
+
+Con Playwright para Python y Chromium instalados, ejecuta
+`python tests/browser/social_preparation.py` desde el repositorio. La prueba
+usa una pantalla de 390 píxeles, sirve los archivos locales por interceptación
+y bloquea todas las peticiones externas. Usa exclusivamente una cena ficticia.
+Si Chromium procede del sistema, indica su ruta en
+`PLAYWRIGHT_CHROMIUM_EXECUTABLE`.
