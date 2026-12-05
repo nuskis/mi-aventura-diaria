@@ -22,7 +22,6 @@ const euros = (n) =>
     new Intl.NumberFormat('es-ES', { style: 'currency', currency: 'EUR' }).format(Number(n) || 0),
   moneyNum = (v) => Math.round((Number(String(v ?? 0).replace(',', '.')) || 0) * 100) / 100;
 
-const settingsWithoutMoneyPin = settings;
 // Bloquea al salir mediante los botones de navegación.
 document.addEventListener('click', (event) => {
   const tabButton = event.target.closest('[data-tab]');

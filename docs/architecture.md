@@ -29,3 +29,7 @@ Los nuevos estados financieros parten de importes cero y listas vacías de ingre
 ## Separación de estilos (0.16.75)
 
 La cascada se conserva exactamente: finance.css, app.css (base), lunar-theme.css (tema y diseño compacto), lunar-components.css (componentes RPG), lunar-art.css (ilustraciones y ajustes posteriores), overrides.css. Se ha comprobado que concatenar los cinco primeros archivos reproduce byte por byte el CSS anterior. No se han eliminado reglas ni cambiado selectores. Las imágenes siguen embebidas; queda pendiente extraerlas y comprobar visualmente la interfaz en navegador. No cambiar el orden sin revisar especificidad y media queries.
+
+## Configuración y entorno histórico (0.16.76)
+
+La pantalla de ajustes delega el bloque financiero en financeSettings(), sin sobrescribir settings ni guardar referencias a versiones anteriores. El antiguo pruebas/index.html se sustituye por una página informativa sin scripts: no era un entorno aislado verificable y duplicaba una versión antigua. No se elimina el historial Git. Las pruebas actuales utilizan datos sintéticos; queda pendiente un entorno de navegador aislado, sin credenciales ni datos reales. Antes de publicar revisar los nombres personales de categorías y los valores que dependían de configuración implícita.

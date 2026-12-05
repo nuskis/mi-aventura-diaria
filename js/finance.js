@@ -455,15 +455,12 @@ function finTouch() {
   clearTimeout(finTimer);
   if (tab === 'Dinero' && moneyUnlocked) finTimer = setTimeout(finLock, 5 * 60 * 1000);
 }
-settings = function () {
-  return (
-    settingsWithoutMoneyPin() +
-    fold(
+function financeSettings() {
+  return fold(
       'PIN del apartado Dinero',
       `<p>El mismo PIN protege Dinero en todos tus dispositivos y se bloquea tras cinco minutos.</p><button data-fin-pin-action="manage">Gestionar PIN</button><p class="muted">No se muestra ninguna cifra financiera fuera del apartado protegido.</p>`
-    )
-  );
-};
+    );
+}
 document.addEventListener('pointerdown', finTouch, { passive: true });
 document.addEventListener('keydown', finTouch);
 document.addEventListener('change', (e) => {

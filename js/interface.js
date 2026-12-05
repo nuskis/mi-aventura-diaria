@@ -11,6 +11,7 @@ function settings() {
     fold('Google Calendar', googleSettings()) +
     fold('Rutina y jornada laboral', routinePanel()) +
     fold('Actividades opcionales', optionalPanel()) +
+    financeSettings() +
     fold(
       'Tu contexto',
       `<form data-form="context"><label>Ubicación actual<select name="context">${opts(['Valladolid', 'Mataró', 'Viaje', 'Otro'], s.context)}</select></label><button class="primary">Guardar</button></form><p class="muted">La ubicación adapta la rutina cuando generas o regeneras el horario.</p>`
