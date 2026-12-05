@@ -174,9 +174,10 @@ document.addEventListener('submit', (e) => {
         .map(planItem);
       let existing =
         old?.items.filter(
-          (i) => i.status === 'pending' && s.tasks.some((t) => t.id === i.taskId && !t.done)
+          (i) => i.status === 'pending' && (i.reservationOnly || s.tasks.some((t) => t.id === i.taskId && !t.done))
         ) || [];
       for (const i of existing) {
+        if (i.reservationOnly) continue;
         let t = s.tasks.find((t) => t.id === i.taskId);
         Object.assign(i, { kind: t.kind || 'flex', at: t.at, from: t.from, to: t.to });
       }
@@ -880,7 +881,7 @@ document.addEventListener('click', async (e) => {
         p = getPlan(),
         i = p?.items.find((x) => x.id === id),
         n = nowMinutes();
-      if (d !== day() || !i || i.status !== 'pending') return;
+      if (d !== day() || !i || i.reservationOnly || i.status !== 'pending') return;
       if (a === 'run-start') {
         if (i.outing && i.unscheduled) return;
         if (p.items.some((x) => x.run && x.status === 'pending')) {
@@ -927,7 +928,7 @@ document.addEventListener('click', async (e) => {
     case 'plan-defer': {
       let p = getPlan(),
         i = p?.items.find((i) => i.id === id);
-      if (!p) return;
+      if (!p || i?.reservationOnly) return;
       if (
         a !== 'plan-adjust' &&
         (!i ||

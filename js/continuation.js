@@ -1,12 +1,37 @@
 'use strict';
 
 function canRecordProgress(item) {
-  const task = s.tasks.find((candidate) => candidate.id === item.taskId);
-  return item.status === 'pending' && item.kind !== 'fixed' && !!task &&
-    !task.routineKey && !workTask(item) && !mandatoryActivity(item) &&
-    !task.laundryStart && !task.laundryFollowup;
+  return item.status === 'pending' && !item.reservationOnly &&
+    s.tasks.some((task) => task.id === item.taskId);
 }
 
+function remainingProgressSteps(item, date) {
+  return item.run ? item.run.steps.slice(item.run.index) : executionSteps(item, date);
+}
+
+// Reparte el tiempo restante entre los pasos pendientes conservando sus nombres y su orden.
+function resizeProgressSteps(steps, minutes) {
+  const total = steps.reduce((sum, step) => sum + step.mins, 0);
+  let allocated = 0;
+  let previous = 0;
+  return steps.map((step) => {
+    previous += step.mins;
+    const target = Math.round(previous * (minutes - steps.length) / total);
+    const mins = 1 + target - allocated;
+    allocated = target;
+    return { ...step, mins };
+  });
+}
+
+// El intervalo original sigue ocupado y la continuación se programa por separado.
+function reserveOriginalActivity(plan, item) {
+  const id = 'reservation:' + item.id;
+  const at = item.at ?? item.start;
+  plan.items.push({
+    id, taskId: id, originalTaskId: item.taskId, name: item.name, kind: 'fixed', status: 'pending', reservationOnly: true,
+    at, start: at, end: at + item.duration, duration: item.duration,
+  });
+}
 function continuationBlocker(item) {
   const task = s.tasks.find((candidate) => candidate.id === item.taskId);
   if (!task?.continuation?.after) return null;
@@ -16,7 +41,7 @@ function continuationBlocker(item) {
 
 function continuationCandidates(plan, item) {
   return plan.items.filter((candidate) => {
-    if (candidate === item || candidate.status !== 'pending') return false;
+    if (candidate === item || candidate.status !== 'pending' || candidate.reservationOnly) return false;
     let task = s.tasks.find((entry) => entry.id === candidate.taskId);
     const visited = new Set([item.taskId]);
     while (task?.continuation?.after) {
@@ -44,6 +69,8 @@ function saveContinuation(plan, item, date, minutes, after) {
   if (!canRecordProgress(item) || !Number.isInteger(minutes) || minutes < 1 || minutes > 720)
     return false;
   const task = s.tasks.find((candidate) => candidate.id === item.taskId);
+  const steps = remainingProgressSteps(item, date);
+  if (!steps.length || minutes < steps.length) return false;
   let prerequisite = null;
   if (after === 'dressing-room') {
     const entry = missingDressingRoom(plan, item, date);
@@ -66,18 +93,29 @@ function saveContinuation(plan, item, date, minutes, after) {
   }
   if (prerequisite?.optionalKey) prerequisite.carryContinuation = true;
   const n = nowMinutes();
-  const elapsed = item.run ? Math.max(0, n - item.run.started - pauseMinutes(item.run.pauses, item.run.started, n)) : null;
+  const run = item.run;
+  const fixedStart = item.at ?? item.start;
+  const fixedEnd = Math.min(n, fixedStart + item.duration);
+  const spans = run ? netSpans(run.started, n, run.pauses) :
+    item.kind === 'fixed' && isWorkMeeting(task) && fixedEnd > fixedStart ? [[fixedStart, fixedEnd]] : [];
+  const elapsed = run ? spans.reduce((sum, [a, b]) => sum + b - a, 0) : null;
   const records = task.continuation?.records || [];
+  const work = workTask(item);
   task.continuation = {
-    records: continuationBlocker(item) ? records : [...records, { date, at: n, elapsed }],
+    records: continuationBlocker(item) ? records : [...records, {
+      date, at: n, elapsed, workSpans: work ? spans : [], steps: run?.actual || [],
+    }],
+    steps: resizeProgressSteps(steps, minutes),
     after: prerequisite?.id || null,
     afterName: prerequisite?.name || '',
   };
-  task.mins = item.duration = minutes;
-  if (task.autoGap) {
+  if (item.kind === 'fixed' && !item.outing) reserveOriginalActivity(plan, item);
+  if (work) task.workFlexible = true;
+  if (item.kind === 'fixed' || task.autoGap || work) {
     delete task.autoGap;
     task.kind = item.kind = 'flex';
   }
+  task.mins = item.duration = minutes;
   delete item.run;
   item.deferUntil = n + 1;
   return true;
@@ -106,8 +144,8 @@ function openContinuationEditor(plan, item, date) {
   recoveryDialog('continuation-editor',
     '<form data-form="activity-progress" data-id="' + esc(item.id) +
     '"><h2>' + esc(item.name) + '</h2><label>Minutos que faltan' +
-    '<input type="number" name="minutes" min="1" max="720" required value="' +
-    Math.min(720, item.duration) + '"></label><label>Continuar después de<select name="after">' +
+    '<input type="number" name="minutes" min="' + remainingProgressSteps(item, date).length +
+    '" max="720" required value="' + Math.min(720, item.duration) + '"></label><label>Continuar después de<select name="after">' +
     option('', 'Cuando haya hueco') + (special ? option('dressing-room', special[1]) : '') +
     candidates.map((candidate) => option(candidate.taskId, candidate.name)).join('') +
     '</select></label><div class="actions"><button type="button" data-action="progress-close">Cancelar</button>' +

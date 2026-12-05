@@ -132,7 +132,7 @@ function today() {
     l = s.logs[d]?.morning,
     p = s.plans?.[d],
     pending = (p?.items || [])
-      .filter((i) => i.status === 'pending' && (i.run || (!i.unscheduled && i.end > nowMinutes())))
+      .filter((i) => !i.reservationOnly && i.status === 'pending' && (i.run || (!i.unscheduled && i.end > nowMinutes())))
       .sort((a, b) => a.start - b.start),
     i =
       pending.find((x) => x.run) ||

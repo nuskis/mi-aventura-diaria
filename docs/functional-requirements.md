@@ -11,7 +11,7 @@ Evitar formularios repetidos, navegación innecesaria y saturar la pantalla de d
 ## Jornada y actividades
 
 - Construir un plan con lo que cabe, actualizarlo al cambiar el contexto y mantener las actividades
-  que ya están en curso o se han completado. Ofrecer empezar, completar, aplazar, omitir, replanificar
+  que ya están en curso o se han completado. Ofrecer empezar, completar, aplazar, omitir, replanificar,
   consultar alternativas y guardar avance parcial con una condición opcional para continuar.
 - Admitir hora fija, franja o flexibilidad, duración, prioridad, dependencias, ubicación, condiciones,
   estado, tiempo real y subactividades. Aplicar las [reglas de negocio](business-rules.md).

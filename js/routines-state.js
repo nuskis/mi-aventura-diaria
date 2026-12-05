@@ -429,7 +429,7 @@ function routineTemplates(d, l) {
   return a;
 }
 function isAutoWork(t) {
-  return !!t?.routineKey && /:work\d+$/.test(t.routineKey);
+  return !t?.continuation && !!t?.routineKey && /:work\d+$/.test(t.routineKey);
 }
 function fixedConflict(d, at, mins, exclude) {
   return (
@@ -443,7 +443,7 @@ function fixedConflict(d, at, mins, exclude) {
         (t.date || day()) === d &&
         at < t.at + t.mins &&
         at + mins > t.at
-    ) || googleBlocks(d).some((e) => at < e.end && at + mins > e.start)
+    ) || s.plans?.[d]?.items.some((item) => item.reservationOnly && at < item.end && item.start < at + mins) || googleBlocks(d).some((e) => at < e.end && at + mins > e.start)
   );
 }
 function workObstacles(d) {
@@ -564,7 +564,7 @@ function ensureRoutine(d, l, work) {
     if (old) {
       old.routineKey = rid;
       if (h) old.habitId = h.id;
-      if ((key === 'gym' && old.gymAlternative) || (key.startsWith('pet') && old.petTimeOverride))
+      if (old.continuation || (key === 'gym' && old.gymAlternative) || (key.startsWith('pet') && old.petTimeOverride))
         return;
       if (
         ([
@@ -625,6 +625,7 @@ function ensureRoutine(d, l, work) {
           !t.done &&
           t.routineKey?.startsWith('routine:' + d + ':') &&
           !isAutoWork(t) &&
+          !t.continuation &&
           !expected.has(t.routineKey.split(':').at(-1)) &&
           !s.plans?.[d]?.items.some((i) => i.taskId === t.id && (i.run || i.status === 'skipped'))
       )
@@ -757,7 +758,7 @@ function saveRitual(f, v) {
     kept = p?.items.filter((i) => i.status !== 'pending') || [],
     pending =
       p?.items.filter(
-        (i) => i.status === 'pending' && s.tasks.some((t) => t.id === i.taskId && !t.done)
+        (i) => i.status === 'pending' && (i.reservationOnly || s.tasks.some((t) => t.id === i.taskId && !t.done))
       ) || [],
     ids = new Set([...kept, ...pending].map((i) => i.taskId)),
     elsewhere = new Set(
@@ -897,7 +898,7 @@ function buildDay(d, start, end, l) {
     kept = old?.items.filter((i) => i.status !== 'pending') || [],
     pending =
       old?.items.filter(
-        (i) => i.status === 'pending' && s.tasks.some((t) => t.id === i.taskId && !t.done)
+        (i) => i.status === 'pending' && (i.reservationOnly || s.tasks.some((t) => t.id === i.taskId && !t.done))
       ) || [],
     ids = new Set([...kept, ...pending].map((i) => i.taskId)),
     elsewhere = new Set(
@@ -909,6 +910,7 @@ function buildDay(d, start, end, l) {
     .filter((t) => eligibleTask(t, d) && !ids.has(t.id) && !elsewhere.has(t.id))
     .map(planItem);
   for (let i of pending) {
+    if (i.reservationOnly) continue;
     let t = s.tasks.find((t) => t.id === i.taskId);
     Object.assign(i, { kind: t.kind || 'flex', at: t.at, from: t.from, to: t.to });
   }

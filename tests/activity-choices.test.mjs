@@ -28,7 +28,7 @@ function scenario(kind = 'flex', taskFields = {}, itemFields = {}) {
     esc: String,
     uid: () => String(++nextId),
     isPetFeeding: (activity) => !!activity?.pet,
-    isAutoWork: (task) => /:work\d+$/.test(task?.routineKey ?? ''),
+    isAutoWork: (task) => !task?.continuation && /:work\d+$/.test(task?.routineKey ?? ''),
     dayPreferences: () => ({ context: taskFields.optionalKey ? 'Valladolid' : 'Viaje', workToday: !!taskFields.routineKey, priorities: [] }),
     routineConfig: () => ({ workTarget: 60, microbreaks: false }),
     ensureRoutine: () => {},
@@ -38,6 +38,7 @@ function scenario(kind = 'flex', taskFields = {}, itemFields = {}) {
     optionalChoices: () => [],
     activityCatalog: () => [['recoger-objetos-vestidor', 'Recoger el vestidor', 'Casa', 5]],
 
+    routineSteps: () => [['Primer paso', 5], ['Segundo paso', 10]],
     executionEnd: (activity) => activity.end,
   });
   for (const script of ['execution', 'outings', 'continuation', 'planning', 'dashboard', 'events']) {
@@ -45,6 +46,8 @@ function scenario(kind = 'flex', taskFields = {}, itemFields = {}) {
   }
   return {
     task, item, plan, state,
+    controls: () => context.continuationControls(item),
+    steps: () => context.executionSteps(item, date),
     saveProgress: (minutes, after) => context.saveContinuation(plan, item, date, minutes, after),
     start: () => context.executionStart(plan, item, 545, date),
     options: () => context.currentActivityOptions(item),
@@ -100,7 +103,7 @@ test('Las actividades fijas, en ejecución y de alimentación conservan sus prot
 test('El dormitorio queda pendiente y el vestidor desbloquea su continuación', async () => {
   const quest = scenario('window', {
     optionalKey: 'recoger-objetos-dormitorio', autoGap: true, cat: 'Casa',
-  }, { from: 540, to: 570, run: { started: 536, pauses: [{ start: 537, end: 538 }] } });
+  }, { from: 540, to: 570, run: { started: 536, index: 0, steps: [{ name: 'Dormitorio', mins: 30 }], pauses: [{ start: 537, end: 538 }] } });
   assert.equal(quest.saveProgress(7, 'dressing-room'), true);
   quest.replan();
   const prerequisite = quest.plan.items.find((item) => item.name === 'Recoger el vestidor');
@@ -128,4 +131,49 @@ test('Puede guardar avance sin declarar una dependencia', () => {
   assert.equal(quest.item.status, 'pending');
   assert.equal(quest.item.duration, 8);
   assert.equal(quest.item.start, 541);
+});
+
+test('Una rutina puede guardar avance y reanudar solo los pasos pendientes', () => {
+  const quest = scenario('window', { routineKey: 'routine:2026-12-07:morning' }, {
+    from: 540, to: 700, run: {
+      started: 535, index: 1,
+      steps: [{ name: 'Primer paso', mins: 5 }, { name: 'Segundo paso', mins: 10 }],
+      actual: [{ name: 'Primer paso', start: 535, end: 540 }],
+    },
+  });
+  assert.match(quest.controls(), /Hecho en parte/);
+  assert.equal(quest.saveProgress(6, ''), true);
+  quest.replan();
+  assert.equal(quest.steps().length, 1);
+  assert.equal(quest.steps()[0].name, 'Segundo paso');
+  assert.equal(quest.steps()[0].mins, 6);
+  assert.equal(quest.task.continuation.records[0].steps[0].name, 'Primer paso');
+});
+
+test('El trabajo parcial conserva el tiempo efectivo y los minutos pendientes', () => {
+  const quest = scenario('window', { routineKey: 'routine:2026-12-07:work0' }, {
+    from: 530, to: 700, run: {
+      started: 530, index: 0, steps: [{ name: 'Concentración', mins: 30 }],
+      pauses: [{ start: 532, end: 534 }],
+    },
+  });
+  assert.equal(quest.saveProgress(20, ''), true);
+  quest.replan();
+  assert.equal(quest.worked(), 8);
+  assert.equal(quest.item.duration, 20);
+  assert.equal(quest.item.status, 'pending');
+  assert.ok(quest.plan.items.includes(quest.item));
+});
+
+test('Un compromiso fijo conserva su reserva al llevar lo pendiente a otro hueco', () => {
+  const quest = scenario('fixed', {}, { at: 550, start: 550, end: 580 });
+  assert.match(quest.controls(), /Hecho en parte/);
+  assert.equal(quest.saveProgress(20, ''), true);
+  quest.replan();
+  const reservation = quest.plan.items.find((item) => item.reservationOnly);
+  assert.equal(reservation.start, 550);
+  assert.equal(reservation.end, 580);
+  assert.equal(quest.item.start, 580);
+  assert.equal(quest.item.kind, 'flex');
+  assert.equal(quest.task.done, false);
 });

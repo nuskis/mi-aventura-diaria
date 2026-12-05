@@ -59,8 +59,11 @@ Reutilizar preparaciones y duchas compatibles. Si no cabe, mostrar un conflicto 
 
 ## Continuaciones parciales
 
-Una actividad flexible o con franja puede registrar avance y una nueva duración pendiente.
+Cualquier actividad gestionada en el plan puede registrar avance y una nueva duración pendiente.
 El avance conserva el tiempo transcurrido cuando había temporizador, mantiene la actividad
 pendiente y solo permite la recompensa habitual al completarla. Una dependencia elegida
 debe constar como completada antes de que el plan vuelva a ofrecer la continuación.
 En el caso del dormitorio se puede elegir o incorporar la recogida del vestidor.
+Si hay pasos, se conservan los ya registrados y se reanudan los pendientes.
+Se mantiene el tiempo efectivo del trabajo y la reserva original de una cita fija.
+Los eventos importados de Google se consultan como compromisos de calendario.
