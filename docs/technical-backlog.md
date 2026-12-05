@@ -23,6 +23,7 @@ Supabase y Google Calendar se describen en la [arquitectura](architecture.md) y 
 | 0.16.91 | Recuperación desde una copia independiente con la misma cuenta y Dinero vacío. |
 | 0.16.92 | Trayectos nocturnos repartidos entre fechas y edición desde ambos tramos. |
 | 0.16.93 | Los ajustes de preparación y trayecto acompañan a la cita cuando cambia de fecha. |
+| 0.16.94 | Duración en horas:minutos al editar misiones y compromisos. |
 
 Las PR #3 y #4 introdujeron copias cifradas y la reserva social preliminar. La PR #4 corrigió
 también la captura del estado para exportación y quedó incorporada en `dc8109a`.

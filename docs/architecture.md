@@ -93,3 +93,6 @@ usa una pantalla de 390 píxeles, sirve los archivos locales por interceptación
 y bloquea todas las peticiones externas. Usa exclusivamente una cena ficticia.
 Si Chromium procede del sistema, indica su ruta en
 `PLAYWRIGHT_CHROMIUM_EXECUTABLE`.
+
+En **Editar misión**, la duración se introduce en formato horas:minutos
+(`04:00` para cuatro horas). La duración persistida se mantiene en minutos.
