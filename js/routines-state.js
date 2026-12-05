@@ -625,7 +625,7 @@ function ensureRoutine(d, l, work) {
           t.routineKey?.startsWith('routine:' + d + ':') &&
           !isAutoWork(t) &&
           !expected.has(t.routineKey.split(':').at(-1)) &&
-          !s.plans?.[d]?.items.some((i) => i.taskId === t.id && i.run)
+          !s.plans?.[d]?.items.some((i) => i.taskId === t.id && (i.run || i.status === 'skipped'))
       )
       .map((t) => t.id)
   );
@@ -760,7 +760,7 @@ function saveRitual(f, v) {
     elsewhere = new Set(
       Object.entries(s.plans || {})
         .filter(([date]) => date !== d)
-        .flatMap(([date, p]) => p.items.filter((i) => i.status !== 'done').map((i) => i.taskId))
+        .flatMap(([date, p]) => p.items.filter((i) => i.status === 'pending' || (i.status === 'skipped' && date >= d)).map((i) => i.taskId))
     );
   let added = s.tasks
     .filter((t) => eligibleTask(t, d) && !ids.has(t.id) && !elsewhere.has(t.id))
@@ -771,7 +771,7 @@ function saveRitual(f, v) {
       ritualRank(s.tasks.find((t) => t.id === b.taskId) || {}, l) -
       ritualRank(s.tasks.find((t) => t.id === a.taskId) || {}, l)
   );
-  let plan = { start: p?.start ?? start, end, items: [...kept, ...all] };
+  let plan = { ...p, start: p?.start ?? start, end, items: [...kept, ...all] };
   (s.plans ??= {})[d] = plan;
   reschedule(plan, start, d);
   ritualStep = 0;
@@ -900,7 +900,7 @@ function buildDay(d, start, end, l) {
     elsewhere = new Set(
       Object.entries(s.plans || {})
         .filter(([date]) => date !== d)
-        .flatMap(([date, p]) => p.items.map((i) => i.taskId))
+        .flatMap(([date, p]) => p.items.filter((i) => i.status !== 'skipped' || date >= d).map((i) => i.taskId))
     );
   let added = s.tasks
     .filter((t) => eligibleTask(t, d) && !ids.has(t.id) && !elsewhere.has(t.id))
@@ -914,7 +914,7 @@ function buildDay(d, start, end, l) {
       ritualRank(s.tasks.find((t) => t.id === b.taskId) || {}, l) -
       ritualRank(s.tasks.find((t) => t.id === a.taskId) || {}, l)
   );
-  let p = { start, end, items: [...kept, ...all] };
+  let p = { ...old, start, end, items: [...kept, ...all] };
   (s.plans ??= {})[d] = p;
   reschedule(p, start, d);
 }
