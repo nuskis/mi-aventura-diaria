@@ -6,6 +6,7 @@ from mimetypes import guess_type
 from os import environ
 from pathlib import Path
 from urllib.error import HTTPError
+from urllib.parse import quote
 from urllib.request import ProxyHandler, Request, build_opener
 from uuid import uuid4
 
@@ -149,3 +150,57 @@ with sync_playwright() as playwright:
     assert rows(second_token)[0]['data']['context'] == 'Otro'
     assert not errors, errors
     print('Supabase local real: dos cuentas, RLS de lectura/escritura, conflicto y restauración en navegador')
+
+    # El ensayo del cifrado usa páginas separadas del cliente activo y dos sesiones reales.
+    def migration_device():
+        page = browser.new_page()
+        page.route('**/*', lambda route: route.fulfill(
+            body='<!doctype html><title>Ensayo local de migración</title>', content_type='text/html'
+        ) if route.request.url == origin + '/migration-fixture' else route.abort())
+        page.goto(origin + '/migration-fixture')
+        for script in ('js/backup-crypto.js', 'tests/fixtures/finance-migration.js'):
+            page.add_script_tag(path=root / script)
+        return page
+
+    def write_revision(token, row, data):
+        next_revision = (datetime.fromisoformat(row['updated_at']) + timedelta(seconds=1)).isoformat()
+        query = '?user_id=eq.' + row['user_id'] + '&updated_at=eq.' + quote(row['updated_at'], safe='')
+        return request('/rest/v1/adventure_state' + query, 'PATCH',
+                       {'data': data, 'updated_at': next_revision}, token)
+
+    financial_original = {
+        'version': 2, 'balances': {'test': 23.50},
+        'movements': [{'amount': 4.25, 'note': 'Operación ficticia para el ensayo'}],
+        'closes': [{'month': '2026-11'}],
+    }
+    source = rows(first_token)[0]
+    assert len(write_revision(first_token, source, {**source['data'], 'finance': financial_original})) == 1
+    source = rows(first_token)[0]
+    password = 'frase independiente para la migración de prueba'
+    first_device = migration_device()
+    locked = first_device.evaluate('args => prepareFinanceMigration(...args)', [source['data'], first, password])
+    # La copia puede viajar fuera del almacenamiento de origen.
+    independent = json.dumps(locked['financeVault'])
+    first_device.close()
+    assert 'finance' not in locked
+    assert len(write_revision(first_token, source, locked)) == 1
+
+    peer = request('/auth/v1/token?grant_type=password', 'POST',
+                   {'email': first_email, 'password': first_password})['access_token']
+    previous = rows(peer)[0]
+    assert previous['data']['financeVault'] == locked['financeVault']
+    assert len(write_revision(peer, previous, {**previous['data'], 'context': 'Mataró'})) == 1
+    latest = rows(peer)[0]
+    assert latest['data']['financeVault'] == locked['financeVault']
+    stale = {**source['data'], 'context': 'Viaje'}
+    assert write_revision(first_token, previous, stale) == []
+
+    second_device = migration_device()
+    restored = second_device.evaluate('args => recoverFinanceMigration(...args)',
+                                      [latest['data'], first, password, json.loads(independent)])
+    assert restored['finance'] == financial_original
+    assert restored['context'] == 'Mataró'
+    assert len(write_revision(peer, latest, restored)) == 1
+    assert rows(first_token)[0]['data'] == restored
+    assert rows(second_token)[0]['data']['context'] == 'Otro'
+    print('Migración local: dos navegadores aislados, copia independiente, revisión obsoleta rechazada y reversión exacta')

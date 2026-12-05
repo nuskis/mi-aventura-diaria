@@ -51,6 +51,26 @@ los conflictos deberán comparar las revisiones antes de aplicar cambios a
 cualquiera de las dos formas del estado. Se verificará la recuperación desde
 una exportación independiente antes de aplicar la migración en producción.
 
+### Ensayo reversible del cifrado financiero
+
+El prototipo aislado de `tests/fixtures/finance-migration.js` usa AES-GCM
+de 256 bits y PBKDF2-SHA-256 con 600.000 iteraciones. El sobre autentica
+la cuenta propietaria, se protege con una frase independiente del PIN
+y se conserva opaco mientras se cambia la agenda. Una copia independiente
+antigua no reemplaza el sobre financiero más reciente.
+
+En Supabase local se ensayó la ida y vuelta con dos contextos de Chromium
+aislados y dos sesiones de la misma cuenta ficticia. El segundo navegador
+abrió la copia independiente y restauró el contenido exacto conservando
+los cambios posteriores de agenda. La API rechazó una escritura con una
+revisión antigua. Las pruebas unitarias cubren además PIN corto, contraseña
+incorrecta, manipulación del sobre y otra cuenta.
+
+Antes de habilitar la función en la aplicación, falta integrar el desbloqueo
+de Dinero y la sincronización con el sobre cerrado, incluidas las
+exportaciones, la recuperación y los clientes que aún no entienden el formato.
+El prototipo se ejecuta únicamente desde las pruebas.
+
 ### Prueba de recuperación en navegador
 
 `python tests/browser/recovery.py` ejecuta la interfaz con dos cuentas
