@@ -137,7 +137,7 @@ document.addEventListener('submit', (e) => {
       let elsewhere = new Set(
         Object.entries(s.plans || {})
           .filter(([d]) => d !== planDate())
-          .flatMap(([d, p]) => p.items.filter((i) => i.status !== 'done').map((i) => i.taskId))
+          .flatMap(([d, p]) => p.items.filter((i) => i.status === 'pending' || (i.status === 'skipped' && d >= rd)).map((i) => i.taskId))
       );
       let items = s.tasks
         .filter((t) => eligibleTask(t, planDate()) && !excluded.has(t.id) && !elsewhere.has(t.id))
@@ -645,20 +645,25 @@ document.addEventListener('click', async (e) => {
       let p = getPlan(),
         i = p?.items.find((i) => i.id === id),
         t = s.tasks.find((t) => t.id === i?.taskId);
-      if (!p || !i || !t || i.status !== 'pending' || i.kind === 'fixed' || planDate() < day())
+      if (!p || !i || !t || i.run || i.status !== 'pending' || i.kind === 'fixed' || planDate() < day())
         return;
       if (mandatoryActivity(i)) {
         alert('La alimentación es obligatoria. Elige otra hora para hoy.');
         return;
       }
-      if (a === 'plan-omit' && !confirm('¿Omitir esta actividad sin recompensa?')) return;
       let d = planDate();
+      if (a === 'plan-omit') {
+        i.status = 'skipped';
+        delete i.deferUntil;
+        reschedule(p, planNow(), d);
+        break;
+      }
       if (t.routineKey) (s.routineOmissions ??= []).push(t.routineKey);
       p.items = p.items.filter((x) => x.id !== id);
       if (t.autoGap && t.optionalKey) {
         ((s.autoGapDismissed ??= {})[d] ??= []).push(t.optionalKey);
       }
-      if (a === 'plan-omit' || isAutoWork(t) || t.workFlexible)
+      if (isAutoWork(t) || t.workFlexible)
         s.tasks = s.tasks.filter((x) => x.id !== t.id);
       else {
         t.date = datePlus(d, 1);
@@ -869,7 +874,7 @@ document.addEventListener('click', async (e) => {
     case 'plan-less':
     case 'plan-restore':
     case 'plan-undo':
-    case 'plan-skip': {
+    case 'plan-defer': {
       let p = getPlan(),
         i = p?.items.find((i) => i.id === id);
       if (!p) return;
@@ -879,6 +884,7 @@ document.addEventListener('click', async (e) => {
           i.status !== (a === 'plan-restore' ? 'skipped' : a === 'plan-undo' ? 'done' : 'pending'))
       )
         return;
+      if (a === 'plan-restore' && planDate() < day()) return;
       if (a === 'plan-restore' || a === 'plan-undo') {
         i.status = 'pending';
         delete i.deferUntil;
@@ -935,7 +941,7 @@ document.addEventListener('click', async (e) => {
           t.doneDate = planDate();
         }
       }
-      if (i?.kind === 'fixed' && ['plan-more', 'plan-less', 'plan-skip'].includes(a)) {
+      if (i?.kind === 'fixed' && ['plan-more', 'plan-less', 'plan-defer'].includes(a)) {
         alert('Modifica el compromiso fijo desde Horario.');
         return;
       }
@@ -948,7 +954,7 @@ document.addEventListener('click', async (e) => {
             : 5;
         i.duration = Math.max(min, i.duration - 5);
       }
-      if (a === 'plan-skip') {
+      if (a === 'plan-defer') {
         if (i.run) {
           alert('Finaliza o detén primero la actividad en curso.');
           return;
@@ -994,7 +1000,7 @@ document.addEventListener('click', async (e) => {
       t.done = !t.done;
       t.doneDate = t.done ? day() : null;
       let entry = Object.entries(s.plans || {}).find(([d, p]) =>
-          p.items.some((i) => i.taskId === t.id)
+          p.items.some((i) => i.taskId === t.id && (i.status !== 'skipped' || d === day()))
         ),
         p = entry?.[1];
       if (p) {

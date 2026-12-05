@@ -38,7 +38,7 @@ function normalizePlans() {
     });
   for (const [d, p] of entries.slice().reverse())
     p.items = p.items.filter((i) => {
-      if (i.status === 'done') return true;
+      if (i.status !== 'pending') return true;
       if (seen.has(i.taskId)) return false;
       seen.add(i.taskId);
       return true;
@@ -50,6 +50,7 @@ function overflow(p, d) {
   for (const i of [...p.items]) {
     if (
       mandatoryActivity(i) ||
+      i.deferUntil ||
       i.run ||
       i.status !== 'pending' ||
       !i.unscheduled ||
@@ -149,6 +150,13 @@ function workTarget(d) {
       ? Math.max(0, Math.min(720, Number(routineConfig().workTarget ?? 420)))
       : 0;
 }
+// Descuenta del trabajo por programar los bloques omitidos, sin sumarlos al trabajo efectivo.
+function plannedWorkTarget(p, d) {
+  const omitted = p.items
+    .filter((i) => i.status === 'skipped' && isAutoWork(s.tasks.find((t) => t.id === i.taskId)))
+    .reduce((total, i) => total + i.duration, 0);
+  return Math.max(0, workTarget(d) - omitted);
+}
 function workPauseUntil(p, n, mins = 20) {
   return Math.min(p.end, n + Math.max(5, mins));
 }
@@ -165,7 +173,7 @@ function rebuildWork(p, start, d) {
   );
   p.items = p.items.filter((i) => !remove.has(i.taskId));
   s.tasks = s.tasks.filter((t) => !remove.has(t.id));
-  let target = workTarget(d);
+  let target = plannedWorkTarget(p, d);
   if (!target) return;
   let remain = Math.max(0, target - workMinutes(p, d, start, true));
   let c = routineConfig(),
@@ -407,7 +415,7 @@ function fillAutoGaps(p, d, start) {
   }
 }
 function recoverWorkGaps(p, d, start) {
-  let missing = workTarget(d) - workMinutes(p, d, 1440, true);
+  let missing = plannedWorkTarget(p, d) - workMinutes(p, d, 1440, true);
   if (missing <= 0) return;
   let l = dayPreferences(d),
     cfg = routineConfig(),
@@ -726,7 +734,7 @@ function syncLaundryStart(p, d) {
       )
     ) {
       for (let plan of Object.values(s.plans || {}))
-        plan.items = plan.items.filter((i) => i.taskId !== t.id || i.status === 'done');
+        plan.items = plan.items.filter((i) => i.taskId !== t.id || i.status !== 'pending');
       Object.assign(t, { date: d, from: 480, to: Math.min(p.end, 1200) });
     }
     if (t.date === d) {
@@ -778,7 +786,7 @@ function syncLaundryFollowup(p, d) {
       )
         return;
       for (let plan of Object.values(s.plans || {}))
-        plan.items = plan.items.filter((i) => i.taskId !== existing.id || i.status === 'done');
+        plan.items = plan.items.filter((i) => i.taskId !== existing.id || i.status !== 'pending');
       Object.assign(existing, { date: d, from: Math.max(0, ready), to: p.end });
     }
   }
@@ -845,10 +853,10 @@ function reschedule(p, start, d = planDate()) {
       s.tasks.find((t) => t.id === i.taskId).workPause = Math.max(min, original[j] - cut);
     });
     replan(p, start, d);
-    if (workMinutes(p, d, 1440, true) >= workTarget(d) || !work.length) break;
+    if (workMinutes(p, d, 1440, true) >= plannedWorkTarget(p, d) || !work.length) break;
   }
   recoverWorkGaps(p, d, start);
-  if (workMinutes(p, d, 1440, true) < workTarget(d)) recoverWorkPriority(p, d, start);
+  if (workMinutes(p, d, 1440, true) < plannedWorkTarget(p, d)) recoverWorkPriority(p, d, start);
   mergeAdjacentFocus(p);
   validateFocus20(p, d);
   fillAutoGaps(p, d, start);

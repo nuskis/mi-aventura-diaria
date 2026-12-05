@@ -41,3 +41,17 @@ Los gastos, gastos compartidos y recibos disminuyen el saldo de origen; ingresos
 ## Conservación de copias locales (0.16.78)
 
 Un estado con datos financieros también se considera significativo aunque no contenga tareas, hábitos ni planes. Así participa en la decisión de importar una copia anterior al crear el estado remoto. Se conserva la confirmación explícita de importación y no se cambia el esquema ni las políticas del servidor. La prueba utiliza únicamente objetos ficticios. Queda pendiente comprobar el flujo completo de autenticación y sincronización con un servidor simulado.
+
+### Aplazar u omitir una actividad
+
+Desde la tarjeta de Hoy, **Aplazar** mantiene la actividad pendiente y reajusta el plan.
+Las actividades ordinarias se intentan colocar al menos una hora más tarde. Los bloques
+de trabajo automático se redistribuyen a partir de una pausa de 20 minutos desde Hoy
+o de la duración elegida en la Agenda.
+
+**Omitir hoy** conserva el registro como omitido en la Agenda, libera su hueco y
+reajusta los pendientes. No suma experiencia, monedas ni minutos trabajados.
+Si se omite un bloque de trabajo automático, su duración se descuenta del trabajo
+que el motor intenta programar ese día sin modificar el objetivo laboral habitual.
+Desde la Agenda se puede recuperar una omisión del día. Los compromisos fijos se
+gestionan desde el horario y la alimentación de los animales admite aplazamiento.
