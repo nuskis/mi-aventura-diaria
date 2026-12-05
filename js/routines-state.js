@@ -82,7 +82,7 @@ function addTaskForm() {
   return `<details class="creation"><summary>＋ Nueva misión</summary><form data-form="task"><input name="name" placeholder="Nueva misión" required maxlength="160"><label>Área<select name="cat">${opts([...cats, 'Trabajo'])}</select></label><label>Duración estimada<select name="mins" data-duration>${durationOptions(15)}<option value="custom">Otra duración…</option></select></label><label class="custom-duration" hidden>Horas y minutos <div class="actions"><input name="hours" type="number" min="0" max="24" value="0" aria-label="Horas" style="width:75px"><span>h</span><input name="minutes" type="number" min="0" max="59" value="0" aria-label="Minutos" style="width:75px"><span>min</span></div></label>${timingFields()}<button class="primary">Añadir</button></form></details>`;
 }
 function taskRow(t) {
-  return `<div class="row" data-mission-id="${esc(t.id)}"><input aria-label="Completar misión" type="checkbox" data-action="task-toggle" data-id="${esc(t.id)}" ${t.done ? 'checked' : ''}><div class="grow"><div class="${t.done ? 'done' : ''}">${esc(t.name)}</div><small>${esc(t.cat)} · ${durationText(t.mins)} · ${timingName(t)}${t.date && tab !== 'Agenda' ? ' · ' + esc(t.date) : ''}${t.noReward ? ' · Sin XP' : ' · +10 XP'}${t.habitId ? ' · Vinculada a hábito' : ''}</small></div><button data-action="task-edit" data-id="${esc(t.id)}">Editar</button><button data-action="priority" data-id="${esc(t.id)}" title="Prioridad" aria-label="Cambiar prioridad">${t.priority ? '★' : '☆'}</button><button data-action="task-delete" data-id="${esc(t.id)}" aria-label="Eliminar misión">×</button></div>`;
+  return `<div class="row" data-mission-id="${esc(t.id)}"><input aria-label="Completar misión" type="checkbox" data-action="task-toggle" data-id="${esc(t.id)}" ${t.done ? 'checked' : ''}><div class="grow"><div class="${t.done ? 'done' : ''}">${esc(t.name)}</div><small>${esc(t.cat)} · ${durationText(t.mins)} · ${timingName(t)}${t.date && tab !== 'Agenda' ? ' · ' + esc(t.date) : ''}${t.noReward ? ' · Sin XP' : ' · +10 XP'}${t.habitId ? ' · Vinculada a hábito' : ''}</small></div><button data-action="task-edit" data-id="${esc(t.id)}">Editar</button><button data-action="priority" data-id="${esc(t.id)}" title="Prioridad" aria-label="Cambiar prioridad">${t.priority ? '★' : '☆'}</button>${retirementButton(t)}</div>`;
 }
 let ritualStep = 0,
   ritualEditing = false;
@@ -123,7 +123,7 @@ function ritual() {
     ],
     [
       '¿Qué necesitas priorizar?',
-      `<div class="ritual-options">${cats.map((c) => `<label class="ritual-choice"><input type="checkbox" name="priorityArea" value="${esc(c)}" ${(l.priorities || []).includes(c) ? 'checked' : ''}><span>${esc(c)}</span></label>`).join('')}</div><small>Al guardar el ritual, estas áreas tendrán preferencia en los huecos disponibles.</small>`,
+      `<div class="ritual-options">${cats.map((c) => `<label class="ritual-choice"><input type="checkbox" name="priorityArea" value="${esc(c)}" ${(l.priorities || []).includes(c) ? 'checked' : ''}><span>${esc(c)}</span></label>`).join('')}</div><small>Al guardar el ritual, se buscarán primero actividades de estas áreas que quepan en los huecos.</small>`,
     ],
     [
       '¿Qué te apetece hacer hoy?',
@@ -654,6 +654,7 @@ function habitRewardDays(h) {
 function eligibleTask(t, d) {
   return (
     !t.done &&
+    !optionalActivityHidden(t) &&
     !t.outing &&
     (!t.autoGap || t.date === d) &&
     (!t.optionalKey || t.date === d || t.laundryStart || t.laundryFollowup ||
@@ -952,6 +953,7 @@ function agenda() {
         .filter(
           (t) =>
             !t.done &&
+            !optionalActivityHidden(t) &&
             (t.date || day()) === d &&
             !Object.values(s.plans || {}).some((p) => p.items.some((i) => i.taskId === t.id))
         )

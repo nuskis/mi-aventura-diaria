@@ -202,3 +202,44 @@ function missionFinder() {
     '</details>'
   );
 }
+
+// Retira propuestas pendientes sin alterar ejecuciones, registros ni puntos.
+function optionalActivityHidden(task) {
+  return !!task?.optionalKey && !!s.optionalDisabled?.includes(task.optionalKey) &&
+    !Object.hasOwn(laundryDependencies, task.optionalKey);
+}
+
+function retirementAction(task) {
+  if (!task || task.done || task.routineKey || task.outing || task.habitId ||
+      isPetFeeding(task) || task.continuation || task.carryContinuation ||
+      s.tasks.some((other) => !other.done && other.continuation?.after === task.id) ||
+      Object.values(s.plans || {}).some((plan) =>
+        plan.items.some((item) => item.taskId === task.id && (item.run || item.status === 'done'))))
+    return '';
+  if (!task.optionalKey) return 'task-delete';
+  const activity = baseActivityCatalog().find(([key]) => key === task.optionalKey);
+  return activity && activity[4] !== 'conditional' ? 'activity-hide' : '';
+}
+
+function retirementButton(task) {
+  const action = retirementAction(task);
+  if (!action) return '';
+  return '<button data-action="' + action + '" data-id="' + esc(task.id) + '">' +
+    (action === 'activity-hide' ? 'No volver a proponer' : 'Eliminar misión') + '</button>';
+}
+
+function replanAffectedMissions(matches) {
+  for (const [date, plan] of Object.entries(s.plans || {})) {
+    if (date < day()) continue;
+    const kept = plan.items.filter((item) => item.status !== 'pending' || item.run || !matches(item));
+    if (kept.length === plan.items.length) continue;
+    plan.items = kept;
+    reschedule(plan, date === day() ? nowMinutes() : plan.start, date, false);
+  }
+}
+
+function hideOptionalActivity(key) {
+  if (!(s.optionalDisabled ??= []).includes(key)) s.optionalDisabled.push(key);
+  replanAffectedMissions((item) => s.tasks.some((task) => task.id === item.taskId &&
+    task.optionalKey === key && !task.done && !task.routineKey && !isPetFeeding(task)));
+}

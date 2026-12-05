@@ -85,3 +85,7 @@ Los eventos importados de Google se consultan como compromisos de calendario.
 
 - Tender se programa al menos 60 minutos después de poner la lavadora. Recoger se programa al menos 24 horas después de tender. Los plazos se cuentan desde el final real registrado.
 - Guardar la ropa de la colada queda pendiente tras recogerla. La siguiente lavadora automática espera a que se cierre el ciclo. Los pasos se conservan en su ubicación y se retoman cuando exista una jornada compatible.
+
+## Áreas prioritarias del ritual
+
+- En los huecos flexibles, el motor propone primero tareas que quepan de las áreas elegidas. Entre ellas aplica duración, urgencia y variedad. Las demás áreas siguen disponibles cuando no cabe una tarea preferida. Se mantienen los compromisos, necesidades básicas y dependencias del plan.
