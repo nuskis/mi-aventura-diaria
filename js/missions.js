@@ -34,8 +34,9 @@ function openMissionEditor(t) {
     (t.routineKey ? 'readonly' : '') +
     '></label><label>Área<select name="cat">' +
     opts([...cats, 'Trabajo'], isWorkMeeting(t) ? 'Trabajo' : t.cat) +
-    '</select></label><label>Duración (minutos)<input name="mins" type="number" min="1" max="1440" value="' +
-    t.mins +
+    '</select></label><label>Duración (hh:mm)<input name="duration" type="text" maxlength="5" ' +
+    'pattern="[0-9]{1,2}:[0-5][0-9]" placeholder="00:30" value="' +
+    clock(t.mins) +
     '" required></label>' +
     timingFields(t) +
     '<label class="wish-check"><input type="checkbox" name="priority" ' +
@@ -55,24 +56,29 @@ function rescheduleMissionPriority(task) {
   reschedule(plan, target === date ? nowMinutes() : plan.start, target);
 }
 
+function parseMissionDuration(value) {
+  const match = /^(\d{1,2}):([0-5]\d)$/.exec(value || '');
+  if (!match) return NaN;
+  return Number(match[1]) * 60 + Number(match[2]);
+}
+
 function applyMissionEdit(t, v) {
   if (!t || t.done || isAutoWork(t)) return 'No se puede editar esta misión.';
   let loc = missionLocation(t),
     d = v.date,
-    mins = Number(v.mins),
+    mins = parseMissionDuration(v.duration),
     name = (v.name || '').trim();
   if (loc.i?.run) return 'La actividad está en curso.';
+  if (!Number.isInteger(mins) || mins < 1 || mins > 1440)
+    return 'Indica la duración en horas:minutos, entre 00:01 y 24:00.';
   if (
     !name ||
     name.length > 160 ||
     !/^\d{4}-\d{2}-\d{2}$/.test(d) ||
     d < day() ||
-    !Number.isInteger(mins) ||
-    mins < 1 ||
-    mins > 1440 ||
     ![...cats, 'Trabajo'].includes(v.cat)
   )
-    return 'Revisa nombre, fecha, área y duración.';
+    return 'Revisa nombre, fecha y área.';
   if (t.routineKey && d !== loc.d) return 'Las rutinas deben conservar su fecha.';
   let timing = readTiming(v, mins);
   if (!timing) return 'Revisa el tipo de horario y la franja.';
