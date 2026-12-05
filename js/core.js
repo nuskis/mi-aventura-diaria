@@ -610,21 +610,39 @@ function dayLoad(p, d) {
   };
 }
 function unscheduledReason(p, i, d) {
-  let n = d === day() ? nowMinutes() : p.start,
-    a = Math.max(p.start, n, i.kind === 'window' ? i.from : 0),
-    b = Math.min(p.end, i.kind === 'window' ? i.to : p.end);
-  if (b - a < i.duration)
+  const prerequisite = continuationBlocker(i);
+  if (prerequisite) return 'Pendiente de terminar «' + prerequisite.name + '».';
+  if (i.kind === 'fixed') return 'La actividad queda pendiente en el horario fijado.';
+  const dependency = activityDependencies(p, i, d);
+  if (dependency.blocked) return 'Una actividad previa sigue sin hueco.';
+  const now = d === day() ? nowMinutes() : p.start;
+  const start = Math.max(p.start, now, dependency.earliest, i.deferUntil || 0,
+    i.kind === 'window' ? i.from : 0);
+  const end = Math.min(p.end, i.kind === 'window' ? i.to : p.end);
+  if (end <= start) return 'La franja disponible ya no tiene tiempo utilizable.';
+  if (end - start < i.duration)
     return 'La franja disponible no alcanza los ' + durationText(i.duration) + ' necesarios.';
-  let occupied = [
-      ...googleBlocks(d).map((e) => [e.start, e.end]),
-      ...p.items
-        .filter((x) => x !== i && !x.unscheduled && x.status !== 'skipped')
-        .map((x) => [x.start, x.end]),
-    ],
-    free = Math.max(0, b - a - mergeLoadSpans(occupied, a, b));
-  return free < i.duration
-    ? 'Solo quedan ' + durationText(free) + ' libres dentro de su franja.'
-    : 'El tiempo libre está repartido o no admite los márgenes entre actividades.';
+
+  const reservations = [
+    ...googleBlocks(d),
+    ...p.items.filter((item) => item !== i && !item.unscheduled && item.status !== 'skipped'),
+  ].filter((item) => item.start < end && item.end > start)
+    .sort((a, b) => a.start - b.start);
+  let cursor = start;
+  let longest = 0;
+  for (const item of reservations) {
+    longest = Math.max(longest, item.start - cursor);
+    cursor = Math.max(cursor, item.end);
+  }
+  longest = Math.max(longest, end - cursor);
+  const covering = reservations.find((item) =>
+    item.kind === 'fixed' && item.name && item.start <= start && item.end >= end);
+  if (covering) return '«' + covering.name + '» ocupa toda su franja.';
+  if (longest === 0) return 'La franja está totalmente ocupada.';
+  if (longest < i.duration)
+    return 'El mayor hueco seguido es de ' + durationText(longest) + ' y necesita ' +
+      durationText(i.duration) + '.';
+  return 'Sigue pendiente con las restricciones y prioridades del plan actual.';
 }
 function isPetFeeding(t) {
   return (
