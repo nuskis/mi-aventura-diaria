@@ -38,7 +38,7 @@ function scenario(kind = 'flex', taskFields = {}, itemFields = {}) {
     optionalChoices: () => [],
     executionEnd: (activity) => activity.end,
   });
-  for (const script of ['execution', 'planning', 'dashboard', 'events']) {
+  for (const script of ['execution', 'outings', 'planning', 'dashboard', 'events']) {
     vm.runInContext(readFileSync('js/' + script + '.js', 'utf8'), context);
   }
   return {

@@ -9,6 +9,24 @@ document.addEventListener('submit', (e) => {
     name = (v.name || '').trim(),
     id = uid();
   switch (f.dataset.form) {
+    case 'outing-edit': {
+      const d = planDate();
+      if (d < day()) return;
+      const p = getPlan();
+      const event = outingSources(p || { items: [] }, d).find((event) => event.key === f.dataset.id);
+      if (!event || !['none', 'basic', 'full'].includes(v.type)) return;
+      const durations = ['shower', 'outbound', 'return'].map((key) => Number(v[key]));
+      if (durations.some((minutes) => !Number.isInteger(minutes) || minutes < 0 || minutes > 360)) return;
+      const [shower, outbound, returnMinutes] = durations;
+      (s.outingPreferences ??= {})[event.key] = { type: v.type, shower, outbound, return: returnMinutes };
+      if (p) reschedule(p, planNow(), d);
+      else {
+        const preferences = dayPreferences(d);
+        buildDay(d, parseClock(preferences.wake), parseClock(preferences.end), preferences);
+      }
+      document.getElementById('outing-editor')?.close();
+      break;
+    }
     case 'alarm-config':
       s.alarmSettings = { finish: true, start: false, calendar: false };
       break;
@@ -553,6 +571,15 @@ document.addEventListener('click', async (e) => {
     case 'logout-proxy':
       $('logout').click();
       return;
+    case 'outing-close':
+      document.getElementById('outing-editor')?.close();
+      return;
+    case 'outing-edit': {
+      if (planDate() < day()) return;
+      const event = outingSources(getPlan() || { items: [] }, planDate()).find((event) => event.key === id);
+      if (event) openOutingEditor(event);
+      return;
+    }
     case 'google-work': {
       let ev = googleEvents(planDate()).find((x) => googleKey(x) === id);
       if (!ev || planDate() < day()) return;
@@ -833,6 +860,7 @@ document.addEventListener('click', async (e) => {
         n = nowMinutes();
       if (d !== day() || !i || i.status !== 'pending') return;
       if (a === 'run-start') {
+        if (i.outing && i.unscheduled) return;
         if (p.items.some((x) => x.run && x.status === 'pending')) {
           alert('Termina o detén primero la actividad en curso.');
           return;
@@ -898,6 +926,7 @@ document.addEventListener('click', async (e) => {
           task.doneDate = null;
         }
       }
+      if (a === 'plan-done' && i.outing && i.unscheduled) return;
       if (a === 'plan-done' && planDate() > day()) {
         alert('No puedes completar una actividad futura.');
         return;

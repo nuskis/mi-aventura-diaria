@@ -436,6 +436,7 @@ function fixedConflict(d, at, mins, exclude) {
     s.tasks.some(
       (t) =>
         t.id !== exclude &&
+        !t.outing &&
         !t.done &&
         !isAutoWork(t) &&
         t.kind === 'fixed' &&
@@ -652,6 +653,7 @@ function habitRewardDays(h) {
 function eligibleTask(t, d) {
   return (
     !t.done &&
+    !t.outing &&
     (!t.autoGap || t.date === d) &&
     (!t.optionalKey || t.date === d || t.laundryStart || t.laundryFollowup) &&
     (!t.routineKey || t.date === d) &&
