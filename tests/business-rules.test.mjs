@@ -91,3 +91,31 @@ test('New finance state contains no personal financial seed amounts', () => {
   assert.equal(state.debts.loan.balance, 0);
   assert.equal(state.goals.japan.target, 0);
 });
+
+// Los movimientos se prueban sin persistencia ni conexión a cuentas reales.
+test('Finance movement types apply and reverse consistently', () => {
+  for (const [type, expected] of [['expense',75],['shared',75],['bill',75],['income',125],['refund',125],['repayment',125]]) {
+    let balance = 100;
+    const apply = loadFunction('js/finance.js', 'finApply', {
+      moneyNum: Number,
+      finAdjust: (key, delta) => { assert.equal(key, 'bank'); balance += delta; },
+    });
+    const movement = {type, from:'bank', amount:25};
+    apply(movement);
+    assert.equal(balance, expected, type);
+    apply(movement, -1);
+    assert.equal(balance, 100, type);
+  }
+});
+test('Protected savings transfer preserves total and reverses', () => {
+  const balances = {bank:100, protected:20};
+  const apply = loadFunction('js/finance.js', 'finApply', {
+    moneyNum: Number,
+    finAdjust: (key, delta) => { balances[key] += delta; },
+  });
+  const movement = {type:'saving', from:'bank', to:'protected', amount:25};
+  apply(movement);
+  assert.deepEqual(balances, {bank:75, protected:45});
+  apply(movement, -1);
+  assert.deepEqual(balances, {bank:100, protected:20});
+});

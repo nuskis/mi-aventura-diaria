@@ -33,3 +33,7 @@ La cascada se conserva exactamente: finance.css, app.css (base), lunar-theme.css
 ## Configuración y entorno histórico (0.16.76)
 
 La pantalla de ajustes delega el bloque financiero en financeSettings(), sin sobrescribir settings ni guardar referencias a versiones anteriores. El antiguo pruebas/index.html se sustituye por una página informativa sin scripts: no era un entorno aislado verificable y duplicaba una versión antigua. No se elimina el historial Git. Las pruebas actuales utilizan datos sintéticos; queda pendiente un entorno de navegador aislado, sin credenciales ni datos reales. Antes de publicar revisar los nombres personales de categorías y los valores que dependían de configuración implícita.
+
+## Movimientos financieros (0.16.77)
+
+Los gastos, gastos compartidos y recibos disminuyen el saldo de origen; ingresos, devoluciones y reintegros lo aumentan. Los traspasos y el ahorro protegido mueven el mismo importe entre cuentas. La reversión aplica el signo contrario. Los ajustes de saldo operan en céntimos. Estas reglas se prueban con datos ficticios; no equivalen a una prueba de persistencia o de la interfaz.

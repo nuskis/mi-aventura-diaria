@@ -202,19 +202,19 @@ function finCalc() {
   };
 }
 
-function finAdjust(key, delta) {
-  let f = moneyState();
-  if (key in f.balances)
-    f.balances[key] =
-      (Math.round(moneyNum(f.balances[key]) * 100) + Math.round(moneyNum(delta) * 100)) / 100;
+function finAdjust(accountKey, delta) {
+  const financeState = moneyState();
+  if (accountKey in financeState.balances)
+    financeState.balances[accountKey] =
+      (Math.round(moneyNum(financeState.balances[accountKey]) * 100) + Math.round(moneyNum(delta) * 100)) / 100;
 }
-function finApply(m, direction = 1) {
-  let amount = moneyNum(m.amount) * direction;
-  if (['expense', 'shared', 'bill'].includes(m.type)) finAdjust(m.from, -amount);
-  else if (['income', 'refund', 'repayment'].includes(m.type)) finAdjust(m.from, amount);
-  else if (['transfer', 'saving'].includes(m.type)) {
-    finAdjust(m.from, -amount);
-    finAdjust(m.to, amount);
+function finApply(movement, direction = 1) {
+  const amount = moneyNum(movement.amount) * direction;
+  if (['expense', 'shared', 'bill'].includes(movement.type)) finAdjust(movement.from, -amount);
+  else if (['income', 'refund', 'repayment'].includes(movement.type)) finAdjust(movement.from, amount);
+  else if (['transfer', 'saving'].includes(movement.type)) {
+    finAdjust(movement.from, -amount);
+    finAdjust(movement.to, amount);
   }
 }
 function finAlerts(c) {
