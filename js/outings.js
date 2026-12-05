@@ -44,6 +44,32 @@ function outingPreferences(event) {
     s.outingPreferences?.[event.key] ?? { type: outingType(event.name) };
 }
 
+function insertOutingShower(steps, minutes, event, date) {
+  const shower = ['shower', 'Ducharme antes de salir', minutes];
+  if (!steps.length) {
+    steps.push(shower);
+    return;
+  }
+  // Una preparación iniciada con el orden anterior conserva su secuencia.
+  const related = [date, datePlus(date, -1)].flatMap((day) => s.plans?.[day]?.items || [])
+    .filter((item) => item.outing === event.key && (!item.outingSourceDate || item.outingSourceDate === event.sourceDate));
+  const legacyClothes = related.some((item) =>
+    item.name.startsWith('Elegir ropa y vestirme'));
+  const started = related.some((item) =>
+    (item.outingStep === 'shower' || item.name.startsWith(shower[1]) ||
+      item.name.startsWith('Elegir ropa y vestirme')) &&
+    (item.run || item.status === 'done'));
+  if (legacyClothes && started) {
+    steps.unshift(shower);
+    return;
+  }
+  const [clothes, hair] = steps;
+  steps[0] = ['clothes', 'Elegir y dejar lista la ropa', hair ? clothes[2] : clothes[2] / 2];
+  steps.splice(1, 0, shower);
+  if (hair) steps[2] = [hair[0], 'Peinarme y vestirme', hair[2]];
+  else steps.push(['dress', 'Vestirme', clothes[2] / 2]);
+}
+
 function outingPlanSegments(p, d) {
   const sources = outingSources(p, d);
   const seen = new Set();
@@ -67,7 +93,7 @@ function outingPlanSegments(p, d) {
       return (i.status === 'done' || i.run) && !i.showerCovered && task?.routineKey?.endsWith(':shower') &&
         i.end <= leave && i.end >= leave - 120;
     });
-    if (settings.shower && !recentShower) steps.unshift(['shower', 'Ducharme antes de salir', settings.shower]);
+    if (settings.shower && !recentShower) insertOutingShower(steps, settings.shower, event, d);
     if (settings.outbound) steps.push(['outbound', 'Desplazamiento de ida', settings.outbound]);
     if (settings.return) steps.push(['return', 'Desplazamiento de vuelta', settings.return]);
     let cursor = event.start - steps.filter(([key]) => key !== 'return').reduce((total, step) => total + step[2], 0);
