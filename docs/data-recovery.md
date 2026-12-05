@@ -58,3 +58,26 @@ ficticias y un cliente Supabase simulado. Bloquea la red externa y comprueba
 que la recuperación conserva las dos versiones, que los campos de contraseña
 están enmascarados y que las cuentas no comparten historial. La prueba de RLS
 con dos sesiones reales de Supabase requiere un entorno de datos aislado.
+
+### Supabase local con Auth y RLS reales
+
+La prueba `tests/supabase/recovery.py` solo se conecta a `127.0.0.1:54321`.
+Crea dos cuentas ficticias, comprueba los permisos de lectura y escritura,
+provoca un conflicto de revisiones y restaura la copia desde el navegador.
+El cliente web de prueba redirige el arranque a esa instancia antes de ejecutar
+la aplicación y bloquea las demás peticiones.
+
+En un directorio temporal con Docker, inicializa un Supabase local con la CLI.
+Crea una migración mediante `supabase migration new adventure_test_fixture` y copia
+en ella [el esquema de prueba](../tests/supabase/fixture.sql). Inicia la instancia
+con `supabase start`. Usa su clave publicable local en
+`ADVENTURE_TEST_SUPABASE_KEY` y la ruta a una copia del cliente UMD de
+supabase-js 2 en `ADVENTURE_TEST_SUPABASE_JS`. Desde el repositorio ejecuta
+`python tests/supabase/recovery.py` con Playwright y Chromium. Esta instancia
+usa filas sintéticas y se puede retirar al terminar.
+
+Validada con PostgreSQL 17, Supabase Auth y PostgREST en contenedores
+locales. Con las políticas del esquema de prueba, cada cuenta solo leyó
+sus datos, una actualización cruzada no modificó ninguna fila y la
+restauración posterior al conflicto solo se aplicó a su propietaria.
+La prueba no ejecutó operaciones en el proyecto alojado.

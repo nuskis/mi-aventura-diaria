@@ -44,7 +44,7 @@ recoge sus límites.
 
 ## Dinero
 
-Panel móvil separado del plan diario. El PIN se pide al entrar y se bloquea al salir de Dinero.
+Panel móvil separado del plan diario, accesible desde **Más → Dinero**. El PIN se pide al entrar y se bloquea al salir de Dinero.
 Debe permitir registro guiado, conciliación, cierre por mes natural, escenarios prudente, realista y
 máximo y consulta de saldos e históricos. Contemplar cuentas como ING, Revolut y Monzo mediante
 registro manual. Separar ahorro protegido, objetivos, colchón y deuda. El PIN protege la vista.
