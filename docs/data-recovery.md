@@ -14,3 +14,47 @@ El 5 de diciembre de 2026 se ejecutó una transacción de solo lectura con rol a
 
 ## Pendientes
 Verificar restauración de una copia ficticia, disponibilidad de copias gestionadas, protección de contraseñas filtradas desde Auth y diseño de recuperación de claves. No contratar servicios ni crear entornos de pago sin autorización.
+
+## Historial local y conflictos desde la versión 0.16.82
+
+**Más → Ajustes → Datos y copias de seguridad → Historial y recuperación**
+muestra la última revisión confirmada de hasta siete días y hasta cuatro
+copias adicionales de operaciones de recuperación. El historial se guarda en
+este navegador bajo la cuenta autenticada. Incluye datos privados sin cifrar
+y ocupa espacio de almacenamiento local. Si el navegador bloquea el
+almacenamiento o se agota su cuota, la aplicación avisa y preserva las
+versiones ya escritas.
+
+Cada versión se puede descargar con cifrado o restaurar. Antes de restaurar o
+importar se guarda el estado actual. La escritura posterior en Supabase usa la
+revisión conocida. Si otro dispositivo guarda primero, se abre un conflicto.
+
+**Resolver conflicto** permite exportar los cambios locales cifrados. Al
+continuar con la nube se guardan las dos versiones en el historial antes de
+desbloquear la edición. Volver a una versión del historial exige confirmación.
+Los archivos cifrados se abren y se exportan con campos de contraseña
+enmascarados.
+
+El historial local se pierde si se borra el perfil del navegador. La descarga
+cifrada guardada en almacenamiento privado sigue siendo la alternativa
+independiente. El historial compartido entre dispositivos y las copias
+automáticas fuera del navegador siguen pendientes.
+
+### Condiciones para activar el cifrado financiero
+
+La activación deberá ser voluntaria y separar el desbloqueo financiero del
+resto de la aplicación. La primera migración debe crear un sobre versionado
+y verificar que se abre en un segundo dispositivo con la misma contraseña,
+antes de retirar la copia anterior. Un dispositivo que sincronice sin
+desbloquear Dinero deberá conservar el sobre tal cual. Las restauraciones y
+los conflictos deberán comparar las revisiones antes de aplicar cambios a
+cualquiera de las dos formas del estado. Se verificará la recuperación desde
+una exportación independiente antes de aplicar la migración en producción.
+
+### Prueba de recuperación en navegador
+
+`python tests/browser/recovery.py` ejecuta la interfaz con dos cuentas
+ficticias y un cliente Supabase simulado. Bloquea la red externa y comprueba
+que la recuperación conserva las dos versiones, que los campos de contraseña
+están enmascarados y que las cuentas no comparten historial. La prueba de RLS
+con dos sesiones reales de Supabase requiere un entorno de datos aislado.

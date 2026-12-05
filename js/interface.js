@@ -18,7 +18,7 @@ function settings() {
     ) +
     fold(
       'Datos y copias de seguridad',
-      `<p>Los datos se sincronizan con tu cuenta. La copia cifrada protege también tus finanzas. Guarda su contraseña en un lugar seguro.</p><div class="actions"><button data-action="export">Exportar JSON sin cifrar</button><button data-action="export-encrypted">Exportar copia cifrada</button><button data-action="import">Importar JSON</button></div><input id="file" type="file" accept="application/json,.json" hidden>`
+      `<p>Los datos se sincronizan con tu cuenta. La copia cifrada protege también tus finanzas. Guarda su contraseña en un lugar seguro.</p><div class="actions"><button data-action="export">Exportar JSON sin cifrar</button><button data-action="export-encrypted">Exportar copia cifrada</button><button data-action="import">Importar JSON</button></div><input id="file" type="file" accept="application/json,.json" hidden>${recoveryPanel()}`
     ) +
     fold(
       'Zona de peligro',

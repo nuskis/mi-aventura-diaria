@@ -1,0 +1,122 @@
+'use strict';
+
+const dailyVersions = 7;
+const safetyVersions = 4;
+const recoveryLabels = {
+  daily: 'Copia diaria',
+  previous: 'Antes de restaurar',
+  local: 'Cambios locales en conflicto',
+  remote: 'Versión de la nube en conflicto',
+  legacy: 'Antes de importar',
+};
+
+function listVersions(owner) {
+  if (!owner) return [];
+  const records = JSON.parse(localStorage.getItem(KEY + '-versions-' + owner) || '[]');
+  if (!Array.isArray(records)) throw Error('Historial incompatible');
+  return records.filter((entry) => entry && valid(entry.data));
+}
+
+// Conserva la última revisión confirmada de cada día y las copias de seguridad
+// creadas al importar, restaurar o resolver un conflicto.
+function storeVersions(owner, entries) {
+  if (!owner || entries.some(({ data }) => !valid(data))) throw Error('Copia incompatible');
+  const current = listVersions(owner);
+  for (const entry of entries) {
+    const id = entry.kind === 'daily' ? 'daily:' + day() : uid();
+    const previous = current.findIndex((version) => version.id === id);
+    if (previous >= 0) current.splice(previous, 1);
+    current.unshift({ id, date: new Date().toISOString(), ...entry });
+  }
+  const retained = current.filter((entry) => entry.kind === 'daily').slice(0, dailyVersions)
+    .concat(current.filter((entry) => entry.kind !== 'daily').slice(0, safetyVersions));
+  localStorage.setItem(KEY + '-versions-' + owner, JSON.stringify(retained));
+}
+
+function recoveryVersions(owner) {
+  const versions = listVersions(owner);
+  const old = JSON.parse(localStorage.getItem(KEY + '-recovery-' + owner) || 'null');
+  if (old && valid(old.data)) versions.push({ id: 'legacy', kind: 'legacy', ...old });
+  return versions;
+}
+
+function recoveryPanel() {
+  let records;
+  try {
+    records = recoveryVersions(account);
+  } catch {
+    return '<p>⚠️ No se pudo leer el historial local.</p>';
+  }
+  return '<details class="fold"><summary>Historial y recuperación</summary><div class="fold-body">' +
+    '<p>Se guardan hasta siete días con sincronización confirmada y cuatro copias de seguridad en este navegador. Las copias locales incluyen tus datos privados sin cifrar.</p>' +
+    (records.length ? records.map((entry) =>
+      '<div class="row"><div class="grow">' + esc(recoveryLabels[entry.kind] || 'Copia anterior') +
+      (entry.date ? '<br><small>' + esc(new Date(entry.date).toLocaleString('es-ES')) + '</small>' : '') +
+      '</div><div class="actions"><button data-action="version-export" data-id="' + esc(entry.id) +
+      '">Exportar cifrada</button><button data-action="version-restore" data-id="' + esc(entry.id) +
+      '">Restaurar</button></div></div>').join('') : '<p>Todavía no hay versiones guardadas.</p>') +
+    '</div></details>';
+}
+
+function recoveryDialog(id, content) {
+  let dialog = document.getElementById(id);
+  if (!dialog) {
+    dialog = document.createElement('dialog');
+    dialog.id = id;
+    document.body.append(dialog);
+  }
+  dialog.innerHTML = content;
+  if (!dialog.open) dialog.showModal();
+  return dialog;
+}
+
+function openSyncConflict() {
+  recoveryDialog('sync-conflict', '<h2>⚠️ Conflicto de sincronización</h2>' +
+    '<p>Otro dispositivo guardó cambios. Puedes descargar tus cambios locales cifrados. ' +
+    'Si continúas con la nube, ambas versiones quedarán en el historial de este navegador.</p>' +
+    '<div class="actions"><button data-action="conflict-export">Exportar cambios locales</button>' +
+    '<button data-action="conflict-cloud">Continuar con la nube</button></div>' +
+    '<form method="dialog"><button>Cerrar</button></form>');
+}
+
+function backupPassword(repeat) {
+  return new Promise((resolve) => {
+    const dialog = recoveryDialog('backup-password',
+      '<form method="dialog"><h2>Contraseña de la copia cifrada</h2>' +
+      '<label>Contraseña<input name="password" type="password" required ' +
+      (repeat ? 'minlength="12"' : '') + ' autocomplete="' +
+      (repeat ? 'new-password' : 'off') + '"></label>' +
+      (repeat ? '<label>Repetir contraseña<input name="repeat" type="password" required autocomplete="new-password"></label>' : '') +
+      '<div class="actions"><button type="button" value="cancel">Cancelar</button>' +
+      '<button class="primary" value="accept">Continuar</button></div></form>');
+    dialog.returnValue = '';
+    const form = dialog.querySelector('form');
+    const password = form.elements.password;
+    form.querySelector('[value="cancel"]').onclick = () => dialog.close();
+    if (repeat) {
+      const confirmation = form.elements.repeat;
+      form.oninput = () => confirmation.setCustomValidity(
+        confirmation.value === password.value ? '' : 'Las contraseñas no coinciden.'
+      );
+    }
+    dialog.addEventListener('close', () => {
+      const result = dialog.returnValue === 'accept' ? password.value : null;
+      form.reset();
+      resolve(result);
+    }, { once: true });
+  });
+}
+
+async function exportEncryptedVersion(data) {
+  // Captura la versión antes de abrir el diálogo y antes de derivar la clave.
+  const snapshot = JSON.parse(JSON.stringify(data));
+  const password = await backupPassword(true);
+  if (!password) return;
+  const envelope = await encryptAdventureBackup(snapshot, password);
+  const url = URL.createObjectURL(new Blob([JSON.stringify(envelope)], { type: 'application/json' }));
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = 'mi-aventura-cifrada-' + day() + '.json';
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
