@@ -1110,7 +1110,23 @@ document.addEventListener('click', (e) => {
       if (!confirm('¿Canjear ' + r.name + ' por ' + r.cost + ' monedas?')) return;
       s.redemptions.push({ name: r.name, cost: r.cost, date: day() });
       break;
+    case 'export-encrypted': {
+      const password = prompt('Contraseña de la copia (mínimo 12 caracteres). No uses tu PIN.');
+      if (!password) return;
+      if (prompt('Repite la contraseña de la copia') !== password) { alert('Las contraseñas no coinciden'); return; }
+      try {
+        const encrypted = await encryptAdventureBackup(s, password);
+        const url = URL.createObjectURL(new Blob([JSON.stringify(encrypted)], {type:'application/json'}));
+        const link = document.createElement('a');
+        link.href = url;
+        link.download = 'mi-aventura-cifrada-' + day() + '.json';
+        link.click();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+      } catch (error) { alert('No se pudo exportar: ' + error.message); }
+      return;
+    }
     case 'export': {
+      if (!confirm('Esta copia contiene datos privados sin cifrar. ¿Continuar?')) return;
       let url = URL.createObjectURL(
           new Blob([JSON.stringify(s, null, 2)], { type: 'application/json' })
         ),
@@ -1179,8 +1195,16 @@ document.addEventListener('change', async (e) => {
   if (e.target.id !== 'file' || !e.target.files[0]) return;
   try {
     let v = JSON.parse(await e.target.files[0].text());
+    if (v?.format === 'adventure-encrypted') {
+      const password = prompt('Contraseña de la copia cifrada');
+      if (!password) return;
+      v = await decryptAdventureBackup(v, password);
+    }
     if (!valid(v)) throw Error('Formato incompatible');
     if (confirm('¿Sustituir los datos actuales por la copia?')) {
+      if (!ready || busy || dirty || conflict) throw Error('Espera a que termine la sincronización antes de importar');
+      const previous = JSON.stringify({data:s,revision,dirty:false});
+      localStorage.setItem(KEY + '-recovery-' + account, previous);
       s = v;
       save();
     }
