@@ -9,7 +9,11 @@
 | Media | Rutinas, mantenimiento doméstico, autocuidado adicional, aprendizaje, aficiones, ocio, vida social, tiempo personal y gestiones económicas |
 | Baja | Limpieza profunda |
 
-La urgencia, el contexto, las dependencias y el tiempo transcurrido pueden elevar la prioridad.
+La urgencia, el contexto, las dependencias y el tiempo transcurrido pueden elevar la prioridad. Una misión marcada
+como prioritaria reajusta su jornada y precede al trabajo automático y a las tareas ordinarias.
+Las citas fijas, las necesidades básicas y las franjas elegidas siguen protegidas.
+Si el plan había creado una franja únicamente para rellenar un hueco, puede moverla.
+Si la prioridad no cabe, se conserva en su jornada y se muestra por nombre.
 Seleccionar la mejor actividad viable por hueco. Las áreas elegidas al guardar el ritual
 aumentan la prioridad de las propuestas, respetando dependencias y compromisos. Tener en cuenta fecha, hora, ubicación, agenda,
 energía, cansancio, clima, trayectos, duración, dependencias e historial. Usar tiempos predefinidos y
