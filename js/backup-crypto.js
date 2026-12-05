@@ -9,10 +9,11 @@ async function deriveBackupKey(password, salt) {
 }
 async function encryptAdventureBackup(data, password) {
   if (typeof password !== 'string' || password.length < 12) throw Error('Usa una contraseña de al menos 12 caracteres');
+  const snapshot = backupEncoder.encode(JSON.stringify(data));
   const salt = crypto.getRandomValues(new Uint8Array(16));
   const iv = crypto.getRandomValues(new Uint8Array(12));
   const key = await deriveBackupKey(password, salt);
-  const ciphertext = await crypto.subtle.encrypt({name:'AES-GCM',iv}, key, backupEncoder.encode(JSON.stringify(data)));
+  const ciphertext = await crypto.subtle.encrypt({name:'AES-GCM',iv}, key, snapshot);
   return {format:'adventure-encrypted',version:1,salt:Array.from(salt),iv:Array.from(iv),ciphertext:Array.from(new Uint8Array(ciphertext))};
 }
 async function decryptAdventureBackup(envelope,password) {
