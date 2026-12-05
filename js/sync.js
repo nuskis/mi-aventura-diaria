@@ -11,13 +11,17 @@ let account = null,
   dirty = false,
   busy = false,
   conflict = false,
-  ready = false;
+  ready = false,
+  conflictedLocal = null,
+  sessionGeneration = 0,
+  changeGeneration = 0;
 const main = document.querySelector('main'),
   auth = $('authbox'),
   msg = $('authmsg');
 function status(t, retry = false) {
   $('syncstatus').textContent = t;
-  $('retrySync').hidden = !retry;
+  $('retrySync').hidden = !retry && !conflict;
+  $('retrySync').textContent = conflict ? 'Resolver conflicto' : 'Reintentar';
 }
 function backup() {
   if (account)
@@ -50,9 +54,13 @@ async function readCloud() {
 async function enter(session) {
   if (!session) return;
   ready = false;
+  busy = false;
   account = session.user.id;
+  const generation = ++sessionGeneration;
+  conflictedLocal = null;
   try {
     let row = await readCloud();
+    if (generation !== sessionGeneration) return;
     let pending = null;
     try {
       pending = JSON.parse(localStorage.getItem(KEY + '-pending-' + account) || 'null');
@@ -71,6 +79,7 @@ async function enter(session) {
           alert(
             'Hay cambios locales sin sincronizar y una versión más reciente en la nube. Se conserva la copia local; no se sobrescribirá automáticamente.'
           );
+          conflictedLocal = { data: pending.data, revision: pending.revision };
           conflict = true;
         }
       }
@@ -101,8 +110,10 @@ async function enter(session) {
     }
     $('app').inert = false;
     status('Conectado');
+    if (row && !dirty) recordConfirmedVersion(row.data, revision);
     if (dirty) queueSync();
   } catch (e) {
+    if (generation !== sessionGeneration) return;
     msg.textContent = 'No se pudo cargar tu aventura: ' + e.message;
     auth.hidden = false;
     main.hidden = true;
@@ -111,6 +122,7 @@ async function enter(session) {
 function queueSync() {
   if (!ready || conflict) return;
   dirty = true;
+  changeGeneration++;
   backup();
   flush();
 }
@@ -120,6 +132,8 @@ async function flush() {
   status('Guardando…');
   let snapshot = JSON.parse(JSON.stringify(s)),
     base = revision;
+  const owner = account;
+  const generation = sessionGeneration;
   try {
     if (!valid(snapshot))
       throw Error('Datos locales incompatibles: se conserva la copia y no se sobrescribe la nube');
@@ -128,12 +142,13 @@ async function flush() {
       ? client
           .from('adventure_state')
           .update({ data: snapshot, updated_at: next })
-          .eq('user_id', account)
+          .eq('user_id', owner)
           .eq('updated_at', base)
       : client
           .from('adventure_state')
-          .insert({ user_id: account, data: snapshot, updated_at: next });
+          .insert({ user_id: owner, data: snapshot, updated_at: next });
     let { data, error } = await q.select('updated_at').maybeSingle();
+    if (generation !== sessionGeneration) return;
     if (error) {
       if (error.code === '23505') conflict = true;
       throw error;
@@ -146,7 +161,10 @@ async function flush() {
     dirty = JSON.stringify(s) !== JSON.stringify(snapshot);
     backup();
     status(dirty ? 'Guardando…' : 'Sincronizado ✓');
+    recordConfirmedVersion(snapshot, revision);
   } catch (e) {
+    if (generation !== sessionGeneration) return;
+    if (conflict) conflictedLocal = { data: s, revision: base };
     status(
       (conflict
         ? 'Conflicto entre dispositivos. No se sobrescribieron los datos. '
@@ -160,32 +178,81 @@ async function flush() {
   busy = false;
   if (dirty) flush();
 }
-async function refresh() {
-  if (
-    !ready ||
-    busy ||
-    dirty ||
-    conflict ||
-    document.hidden ||
-    ritualEditing ||
-    ritualStep > 0 ||
-    document.querySelector('[data-form="prepare-day"]')?.closest('details')?.open ||
-    ['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement?.tagName)
-  )
-    return;
+function recordConfirmedVersion(data, confirmedRevision) {
   try {
-    let row = await readCloud();
-    if (!busy && !dirty && row && row.updated_at !== revision && valid(row.data)) {
-      s = row.data;
-      revision = row.updated_at;
-      backup();
-      render();
-      status('Sincronizado ✓');
-    }
-  } catch (e) {
-    status('No se pudo consultar la nube', true);
+    storeVersions(account, [{ kind: 'daily', data, revision: confirmedRevision }]);
+  } catch {
+    status('⚠️ Sincronizado, pero el historial local no se pudo actualizar.');
   }
 }
+
+function canRefresh() {
+  return ready && !busy && !dirty && !conflict && !document.hidden &&
+    !ritualEditing && ritualStep === 0 && !document.querySelector('dialog[open]') &&
+    !document.querySelector('[data-form="prepare-day"]')?.closest('details')?.open &&
+    !['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement?.tagName);
+}
+
+async function refresh() {
+  if (!canRefresh()) return;
+  const generation = sessionGeneration;
+  const changes = changeGeneration;
+  const base = revision;
+  const current = () => generation === sessionGeneration && changes === changeGeneration && base === revision;
+  try {
+    const row = await readCloud();
+    if (!current() || !canRefresh() || !row || row.updated_at === base || !valid(row.data)) return;
+    s = row.data;
+    revision = row.updated_at;
+    backup();
+    render();
+    status('Sincronizado ✓');
+    recordConfirmedVersion(s, revision);
+  } catch {
+    if (current() && canRefresh()) status('No se pudo consultar la nube', true);
+  }
+}
+
+async function resolveWithCloud() {
+  if (!ready || !conflict || busy || !conflictedLocal) return;
+  const generation = sessionGeneration;
+  busy = true;
+  try {
+    const row = await readCloud();
+    if (generation !== sessionGeneration) return;
+    if (!row || !valid(row.data)) throw Error('No se pudo validar la versión de la nube');
+    storeVersions(account, [
+      { kind: 'local', ...conflictedLocal },
+      { kind: 'remote', data: row.data, revision: row.updated_at },
+    ]);
+    // Solo se retira la marca pendiente tras conservar las dos versiones.
+    localStorage.setItem(KEY + '-pending-' + account, JSON.stringify({
+      data: row.data, revision: row.updated_at, dirty: false,
+    }));
+    s = row.data;
+    revision = row.updated_at;
+    conflictedLocal = null;
+    dirty = false;
+    conflict = false;
+    $('app').inert = false;
+    document.getElementById('sync-conflict')?.close();
+    render();
+    status('Sincronizado ✓ · Ambas versiones se guardaron en el historial');
+  } catch (error) {
+    if (generation === sessionGeneration) status('⚠️ Se mantiene el conflicto: ' + error.message);
+  } finally {
+    if (generation === sessionGeneration) busy = false;
+  }
+}
+
+function restoreVersion(data) {
+  if (!ready || busy || dirty || conflict) throw Error('Espera a que termine la sincronización');
+  if (!valid(data)) throw Error('Formato incompatible');
+  storeVersions(account, [{ kind: 'previous', data: s, revision }]);
+  s = data;
+  save();
+}
+
 $('loginform').addEventListener('submit', async (e) => {
   e.preventDefault();
   if (!client) return;
@@ -207,7 +274,7 @@ $('loginform').addEventListener('submit', async (e) => {
     b.disabled = false;
   }
 });
-$('retrySync').onclick = () => (dirty ? flush() : refresh());
+$('retrySync').onclick = () => conflict ? openSyncConflict() : dirty ? flush() : refresh();
 $('logout').onclick = async () => {
   if (busy || dirty || conflict) {
     alert('Hay cambios pendientes o un conflicto. No cierres sesión hasta resolverlo.');

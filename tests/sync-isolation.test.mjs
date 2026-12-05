@@ -14,6 +14,8 @@ function createHarness(remoteRow, pending, options = {}) {
   };
   const writes = [];
   const reads = [];
+  let mockDay = '2026-01-02';
+  let nextId = 0;
   let writeFailuresRemaining = options.writeFailures ?? 0;
   const client = {
     auth: { getSession: async () => ({ data: {} }) },
@@ -27,6 +29,7 @@ function createHarness(remoteRow, pending, options = {}) {
         async maybeSingle() {
           if (this.operation === 'read') {
             reads.push(true);
+            if (options.read) return options.read();
             return options.readError
               ? { data: null, error: options.readError }
               : { data: remoteRow, error: null };
@@ -43,14 +46,18 @@ function createHarness(remoteRow, pending, options = {}) {
   };
   const context = vm.createContext({
     window: { supabase: { createClient: () => client }, addEventListener() {} },
-    document: { querySelector: () => element('main'), addEventListener() {} },
+    document: { querySelector: (selector) => selector === 'main' ? element('main') : null, getElementById: () => null, addEventListener() {} },
     $: element, KEY: 'test', s: {}, valid: value => !!value && typeof value === 'object',
-    fresh: () => ({}), render() {}, enableAlarms() {}, autoUnlockAlarm() {},
+    fresh: () => ({}), render() {}, ritualEditing: false, ritualStep: 0,
+    uid: () => 'copy-' + ++nextId, day: () => mockDay, enableAlarms() {}, autoUnlockAlarm() {},
     alarmTick() {}, setInterval() {}, alert() {}, confirm: () => false,
     localStorage: { getItem: key => storage.get(key) ?? null, setItem: (key, value) => storage.set(key, value) }
   });
-  vm.runInContext(readFileSync('js/sync.js', 'utf8'), context);
-  return { context, writes, reads, storage, elements, enter: () => vm.runInContext("enter({user:{id:'user'}})", context) };
+  for (const script of ['recovery', 'sync']) {
+    vm.runInContext(readFileSync('js/' + script + '.js', 'utf8'), context);
+  }
+  context.save = () => vm.runInContext('queueSync()', context);
+  return { context, writes, reads, storage, elements, setDay: (day) => { mockDay = day; }, enter: () => vm.runInContext("enter({user:{id:'user'}})", context) };
 }
 
 test('Remote state loads without writing when no pending changes exist', async () => {
@@ -89,7 +96,7 @@ test('Finance-only backups are meaningful', () => {
 test('Read failures keep the login closed and avoid writes', async () => {
   const harness = createHarness(null, null, { readError: { message: 'Simulated outage' } });
   await harness.enter();
-  assert.equal(harness.elements.get('main').hidden, true);
+  assert.equal(harness.elements.get('authbox').hidden, false);
   assert.match(harness.elements.get('authmsg').textContent, /Simulated outage/);
   assert.equal(harness.writes.length, 0);
 });
@@ -111,4 +118,73 @@ test('Failed writes preserve a pending backup and succeed when retried', async (
   assert.equal(harness.writes.length, 2);
   assert.equal(JSON.parse(harness.storage.get('test-pending-user')).dirty, false);
   assert.equal(harness.context.s.tasks[0], 'offline');
+});
+
+test('Las copias automáticas conservan siete días y se aíslan por cuenta', async () => {
+  const harness = createHarness({ data: { tasks: ['remota'] }, updated_at: 'revision-1' });
+  await harness.enter();
+  for (let day = 3; day <= 10; day++) {
+    harness.setDay('2026-01-' + String(day).padStart(2, '0'));
+    vm.runInContext("recordConfirmedVersion(s, 'revision-1')", harness.context);
+  }
+  const versions = JSON.parse(harness.storage.get('test-versions-user'));
+  assert.equal(versions.length, 7);
+  assert.equal(versions[0].id, 'daily:2026-01-10');
+  assert.equal(versions.at(-1).id, 'daily:2026-01-04');
+  assert.equal(vm.runInContext("recoveryVersions('otra-cuenta').length", harness.context), 0);
+});
+
+test('Resolver un conflicto archiva ambas versiones sin sobrescribir la nube', async () => {
+  const harness = createHarness(
+    { data: { tasks: ['remota'] }, updated_at: 'revision-2' },
+    { data: { tasks: ['local'] }, revision: 'revision-1', dirty: true },
+  );
+  await harness.enter();
+  assert.equal(harness.elements.get('retrySync').hidden, false);
+  await vm.runInContext('resolveWithCloud()', harness.context);
+  const versions = JSON.parse(harness.storage.get('test-versions-user'));
+  assert.deepEqual(versions.map(({ kind, data }) => [kind, data.tasks[0]]), [
+    ['remote', 'remota'], ['local', 'local'],
+  ]);
+  assert.equal(harness.elements.get('app').inert, false);
+  assert.equal(JSON.parse(harness.storage.get('test-pending-user')).dirty, false);
+  assert.equal(harness.writes.length, 0);
+});
+
+test('El conflicto permanece recuperable si no se puede guardar el historial', async () => {
+  const pending = { data: { tasks: ['local'] }, revision: 'revision-1', dirty: true };
+  const harness = createHarness({ data: { tasks: ['remota'] }, updated_at: 'revision-2' }, pending);
+  await harness.enter();
+  harness.context.localStorage.setItem = () => { throw Error('Cuota agotada'); };
+  await vm.runInContext('resolveWithCloud()', harness.context);
+  assert.equal(harness.elements.get('app').inert, true);
+  assert.deepEqual(JSON.parse(harness.storage.get('test-pending-user')), pending);
+  assert.equal(harness.writes.length, 0);
+});
+
+test('Restaurar conserva la versión actual y sincroniza la elegida', async () => {
+  const harness = createHarness({ data: { tasks: ['actual'] }, updated_at: '2026-01-01T00:00:00.000Z' });
+  await harness.enter();
+  vm.runInContext("restoreVersion({tasks:['anterior']})", harness.context);
+  await new Promise((resolve) => setImmediate(resolve));
+  const versions = JSON.parse(harness.storage.get('test-versions-user'));
+  assert.equal(versions.find(({ kind }) => kind === 'previous').data.tasks[0], 'actual');
+  assert.equal(harness.writes[0].data.tasks[0], 'anterior');
+});
+
+test('Una lectura tardía no sustituye una revisión recibida mientras esperaba', async () => {
+  const responses = [];
+  const harness = createHarness(null, null, {
+    read: () => new Promise((resolve) => responses.push(resolve)),
+  });
+  const session = harness.enter();
+  responses.shift()({ data: { data: { tasks: ['inicial'] }, updated_at: 'revision-1' } });
+  await session;
+  const slow = vm.runInContext('refresh()', harness.context);
+  const fast = vm.runInContext('refresh()', harness.context);
+  responses.pop()({ data: { data: { tasks: ['actual'] }, updated_at: 'revision-3' } });
+  await fast;
+  responses.pop()({ data: { data: { tasks: ['anterior'] }, updated_at: 'revision-2' } });
+  await slow;
+  assert.equal(harness.context.s.tasks[0], 'actual');
 });
