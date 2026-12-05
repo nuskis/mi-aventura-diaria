@@ -77,3 +77,24 @@ test('Una copia independiente anterior no reemplaza el sobre financiero actual',
   const restored = await testDevice.recoverFinanceMigration(current, owner, password);
   assert.equal(restored.finance.balances.test, 50);
 });
+
+test('Recuperar una copia independiente solo se ofrece si Dinero está vacío', () => {
+  const testDevice = device();
+  testDevice.moneyDefaults2 = () => ({
+    version: 2, balances: { test: 0 }, movements: [], goals: { test: { target: 0 } },
+  });
+  vm.runInContext(readFileSync('js/finance-restore.js', 'utf8'), testDevice);
+  const canRecover = testDevice.canRecoverEmptyFinance;
+  assert.equal(canRecover({}), true);
+  assert.equal(canRecover({ finance: {
+    pin: { hash: 'ficticio' }, month: '2026-12', updated: '2026-12-05',
+    movements: [], balances: { test: 0 }, version: 2,
+  } }), true);
+  assert.equal(canRecover({ finance: original.finance }), false);
+  assert.equal(canRecover({ finance: { version: 2, balances: { test: -1 } } }), false);
+  assert.equal(canRecover({ finance: { version: 2, goals: { test: { target: 20 } } } }), false);
+  assert.equal(canRecover({ finance: { version: 2, movements: [{ amount: 0 }] } }), false);
+  assert.equal(canRecover({ finance: { version: 2, unknownHistory: [] } }), false);
+  assert.equal(canRecover({ finance: { version: 1 } }), false);
+  assert.equal(canRecover({ financeVault: {} }), false);
+});

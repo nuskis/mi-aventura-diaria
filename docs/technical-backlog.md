@@ -20,6 +20,7 @@ Supabase y Google Calendar se describen en la [arquitectura](architecture.md) y 
 | 0.16.88 | Selección explícita de tareas para Hoy, desbloqueo cifrado de Dinero y protección del sobre en sincronización. |
 | 0.16.89 | Buscador de tareas para Hoy y activación voluntaria de Dinero con copia comprobada. |
 | 0.16.90 | Las prioridades manuales reajustan la jornada y avisan por nombre cuando no caben. |
+| 0.16.91 | Recuperación desde una copia independiente con la misma cuenta y Dinero vacío. |
 
 Las PR #3 y #4 introdujeron copias cifradas y la reserva social preliminar. La PR #4 corrigió
 también la captura del estado para exportación y quedó incorporada en `dc8109a`.
@@ -43,9 +44,9 @@ La [guía del código](guia-codigo.md) orienta las revisiones por módulo.
 - El historial local es por cuenta y navegador. Diseñar historial privado entre dispositivos,
   retención limitada y copias automáticas independientes del proyecto. La opción de copias
   diarias gestionadas no está disponible en el plan gratuito.
-- Ampliar la recuperación de Dinero desde una copia independiente ante la pérdida completa de
-  la fila. El flujo voluntario, el desbloqueo y la compatibilidad con clientes antiguos ya se
-  comprobaron en Supabase local.
+- La recuperación desde una copia de Dinero funciona si se conserva la identidad original y
+  los datos financieros de la cuenta están vacíos. Quedan pendientes las copias automáticas
+  independientes y más pruebas de conflictos entre dispositivos.
   Véanse [copias y recuperación](data-recovery.md). El cifrado de exportación existe.
 - El aviso de contraseñas filtradas de Supabase se acepta mientras se use el plan gratuito.
   Mantener RLS y políticas por propietario de `public.adventure_state`. No usar datos de producción

@@ -450,8 +450,9 @@ function pinRecord() {
 };
 function moneyPinScreen() {
   if (s.financeVault) return financeVaultScreen();
+  const canRestore = canRecoverEmptyFinance();
   let setup = !pinRecord();
-  return `<section class="panel pinbox"><span class="eyebrow">✦ ZONA PRIVADA</span><h2>${setup ? 'Crea el PIN de Dinero' : 'Dinero está protegido'}</h2><p>${setup ? 'Elige entre 4 y 6 cifras. Será el mismo en todos tus dispositivos.' : 'Introduce tu PIN para consultar cuentas, presupuestos y movimientos.'}</p><form data-fin-pin="unlock"><label>PIN<input name="pin" type="password" inputmode="numeric" autocomplete="off" pattern="[0-9]{4,6}" minlength="4" maxlength="6" required autofocus></label><label ${setup ? '' : 'hidden'}>Repite el PIN<input name="confirmPin" type="password" inputmode="numeric" autocomplete="off" pattern="[0-9]{4,6}" minlength="4" maxlength="6" ${setup ? 'required' : ''}></label><p id="pin-error" class="pin-error" role="alert"></p><div class="actions"><button class="primary">${setup ? 'Guardar y entrar' : 'Entrar en Dinero'}</button><button type="button" data-fin-pin-action="back">Volver</button></div></form>${setup ? '' : `<button type="button" data-fin-pin-action="recover">He olvidado el PIN</button>`}${finRecovery ? `<form data-fin-pin="recover"><label>Contraseña de Mi aventura diaria<input name="password" type="password" required autocomplete="current-password"></label><button class="primary">Verificar y crear otro PIN</button></form>` : ''}<p class="pin-note">La agenda, hábitos y el resto de la app no están bloqueados.</p></section>`;
+  return `<section class="panel pinbox"><span class="eyebrow">✦ ZONA PRIVADA</span><h2>${setup ? 'Crea el PIN de Dinero' : 'Dinero está protegido'}</h2><p>${setup ? 'Elige entre 4 y 6 cifras. Será el mismo en todos tus dispositivos.' : 'Introduce tu PIN para consultar cuentas, presupuestos y movimientos.'}</p><form data-fin-pin="unlock"><label>PIN<input name="pin" type="password" inputmode="numeric" autocomplete="off" pattern="[0-9]{4,6}" minlength="4" maxlength="6" required autofocus></label><label ${setup ? '' : 'hidden'}>Repite el PIN<input name="confirmPin" type="password" inputmode="numeric" autocomplete="off" pattern="[0-9]{4,6}" minlength="4" maxlength="6" ${setup ? 'required' : ''}></label><p id="pin-error" class="pin-error" role="alert"></p><div class="actions"><button class="primary">${setup ? 'Guardar y entrar' : 'Entrar en Dinero'}</button><button type="button" data-fin-pin-action="back">Volver</button></div></form>${canRestore ? '<button type="button" data-fin-pin-action="restore-vault">Recuperar copia de Dinero</button>' : ''}${setup ? '' : `<button type="button" data-fin-pin-action="recover">He olvidado el PIN</button>`}${finRecovery ? `<form data-fin-pin="recover"><label>Contraseña de Mi aventura diaria<input name="password" type="password" required autocomplete="current-password"></label><button class="primary">Verificar y crear otro PIN</button></form>` : ''}<p class="pin-note">La agenda, hábitos y el resto de la app no están bloqueados.</p></section>`;
 };
 function finLock() {
   clearFinanceVaultSession();
@@ -637,6 +638,10 @@ document.addEventListener(
       if (action !== 'lock') tab = action === 'manage' ? 'Dinero' : 'Hoy';
       render();
       if (action !== 'lock') window.scrollTo(0, 0);
+      return;
+    }
+    if (b.dataset.finPinAction === 'restore-vault') {
+      openFinanceRestore();
       return;
     }
     if (b.dataset.finPinAction === 'activate-vault') {
