@@ -27,7 +27,7 @@ test('Version label and cache keys agree', () => {
 
 test('Finance uses the shared screen renderer', () => {
   const ui = readFileSync('js/interface.js', 'utf8');
-  assert.match(ui, /Dinero: \(\) => moneyUnlocked \? money\(\) : moneyPinScreen\(\)/);
+  assert.match(ui, /Dinero: \(\) => financeAccessGranted\(\) \? money\(\) : moneyPinScreen\(\)/);
   for (const path of ['js/finance.js', 'js/finance-access.js']) {
     assert.doesNotMatch(readFileSync(path, 'utf8'), /^render\s*=/m);
   }

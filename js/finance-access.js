@@ -25,5 +25,8 @@ const euros = (n) =>
 // Bloquea al salir mediante los botones de navegación.
 document.addEventListener('click', (event) => {
   const tabButton = event.target.closest('[data-tab]');
-  if (tabButton && tab === 'Dinero' && tabButton.dataset.tab !== 'Dinero') moneyUnlocked = false;
+  if (tabButton && tab === 'Dinero' && tabButton.dataset.tab !== 'Dinero') {
+    moneyUnlocked = false;
+    clearFinanceVaultSession();
+  }
 }, true);

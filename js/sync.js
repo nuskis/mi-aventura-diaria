@@ -187,7 +187,7 @@ function recordConfirmedVersion(data, confirmedRevision) {
 }
 
 function canRefresh() {
-  return ready && !busy && !dirty && !conflict && !document.hidden &&
+  return ready && (typeof financeVaultSaving === 'undefined' || !financeVaultSaving) && !busy && !dirty && !conflict && !document.hidden &&
     !ritualEditing && ritualStep === 0 && !document.querySelector('dialog[open]') &&
     !document.querySelector('[data-form="prepare-day"]')?.closest('details')?.open &&
     !['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement?.tagName);
@@ -253,6 +253,9 @@ async function resolveWithCloud() {
 function restoreVersion(data) {
   if (!ready || busy || dirty || conflict) throw Error('Espera a que termine la sincronización');
   if (!valid(data)) throw Error('Formato incompatible');
+  if ((s.financeVault || data.financeVault) &&
+    (typeof sameFinanceVault === 'undefined' || !sameFinanceVault(s.financeVault, data.financeVault)))
+    throw Error('Esta copia cambia el estado cifrado de Dinero. Conserva la versión actual.');
   storeVersions(account, [{ kind: 'previous', data: s, revision }]);
   s = data;
   save();
@@ -281,7 +284,7 @@ $('loginform').addEventListener('submit', async (e) => {
 });
 $('retrySync').onclick = () => conflict ? openSyncConflict() : dirty ? flush() : refresh();
 $('logout').onclick = async () => {
-  if (busy || dirty || conflict) {
+  if (busy || dirty || conflict || (typeof financeVaultSaving !== 'undefined' && financeVaultSaving)) {
     alert('Hay cambios pendientes o un conflicto. No cierres sesión hasta resolverlo.');
     return;
   }
@@ -314,7 +317,7 @@ setInterval(() => {
 document.addEventListener('visibilitychange', refresh);
 window.addEventListener('focus', refresh);
 window.addEventListener('beforeunload', (e) => {
-  if (dirty) {
+  if (dirty || (typeof financeVaultSaving !== 'undefined' && financeVaultSaving)) {
     e.preventDefault();
     e.returnValue = '';
   }

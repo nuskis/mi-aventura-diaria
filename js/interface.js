@@ -64,7 +64,7 @@ function render() {
       Mundo: world,
       Personaje: character,
       Ajustes: settings,
-      Dinero: () => moneyUnlocked ? money() : moneyPinScreen(),
+      Dinero: () => financeAccessGranted() ? money() : moneyPinScreen(),
     }[tab]();
   for (const e of $('app').querySelectorAll('details.fold'))
     if (
@@ -73,5 +73,5 @@ function render() {
     )
       e.open = true;
   if (tab === 'Hoy' || tab === 'Agenda') loadWeather(planDate());
-  if (tab === 'Dinero' && moneyUnlocked) finTouch();
+  if (tab === 'Dinero' && financeAccessGranted()) finTouch();
 }

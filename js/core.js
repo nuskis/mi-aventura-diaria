@@ -414,7 +414,8 @@ function quickMeeting() {
 function chooseActivityPanel(d) {
   let p = s.plans?.[d],
     n = nowMinutes();
-  if (!p) return '';
+  const add = '<button data-action="today-task-picker">Añadir tarea a hoy</button>';
+  if (!p) return '<div class="quick-actions">' + add + '</div>';
   let active = p.items.some((i) => i.run),
     limit = Math.max(
       0,
@@ -438,7 +439,7 @@ function chooseActivityPanel(d) {
   return (
     '<div class="quick-actions"><button data-action="quick-choose">' +
     (assistantExpanded ? 'Cerrar alternativas' : 'Elegir otra actividad') +
-    '</button><button data-action="quick-add">＋ Nueva tarea</button><button data-action="quick-meeting">＋ Reunión</button><button data-action="quick-plan">Cambiar horario</button></div>' +
+    '</button>' + add + '<button data-action="quick-add">＋ Nueva tarea</button><button data-action="quick-meeting">＋ Reunión</button><button data-action="quick-plan">Cambiar horario</button></div>' +
     (assistantExpanded
       ? '<div class="notice"><label>Área<select data-assistant-category><option value="">Todas</option>' +
         cats

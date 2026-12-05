@@ -158,7 +158,7 @@ with sync_playwright() as playwright:
             body='<!doctype html><title>Ensayo local de migración</title>', content_type='text/html'
         ) if route.request.url == origin + '/migration-fixture' else route.abort())
         page.goto(origin + '/migration-fixture')
-        for script in ('js/backup-crypto.js', 'tests/fixtures/finance-migration.js'):
+        for script in ('js/backup-crypto.js', 'js/finance-vault.js'):
             page.add_script_tag(path=root / script)
         return page
 
@@ -200,7 +200,23 @@ with sync_playwright() as playwright:
                                       [latest['data'], first, password, json.loads(independent)])
     assert restored['finance'] == financial_original
     assert restored['context'] == 'Mataró'
-    assert len(write_revision(peer, latest, restored)) == 1
-    assert rows(first_token)[0]['data'] == restored
+    if environ.get('ADVENTURE_TEST_FINANCE_GUARD') == '1':
+        # Un cliente antiguo puede leer la revisión actual y aun así emitir un estado incompatible.
+        for unsafe in (restored, {**latest['data'], 'finance': financial_original}):
+            try:
+                write_revision(peer, latest, unsafe)
+            except HTTPError as error:
+                assert error.code == 400
+                assert json.load(error)['code'] == '23514'
+            else:
+                raise AssertionError('La versión antigua pudo sobrescribir el cifrado')
+        assert rows(first_token)[0]['data'] == latest['data']
+        rotated = second_device.evaluate('args => prepareFinanceMigration(...args)', [restored, first, password])
+        assert len(write_revision(peer, latest, rotated)) == 1
+        assert rows(first_token)[0]['data']['financeVault'] == rotated['financeVault']
+        print('Protección local: rechaza sobres sin cifrado o mezclados y permite una actualización cifrada')
+    else:
+        assert len(write_revision(peer, latest, restored)) == 1
+        assert rows(first_token)[0]['data'] == restored
     assert rows(second_token)[0]['data']['context'] == 'Otro'
     print('Migración local: dos navegadores aislados, copia independiente, revisión obsoleta rechazada y reversión exacta')

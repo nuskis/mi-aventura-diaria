@@ -9,6 +9,16 @@ document.addEventListener('submit', (e) => {
     name = (v.name || '').trim(),
     id = uid();
   switch (f.dataset.form) {
+    case 'today-add-task': {
+      const item = addTaskToToday(v.choice);
+      if (!item) {
+        alert('⚠️ Esta tarea ya está programada o no está disponible.');
+        return;
+      }
+      document.getElementById('today-task-picker')?.close();
+      if (item.unscheduled) alert('⚠️ La tarea queda en la Agenda de hoy porque no hay hueco.');
+      break;
+    }
     case 'activity-progress': {
       const plan = getPlan();
       const item = plan?.items.find((entry) => entry.id === f.dataset.id);
@@ -504,6 +514,12 @@ document.addEventListener('click', async (e) => {
       assistantExpanded = !assistantExpanded;
       render();
       return;
+    case 'today-task-picker':
+      openTodayTaskPicker();
+      return;
+    case 'today-task-close':
+      document.getElementById('today-task-picker')?.close();
+      return;
     case 'quick-add': {
       let el = document.getElementById('quick-add-target');
       if (el) {
@@ -621,6 +637,10 @@ document.addEventListener('click', async (e) => {
       break;
     }
     case 'clean-starter': {
+      if (s.financeVault) {
+        alert('⚠️ Esta operación no está disponible mientras Dinero está cifrado.');
+        return;
+      }
       if (!ready || conflict || s.cleanStarterV1) return;
       if (
         !confirm(
@@ -1207,6 +1227,10 @@ document.addEventListener('click', async (e) => {
       $('file').click();
       return;
     case 'reset':
+      if (s.financeVault) {
+        alert('⚠️ Esta operación no está disponible mientras Dinero está cifrado.');
+        return;
+      }
       if (prompt('Esta acción borra todos los datos. Escribe BORRAR para confirmar.') !== 'BORRAR')
         return;
       s = fresh();

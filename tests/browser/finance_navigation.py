@@ -46,3 +46,29 @@ with sync_playwright() as playwright:
     assert page.evaluate('document.documentElement.scrollWidth <= innerWidth')
     assert not errors, errors
     print('Móvil: Más → Dinero, creación del PIN, bloqueo al salir y desbloqueo')
+
+    page.evaluate("""async () => {
+      s.finance.balances.ing = 25.75;
+      s = await prepareFinanceMigration(s, account, 'frase de cifrado ficticia extensa');
+      finLock();
+    }""")
+    expect(page.get_by_role('heading', name='Dinero está cifrado')).to_be_visible()
+    page.get_by_label('Frase de cifrado').fill('frase incorrecta')
+    page.get_by_role('button', name='Desbloquear Dinero').click()
+    expect(page.locator('#pin-error')).to_contain_text('No se pudo abrir')
+    page.get_by_label('Frase de cifrado').fill('frase de cifrado ficticia extensa')
+    page.get_by_role('button', name='Desbloquear Dinero').click()
+    expect(page.get_by_role('heading', name='Dinero', exact=True)).to_be_visible()
+    assert page.evaluate('moneyState().balances.ing') == 25.75
+    page.evaluate("""async () => { moneyState().balances.ing = 42; await saveFinance(); }""")
+    assert page.evaluate("""async () => {
+      const decoded = await decryptFinanceVault(s.financeVault, account, 'frase de cifrado ficticia extensa');
+      return !Object.hasOwn(s, 'finance') && decoded.balances.ing === 42;
+    }""")
+    page.locator('nav [data-tab="Hoy"]').click()
+    assert page.evaluate('financeVaultSession === null')
+    page.locator('nav [data-tab="Más"]').click()
+    page.locator('.subnav [data-tab="Dinero"]').click()
+    expect(page.get_by_role('heading', name='Dinero está cifrado')).to_be_visible()
+    assert not errors, errors
+    print('Dinero cifrado: error de frase, desbloqueo, guardado cifrado y cierre al salir')

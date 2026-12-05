@@ -53,7 +53,7 @@ una exportación independiente antes de aplicar la migración en producción.
 
 ### Ensayo reversible del cifrado financiero
 
-El prototipo aislado de `tests/fixtures/finance-migration.js` usa AES-GCM
+El prototipo aislado de `js/finance-vault.js` usa AES-GCM
 de 256 bits y PBKDF2-SHA-256 con 600.000 iteraciones. El sobre autentica
 la cuenta propietaria, se protege con una frase independiente del PIN
 y se conserva opaco mientras se cambia la agenda. Una copia independiente
@@ -66,10 +66,19 @@ los cambios posteriores de agenda. La API rechazó una escritura con una
 revisión antigua. Las pruebas unitarias cubren además PIN corto, contraseña
 incorrecta, manipulación del sobre y otra cuenta.
 
-Antes de habilitar la función en la aplicación, falta integrar el desbloqueo
-de Dinero y la sincronización con el sobre cerrado, incluidas las
-exportaciones, la recuperación y los clientes que aún no entienden el formato.
-El prototipo se ejecuta únicamente desde las pruebas.
+La interfaz de Dinero ya abre cuentas con un sobre cifrado mediante una frase
+independiente. El contenido descifrado se mantiene en memoria mientras se usa
+Dinero. Los cambios se cifran antes de pasar a sincronización, historial o
+exportación. La activación para cuentas existentes queda pendiente del flujo
+voluntario de migración, con una copia independiente verificada antes de confirmar.
+
+La [protección de base de datos](../supabase/migrations/20261205080939_protect_adventure_finance_vault.sql)
+rechaza una actualización que retire el sobre o vuelva a introducir datos
+financieros en claro en la misma fila. En Supabase local, se verificó con
+una escritura de cliente antiguo basada en la revisión actual y con una
+actualización cifrada válida. Para reproducir la comprobación, aplica esa
+migración a la instancia de pruebas y ejecuta la prueba de recuperación con
+`ADVENTURE_TEST_FINANCE_GUARD=1`.
 
 ### Prueba de recuperación en navegador
 
