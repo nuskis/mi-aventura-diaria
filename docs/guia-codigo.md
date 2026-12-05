@@ -21,7 +21,9 @@ La aplicación usa scripts clásicos que comparten estado global. El orden de ca
 - [`js/core.js`](../js/core.js)
 - [`js/google-calendar.js`](../js/google-calendar.js)
 - [`js/sync.js`](../js/sync.js)
-- [`js/finance-legacy.js`](../js/finance-legacy.js)
+- [`js/outings.js`](../js/outings.js)
+- [`js/recovery.js`](../js/recovery.js)
+- [`js/backup-crypto.js`](../js/backup-crypto.js)
 - [`js/finance-access.js`](../js/finance-access.js)
 - [`js/finance.js`](../js/finance.js)
 
@@ -32,9 +34,9 @@ La aplicación usa scripts clásicos que comparten estado global. El orden de ca
 - Verificar inicio de sesión, planificación, ejecución, sincronización y finanzas antes de publicar.
 - El PIN local de Dinero no sustituye los permisos del servidor.
 
-## Pendiente
+## Mantenimiento pendiente
 
-Formatear funciones, reducir estado global, eliminar duplicidades y automatizar pruebas de regresión.
+Consulta el [backlog técnico](technical-backlog.md) para el estado y las prioridades.
 
 ## Convención de idioma
 
