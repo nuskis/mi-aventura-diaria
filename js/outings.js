@@ -31,7 +31,7 @@ function outingSources(p, d) {
           work: workTask({ taskId: id }), task, item: i.reservationOnly ? { status: 'done' } : i };
       }),
     ...googleEvents(d).filter(outingEligible).map((event) => ({
-      ...event, end: event.outingEnd ?? event.end, key: 'google:' + (event.occurrence || googleKey(event)),
+      ...event, end: event.outingEnd ?? event.end, key: googleOutingKey(event), preferenceKey: googleOutingPreferenceKey(event),
       work: googleIsWork(event),
     })),
   ];
@@ -40,7 +40,8 @@ function outingSources(p, d) {
 }
 
 function outingPreferences(event) {
-  return s.outingPreferences?.[event.key] || { type: outingType(event.name) };
+  return s.outingPreferences?.[event.preferenceKey || event.key] ??
+    s.outingPreferences?.[event.key] ?? { type: outingType(event.name) };
 }
 
 function outingPlanSegments(p, d) {

@@ -79,7 +79,11 @@ cruzan medianoche se reparten entre las fechas afectadas. Cada tramo
 reserva su intervalo, puede controlarse por separado y permite editar
 el compromiso original desde la Agenda. La reserva nocturna no abre
 huecos adicionales para tareas ordinarias. La
-actualización del calendario usa la importación manual existente. Los duplicados que comparten identidad de ocurrencia se consolidan. Al reimportar, los ajustes de disponibilidad y clasificación laboral se conservan cuando cambia la hora de la misma ocurrencia dentro del día.
+actualización del calendario usa la importación manual existente. Los duplicados que comparten identidad de ocurrencia se consolidan. Al reimportar, los ajustes de disponibilidad y clasificación laboral se conservan cuando cambia la hora o la fecha de la misma ocurrencia. Al
+reimportar se trasladan también la preparación, la ducha y los trayectos.
+Las citas manuales conservan estos ajustes al cambiar la fecha desde
+**Editar compromiso**. En ambos casos se retiran los bloques pendientes
+que ya no corresponden, y se conservan los pasos completados o en curso.
 
 #### Prueba de Agenda en navegador
 

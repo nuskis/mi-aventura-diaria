@@ -171,3 +171,41 @@ test('El trayecto de ida se divide si la salida es el día anterior', () => {
   assert.deepEqual([evening.start, evening.end], [1420, 1440]);
   assert.deepEqual([morning.start, morning.end], [0, 10]);
 });
+
+test('Los ajustes del formato anterior siguen a una cita que cambia de día', () => {
+  const { context } = scenario();
+  const tomorrow = '2026-12-06';
+  const event = {
+    id: 'moved', iCalUID: 'moved@example.test', calendarKey: 'fixture', summary: 'Cena con amigos',
+    start: { dateTime: '2026-12-05T21:00:00' }, end: { dateTime: '2026-12-05T22:00:00' },
+  };
+  const [stored] = context.googleEventBlocks(event, date, '2026-12-07');
+  delete stored.identity;
+  context.s.googleWork = { ['occurrence:' + stored.occurrence]: true };
+  context.s.googleOverrides = { ['occurrence:' + stored.occurrence]: false };
+  context.s.outingPreferences['google:' + stored.occurrence] = { type: 'full', shower: 15, outbound: 20 };
+  const [moved] = context.googleEventBlocks({ ...event,
+    start: { dateTime: '2026-12-06T21:00:00' }, end: { dateTime: '2026-12-06T22:00:00' },
+  }, date, '2026-12-07');
+  context.preserveGooglePreferences([stored, moved]);
+  context.s.googleAgenda.blocks = [moved];
+  const [reimported] = context.googleEvents(tomorrow);
+  assert.equal(reimported.busy, false);
+  assert.equal(context.googleIsWork(reimported), true);
+  assert.equal(context.s.outingPreferences[context.googleOutingPreferenceKey(reimported)].outbound, 20);
+  assert.notEqual(context.googleOutingKey(stored), context.googleOutingKey(moved));
+});
+
+test('Mover una instancia recurrente no traslada las preferencias a otra', () => {
+  const { context } = scenario();
+  const base = { iCalUID: 'recurring@example.test', summary: 'Cena con amigos',
+    start: { dateTime: '2026-12-06T21:00:00+01:00' }, end: { dateTime: '2026-12-06T22:00:00+01:00' } };
+  const firstOriginal = { dateTime: '2026-12-05T21:00:00+01:00' };
+  const [first] = context.googleEventBlocks({ ...base, originalStartTime: firstOriginal }, date, '2026-12-08');
+  const [same] = context.googleEventBlocks({ ...base, originalStartTime: { dateTime: '2026-12-05T20:00:00Z' } },
+    date, '2026-12-08');
+  const [different] = context.googleEventBlocks({ ...base, originalStartTime: { dateTime: '2026-12-06T21:00:00+01:00' } },
+    date, '2026-12-08');
+  assert.equal(context.googlePreferenceKey(first), context.googlePreferenceKey(same));
+  assert.notEqual(context.googlePreferenceKey(first), context.googlePreferenceKey(different));
+});

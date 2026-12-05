@@ -164,7 +164,7 @@ function planner() {
       end: e.end,
       block: e.busy !== false,
       past: planDate() === day() && e.end <= n,
-      html: `<div class="slot external"><time>${clock(e.start)}<br>${clock(e.end)}</time><div class="quest"><strong>${esc(e.name)}</strong><br><small>${e.busy === false ? 'Informativo' : '🔒 Google Calendar'}</small><div class="actions"><button data-action="google-toggle-block" data-id="${esc(googleKey(e))}">${e.busy === false ? 'Bloquear horario' : 'Marcar informativo'}</button><button data-action="google-work" data-id="${esc(googleKey(e))}">${googleIsWork(e) ? '✓ Reunión laboral' : 'Contar como trabajo'}</button>${planDate() >= day() && outingEligible(e) && !googleIsWork(e) ? outingButton('google:' + (e.occurrence || googleKey(e))) : ''}</div></div></div>`,
+      html: `<div class="slot external"><time>${clock(e.start)}<br>${clock(e.end)}</time><div class="quest"><strong>${esc(e.name)}</strong><br><small>${e.busy === false ? 'Informativo' : '🔒 Google Calendar'}</small><div class="actions"><button data-action="google-toggle-block" data-id="${esc(googleKey(e))}">${e.busy === false ? 'Bloquear horario' : 'Marcar informativo'}</button><button data-action="google-work" data-id="${esc(googleKey(e))}">${googleIsWork(e) ? '✓ Reunión laboral' : 'Contar como trabajo'}</button>${planDate() >= day() && outingEligible(e) && !googleIsWork(e) ? outingButton(googleOutingKey(e)) : ''}</div></div></div>`,
     });
   let cursor = p.start,
     usedSuggestions = new Set();
