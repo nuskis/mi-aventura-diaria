@@ -984,11 +984,8 @@ document.addEventListener('click', async (e) => {
       }
       if (a === 'plan-done') {
         let t0 = s.tasks.find((t) => t.id === i.taskId);
-        if (
-          ['tender-la-ropa', 'recoger-la-ropa-seca'].includes(t0?.optionalKey) &&
-          !laundryReady([t0.optionalKey], planDate(), nowMinutes())
-        ) {
-          alert('El ciclo de lavado o secado todavía no ha terminado.');
+        if (!laundryTaskReady(t0, planDate(), nowMinutes())) {
+          alert('⚠️ Antes debe terminar la fase anterior de la colada en esta ubicación.');
           return;
         }
         if (i.run) {
@@ -1075,6 +1072,10 @@ document.addEventListener('click', async (e) => {
           ))
       ) {
         alert('Esta misión está programada para otro día.');
+        return;
+      }
+      if (!t.done && !laundryTaskReady(t, day(), nowMinutes())) {
+        alert('⚠️ Antes debe terminar la fase anterior de la colada en esta ubicación.');
         return;
       }
       t.done = !t.done;

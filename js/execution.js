@@ -86,11 +86,8 @@ function executionConflict(p, i, n, end, d) {
 function executionStart(p, i, n, d) {
   if (continuationBlocker(i)) return false;
   let t = s.tasks.find((t) => t.id === i.taskId);
-  if (
-    ['tender-la-ropa', 'recoger-la-ropa-seca'].includes(t?.optionalKey) &&
-    !laundryReady([t.optionalKey], d, n)
-  ) {
-    alert('El ciclo de lavado o secado todavía no ha terminado.');
+  if (!laundryTaskReady(t, d, n)) {
+    alert('⚠️ Antes debe terminar la fase anterior de la colada en esta ubicación.');
     return false;
   }
   if (t?.optionalKey && cycleBound([t.optionalKey])) {

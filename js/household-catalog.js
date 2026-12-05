@@ -187,6 +187,7 @@ const opportunityCatalog = [
   ['revisar-suministros-de-casa', 'Revisar suministros de casa', 'Casa', 10, 'optional', 0],
   ['tender-la-ropa', 'Tender la ropa', 'Casa', 10, 'conditional', 0],
   ['recoger-la-ropa-seca', 'Recoger la ropa seca', 'Casa', 10, 'conditional', 0],
+  ['guardar-la-colada', 'Guardar la ropa de la colada', 'Casa', 5, 'conditional', 0],
   [
     'regar-las-plantas-que-lo-necesiten',
     'Regar las plantas que lo necesiten',
@@ -1141,6 +1142,12 @@ function opportunityReason(x, d) {
           ? 'Última vez: ayer'
           : 'Última vez: hace ' + age + ' días';
 }
+// Minutos que deben transcurrir desde el final real de la fase anterior.
+const laundryDependencies = {
+  'tender-la-ropa': { previous: 'poner-una-lavadora', delay: 60 },
+  'recoger-la-ropa-seca': { previous: 'tender-la-ropa', delay: 1440 },
+  'guardar-la-colada': { previous: 'recoger-la-ropa-seca', delay: 0 },
+};
 function laundryState(d) {
   let ctx = dayPreferences(d).context,
     rows = s.tasks
@@ -1150,29 +1157,30 @@ function laundryState(d) {
           t.doneDate &&
           t.doneDate <= d &&
           t.optionalContext === ctx &&
-          ['poner-una-lavadora', 'tender-la-ropa', 'recoger-la-ropa-seca'].includes(t.optionalKey)
+          (t.optionalKey === 'poner-una-lavadora' || Object.hasOwn(laundryDependencies, t.optionalKey))
       )
       .map((t) => {
         let p = s.plans?.[t.doneDate],
-          i = p?.items.find((i) => i.taskId === t.id);
+          i = p?.items.find((i) => i.taskId === t.id && i.status === 'done');
         return { key: t.optionalKey, date: t.doneDate, end: i?.end ?? t.manualEnd ?? 0 };
       })
       .sort((a, b) => a.date.localeCompare(b.date) || a.end - b.end);
   return rows.at(-1);
 }
+function laundryEarliest(key, date, last = laundryState(date)) {
+  const rule = Object.hasOwn(laundryDependencies, key) ? laundryDependencies[key] : null;
+  if (!rule || !last || last.key !== rule.previous) return null;
+  const elapsedDays = (Date.parse(date) - Date.parse(last.date)) / 86400000;
+  return Math.max(0, last.end + rule.delay - elapsedDays * 1440);
+}
 function laundryReady(x, d, n) {
-  let last = laundryState(d);
-  if (x[0] === 'tender-la-ropa')
-    return (
-      last?.key === 'poner-una-lavadora' &&
-      Math.round((Date.parse(d) - Date.parse(last.date)) / 86400000) * 1440 + n - last.end >= 60
-    );
-  if (x[0] === 'recoger-la-ropa-seca')
-    return (
-      last?.key === 'tender-la-ropa' &&
-      Math.round((Date.parse(d) - Date.parse(last.date)) / 86400000) * 1440 + n - last.end >= 1440
-    );
-  return false;
+  const earliest = laundryEarliest(x[0], d);
+  return earliest !== null && n >= earliest;
+}
+function laundryTaskReady(task, date, minute) {
+  if (!Object.hasOwn(laundryDependencies, task?.optionalKey)) return true;
+  return task.optionalContext === dayPreferences(date).context &&
+    laundryReady([task.optionalKey], date, minute);
 }
 function equivalentActivity(x, t) {
   if (t.optionalKey === x[0] || t.name.toLowerCase() === x[1].toLowerCase()) return true;

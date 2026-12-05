@@ -1,0 +1,80 @@
+from datetime import datetime, timezone
+from pathlib import Path
+from os import environ
+from mimetypes import guess_type
+from playwright.sync_api import sync_playwright, expect
+root = Path(__file__).resolve().parents[2]
+origin = 'http://mi-aventura.test'
+with sync_playwright() as playwright:
+    browser = playwright.chromium.launch(executable_path=environ.get('PLAYWRIGHT_CHROMIUM_EXECUTABLE'), args=['--no-sandbox'])
+    page = browser.new_page(viewport={'width': 390, 'height': 844}, is_mobile=True, has_touch=True)
+    errors = []
+    page.on('pageerror', lambda error: errors.append(str(error)))
+    def asset(route):
+        url = route.request.url
+        if not url.startswith(origin + '/'):
+            route.abort()
+            return
+        path = root / (url.removeprefix(origin + '/').split('?')[0] or 'index.html')
+        if path.is_file():
+            route.fulfill(path=path, content_type=guess_type(path)[0])
+        else:
+            route.fulfill(status=404)
+    page.route('**/*', asset)
+    page.clock.set_fixed_time(datetime(2026, 12, 5, 10, tzinfo=timezone.utc))
+    page.goto(origin)
+    page.evaluate("""() => {
+      s = fresh();
+      const d = day();
+      const tomorrow = datePlus(d, 1);
+      const appointment = {id:'appointment', name:'Cita de prueba', date:tomorrow,
+        at:660, mins:60, kind:'fixed', cat:'Organización'};
+      s.tasks = [appointment];
+      s.plans = {[tomorrow]: {start:420, end:1320, items:[planItem(appointment)]}};
+      buildDay(d, 420, 1320, dayPreferences(d));
+      document.querySelector('main').hidden = false;
+      document.querySelector('#authbox').hidden = true;
+      tab = 'Agenda';
+      agendaDate = d;
+      render();
+    }""")
+
+    def complete(key):
+        task_id = page.evaluate("(key) => s.tasks.find(t => t.optionalKey === key && !t.done).id", key)
+        page.locator('[data-mission-id="' + task_id + '"]').get_by_role('button', name='✓ Hecho', exact=True).click()
+
+    complete('poner-una-lavadora')
+    assert page.evaluate("""() => {
+      const tasks = s.tasks;
+      const d = day();
+      const hang = tasks.find(t => t.optionalKey === 'tender-la-ropa');
+      const plan = s.plans[d];
+      return hang.date === d && plan.items.find(i => i.taskId === hang.id).start >= nowMinutes() + 60 &&
+        !tasks.some(t => t.optionalKey === 'recoger-la-ropa-seca');
+    }""")
+
+    page.clock.set_fixed_time(datetime(2026, 12, 5, 11, 10, tzinfo=timezone.utc))
+    complete('tender-la-ropa')
+    assert page.evaluate("""() => {
+      const d = datePlus(day(), 1);
+      const collect = s.tasks.find(t => t.optionalKey === 'recoger-la-ropa-seca');
+      const plan = s.plans[d];
+      return collect.date === d && collect.from === nowMinutes() &&
+        plan.items.find(i => i.taskId === collect.id).start >= 720 &&
+        plan.items.find(i => i.taskId === 'appointment').start === 660 &&
+        !s.tasks.some(t => t.optionalKey === 'guardar-la-colada');
+    }""")
+
+    page.clock.set_fixed_time(datetime(2026, 12, 6, 12, 30, tzinfo=timezone.utc))
+    page.get_by_role('button', name='Hoy', exact=True).last.click()
+    complete('recoger-la-ropa-seca')
+    assert page.evaluate("""() => {
+      const store = s.tasks.filter(t => t.optionalKey === 'guardar-la-colada');
+      const plan = s.plans[day()];
+      return store.length === 1 && store[0].date === day() &&
+        plan.items.find(i => i.taskId === store[0].id).start >= nowMinutes();
+    }""")
+    complete('guardar-la-colada')
+    assert page.evaluate("laundryState(day()).key") == 'guardar-la-colada'
+    assert not errors, errors
+    print('Colada: cuatro fases por orden, plazos reales y cita protegida al día siguiente')

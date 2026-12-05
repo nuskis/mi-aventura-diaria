@@ -39,14 +39,13 @@ function scenario(kind = 'flex', taskFields = {}, itemFields = {}) {
       return cursor.toISOString().slice(0, 10);
     },
     googleEvents: () => [],
-    laundryState: () => null,
     optionalChoices: () => [],
     activityCatalog: () => [['recoger-objetos-vestidor', 'Recoger el vestidor', 'Casa', 5]],
 
     routineSteps: () => [['Primer paso', 5], ['Segundo paso', 10]],
     executionEnd: (activity) => activity.end,
   });
-  for (const script of ['execution', 'outings', 'continuation', 'planning', 'dashboard', 'events']) {
+  for (const script of ['execution', 'outings', 'continuation', 'household-catalog', 'planning', 'dashboard', 'events']) {
     vm.runInContext(readFileSync('js/' + script + '.js', 'utf8'), context);
   }
   return {
