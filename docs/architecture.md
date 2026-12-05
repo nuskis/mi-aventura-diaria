@@ -17,3 +17,7 @@ Conservar finance-legacy.js hasta sustituir su cadena de renderizado y verificar
 ## Refactorización nocturna — bloque 1
 
 Se retira finance-legacy.js y se mantienen los auxiliares monetarios y las dos capas de renderizado en finance-access.js. El PIN actual conserva el formato de hash y la migración local; al restablecerlo se elimina el registro local antiguo para impedir que reaparezca. No se modifican datos remotos ni políticas de acceso. Pendiente: unificar renderizado y validar en navegador. Se han detectado importes personales preconfigurados en el código distribuido: deben revisarse antes de publicar, incluyendo el historial Git; no se reproducen aquí.
+
+## Renderizado de pantallas (0.16.73)
+
+`interface.js` es el punto único de renderizado de la navegación y de Dinero. El contenido financiero se selecciona según `moneyUnlocked`; el temporizador de bloqueo se reactiva únicamente al mostrar Dinero desbloqueado. Se conserva el orden de scripts y la persistencia existente. La validación de navegación real y del PIN en navegador sigue pendiente.

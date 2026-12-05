@@ -835,9 +835,3 @@ document.addEventListener(
   },
   true
 );
-const finRenderBase = render;
-render = function () {
-  finRenderBase();
-  if (tab === 'Dinero' && moneyUnlocked) finTouch();
-
-};

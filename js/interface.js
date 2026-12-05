@@ -50,7 +50,7 @@ function render() {
     .join('');
   $('app').innerHTML =
     alarmBanner() +
-    (group && group !== 'Más'
+    (group && (group !== 'Más' || tab === 'Dinero' || tab === 'Ajustes')
       ? `<div class="subnav">${navGroups[group].map((t) => `<button data-tab="${t}" class="${tab === t ? 'active' : ''}">${t}</button>`).join('')}</div>`
       : '') +
     {
@@ -63,6 +63,7 @@ function render() {
       Mundo: world,
       Personaje: character,
       Ajustes: settings,
+      Dinero: () => moneyUnlocked ? money() : moneyPinScreen(),
     }[tab]();
   for (const e of $('app').querySelectorAll('details.fold'))
     if (
@@ -71,4 +72,5 @@ function render() {
     )
       e.open = true;
   if (tab === 'Hoy' || tab === 'Agenda') loadWeather(planDate());
+  if (tab === 'Dinero' && moneyUnlocked) finTouch();
 }
