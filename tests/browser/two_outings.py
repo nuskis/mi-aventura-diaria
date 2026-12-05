@@ -1,3 +1,4 @@
+from datetime import datetime, timezone
 from pathlib import Path
 from os import environ
 from mimetypes import guess_type
@@ -98,3 +99,57 @@ with sync_playwright() as playwright:
     }""")
     assert not errors, errors
     print('Alimentación obligatoria: cabe entre los pasos de preparación y conserva la salida de las 13:20')
+
+    # El retraso se registra en la agenda del día, con historial y temporizador activos.
+    page.clock.set_fixed_time(datetime(2026, 12, 5, 12, tzinfo=timezone.utc))
+    page.evaluate("""() => {
+      const d = day();
+      const task = (id, name, mins, timing) => ({
+        id, name, mins, cat:'Hobbies', date:d, keepDate:true, done:false, ...timing,
+      });
+      s = fresh();
+      s.tasks = [
+        task('done', 'Leer por la mañana', 15, {done:true}),
+        task('active', 'Ordenar fotos', 10, {}),
+        task('lunch', 'Comida de grupo', 120, {kind:'fixed', at:840}),
+        task('next', 'Cita posterior', 30, {kind:'fixed', at:1080}),
+        task('pet', 'Comida húmeda de los animales', 5, {kind:'window', from:990, to:1010}),
+        task('flex', 'Leer al volver', 10, {kind:'window', from:970, to:1060}),
+        task('blocked', 'Llamar a la biblioteca', 15, {kind:'window', from:990, to:1020}),
+      ];
+      s.outingPreferences = {
+        'manual:lunch':{type:'none', outbound:20, return:20},
+        'manual:next':{type:'none', outbound:20, return:10},
+      };
+      const items = s.tasks.map(planItem);
+      Object.assign(items[0], {status:'done', start:680, end:695});
+      const n = nowMinutes();
+      Object.assign(items[1], {start:n - 2, end:n + 8, run:{
+        started:n - 2, stepStart:n - 2, index:0, steps:[{name:'Ordenar fotos', mins:10}], actual:[],
+      }});
+      tab = 'Agenda';
+      agendaDate = d;
+      const plan = {start:420, end:1320, items};
+      s.plans = {[d]: plan};
+      reschedule(plan, n, d);
+      window.beforeDelay = Object.fromEntries(plan.items.map(i => [i.taskId, structuredClone(i)]));
+      render();
+    }""")
+    page.locator('[data-mission-id="lunch"]').get_by_role('button', name='Editar compromiso').click()
+    editor.get_by_role('textbox', name='Duración (hh:mm)').fill('03:00')
+    editor.get_by_role('button', name='Guardar y reajustar').click()
+    page.get_by_text('Ver actividades sin hueco', exact=True).click()
+    expect(page.locator('.load-summary')).to_contain_text('«Comida de grupo» ocupa toda su franja.')
+    assert page.evaluate("""() => {
+      const before = window.beforeDelay;
+      const after = Object.fromEntries(s.plans[agendaDate].items.map(i => [i.taskId, i]));
+      return after.done.status === 'done' && after.done.start === 680 && after.done.end === 695 &&
+        JSON.stringify(after.active.run) === JSON.stringify(before.active.run) &&
+        after.active.end === before.active.end &&
+        after.next.start === 1080 && after.lunch.start === 840 && after.lunch.end === 1020 &&
+        !before.pet.outsideMealWindow && !after.pet.unscheduled && after.pet.outsideMealWindow &&
+        !before.flex.unscheduled && !after.flex.unscheduled && after.flex.start > before.flex.start &&
+        after.blocked.status === 'pending' && after.blocked.unscheduled;
+    }"""), page.evaluate("s.plans[agendaDate].items")
+    assert not errors, errors
+    print('Retraso en móvil: historial y temporizador intactos, cita fija, comida de gatos recolocada y pendiente explicada')
