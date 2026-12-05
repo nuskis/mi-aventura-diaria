@@ -65,3 +65,66 @@ test('Transfers preserve total and can be reversed', () => {
   apply(movement, -1);
   assert.deepEqual(balances, {source:100,target:20});
 });
+
+test('Migration preserves a paid-off loan and zero savings target', () => {
+  const migrate = loadFunction('js/finance.js', 'finMigrate', {
+    moneyDefaults2: () => ({balances:{}, budgets:{}, debts:{loan:{balance:100}}, goals:{japan:{target:5000}}}),
+    moneyNum: Number,
+    finMonth: () => '2026-12',
+  });
+  const result = migrate({debt:0, japan:0, japanGoal:0, movements:[{type:'expense',amount:12}]});
+  assert.equal(result.debts.loan.balance, 0);
+  assert.equal(result.goals.japan.target, 0);
+  assert.equal(result.movements[0].budgetAmount, 12);
+});
+
+test('New finance state contains no personal financial seed amounts', () => {
+  const defaults = loadFunction('js/finance.js', 'moneyDefaults2', {
+    finMonth: () => '2026-12', day: () => '2026-12-05',
+    FIN_ACCOUNTS: {Bank:'bank'}, FIN_CATEGORIES: ['Food'],
+  });
+  const state = defaults();
+  assert.deepEqual(state.balances, {bank:0});
+  assert.deepEqual(state.budgets, {Food:0});
+  assert.deepEqual(state.bills, []);
+  assert.deepEqual(state.incomes, []);
+  assert.equal(state.debts.loan.balance, 0);
+  assert.equal(state.goals.japan.target, 0);
+});
+
+// Los movimientos se prueban sin persistencia ni conexión a cuentas reales.
+test('Finance movement types apply and reverse consistently', () => {
+  for (const [type, expected] of [['expense',75],['shared',75],['bill',75],['income',125],['refund',125],['repayment',125]]) {
+    let balance = 100;
+    const apply = loadFunction('js/finance.js', 'finApply', {
+      moneyNum: Number,
+      finAdjust: (key, delta) => { assert.equal(key, 'bank'); balance += delta; },
+    });
+    const movement = {type, from:'bank', amount:25};
+    apply(movement);
+    assert.equal(balance, expected, type);
+    apply(movement, -1);
+    assert.equal(balance, 100, type);
+  }
+});
+test('Protected savings transfer preserves total and reverses', () => {
+  const balances = {bank:100, protected:20};
+  const apply = loadFunction('js/finance.js', 'finApply', {
+    moneyNum: Number,
+    finAdjust: (key, delta) => { balances[key] += delta; },
+  });
+  const movement = {type:'saving', from:'bank', to:'protected', amount:25};
+  apply(movement);
+  assert.deepEqual(balances, {bank:75, protected:45});
+  apply(movement, -1);
+  assert.deepEqual(balances, {bank:100, protected:20});
+});
+
+// Una copia que solo contiene Finanzas también merece conservarse.
+test('Finance-only local state is meaningful for migration', () => {
+  const meaningful = loadFunction('js/sync.js', 'meaningful');
+  assert.ok(meaningful({finance:{version:2, balances:{bank:42}}}));
+  assert.ok(!meaningful({finance:{}}));
+  assert.ok(!meaningful({}));
+  assert.ok(meaningful({tasks:[{}]}));
+});

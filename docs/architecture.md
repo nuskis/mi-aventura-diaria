@@ -12,4 +12,32 @@ El PIN de Dinero es un bloqueo local de interfaz, no cifrado de datos ni autoriz
 
 ## Deuda técnica
 
-Conservar finance-legacy.js hasta sustituir su cadena de renderizado y verificar migración, PIN y movimientos. Reducir ámbito global mediante cambios incrementales. Revisar estilos y datos persistidos sin cambiar su esquema accidentalmente.
+La capa finance-legacy.js ya se ha retirado en desarrollo; verificar migración, PIN y movimientos antes de publicar. Reducir ámbito global mediante cambios incrementales. Revisar estilos y datos persistidos sin cambiar su esquema accidentalmente.
+
+## Refactorización nocturna — bloque 1
+
+Se retira finance-legacy.js y se mantienen los auxiliares monetarios y las dos capas de renderizado en finance-access.js. El PIN actual conserva el formato de hash y la migración local; al restablecerlo se elimina el registro local antiguo para impedir que reaparezca. No se modifican datos remotos ni políticas de acceso. Pendiente: unificar renderizado y validar en navegador. Se han detectado importes personales preconfigurados en el código distribuido: deben revisarse antes de publicar, incluyendo el historial Git; no se reproducen aquí.
+
+## Renderizado de pantallas (0.16.73)
+
+`interface.js` es el punto único de renderizado de la navegación y de Dinero. El contenido financiero se selecciona según `moneyUnlocked`; el temporizador de bloqueo se reactiva únicamente al mostrar Dinero desbloqueado. Se conserva el orden de scripts y la persistencia existente. La validación de navegación real y del PIN en navegador sigue pendiente.
+
+## Privacidad de valores iniciales (0.16.74)
+
+Los nuevos estados financieros parten de importes cero y listas vacías de ingresos y recibos. Los estados existentes conservan sus campos explícitos mediante la combinación de valores guardados con los predeterminados. Los campos ausentes ya no recuperan importes personales del código. Antes de publicar, comprobar que el estado remoto contiene todos los valores esperados; no se ha consultado ni modificado ese estado. La retirada del código actual no borra el historial Git ni copias anteriores. Revisar también nombres de categorías, archivos históricos y políticas RLS; no reescribir historial ni cambiar políticas sin autorización.
+
+## Separación de estilos (0.16.75)
+
+La cascada se conserva exactamente: finance.css, app.css (base), lunar-theme.css (tema y diseño compacto), lunar-components.css (componentes RPG), lunar-art.css (ilustraciones y ajustes posteriores), overrides.css. Se ha comprobado que concatenar los cinco primeros archivos reproduce byte por byte el CSS anterior. No se han eliminado reglas ni cambiado selectores. Las imágenes siguen embebidas; queda pendiente extraerlas y comprobar visualmente la interfaz en navegador. No cambiar el orden sin revisar especificidad y media queries.
+
+## Configuración y entorno histórico (0.16.76)
+
+La pantalla de ajustes delega el bloque financiero en financeSettings(), sin sobrescribir settings ni guardar referencias a versiones anteriores. El antiguo pruebas/index.html se sustituye por una página informativa sin scripts: no era un entorno aislado verificable y duplicaba una versión antigua. No se elimina el historial Git. Las pruebas actuales utilizan datos sintéticos; queda pendiente un entorno de navegador aislado, sin credenciales ni datos reales. Antes de publicar revisar los nombres personales de categorías y los valores que dependían de configuración implícita.
+
+## Movimientos financieros (0.16.77)
+
+Los gastos, gastos compartidos y recibos disminuyen el saldo de origen; ingresos, devoluciones y reintegros lo aumentan. Los traspasos y el ahorro protegido mueven el mismo importe entre cuentas. La reversión aplica el signo contrario. Los ajustes de saldo operan en céntimos. Estas reglas se prueban con datos ficticios; no equivalen a una prueba de persistencia o de la interfaz.
+
+## Conservación de copias locales (0.16.78)
+
+Un estado con datos financieros también se considera significativo aunque no contenga tareas, hábitos ni planes. Así participa en la decisión de importar una copia anterior al crear el estado remoto. Se conserva la confirmación explícita de importación y no se cambia el esquema ni las políticas del servidor. La prueba utiliza únicamente objetos ficticios. Queda pendiente comprobar el flujo completo de autenticación y sincronización con un servidor simulado.

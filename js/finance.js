@@ -39,50 +39,24 @@ function moneyDefaults2() {
     version: 2,
     updated: day(),
     month,
-    balances: { ing: 1820, revolut: 40.74, monzo: 832.92, remunerada: 5, ropa: 5, muebles: 10 },
-    budgets: {
-      Supermercado: 200,
-      Gasolina: 45,
-      'Restaurantes, ocio y planes': 90,
-      'Ropa, libros, juegos y caprichos': 45,
-      'Belleza, farmacia y salud': 45,
-      'Viajes y Dídac': 80,
-      'Casa, gatos y otros': 50.92,
-    },
+    balances: Object.fromEntries(Object.values(FIN_ACCOUNTS).map((key) => [key, 0])),
+    budgets: Object.fromEntries(FIN_CATEGORIES.map((category) => [category, 0])),
     movements: [],
-    bills: [
-      ['Hipoteca', 183.44, 'Vivienda'],
-      ['Préstamo personal', 371.62, 'Deuda'],
-      ['Seguro del préstamo', 26.29, 'Deuda'],
-      ['Adeslas', 21.42, 'Salud'],
-      ['Seguro de vida', 9.16, 'Seguros'],
-      ['Psicóloga', 65, 'Salud'],
-      ['Preply', 72.41, 'Formación'],
-      ['Synergym', 36.99, 'Salud'],
-      ['Entrenador', 65, 'Salud'],
-      ['Garaje', 65, 'Transporte'],
-      ['Comunidad', 25, 'Vivienda'],
-      ['Digi', 15, 'Suministros'],
-      ['Spotify', 22, 'Suscripciones'],
-      ['Luz y Teaming', 26.49, 'Suministros'],
-    ].map(([name, amount, group]) => ({ id: uid(), name, amount, group, chargedMonths: [] })),
-    incomes: [
-      { id: uid(), name: 'Nómina', amount: 1718.97, months: 'monthly', confirmedMonths: [month] },
-      { id: uid(), name: 'Paga extra', amount: 1900, months: 'extra', confirmedMonths: [] },
-    ],
+    bills: [],
+    incomes: [],
     debts: {
       loan: {
         name: 'Préstamo personal',
-        balance: 19000.77,
-        payment: 371.62,
-        insurance: 26.29,
+        balance: 0,
+        payment: 0,
+        insurance: 0,
         rate: null,
       },
-      mortgage: { name: 'Hipoteca', balance: 19000, payment: 183.44, insurance: 0, rate: null },
+      mortgage: { name: 'Hipoteca', balance: 0, payment: 0, insurance: 0, rate: null },
     },
     goals: {
-      japan: { name: 'Japón · octubre 2027', target: 5000, saved: 0, due: '2027-10' },
-      cushion: { name: 'Colchón', target: 3000 },
+      japan: { name: 'Japón', target: 0, saved: 0, due: '' },
+      cushion: { name: 'Colchón', target: 0 },
     },
     reconciliations: [],
     closes: [],
@@ -118,16 +92,16 @@ function finMigrate(old) {
       group: b.group || 'Otros',
       chargedMonths: b.status === 'paid' ? [finMonth()] : b.chargedMonths || [],
     }));
-  f.debts.loan.balance = moneyNum(old.debt || f.debts.loan.balance);
+  f.debts.loan.balance = moneyNum(old.debt ?? f.debts.loan.balance);
   f.goals.japan.saved = moneyNum(old.japan);
-  f.goals.japan.target = moneyNum(old.japanGoal || 5000);
+  f.goals.japan.target = moneyNum(old.japanGoal ?? f.goals.japan.target);
   f.reconciliations = old.reconciliations || [];
   f.closes = old.closes || old.snapshots || [];
   f.lastReconcile = old.lastReconcile || '';
   f.pin = old.pin || null;
   return f;
 }
-moneyState = function () {
+function moneyState() {
   if (!s.finance || s.finance.version !== 2) s.finance = finMigrate(s.finance);
   let f = s.finance,
     d = moneyDefaults2();
@@ -227,20 +201,20 @@ function finCalc() {
     days,
   };
 }
-moneyCalc = finCalc;
-function finAdjust(key, delta) {
-  let f = moneyState();
-  if (key in f.balances)
-    f.balances[key] =
-      (Math.round(moneyNum(f.balances[key]) * 100) + Math.round(moneyNum(delta) * 100)) / 100;
+
+function finAdjust(accountKey, delta) {
+  const financeState = moneyState();
+  if (accountKey in financeState.balances)
+    financeState.balances[accountKey] =
+      (Math.round(moneyNum(financeState.balances[accountKey]) * 100) + Math.round(moneyNum(delta) * 100)) / 100;
 }
-function finApply(m, direction = 1) {
-  let amount = moneyNum(m.amount) * direction;
-  if (['expense', 'shared', 'bill'].includes(m.type)) finAdjust(m.from, -amount);
-  else if (['income', 'refund', 'repayment'].includes(m.type)) finAdjust(m.from, amount);
-  else if (['transfer', 'saving'].includes(m.type)) {
-    finAdjust(m.from, -amount);
-    finAdjust(m.to, amount);
+function finApply(movement, direction = 1) {
+  const amount = moneyNum(movement.amount) * direction;
+  if (['expense', 'shared', 'bill'].includes(movement.type)) finAdjust(movement.from, -amount);
+  else if (['income', 'refund', 'repayment'].includes(movement.type)) finAdjust(movement.from, amount);
+  else if (['transfer', 'saving'].includes(movement.type)) {
+    finAdjust(movement.from, -amount);
+    finAdjust(movement.to, amount);
   }
 }
 function finAlerts(c) {
@@ -445,7 +419,7 @@ function finFullPanel(c) {
     history = [...c.f.closes, current].slice(-6);
   return `<section class="panel"><h2>Panel completo</h2><h3>Evolución mensual</h3><div class="money-chart">${history.map((x) => `<div class="money-chart-row"><span>${esc(x.month)}</span><div class="money-progress"><i style="width:${Math.min(100, (moneyNum(x.total) / Math.max(1, ...history.map((h) => moneyNum(h.total)))) * 100)}%"></i></div><small>${euros(x.total)}</small></div>`).join('')}</div><div class="money-mini-grid" style="margin-top:12px"><div class="money-mini"><small>Gasto variable del mes</small><strong>${euros(c.spent)}</strong></div><div class="money-mini"><small>Ahorro protegido</small><strong>${euros(c.protectedTotal)}</strong></div><div class="money-mini"><small>Deuda total</small><strong>${euros(c.f.debts.loan.balance + c.f.debts.mortgage.balance)}</strong></div><div class="money-mini"><small>Patrimonio líquido</small><strong>${euros(c.total)}</strong></div></div></section>`;
 }
-money = function () {
+function money() {
   let c = finCalc(),
     views = {
       summary: () => finDashboard(c),
@@ -465,10 +439,10 @@ money = function () {
     )
     .join('')}</div></section>${views[finView]?.() || views.summary()}`;
 };
-pinRecord = function () {
+function pinRecord() {
   return moneyState().pin || null;
 };
-moneyPinScreen = function () {
+function moneyPinScreen() {
   let setup = !pinRecord();
   return `<section class="panel pinbox"><span class="eyebrow">✦ ZONA PRIVADA</span><h2>${setup ? 'Crea el PIN de Dinero' : 'Dinero está protegido'}</h2><p>${setup ? 'Elige entre 4 y 6 cifras. Será el mismo en todos tus dispositivos.' : 'Introduce tu PIN para consultar cuentas, presupuestos y movimientos.'}</p><form data-fin-pin="unlock"><label>PIN<input name="pin" type="password" inputmode="numeric" autocomplete="off" pattern="[0-9]{4,6}" minlength="4" maxlength="6" required autofocus></label><label ${setup ? '' : 'hidden'}>Repite el PIN<input name="confirmPin" type="password" inputmode="numeric" autocomplete="off" pattern="[0-9]{4,6}" minlength="4" maxlength="6" ${setup ? 'required' : ''}></label><p id="pin-error" class="pin-error" role="alert"></p><div class="actions"><button class="primary">${setup ? 'Guardar y entrar' : 'Entrar en Dinero'}</button><button type="button" data-fin-pin-action="back">Volver</button></div></form>${setup ? '' : `<button type="button" data-fin-pin-action="recover">He olvidado el PIN</button>`}${finRecovery ? `<form data-fin-pin="recover"><label>Contraseña de Mi aventura diaria<input name="password" type="password" required autocomplete="current-password"></label><button class="primary">Verificar y crear otro PIN</button></form>` : ''}<p class="pin-note">La agenda, hábitos y el resto de la app no están bloqueados.</p></section>`;
 };
@@ -481,15 +455,12 @@ function finTouch() {
   clearTimeout(finTimer);
   if (tab === 'Dinero' && moneyUnlocked) finTimer = setTimeout(finLock, 5 * 60 * 1000);
 }
-settings = function () {
-  return (
-    settingsWithoutMoneyPin() +
-    fold(
+function financeSettings() {
+  return fold(
       'PIN del apartado Dinero',
       `<p>El mismo PIN protege Dinero en todos tus dispositivos y se bloquea tras cinco minutos.</p><button data-fin-pin-action="manage">Gestionar PIN</button><p class="muted">No se muestra ninguna cifra financiera fuera del apartado protegido.</p>`
-    )
-  );
-};
+    );
+}
 document.addEventListener('pointerdown', finTouch, { passive: true });
 document.addEventListener('keydown', finTouch);
 document.addEventListener('change', (e) => {
@@ -589,6 +560,7 @@ document.addEventListener(
           $('pin-error').textContent = 'La contraseña no es correcta.';
           return;
         }
+        localStorage.removeItem(pinKey());
         f.pin = null;
         finRecovery = false;
         save();
@@ -665,6 +637,7 @@ document.addEventListener(
         window.scrollTo(0, 0);
       } else if (p === 'change' && moneyUnlocked) {
         if (!confirm('¿Crear un PIN nuevo para Dinero en todos tus dispositivos?')) return;
+        localStorage.removeItem(pinKey());
         f.pin = null;
         moneyUnlocked = false;
         save();
@@ -833,9 +806,3 @@ document.addEventListener(
   },
   true
 );
-const finRenderBase = render;
-render = function () {
-  finRenderBase();
-  if (tab === 'Dinero' && moneyUnlocked) finTouch();
-
-};

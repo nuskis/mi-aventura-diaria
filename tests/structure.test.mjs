@@ -24,3 +24,28 @@ test('Version label and cache keys agree', () => {
   for (const match of html.matchAll(/(?:src|href)="(?:js|assets)\/[^"?]+\?v=([^"]+)"/g)) assert.equal(match[1], version);
   for (const path of scripts) assert.doesNotMatch(readFileSync(path, 'utf8'), /footer small'\)\.textContent\s*=\s*'Versión \d/);
 });
+
+test('Finance uses the shared screen renderer', () => {
+  const ui = readFileSync('js/interface.js', 'utf8');
+  assert.match(ui, /Dinero: \(\) => moneyUnlocked \? money\(\) : moneyPinScreen\(\)/);
+  for (const path of ['js/finance.js', 'js/finance-access.js']) {
+    assert.doesNotMatch(readFileSync(path, 'utf8'), /^render\s*=/m);
+  }
+});
+
+// El orden de la cascada es intencionado: no ordenar alfabéticamente.
+test('Stylesheets preserve cascade order', () => {
+  const styles = [...html.matchAll(/href="(assets\/[^"?]+\.css)\?/g)].map(match => match[1]);
+  assert.deepEqual(styles, ['assets/finance.css','assets/app.css','assets/lunar-theme.css','assets/lunar-components.css','assets/lunar-art.css','assets/overrides.css']);
+});
+
+ test('Settings has one owner and delegates finance settings', () => {
+  const ui = readFileSync('js/interface.js', 'utf8');
+  assert.match(ui, /financeSettings\(\) \+/);
+  for (const path of scripts) assert.doesNotMatch(readFileSync(path, 'utf8'), /^settings\s*=/m);
+});
+test('Historical test entry cannot load obsolete application or connect to live data', () => {
+  const page = readFileSync('pruebas/index.html', 'utf8');
+  assert.doesNotMatch(page, /<script\b/i);
+  assert.doesNotMatch(page, /supabase|localStorage/i);
+});

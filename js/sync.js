@@ -34,7 +34,8 @@ function meaningful(v) {
   return (
     ['tasks', 'habits', 'goals', 'rewards', 'redemptions'].some((k) => v[k]?.length) ||
     Object.keys(v.logs || {}).length ||
-    Object.keys(v.plans || {}).length
+    Object.keys(v.plans || {}).length ||
+    (v.finance && typeof v.finance === 'object' && Object.keys(v.finance).length > 0)
   );
 }
 async function readCloud() {
