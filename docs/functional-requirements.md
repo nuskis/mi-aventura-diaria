@@ -1,0 +1,57 @@
+# Requisitos funcionales y preferencias
+
+## Propósito y experiencia
+
+Mi aventura diaria organiza la jornada de forma proactiva. Combina compromisos, necesidades,
+ubicación, energía, hábitos, responsabilidades, aficiones y objetivos. Las misiones, la experiencia,
+los niveles y las recompensas mantienen la identidad RPG azul. El móvil es el formato principal.
+Mostrar primero la actividad actual, permitir consultar alternativas y relegar históricos y ajustes.
+Evitar formularios repetidos, navegación innecesaria y saturar la pantalla de decisiones.
+
+## Jornada y actividades
+
+- Construir un plan con lo que cabe, actualizarlo al cambiar el contexto y mantener las actividades
+  que ya están en curso o se han completado. Ofrecer empezar, completar, aplazar, omitir, replanificar
+  y consultar alternativas.
+- Admitir hora fija, franja o flexibilidad, duración, prioridad, dependencias, ubicación, condiciones,
+  estado, tiempo real y subactividades. Aplicar las [reglas de negocio](business-rules.md).
+- Considerar Valladolid, Mataró, viaje y otros lugares. Mantener hábitos personales fuera de casa
+  y conservar tiempo individual. La vivienda de Valladolid no genera tareas cuando se está fuera.
+- Dar espacio a lectura cerca de la hora de acostarse (referencia de las 22:00), entrenamiento,
+  autocuidado, aficiones, descanso, vida social y tiempo personal. La noche es flexible.
+- Sonido únicamente al finalizar el temporizador iniciado expresamente. No generar alarmas de
+  inicio, reuniones, calendario o recordatorios generales.
+
+## Trabajo, entrenamiento y hogar
+
+- Teletrabajo con arranque flexible. Ver trabajo efectivo, reuniones, bloques de concentración,
+  descansos y tiempo pendiente, sin desplazar compromisos fijos o necesidades básicas.
+- Priorizar powerlifting por la mañana si encaja y dejar decidir si entrenar. Representar la
+  secuencia real de preparación, comida, trayectos y aseo. Reservar tiempo para preparar y beber café.
+- Coordinar mantenimiento y limpieza profunda en salón, cocina, dormitorio, baño, entrada,
+  vestidor, despacho y estancia de los areneros. Preferir sacar la basura por la tarde o noche,
+  completar el ciclo de lavandería y prever el cierre después de ventilar.
+- Proteger el cuidado personal de los animales. El proyecto no incluye gestión de asociaciones.
+
+## Compromisos y Google Calendar
+
+Tratar eventos ocupados, disponibles, laborales, personales, sociales, externos y de día completo.
+Reajustar al actualizar el calendario. Compatibilizar preparación y trayectos con citas manuales e
+importadas, mostrar conflictos y permitir corregir la clasificación. La preparación debe ser visible
+y ejecutable por pasos. Usar la hora de salida, la ducha cuando proceda y el tiempo real de trayecto.
+La [arquitectura](architecture.md) documenta el flujo disponible y el [backlog](technical-backlog.md)
+recoge sus límites.
+
+## Dinero
+
+Panel móvil separado del plan diario. El PIN se pide al entrar y se bloquea al salir de Dinero.
+Debe permitir registro guiado, conciliación, cierre por mes natural, escenarios prudente, realista y
+máximo y consulta de saldos e históricos. Contemplar cuentas como ING, Revolut y Monzo mediante
+registro manual. Separar ahorro protegido, objetivos, colchón y deuda. El PIN protege la vista.
+El cifrado de datos activos requiere el procedimiento de [recuperación](data-recovery.md).
+
+## Datos y continuidad
+
+Conservar la revisión más reciente, los cambios pendientes y el historial de cada cuenta.
+Permitir recuperación, exportación independiente e importación con validación. Evitar la pérdida
+silenciosa en desconexiones, cierres de sesión, restauraciones y conflictos entre dispositivos.

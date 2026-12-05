@@ -85,3 +85,23 @@ test('Detecta solapamientos, reutiliza una ducha reciente y conserva pasos compl
   assert.equal(plan.items.filter((i) => i.name === clothes.name).length, 1);
   assert.equal(plan.outingConflicts.length, 0);
 });
+
+test('Una ocurrencia duplicada conserva sus ajustes si cambia de hora', () => {
+  const first = { date, key: 'original', occurrence: 'single-event', name: 'Cena con amigos',
+    start: 1260, end: 1320, busy: true };
+  const duplicate = { ...first, key: 'duplicate' };
+  const { context, plan, replan } = scenario({
+    imported: [first, duplicate],
+    work: { original: true },
+    preferences: { 'google:original': { type: 'full', outbound: 20 } },
+  });
+  context.preserveGooglePreferences([first, duplicate]);
+  assert.equal(context.googleEvents(date).length, 1);
+  first.start = duplicate.start = 1200;
+  first.end = duplicate.end = 1260;
+  first.key = 'new-time';
+  assert.equal(context.googleIsWork(context.googleEvents(date)[0]), true);
+  replan();
+  assert.equal(plan.items.length, 0);
+  assert.equal(context.outingPreferences({ key: 'google:single-event' }).outbound, 20);
+});

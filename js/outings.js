@@ -31,7 +31,7 @@ function outingSources(p, d) {
       }),
     ...googleEvents(d).filter(outingEligible).map((event) => ({
       ...event, key: 'google:' + (event.occurrence || googleKey(event)),
-      work: !!s.googleWork?.[googleKey(event)],
+      work: googleIsWork(event),
     })),
   ];
   return events.filter((event) => !event.work && Number.isFinite(event.start));

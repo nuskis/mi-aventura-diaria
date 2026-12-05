@@ -201,7 +201,12 @@ async function refresh() {
   const current = () => generation === sessionGeneration && changes === changeGeneration && base === revision;
   try {
     const row = await readCloud();
-    if (!current() || !canRefresh() || !row || row.updated_at === base || !valid(row.data)) return;
+    if (!current() || !canRefresh() || !row || row.updated_at === base) return;
+    if (Date.parse(row.updated_at) < Date.parse(base)) return;
+    if (!valid(row.data)) {
+      status('⚠️ Los datos recibidos son incompatibles. Se conserva la versión actual.', true);
+      return;
+    }
     s = row.data;
     revision = row.updated_at;
     backup();
