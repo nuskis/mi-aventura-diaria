@@ -1,0 +1,31 @@
+name: Validar sincronización aislada
+
+on:
+  pull_request:
+    paths:
+      - "js/sync.js"
+      - "tests/**"
+      - ".github/workflows/backend-regression.yml"
+  push:
+    branches:
+      - refactor-sync-tests
+    paths:
+      - "js/sync.js"
+      - "tests/**"
+      - ".github/workflows/backend-regression.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  backend-regression:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Descargar código
+        uses: actions/checkout@v4
+      - name: Configurar Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Ejecutar pruebas aisladas
+        run: node --test tests/*.test.mjs
