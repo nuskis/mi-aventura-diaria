@@ -128,7 +128,7 @@ function workMinutes(p, d, n, forecast = false) {
     }
   }
   for (let e of googleEvents(d))
-    if (s.googleWork?.[googleKey(e)] && e.busy !== false) {
+    if (googleIsWork(e) && e.busy !== false) {
       let b = forecast ? e.end : Math.min(e.end, n);
       if (b > e.start) spans.push([e.start, b]);
     }

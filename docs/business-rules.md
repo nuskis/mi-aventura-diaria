@@ -1,0 +1,57 @@
+# Reglas de negocio
+
+## Planificación
+
+| Prioridad base | Actividades |
+| --- | --- |
+| Crítica | Cuidado de los animales, compromisos fijos y necesidades personales básicas |
+| Alta | Dependencias activas, trabajo efectivo, compras necesarias y entrenamiento |
+| Media | Rutinas, mantenimiento doméstico, autocuidado adicional, aprendizaje, aficiones, ocio, vida social, tiempo personal y gestiones económicas |
+| Baja | Limpieza profunda |
+
+La urgencia, el contexto, las dependencias y el tiempo transcurrido pueden elevar la prioridad.
+Seleccionar la mejor actividad viable por hueco. Tener en cuenta fecha, hora, ubicación, agenda,
+energía, cansancio, clima, trayectos, duración, dependencias e historial. Usar tiempos predefinidos y
+mediciones aprendidas cuando haya muestras suficientes. Reservar márgenes solo por preparación,
+desplazamiento o dependencia. Replanificar lo necesario conservando compromisos, actividades
+terminadas y ejecución en curso.
+
+Aplazar mantiene pendiente y recoloca. Omitir libera el hueco, queda registrado para ese día y no
+otorga experiencia, monedas ni tiempo de trabajo. Los generadores deben respetar la omisión.
+La alimentación de los animales admite recolocación y conserva su protección.
+
+## Trabajo
+
+Objetivo habitual de 420 minutos efectivos de lunes a viernes. Las reuniones laborales cuentan,
+las personales no. Unir intervalos solapados y descontar descansos. Distribuir concentración en
+bloques de unos 30–50 minutos y pausas de 5–25 minutos. Algunas pausas admiten tareas domésticas
+cortas. Recuperar trabajo pendiente cuando sea razonable. La hora de inicio depende del día.
+Omitir un bloque automático reduce el trabajo que se intenta programar ese día y conserva el
+objetivo habitual.
+
+## Gimnasio, comida y casa
+
+- Secuencia de entrenamiento: ropa y bolsa, desayuno ligero, ida, entrenamiento, vuelta,
+  ducha y cambio, desayuno completo e higiene dental con el margen configurado. Evitar
+  duplicidades. Preparar y tomar el café consume tiempo.
+- Lavandería: lavar, tender, recoger y guardar. Cada fase depende de que haya terminado
+  la anterior y del tiempo de lavado o secado. La frecuencia y última ejecución ajustan prioridad.
+- Si se abre para ventilar, prever el cierre. La basura tiene preferencia vespertina.
+  Las tareas de vivienda dependen de la ubicación.
+
+## Preparación antes de salir
+
+Básica para gimnasio y recados. Completa para salir a tomar algo, comidas o cenas con amigos,
+citas especiales, bodas y fiestas. Los compromisos laborales no activan preparación completa.
+Preparación completa: vestirse 10 min, peinado 25 min, maquillaje 10 min y margen 15 min.
+Ducha según necesidad y trayectos adicionales según el compromiso. Proteger los huecos antes
+de la salida. Ejemplo: cena a las 21:00 e ida de 20 minutos. Vestirse a las 19:40, peinarse a
+las 19:50, maquillarse a las 20:15, retoques a las 20:25 y salir a las 20:40.
+Reutilizar preparaciones y duchas compatibles. Si no cabe, mostrar un conflicto accionable.
+
+## Dinero
+
+- Mes natural. Traspasos propios no son gastos. En gastos compartidos imputar solo la parte propia.
+- Una devolución corrige la categoría original cuando corresponde.
+- Distinguir recibo previsto de confirmado. Separar ahorro protegido, objetivos, colchón y deuda.
+- Preservar conciliación, saldos e históricos. No borrar movimientos al cerrar el mes.

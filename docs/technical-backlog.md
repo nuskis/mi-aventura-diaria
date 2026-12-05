@@ -1,0 +1,55 @@
+# Backlog técnico y estado
+
+Repositorio público [nuskis/mi-aventura-diaria](https://github.com/nuskis/mi-aventura-diaria).
+Producción desde `main` en [GitHub Pages](https://nuskis.github.io/mi-aventura-diaria/).
+Supabase y Google Calendar se describen en la [arquitectura](architecture.md) y la
+[auditoría del backend](backend-audit.md). La auditoría es histórica.
+
+## Entregas verificadas
+
+| Versión | Entrega |
+| --- | --- |
+| 0.16.80 | Omitir y aplazar en Hoy, conservar omisiones y evitar regenerar el mismo trabajo automático. PR #5. |
+| 0.16.81 | Preparación visible para compromisos fijos, corrección de tipo, ducha, ida/vuelta y avisos. PR #6. |
+| 0.16.82 | Historial local por cuenta, restauración, resolución de conflictos y contraseñas enmascaradas. PR #7. |
+| 0.16.83 | Contexto permanente, ajustes de Google por ocurrencia y protección frente a revisiones remotas anteriores. |
+
+Las PR #3 y #4 introdujeron copias cifradas y la reserva social preliminar. La PR #4 corrigió
+también la captura del estado para exportación y quedó incorporada en `dc8109a`.
+La [guía del código](guia-codigo.md) orienta las revisiones por módulo.
+
+## Planificador y calendario
+
+- Extender trayectos que cruzan medianoche y enlazar su estado con la jornada siguiente.
+- Revisar cambios de fecha en Google y duplicados antiguos sin identidad de ocurrencia.
+  Mantener por separado cálculo laboral y reservas personales.
+- Probar planificación completa ante cambios de ubicación, energía, clima y dependencias.
+  Revisar que el autocuidado, los animales y el descanso estén suficientemente protegidos.
+- Auditar ciclos domésticos completos, ventilación, combinaciones de gimnasio y desayuno
+  y la preferencia matinal. Revisar la ausencia de referencias a la antigua asociación.
+- Verificar alarmas únicamente tras inicio explícito y accesibilidad, legibilidad y rendimiento móvil.
+
+## Sincronización, seguridad y recuperación
+
+- Probar carreras, dos dispositivos, desconexión, cierre de sesión, restauración y fallos de
+  almacenamiento. La copia local y el control de revisión existen.
+- El historial local es por cuenta y navegador. Diseñar historial privado entre dispositivos,
+  retención limitada y copias automáticas independientes del proyecto. La opción de copias
+  diarias gestionadas no está disponible en el plan gratuito.
+- Diseñar y probar el cifrado financiero activo con clave fuerte separada del PIN, migración
+  reversible, compatibilidad entre dispositivos y recuperación previa a la activación.
+  Véanse [copias y recuperación](data-recovery.md). El cifrado de exportación existe.
+- El aviso de contraseñas filtradas de Supabase se acepta mientras se use el plan gratuito.
+  Mantener RLS y políticas por propietario de `public.adventure_state`. No usar datos de producción
+  en pruebas ni contratar Supabase Pro.
+- Ampliar pruebas de migraciones, motor completo, dependencias y recuperación. Ejecutar dos
+  sesiones reales únicamente en un entorno Supabase aislado. Las pruebas actuales de navegador
+  simulan Supabase y bloquean la red externa.
+
+## Mantenimiento y financiación
+
+Reducir dependencias globales, revisar CSS redundante y recursos incrustados, centralizar reglas
+cuando haya duplicidad real y mejorar accesibilidad. Auditar que el panel financiero preserva
+históricos y cumple las [reglas de conciliación](business-rules.md#dinero). Mantener JavaScript
+y las comprobaciones de GitHub Actions. Conservar el acceso gratuito y evitar nuevas dependencias
+si la plataforma existente permite resolver el cambio.

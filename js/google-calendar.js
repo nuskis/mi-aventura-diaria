@@ -14,21 +14,47 @@ let gToken = '',
 function googleKey(e) {
   return e.key || JSON.stringify([e.date, e.start, e.end, e.name]);
 }
+function googlePreferenceKey(event) {
+  return event.occurrence ? 'occurrence:' + event.occurrence : googleKey(event);
+}
+function googlePreference(preferences, event) {
+  return preferences?.[googlePreferenceKey(event)] ?? preferences?.[googleKey(event)];
+}
+function googleIsWork(event) {
+  return googlePreference(s.googleWork, event) === true;
+}
 function googleBlocks(d) {
-  return googleEvents(d).filter((e) => e.busy !== false);
+  return googleEvents(d).filter((event) => event.busy !== false);
 }
 function googleEvents(d) {
-  return (s.googleAgenda?.blocks || [])
-    .filter(
-      (e) =>
-        e.date === d &&
-        Number.isFinite(e.start) &&
-        Number.isFinite(e.end) &&
-        e.start >= 0 &&
-        e.end <= 1440 &&
-        e.end > e.start
-    )
-    .map((e) => ({ ...e, busy: s.googleOverrides?.[googleKey(e)] ?? e.busy }));
+  const events = new Map();
+  for (const event of s.googleAgenda?.blocks || []) {
+    if (event.date !== d || !Number.isFinite(event.start) || !Number.isFinite(event.end) ||
+      event.start < 0 || event.end > 1440 || event.end <= event.start) continue;
+    const key = googlePreferenceKey(event);
+    const previous = events.get(key);
+    const busy = googlePreference(s.googleOverrides, event) ?? event.busy;
+    if (!previous || (previous.busy === false && busy !== false)) {
+      events.set(key, { ...event, busy });
+    }
+  }
+  return [...events.values()];
+}
+// Promueve ajustes antiguos antes de reemplazar los eventos durante una importación.
+function preserveGooglePreferences(events) {
+  for (const event of events) {
+    if (!event.occurrence) continue;
+    const oldKey = googleKey(event);
+    const stableKey = googlePreferenceKey(event);
+    for (const preferences of [s.googleWork, s.googleOverrides]) {
+      if (preferences?.[oldKey] !== undefined && preferences[stableKey] === undefined)
+        preferences[stableKey] = preferences[oldKey];
+    }
+    const settings = s.outingPreferences;
+    const oldOuting = 'google:' + oldKey;
+    const stableOuting = 'google:' + event.occurrence;
+    if (settings?.[oldOuting] && !settings[stableOuting]) settings[stableOuting] = settings[oldOuting];
+  }
 }
 function googleDay(d) {
   let a = googleEvents(d).sort((a, b) => a.start - b.start),
@@ -46,7 +72,7 @@ function googleDay(d) {
     );
   return panel(
     'Google Calendar · compromisos fijos',
-    `<small>Última importación: ${esc(new Date(g.fetched).toLocaleString('es-ES'))} · ${esc(g.from)} a ${esc(g.until)} (excluido)</small>${d < g.from || d >= g.until ? '<p>Fecha fuera del intervalo importado.</p>' : ''}${a.map((e) => `<div class="row"><span>${e.busy === false ? 'ℹ' : '🔒'} ${clock(e.start)}–${clock(e.end)}</span><div class="grow">${esc(e.name)}</div>${outingEligible(e) && !s.googleWork?.[googleKey(e)] && d >= day() ? outingButton('google:' + (e.occurrence || googleKey(e))) : ''}${p?.items.some((i) => i.kind === 'fixed' && i.status === 'pending' && i.at < e.end && i.at + i.duration > e.start) ? '<small>⚠ Coincide con una misión fija</small>' : ''}</div>`).join('') || '<p>No hay compromisos importados para esta fecha.</p>'}<button data-tab="Ajustes">Gestionar calendarios</button>`
+    `<small>Última importación: ${esc(new Date(g.fetched).toLocaleString('es-ES'))} · ${esc(g.from)} a ${esc(g.until)} (excluido)</small>${d < g.from || d >= g.until ? '<p>Fecha fuera del intervalo importado.</p>' : ''}${a.map((e) => `<div class="row"><span>${e.busy === false ? 'ℹ' : '🔒'} ${clock(e.start)}–${clock(e.end)}</span><div class="grow">${esc(e.name)}</div>${outingEligible(e) && !googleIsWork(e) && d >= day() ? outingButton('google:' + (e.occurrence || googleKey(e))) : ''}${p?.items.some((i) => i.kind === 'fixed' && i.status === 'pending' && i.at < e.end && i.at + i.duration > e.start) ? '<small>⚠ Coincide con una misión fija</small>' : ''}</div>`).join('') || '<p>No hay compromisos importados para esta fecha.</p>'}<button data-tab="Ajustes">Gestionar calendarios</button>`
   );
 }
 function googleSettings() {
@@ -240,6 +266,7 @@ async function googleImport() {
         return { date, type, result, count };
       })
       .sort((a, b) => a.date.localeCompare(b.date));
+    preserveGooglePreferences([...(s.googleAgenda?.blocks || []), ...unique.values()]);
     s.googleAgenda = {
       selected,
       modes: { ...gModes },

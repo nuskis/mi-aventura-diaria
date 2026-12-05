@@ -583,8 +583,9 @@ document.addEventListener('click', async (e) => {
     case 'google-work': {
       let ev = googleEvents(planDate()).find((x) => googleKey(x) === id);
       if (!ev || planDate() < day()) return;
-      (s.googleWork ??= {})[id] = !s.googleWork?.[id];
-      if (s.googleWork[id]) (s.googleOverrides ??= {})[id] = true;
+      const key = googlePreferenceKey(ev);
+      (s.googleWork ??= {})[key] = !googleIsWork(ev);
+      if (s.googleWork[key]) (s.googleOverrides ??= {})[key] = true;
       let p = getPlan();
       if (p) reschedule(p, planNow(), planDate());
       break;
@@ -592,7 +593,7 @@ document.addEventListener('click', async (e) => {
     case 'google-toggle-block': {
       let ev = googleEvents(planDate()).find((x) => googleKey(x) === id);
       if (!ev || planDate() < day()) return;
-      (s.googleOverrides ??= {})[id] = ev.busy === false;
+      (s.googleOverrides ??= {})[googlePreferenceKey(ev)] = ev.busy === false;
       let p = getPlan();
       if (p) reschedule(p, planNow(), planDate());
       break;

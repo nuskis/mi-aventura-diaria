@@ -188,3 +188,15 @@ test('Una lectura tardía no sustituye una revisión recibida mientras esperaba'
   await slow;
   assert.equal(harness.context.s.tasks[0], 'actual');
 });
+
+test('Una revisión remota anterior no sustituye el estado ni el historial actual', async () => {
+  let row = { data: { tasks: ['actual'] }, updated_at: '2026-01-03T08:00:00.000Z' };
+  const harness = createHarness(null, null, { read: async () => ({ data: row }) });
+  await harness.enter();
+  row = { data: { tasks: ['anterior'] }, updated_at: '2026-01-03T07:00:00.000Z' };
+  await vm.runInContext('refresh()', harness.context);
+  assert.equal(harness.context.s.tasks[0], 'actual');
+  const records = JSON.parse(harness.storage.get('test-versions-user'));
+  assert.equal(records[0].data.tasks[0], 'actual');
+  assert.equal(harness.writes.length, 0);
+});

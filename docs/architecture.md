@@ -76,7 +76,7 @@ de trabajo usa los eventos originales del calendario.
 Si un paso queda fuera de la jornada o coincide con otro bloque reservado, la
 Agenda muestra un aviso y permite cambiar la configuración. Los trayectos que
 cruzan la medianoche quedan pendientes de un tratamiento entre jornadas. La
-actualización del calendario usa la importación manual existente.
+actualización del calendario usa la importación manual existente. Los duplicados que comparten identidad de ocurrencia se consolidan. Al reimportar, los ajustes de disponibilidad y clasificación laboral se conservan cuando cambia la hora de la misma ocurrencia dentro del día.
 
 #### Prueba de Agenda en navegador
 
