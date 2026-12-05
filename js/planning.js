@@ -377,7 +377,6 @@ function fillAutoGaps(p, d, start) {
             !i.run &&
             i.kind !== 'fixed' &&
             !workTask(i) &&
-            !continuationBlocker(i) &&
             !/:(teeth|postbreakfast|prebreakfast|gym|shower)$/.test(
               s.tasks.find((t) => t.id === i.taskId)?.routineKey || ''
             ) &&
@@ -385,10 +384,14 @@ function fillAutoGaps(p, d, start) {
             (!i.deferUntil || n >= i.deferUntil) &&
             (i.kind !== 'window' || Math.max(n, i.from) + i.duration <= Math.min(b, i.to))
         )
+        .filter((item) => {
+          const dependency = activityDependencies(p, item, d);
+          return !dependency.blocked && dependency.earliest <= n;
+        })
         .sort((a, b) => planningPriority(b) - planningPriority(a));
       if (pending.length) {
-        let i = pending[0],
-          q = Math.max(n, i.kind === 'window' ? i.from : 0);
+        const i = pending[0];
+        const q = Math.max(n, i.kind === 'window' ? i.from : 0);
         i.start = q;
         i.end = q + i.duration;
         i.unscheduled = false;
@@ -406,7 +409,7 @@ function fillAutoGaps(p, d, start) {
             )
         );
       let ready = candidates.find(
-        (x) => ['tender-la-ropa', 'recoger-la-ropa-seca'].includes(x[0]) && laundryReady(x, d, n)
+        (x) => Object.hasOwn(laundryDependencies, x[0]) && laundryReady(x, d, n)
       );
       let x =
         ready ||
@@ -728,13 +731,13 @@ function validateFocus20(p, d) {
 }
 
 // ===== CICLO DE LAVANDERÍA
-// Lavar, tender y recoger son fases dependientes; no deben generarse independientemente.
+// Cada fase requiere que termine la anterior en la misma ubicación.
 // Evalúa si corresponde iniciar un nuevo ciclo de lavado.
 function syncLaundryStart(p, d) {
   let ctx = dayPreferences(d).context;
   if (ctx !== 'Valladolid') return;
   let last = laundryState(d);
-  if (last && last.key !== 'recoger-la-ropa-seca') return;
+  if (last && last.key !== 'guardar-la-colada') return;
   let washed = s.tasks
       .filter(
         (t) =>
@@ -791,23 +794,20 @@ function syncLaundryStart(p, d) {
 function syncLaundryFollowup(p, d) {
   let last = laundryState(d);
   if (!last || !last.date) return;
-  let rule = {
-    'poner-una-lavadora': ['tender-la-ropa', 'Tender la ropa', 60, 10],
-    'tender-la-ropa': ['recoger-la-ropa-seca', 'Recoger la ropa seca', 1440, 10],
-  }[last.key];
-  if (!rule) return;
-  let [key, name, delay, mins] = rule,
-    ctx = dayPreferences(d).context,
-    ready =
-      last.end + delay - Math.round((Date.parse(d) - Date.parse(last.date)) / 86400000) * 1440;
+  const key = Object.keys(laundryDependencies).find((key) => laundryDependencies[key].previous === last.key);
+  if (!key) return;
+  const [, name, , mins] = activityCatalog(d).find((entry) => entry[0] === key);
+  const ctx = dayPreferences(d).context;
+  const ready = laundryEarliest(key, d, last);
   if (ready + mins > p.end) return;
   let existing = s.tasks.find((t) => !t.done && t.optionalKey === key && t.optionalContext === ctx);
   if (existing) {
     if (existing.date > d || p.items.some((i) => i.taskId === existing.id)) return;
     if (existing.date < d) {
       if (
-        Object.values(s.plans || {}).some((plan) =>
-          plan.items.some((i) => i.taskId === existing.id && i.run)
+        Object.entries(s.plans || {}).some(([date, plan]) =>
+          plan.items.some((item) => item.taskId === existing.id && item.status === 'pending' &&
+            (item.run || (date >= day() && !item.unscheduled)))
         )
       )
         return;
@@ -833,6 +833,7 @@ function syncLaundryFollowup(p, d) {
   };
   if (!existing) s.tasks.push(t);
   p.items.push(planItem(t));
+  return true;
 }
 
 // ===== ORQUESTACIÓN DEL PLAN
@@ -901,7 +902,17 @@ function reschedule(p, start, d = planDate(), includeNeighbors = true) {
   validateFocus20(p, d);
   fillAutoGaps(p, d, start);
   overflow(p, d);
-  if (includeNeighbors && d >= day()) rescheduleOutingNeighbors(p, d);
+  if (includeNeighbors && d >= day()) {
+    rescheduleOutingNeighbors(p, d);
+    const nextDate = datePlus(d, 1);
+    const nextPlan = s.plans?.[nextDate];
+    const laundryScheduled = p.items.some((item) => item.status === 'pending' &&
+      !item.unscheduled && s.tasks.some((task) => task.id === item.taskId &&
+        Object.hasOwn(laundryDependencies, task.optionalKey)));
+    if (nextPlan && !laundryScheduled && dayPreferences(nextDate).context === dayPreferences(d).context &&
+        syncLaundryFollowup(nextPlan, nextDate))
+      reschedule(nextPlan, nextPlan.start, nextDate, false);
+  }
 }
 
 // ===== DEPENDENCIAS Y ASIGNACIÓN HORARIA
@@ -917,11 +928,15 @@ const routineDependencyRules = {
 // Devuelve las restricciones temporales y bloqueos derivados de otras actividades.
 function activityDependencies(p, i, d) {
   if (continuationBlocker(i)) return { blocked: true, earliest: 0 };
-  let key = s.tasks
-      .find((t) => t.id === i.taskId)
-      ?.routineKey?.split(':')
-      .at(-1),
-    earliest = 0;
+  const task = s.tasks.find((task) => task.id === i.taskId);
+  if (Object.hasOwn(laundryDependencies, task?.optionalKey)) {
+    const earliest = task.optionalContext === dayPreferences(d).context
+      ? laundryEarliest(task.optionalKey, d)
+      : null;
+    return { blocked: earliest === null, earliest: earliest ?? 0 };
+  }
+  const key = task?.routineKey?.split(':').at(-1);
+  let earliest = 0;
   for (let rule of routineDependencyRules[key] || []) {
     let predecessor = rule.keys
       .map((k) =>

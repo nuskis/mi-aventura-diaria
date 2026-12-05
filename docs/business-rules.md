@@ -80,3 +80,8 @@ En el caso del dormitorio se puede elegir o incorporar la recogida del vestidor.
 Si hay pasos, se conservan los ya registrados y se reanudan los pendientes.
 Se mantiene el tiempo efectivo del trabajo y la reserva original de una cita fija.
 Los eventos importados de Google se consultan como compromisos de calendario.
+
+## Colada
+
+- Tender se programa al menos 60 minutos después de poner la lavadora. Recoger se programa al menos 24 horas después de tender. Los plazos se cuentan desde el final real registrado.
+- Guardar la ropa de la colada queda pendiente tras recogerla. La siguiente lavadora automática espera a que se cierre el ciclo. Los pasos se conservan en su ubicación y se retoman cuando exista una jornada compatible.

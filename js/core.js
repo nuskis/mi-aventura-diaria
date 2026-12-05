@@ -635,7 +635,7 @@ function unscheduledReason(p, i, d) {
   if (prerequisite) return 'Pendiente de terminar «' + prerequisite.name + '».';
   if (i.kind === 'fixed') return 'La actividad queda pendiente en el horario fijado.';
   const dependency = activityDependencies(p, i, d);
-  if (dependency.blocked) return 'Una actividad previa sigue sin hueco.';
+  if (dependency.blocked) return 'Falta completar una actividad previa o revisar su ubicación.';
   const now = d === day() ? nowMinutes() : p.start;
   const start = Math.max(p.start, now, dependency.earliest, i.deferUntil || 0,
     i.kind === 'window' ? i.from : 0);
