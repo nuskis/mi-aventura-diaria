@@ -10,7 +10,8 @@
 | Baja | Limpieza profunda |
 
 La urgencia, el contexto, las dependencias y el tiempo transcurrido pueden elevar la prioridad.
-Seleccionar la mejor actividad viable por hueco. Tener en cuenta fecha, hora, ubicación, agenda,
+Seleccionar la mejor actividad viable por hueco. Las áreas elegidas al guardar el ritual
+aumentan la prioridad de las propuestas, respetando dependencias y compromisos. Tener en cuenta fecha, hora, ubicación, agenda,
 energía, cansancio, clima, trayectos, duración, dependencias e historial. Usar tiempos predefinidos y
 mediciones aprendidas cuando haya muestras suficientes. Reservar márgenes solo por preparación,
 desplazamiento o dependencia. Replanificar lo necesario conservando compromisos, actividades
@@ -55,3 +56,11 @@ Reutilizar preparaciones y duchas compatibles. Si no cabe, mostrar un conflicto 
 - Una devolución corrige la categoría original cuando corresponde.
 - Distinguir recibo previsto de confirmado. Separar ahorro protegido, objetivos, colchón y deuda.
 - Preservar conciliación, saldos e históricos. No borrar movimientos al cerrar el mes.
+
+## Continuaciones parciales
+
+Una actividad flexible o con franja puede registrar avance y una nueva duración pendiente.
+El avance conserva el tiempo transcurrido cuando había temporizador, mantiene la actividad
+pendiente y solo permite la recompensa habitual al completarla. Una dependencia elegida
+debe constar como completada antes de que el plan vuelva a ofrecer la continuación.
+En el caso del dormitorio se puede elegir o incorporar la recogida del vestidor.

@@ -1052,15 +1052,17 @@ function opportunityScore(x, d) {
                   ? 200
                   : 100;
   if (x[4] === 'conditional') return 100000;
+  // La preferencia del ritual orienta las propuestas de los huecos, tras las dependencias.
+  const dayPriority = dayPreferences(d).priorities.includes(x[2]) ? 150 : 0;
   if (x[2] === 'Casa' && Number(x[5]) > 0) {
     let freq = Number(x[5]),
       late = age === null ? 0 : Math.max(0, age - freq);
-    return Math.min(
+    return dayPriority + Math.min(
       800,
       base + Math.min(450, late * 25 + Math.floor((late / freq) * 100)) + (age === null ? 30 : 0)
     );
   }
-  return base + Math.min(90, age === null ? 30 : Math.max(0, age) * 3);
+  return dayPriority + base + Math.min(90, age === null ? 30 : Math.max(0, age) * 3);
 }
 function domesticRoom(x) {
   if (x[2] !== 'Casa') return '';

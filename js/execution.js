@@ -80,6 +80,7 @@ function executionConflict(p, i, n, end, d) {
   ].find((x) => x.start < end && x.end > n);
 }
 function executionStart(p, i, n, d) {
+  if (continuationBlocker(i)) return false;
   let t = s.tasks.find((t) => t.id === i.taskId);
   if (
     ['tender-la-ropa', 'recoger-la-ropa-seca'].includes(t?.optionalKey) &&
@@ -248,7 +249,7 @@ function updateRunClocks() {
   }
 }
 function executionButtons(i, d) {
-  if (d !== day() || i.status !== 'pending' || (i.outing && i.unscheduled)) return '';
+  if (d !== day() || i.status !== 'pending' || (i.outing && i.unscheduled) || continuationBlocker(i)) return '';
   if (i.run) {
     let r = i.run;
     return (

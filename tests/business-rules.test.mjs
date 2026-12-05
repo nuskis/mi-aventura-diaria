@@ -128,3 +128,18 @@ test('Finance-only local state is meaningful for migration', () => {
   assert.ok(!meaningful({}));
   assert.ok(meaningful({tasks:[{}]}));
 });
+
+test('Las áreas elegidas en el ritual favorecen las propuestas automáticas', () => {
+  const score = loadFunction('js/household-catalog.js', 'opportunityScore', {
+    s: {},
+    opportunityAge: () => null,
+    dayPreferences: () => ({ priorities: ['Casa', 'Organización'] }),
+  });
+  const date = '2026-12-05';
+  assert.ok(score(['wardrobe', 'Vestidor', 'Casa', 5, 'habitual', 1], date) >
+    score(['hobby', 'Afición', 'Hobbies', 5, 'habitual', 1], date));
+  assert.ok(score(['organization', 'Pendiente', 'Organización', 10, 'periodic', 0], date) >
+    score(['reading', 'Lectura', 'Hobbies', 10, 'periodic', 0], date));
+  assert.ok(score(['laundry', 'Tender', 'Casa', 5, 'conditional', 0], date) >
+    score(['wardrobe', 'Vestidor', 'Casa', 5, 'habitual', 1], date));
+});

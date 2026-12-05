@@ -123,7 +123,7 @@ function ritual() {
     ],
     [
       '¿Qué necesitas priorizar?',
-      `<div class="ritual-options">${cats.map((c) => `<label class="ritual-choice"><input type="checkbox" name="priorityArea" value="${esc(c)}" ${(l.priorities || []).includes(c) ? 'checked' : ''}><span>${esc(c)}</span></label>`).join('')}</div>`,
+      `<div class="ritual-options">${cats.map((c) => `<label class="ritual-choice"><input type="checkbox" name="priorityArea" value="${esc(c)}" ${(l.priorities || []).includes(c) ? 'checked' : ''}><span>${esc(c)}</span></label>`).join('')}</div><small>Al guardar el ritual, estas áreas tendrán preferencia en los huecos disponibles.</small>`,
     ],
     [
       '¿Qué te apetece hacer hoy?',
@@ -655,7 +655,8 @@ function eligibleTask(t, d) {
     !t.done &&
     !t.outing &&
     (!t.autoGap || t.date === d) &&
-    (!t.optionalKey || t.date === d || t.laundryStart || t.laundryFollowup) &&
+    (!t.optionalKey || t.date === d || t.laundryStart || t.laundryFollowup ||
+      ((t.continuation || t.carryContinuation) && (!t.optionalContext || t.optionalContext === dayPreferences(d).context))) &&
     (!t.routineKey || t.date === d) &&
     (!t.date || t.date <= d) &&
     (t.kind !== 'fixed' || (t.date || day()) === d)

@@ -13,9 +13,9 @@ function recoverPastMissions(d) {
         t &&
         !t.done &&
         !t.routineKey &&
-        !t.optionalKey &&
+        (!t.optionalKey || t.continuation || t.carryContinuation) &&
         !t.autoGap &&
-        !t.keepDate &&
+        (!t.keepDate || t.continuation || t.carryContinuation) &&
         !workTask(i) &&
         i.kind !== 'fixed'
       );
@@ -352,6 +352,7 @@ function fillAutoGaps(p, d, start) {
             !i.run &&
             i.kind !== 'fixed' &&
             !workTask(i) &&
+            !continuationBlocker(i) &&
             !/:(teeth|postbreakfast|prebreakfast|gym|shower)$/.test(
               s.tasks.find((t) => t.id === i.taskId)?.routineKey || ''
             ) &&
@@ -876,6 +877,7 @@ const routineDependencyRules = {
 };
 // Devuelve las restricciones temporales y bloqueos derivados de otras actividades.
 function activityDependencies(p, i, d) {
+  if (continuationBlocker(i)) return { blocked: true, earliest: 0 };
   let key = s.tasks
       .find((t) => t.id === i.taskId)
       ?.routineKey?.split(':')
@@ -903,6 +905,7 @@ function mandatoryActivity(i) {
 }
 function planningPriority(i) {
   if (mandatoryActivity(i)) return 120;
+  if (s.tasks.some((task) => !task.done && task.continuation?.after === i.taskId)) return 92;
   let t = s.tasks.find((t) => t.id === i.taskId) || {},
     k = t.routineKey?.split(':').at(-1);
   let training = s.tasks.some(

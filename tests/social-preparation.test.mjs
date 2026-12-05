@@ -17,7 +17,7 @@ function scenario({ imported = [], tasks = [], items = [], preferences = {}, wor
     isAutoWork: () => false,
     executionEnd: (item) => item.end,
   });
-  for (const script of ['google-calendar', 'outings', 'planning']) {
+  for (const script of ['google-calendar', 'outings', 'continuation', 'planning']) {
     vm.runInContext(readFileSync('js/' + script + '.js', 'utf8'), context);
   }
   return {
