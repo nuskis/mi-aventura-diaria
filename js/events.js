@@ -426,7 +426,7 @@ document.addEventListener('submit', (e) => {
   }
   save();
 });
-document.addEventListener('click', (e) => {
+document.addEventListener('click', async (e) => {
   let b = e.target.closest('[data-tab],[data-action]');
   if (!b) return;
   if (b.dataset.tab) {
