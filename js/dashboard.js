@@ -130,11 +130,12 @@ function currentActivityOptions(i) {
 function currentActivityCard(p, item, date) {
   const label = item.run ? 'EN CURSO' : item.unscheduled ? 'SIN HUECO' :
     item.start <= nowMinutes() ? 'ACTIVIDAD ACTUAL' : 'PRÓXIMA ACTIVIDAD';
+  const priority = s.tasks.some((task) => task.id === item.taskId && task.priority);
   const complete = item.run ? '' :
     '<button data-action="plan-done" data-id="' + esc(item.id) + '">✓ Hecho</button>';
   const completion = complete + continuationControls(item);
   return '<div class="mission"><div class="current-activity"><small>' + label +
-    (item.unscheduled ? '' : ' · ' + clock(item.start)) + '</small><h3>' + esc(item.name) +
+    (priority ? ' · ★ PRIORITARIA' : '') + (item.unscheduled ? '' : ' · ' + clock(item.start)) + '</small><h3>' + esc(item.name) +
     '</h3>' + executionButtons(item, date) +
     (completion ? '<div class="actions">' + completion + '</div>' : '') +
     currentActivityOptions(item) + '</div>' + nextActivity(p, item, date) + '</div>';

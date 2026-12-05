@@ -44,6 +44,27 @@ function normalizePlans() {
       return true;
     });
 }
+function getOrCreateDayPlan(date) {
+  const preferences = dayPreferences(date);
+  const start = date === day() ? nowMinutes() : parseClock(preferences.wake);
+  return ((s.plans ??= {})[date] ??= {
+    start, end: Math.max(start, parseClock(preferences.end)), items: [],
+  });
+}
+
+// Una ventana creada para rellenar un hueco se puede mover al dar prioridad a la misión.
+function releasePriorityGap(task, item) {
+  if (!task?.priority || !task.autoGap || item.status !== 'pending' || item.run) return;
+  delete task.autoGap;
+  if (task.kind === 'window' && task.to - task.from === task.mins) {
+    task.kind = item.kind = 'flex';
+    delete task.from;
+    delete task.to;
+    delete item.from;
+    delete item.to;
+  }
+}
+
 // Traslada misiones flexibles sin hueco a una jornada futura; protege compromisos y rutinas.
 function overflow(p, d) {
   if (d < day()) return;
@@ -56,7 +77,7 @@ function overflow(p, d) {
       !i.unscheduled ||
       i.kind === 'fixed' ||
       s.tasks.find((t) => t.id === i.taskId)?.routineKey ||
-      s.tasks.find((t) => t.id === i.taskId)?.keepDate ||
+      s.tasks.some((t) => t.id === i.taskId && (t.keepDate || t.priority)) ||
       workTask(i) ||
       s.tasks.find((t) => t.id === i.taskId)?.optionalKey
     )
@@ -844,6 +865,7 @@ function reschedule(p, start, d = planDate()) {
       if (!p.items.some((i) => i.taskId === t.id)) p.items.push(planItem(t));
   }
   if (d >= day()) syncOutings(p, d, start);
+  for (const item of p.items) releasePriorityGap(s.tasks.find((task) => task.id === item.taskId), item);
   clearAutoGaps(p, d);
   syncLaundryFollowup(p, d);
   syncLaundryStart(p, d);
@@ -912,6 +934,9 @@ function planningPriority(i) {
   if (s.tasks.some((task) => !task.done && task.continuation?.after === i.taskId)) return 92;
   let t = s.tasks.find((t) => t.id === i.taskId) || {},
     k = t.routineKey?.split(':').at(-1);
+  // Conserva las necesidades básicas por delante de las prioridades manuales.
+  if (t.priority && !isAutoWork(t) && !['lunch', 'breakfast', 'dinner', 'morning', 'night', 'teeth', 'prebreakfast'].includes(k))
+    return 96;
   let training = s.tasks.some(
     (x) => x.routineKey === 'routine:' + (t.date || day()) + ':gym' && !x.done
   );

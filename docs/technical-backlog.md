@@ -19,6 +19,7 @@ Supabase y Google Calendar se describen en la [arquitectura](architecture.md) y 
 | 0.16.87 | Acciones de la actividad actual agrupadas y ensayo reversible del cifrado financiero en entorno aislado. |
 | 0.16.88 | Selección explícita de tareas para Hoy, desbloqueo cifrado de Dinero y protección del sobre en sincronización. |
 | 0.16.89 | Buscador de tareas para Hoy y activación voluntaria de Dinero con copia comprobada. |
+| 0.16.90 | Las prioridades manuales reajustan la jornada y avisan por nombre cuando no caben. |
 
 Las PR #3 y #4 introdujeron copias cifradas y la reserva social preliminar. La PR #4 corrigió
 también la captura del estado para exportación y quedó incorporada en `dc8109a`.

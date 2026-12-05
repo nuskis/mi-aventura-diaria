@@ -43,6 +43,18 @@ function openMissionEditor(t) {
     '><span>Prioritaria</span></label><small class="muted">La fecha elegida se conserva aunque no haya hueco. Las citas fijas no se desplazan.</small><div class="actions"><button type="button" data-action="mission-edit-cancel">Cancelar</button><button class="primary">Guardar y reajustar</button></div></form>';
   if (!dialog.open) dialog.showModal();
 }
+function rescheduleMissionPriority(task) {
+  const date = day();
+  const currentOrFuture = Object.entries(s.plans || {}).find(([d, plan]) =>
+    d >= date && plan.items.some((item) => item.taskId === task.id));
+  const target = currentOrFuture?.[0] ?? (task.date > date ? task.date : date);
+  const plan = currentOrFuture?.[1] ||
+    (task.priority && eligibleTask(task, target) ? getOrCreateDayPlan(target) : null);
+  if (!plan) return;
+  if (!plan.items.some((item) => item.taskId === task.id)) plan.items.push(planItem(task));
+  reschedule(plan, target === date ? nowMinutes() : plan.start, target);
+}
+
 function applyMissionEdit(t, v) {
   if (!t || t.done || isAutoWork(t)) return 'No se puede editar esta misión.';
   let loc = missionLocation(t),
@@ -71,6 +83,14 @@ function applyMissionEdit(t, v) {
   let source = s.plans?.[loc.d],
     old = loc.i;
   if (old && old.status === 'done') return 'La misión está completada.';
+  const editedTiming = timing.kind !== t.kind ||
+    (timing.kind === 'window' && (timing.from !== t.from || timing.to !== t.to)) ||
+    (timing.kind === 'fixed' && timing.at !== t.at);
+  if (editedTiming) delete t.autoGap;
+  else if (v.priority && t.autoGap && t.kind === 'window' && t.to - t.from === t.mins) {
+    timing = { kind: 'flex', at: undefined, from: undefined, to: undefined };
+    delete t.autoGap;
+  }
   let affected = new Set();
   for (let [date, p] of Object.entries(s.plans || {})) {
     if (p.items.some((i) => i.taskId === t.id)) {

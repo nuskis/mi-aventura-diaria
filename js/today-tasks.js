@@ -32,6 +32,7 @@ function openTodayTaskPicker() {
   const dialog = recoveryDialog('today-task-picker',
     '<form data-form="today-add-task"><h2>Añadir tarea a hoy</h2>' +
     '<label>Buscar tarea<input type="search" autocomplete="off" autofocus></label>' +
+    '<label class="wish-check"><input type="checkbox" name="priority"><span>Marcar la tarea elegida como prioritaria</span></label>' +
     '<div class="today-task-results"></div>' +
     '<div class="actions"><button type="button" data-action="today-task-close">Cancelar</button></div></form>');
   const search = dialog.querySelector('input');
@@ -44,22 +45,21 @@ function openTodayTaskPicker() {
   refreshResults();
 }
 
-function addTaskToToday(value) {
+function addTaskToToday(value, priority = false) {
   const date = day();
   const { pending, suggestions } = todayTaskChoices(date);
   const choice = [...pending, ...suggestions].find((entry) => entry.value === value);
   if (!choice) return null;
   const preferences = dayPreferences(date);
   const now = nowMinutes();
-  const plan = ((s.plans ??= {})[date] ??= {
-    start: now, end: Math.max(now, parseClock(preferences.end)), items: [],
-  });
+  const plan = getOrCreateDayPlan(date);
   const task = choice.task || {
     id: uid(), name: choice.name, cat: choice.category, mins: choice.mins, date,
     optionalKey: choice.key, optionalContext: preferences.context,
     kind: 'flex', priority: false, done: false,
   };
   if (!choice.task) s.tasks.push(task);
+  if (priority) task.priority = true;
   task.keepDate = true;
   const item = planItem(task);
   plan.items.push(item);

@@ -12,7 +12,7 @@ document.addEventListener('submit', (e) => {
     case 'today-add-task': {
       const choice = e.submitter?.value;
       if (!choice) return;
-      const item = addTaskToToday(choice);
+      const item = addTaskToToday(choice, !!v.priority);
       if (!item) {
         alert('⚠️ Esta tarea ya está programada o no está disponible.');
         return;
@@ -1102,11 +1102,13 @@ document.addEventListener('click', async (e) => {
       document.getElementById('mission-editor-dialog')?.close();
       return;
     case 'priority':
+      if (!t || t.done || isAutoWork(t)) return;
       if (!t.priority && s.tasks.filter((t) => t.priority && !t.done).length >= 3) {
         alert('Ya tienes tres prioridades pendientes.');
         return;
       }
       t.priority = !t.priority;
+      rescheduleMissionPriority(t);
       break;
     case 'habit-edit': {
       if (!h) return;
