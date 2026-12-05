@@ -64,7 +64,7 @@ function outingPlanSegments(p, d) {
     const leave = event.start - (settings.outbound || 0);
     const recentShower = p.items.some((i) => {
       const task = s.tasks.find((t) => t.id === i.taskId);
-      return (i.status === 'done' || i.run) && task?.routineKey?.endsWith(':shower') &&
+      return (i.status === 'done' || i.run) && !i.showerCovered && task?.routineKey?.endsWith(':shower') &&
         i.end <= leave && i.end >= leave - 120;
     });
     if (settings.shower && !recentShower) steps.unshift(['shower', 'Ducharme antes de salir', settings.shower]);
@@ -86,6 +86,7 @@ function outingPlanSegments(p, d) {
         segments.push({
           event, key, name: segmentName, at: start, duration: finish - start,
           date: offset ? datePlus(d, offset) : d, crossesDay: split || offset !== 0,
+          completesStep: offset === lastOffset,
         });
       }
     }
@@ -185,6 +186,31 @@ function fitPetFeedingAroundPreparation(plan, segments, reserved, existing, date
   reserved.push(...meals);
 }
 
+// La ducha reservada para una salida sustituye el paso de ducharse, y el resto
+// de la rutina sigue disponible. El ajuste desaparece si se retira esa reserva.
+function syncDailyShower(plan, date) {
+  const hasOutingShower = plan.items.some((item) =>
+    item.outing && item.status !== 'skipped' && !item.unscheduled &&
+    (item.outingStep === 'shower' || (!item.outingStep && item.name === 'Ducharme antes de salir'))
+  );
+  for (const item of plan.items) {
+    if (item.status !== 'pending' || item.run || !s.tasks.some((task) =>
+      task.id === item.taskId && task.routineKey?.endsWith(':shower'))) continue;
+
+    if (item.showerCovered) {
+      if (item.name === 'Arreglo personal') Object.assign(item, item.showerCovered);
+      delete item.showerCovered;
+    }
+    if (!hasOutingShower) continue;
+    const steps = executionSteps(item, date);
+    const shower = steps.find((step) => step.name === 'Ducharme');
+    if (!shower || steps.length === 1) continue;
+    item.showerCovered = { name: item.name, duration: item.duration };
+    item.name = 'Arreglo personal';
+    item.duration = Math.max(1, item.duration - shower.mins);
+  }
+}
+
 // Mantiene los pasos terminados o en ejecución aunque el compromiso cambie de hora.
 function syncOutings(p, d, start) {
   const existing = new Map(p.items.filter((i) => i.outing).map((i) => [i.taskId, i]));
@@ -207,7 +233,7 @@ function syncOutings(p, d, start) {
   const daySegments = segments.filter((entry) => entry.date === d);
   fitPetFeedingAroundPreparation(p, daySegments, reserved, existing, d, earliest);
   for (const segment of daySegments.sort((a, b) => a.at - b.at)) {
-    const { event, key, name, at, duration, crossesDay } = segment;
+    const { event, key, name, at, duration, crossesDay, completesStep } = segment;
     const taskId = JSON.stringify(['outing', d, event.key, key]);
     const old = existing.get(taskId);
     if (old && (old.status !== 'pending' || old.run || old.kind !== 'fixed')) continue;
@@ -228,12 +254,14 @@ function syncOutings(p, d, start) {
     if (stored) Object.assign(stored, task);
     else s.tasks.push(task);
     pending.push({ ...old, id: taskId, taskId, name, duration, at, start: at, end: at + duration,
-      kind: 'fixed', status: 'pending', outing: event.key, outingSourceDate: event.sourceDate, unscheduled: !!reason });
+      kind: 'fixed', status: 'pending', outing: event.key, outingSourceDate: event.sourceDate,
+      outingStep: completesStep ? key : null, unscheduled: !!reason });
   }
   p.items = p.items.filter((i) => !i.outing || i.run || i.status !== 'pending' || i.kind !== 'fixed').concat(pending);
   const kept = new Set(p.items.map((i) => i.taskId));
   s.tasks = s.tasks.filter((t) => !t.outing || t.date !== d || kept.has(t.id));
   p.outingConflicts = conflicts;
+  syncDailyShower(p, d);
 }
 
 function outingButton(key) {
@@ -273,7 +301,7 @@ function openOutingEditor(event) {
     ).join('') + '</select></label>' +
     '<label class="wish-check"><input type="checkbox" name="reusePreparation"' +
     (settings.reusePreparation ? ' checked' : '') + '><span>Ya voy arreglada para este plan</span></label>' +
-    minutes('shower', 'Ducha adicional (minutos)') +
+    minutes('shower', 'Ducha antes del evento (minutos)') +
     minutes('outbound', 'Trayecto de ida (minutos)') + minutes('return', 'Trayecto de vuelta (minutos)') +
     '<div class="actions"><button type="button" data-action="outing-close">Cancelar</button>' +
     '<button class="primary">Guardar y reajustar</button></div></form>';
