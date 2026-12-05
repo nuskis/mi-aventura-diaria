@@ -29,20 +29,24 @@ function scenario(kind = 'flex', taskFields = {}, itemFields = {}) {
     uid: () => String(++nextId),
     isPetFeeding: (activity) => !!activity?.pet,
     isAutoWork: (task) => /:work\d+$/.test(task?.routineKey ?? ''),
-    dayPreferences: () => ({ context: 'Viaje', workToday: !!taskFields.routineKey, priorities: [] }),
+    dayPreferences: () => ({ context: taskFields.optionalKey ? 'Valladolid' : 'Viaje', workToday: !!taskFields.routineKey, priorities: [] }),
     routineConfig: () => ({ workTarget: 60, microbreaks: false }),
     ensureRoutine: () => {},
     googleBlocks: () => [],
     googleEvents: () => [],
     laundryState: () => null,
     optionalChoices: () => [],
+    activityCatalog: () => [['recoger-objetos-vestidor', 'Recoger el vestidor', 'Casa', 5]],
+
     executionEnd: (activity) => activity.end,
   });
-  for (const script of ['execution', 'outings', 'planning', 'dashboard', 'events']) {
+  for (const script of ['execution', 'outings', 'continuation', 'planning', 'dashboard', 'events']) {
     vm.runInContext(readFileSync('js/' + script + '.js', 'utf8'), context);
   }
   return {
-    task, item, plan,
+    task, item, plan, state,
+    saveProgress: (minutes, after) => context.saveContinuation(plan, item, date, minutes, after),
+    start: () => context.executionStart(plan, item, 545, date),
     options: () => context.currentActivityOptions(item),
     click: (action) => handlers.click({ target: { closest: () => ({ dataset: { action, id: item.id } }) } }),
     saves: () => saves,
@@ -91,4 +95,37 @@ test('Las actividades fijas, en ejecución y de alimentación conservan sus prot
     assert.equal(quest.item.status, 'pending');
     assert.equal(quest.saves(), 0);
   }
+});
+
+test('El dormitorio queda pendiente y el vestidor desbloquea su continuación', async () => {
+  const quest = scenario('window', {
+    optionalKey: 'recoger-objetos-dormitorio', autoGap: true, cat: 'Casa',
+  }, { from: 540, to: 570, run: { started: 536, pauses: [{ start: 537, end: 538 }] } });
+  assert.equal(quest.saveProgress(7, 'dressing-room'), true);
+  quest.replan();
+  const prerequisite = quest.plan.items.find((item) => item.name === 'Recoger el vestidor');
+  assert.equal(quest.item.run, undefined);
+  assert.equal(quest.task.continuation.records[0].elapsed, 3);
+  assert.equal(quest.item.duration, 7);
+  assert.equal(quest.item.unscheduled, true);
+  assert.equal(quest.task.done, false);
+  assert.equal(quest.start(), false);
+  await quest.click('plan-done');
+  assert.equal(quest.task.done, false);
+  assert.equal(prerequisite.unscheduled, false);
+  quest.state.tasks.find((task) => task.id === prerequisite.taskId).done = true;
+  prerequisite.status = 'done';
+  quest.replan();
+  assert.equal(quest.item.unscheduled, false);
+  assert.ok(quest.item.start >= prerequisite.end);
+  assert.equal(quest.state.tasks.filter((task) => task.id === quest.task.id).length, 1);
+});
+
+test('Puede guardar avance sin declarar una dependencia', () => {
+  const quest = scenario();
+  assert.equal(quest.saveProgress(8, ''), true);
+  quest.replan();
+  assert.equal(quest.item.status, 'pending');
+  assert.equal(quest.item.duration, 8);
+  assert.equal(quest.item.start, 541);
 });

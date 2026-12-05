@@ -9,6 +9,17 @@ document.addEventListener('submit', (e) => {
     name = (v.name || '').trim(),
     id = uid();
   switch (f.dataset.form) {
+    case 'activity-progress': {
+      const plan = getPlan();
+      const item = plan?.items.find((entry) => entry.id === f.dataset.id);
+      if (planDate() !== day() || !item || !saveContinuation(plan, item, day(), Number(v.minutes), v.after)) {
+        alert('⚠️ Revisa los minutos y la actividad que debe terminar primero.');
+        return;
+      }
+      document.getElementById('continuation-editor')?.close();
+      reschedule(plan, planNow());
+      break;
+    }
     case 'outing-edit': {
       const d = planDate();
       if (d < day()) return;
@@ -571,6 +582,16 @@ document.addEventListener('click', async (e) => {
     case 'logout-proxy':
       $('logout').click();
       return;
+    case 'progress-close':
+      document.getElementById('continuation-editor')?.close();
+      return;
+    case 'progress-edit': {
+      const plan = getPlan();
+      const item = plan?.items.find((entry) => entry.id === id);
+      if (planDate() === day() && item && canRecordProgress(item))
+        openContinuationEditor(plan, item, day());
+      return;
+    }
     case 'outing-close':
       document.getElementById('outing-editor')?.close();
       return;
@@ -927,6 +948,7 @@ document.addEventListener('click', async (e) => {
           task.doneDate = null;
         }
       }
+      if (a === 'plan-done' && continuationBlocker(i)) return;
       if (a === 'plan-done' && i.outing && i.unscheduled) return;
       if (a === 'plan-done' && planDate() > day()) {
         alert('No puedes completar una actividad futura.');
@@ -1016,7 +1038,7 @@ document.addEventListener('click', async (e) => {
       break;
     }
     case 'task-toggle': {
-      if (!t) return;
+      if (!t || (!t.done && continuationBlocker({ taskId: t.id }))) return;
       if (
         !t.done &&
         ((t.date && t.date > day()) ||
