@@ -55,3 +55,18 @@ test('Conflicting pending state remains intact and blocks editing and writes', a
   vm.runInContext('queueSync()', harness.context);
   assert.equal(harness.writes.length, 0);
 });
+
+test('Pending changes with the same revision are restored and sent', async () => {
+  const pending = { data: { tasks: ['local'] }, revision: '2026-01-01T00:00:00.000Z', dirty: true };
+  const harness = createHarness({ data: { tasks: ['remote'] }, updated_at: pending.revision }, pending);
+  await harness.enter();
+  assert.equal(harness.context.s.tasks[0], 'local');
+  assert.equal(harness.writes.length, 1);
+  assert.equal(harness.writes[0].data.tasks[0], 'local');
+});
+
+test('Finance-only backups are meaningful', () => {
+  const harness = createHarness(null);
+  assert.equal(vm.runInContext('meaningful({finance:{accounts:[]}})', harness.context), true);
+  assert.ok(!vm.runInContext('meaningful({})', harness.context));
+});
