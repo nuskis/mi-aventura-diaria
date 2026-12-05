@@ -201,6 +201,11 @@ function googleEventBlocks(e, from, until, mode = 'busy') {
         key: JSON.stringify([e.calendarKey || '', e.id || e.summary || '', d, start, end]),
         allDay: all,
         continues: a < lo,
+        outingEnd: !all && a >= lo && b >= hi
+          ? googleLocalDate(b) === datePlus(d, 1)
+            ? 1440 + b.getHours() * 60 + b.getMinutes() + Number(b.getSeconds() > 0)
+            : 2880
+          : undefined,
         occurrence: e.iCalUID ? JSON.stringify([e.iCalUID, e.originalStartTime?.dateTime || '', d]) :
           e.id ? JSON.stringify([e.calendarKey || '', e.id, d]) : undefined,
         type: e.eventType || 'default',

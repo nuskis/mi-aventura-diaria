@@ -14,6 +14,11 @@ function scenario({ imported = [], tasks = [], items = [], preferences = {}, wor
   const context = vm.createContext({
     s: state, day: () => date, nowMinutes: () => 540, planDate: () => date,
     document: { addEventListener() {} },
+    datePlus: (source, offset) => {
+      const cursor = new Date(source + 'T12:00:00Z');
+      cursor.setUTCDate(cursor.getUTCDate() + offset);
+      return cursor.toISOString().slice(0, 10);
+    },
     isAutoWork: () => false,
     executionEnd: (item) => item.end,
   });
@@ -104,4 +109,65 @@ test('Una ocurrencia duplicada conserva sus ajustes si cambia de hora', () => {
   replan();
   assert.equal(plan.items.length, 0);
   assert.equal(context.outingPreferences({ key: 'google:single-event' }).outbound, 20);
+});
+
+test('Una vuelta atraviesa medianoche en dos tramos incluso fuera del horario ordinario', () => {
+  const dinner = { id: 'late', name: 'Cena con amigos', cat: 'Ocio', kind: 'fixed' };
+  const { plan, context, replan } = scenario({
+    tasks: [dinner],
+    items: [{ taskId: dinner.id, name: dinner.name, kind: 'fixed', at: 1380, duration: 50, status: 'pending' }],
+    preferences: { 'manual:late': { type: 'none', return: 30 } },
+  });
+  const tomorrow = { start: 420, end: 1320, items: [] };
+  context.s.plans['2026-12-06'] = tomorrow;
+  plan.end = 1320;
+  replan();
+  context.syncOutings(tomorrow, '2026-12-06', tomorrow.start);
+  const first = plan.items.find((item) => item.outing);
+  const second = tomorrow.items.find((item) => item.outing);
+  assert.deepEqual([first.start, first.end, first.unscheduled], [1430, 1440, false]);
+  assert.deepEqual([second.start, second.end, second.unscheduled], [0, 20, false]);
+  assert.equal(first.outing, second.outing);
+  assert.equal(context.findOutingEvent(second.outing, '2026-12-06').sourceDate, date);
+  // Cambiar la duración retira el tramo pendiente sobrante sin duplicar la reserva.
+  context.s.outingPreferences['manual:late'].return = 10;
+  replan();
+  context.syncOutings(tomorrow, '2026-12-06', tomorrow.start);
+  assert.equal(tomorrow.items.length, 0);
+});
+
+test('Calendar conserva el final real de un evento nocturno y detecta un choque en la vuelta', () => {
+  const { context } = scenario();
+  const tomorrow = '2026-12-06';
+  context.s.googleAgenda.blocks = Array.from(context.googleEventBlocks({
+    id: 'nocturno', summary: 'Cena con amigos',
+    start: { dateTime: '2026-12-05T23:00:00' }, end: { dateTime: '2026-12-06T00:30:00' },
+  }, date, '2026-12-07'));
+  const [event] = context.googleEvents(date);
+  assert.equal(event.end, 1440);
+  assert.equal(event.outingEnd, 1470);
+  context.s.outingPreferences['google:' + event.occurrence] = { type: 'none', return: 20 };
+  const next = { start: 420, end: 1320, items: [
+    { taskId: 'fixed', name: 'Compromiso', kind: 'fixed', at: 40, duration: 10, status: 'pending' },
+  ] };
+  context.s.plans[tomorrow] = next;
+  context.syncOutings(next, tomorrow, next.start);
+  const arrival = next.items.find((item) => item.outing);
+  assert.deepEqual([arrival.start, arrival.end, arrival.unscheduled], [30, 50, true]);
+  assert.equal(next.outingConflicts.length, 1);
+});
+
+test('El trayecto de ida se divide si la salida es el día anterior', () => {
+  const { plan, context, replan } = scenario({
+    items: [{ taskId: 'early', name: 'Vuelo', kind: 'fixed', at: 10, duration: 60, status: 'pending' }],
+    preferences: { 'manual:early': { type: 'none', outbound: 30 } },
+  });
+  const previous = { start: 420, end: 1320, items: [] };
+  context.s.plans['2026-12-04'] = previous;
+  replan();
+  context.syncOutings(previous, '2026-12-04', previous.start);
+  const morning = plan.items.find((item) => item.outing);
+  const evening = previous.items.find((item) => item.outing);
+  assert.deepEqual([evening.start, evening.end], [1420, 1440]);
+  assert.deepEqual([morning.start, morning.end], [0, 10]);
 });
