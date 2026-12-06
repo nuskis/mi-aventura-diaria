@@ -99,14 +99,18 @@ const recipesByMoment = {
   ],
 };
 
+function recipeSourceLink(url) {
+  return url ? '<p><a href="' + esc(url) + '" target="_blank" rel="noopener noreferrer">Ver receta que sirvió de inspiración</a></p>' : '';
+}
+
 function recipeCard(recipe, moment, index) {
-  const [name, dayType, minutes, ingredients, steps, note] = recipe;
+  const [name, dayType, minutes, ingredients, steps, note, source] = recipe;
   const time = String(Math.floor(minutes / 60)).padStart(2, '0') + ':' + String(minutes % 60).padStart(2, '0');
   return '<details class="recipe-card" data-recipe-moment="' + moment + '" data-recipe-day="' + dayType + '">' +
     '<summary><strong>' + esc(name) + '</strong> <small>' + time + ' · ' + recipeDayTypes[dayType] + '</small></summary>' +
     '<p class="muted">1 ración</p>' + (note ? '<p>' + esc(note) + '</p>' : '') +
     '<ol>' + steps.map((step) => '<li>' + esc(step) + '</li>').join('') + '</ol>' +
-    '<form data-form="recipe-ingredients" data-moment="' + moment + '" data-index="' + index + '">' +
+    recipeSourceLink(source) + '<form data-form="recipe-ingredients" data-moment="' + moment + '" data-index="' + index + '">' +
     '<fieldset><legend>Marca los ingredientes que te faltan</legend>' +
     ingredients.map(([product, amount], ingredientIndex) =>
       '<label><input type="checkbox" name="ingredients" value="' + ingredientIndex + '"> ' +
@@ -122,7 +126,10 @@ function shoppingRecipes() {
     '<option value="training">Entreno</option><option value="rest">Descanso</option></select></div></div>' +
     Object.entries(recipesByMoment).map(([moment, recipes]) =>
       '<section data-recipe-group><h3>' + recipeMoments[moment] + '</h3>' +
-      recipes.map((recipe, index) => recipeCard(recipe, moment, index)).join('') + '</section>').join('') +
+      recipes.map((recipe, index) => {
+        const weekly = weeklyRecipeEntry(moment, index);
+        return !weekly || savedWeeklyRecipe(weekly) ? recipeCard(recipe, moment, index) : '';
+      }).join('') + '</section>').join('') +
     '<p data-recipe-empty hidden>No hay recetas con estos filtros.</p></details>';
 }
 

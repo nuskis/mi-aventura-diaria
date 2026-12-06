@@ -11,6 +11,10 @@ document.addEventListener('submit', (e) => {
   let f = e.target;
   if (!f.dataset.form) return;
   e.preventDefault();
+  if (f.dataset.form === 'weekly-recipe-plan') {
+    addWeeklyRecipeToMenu(f, new FormData(f).get('date'));
+    return;
+  }
   if (f.dataset.form === 'meal-plan-shopping') {
     addMealPlanShopping(f);
     return;
@@ -577,6 +581,9 @@ document.addEventListener('click', async (e) => {
       return;
     case 'today-task-close':
       document.getElementById('today-task-picker')?.close();
+      return;
+    case 'weekly-recipe-save':
+      saveWeeklyRecipe(b);
       return;
     case 'meal-plan-generate':
       regenerateMealPlan(b);

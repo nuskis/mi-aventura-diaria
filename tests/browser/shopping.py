@@ -125,6 +125,30 @@ with sync_playwright() as playwright:
     recipe.get_by_role('button', name='Añadir a Compra').click()
     expect(recipe.get_by_role('status')).to_have_text('Los ingredientes seleccionados ya están pendientes.')
     page.get_by_role('button', name='Quitar Plátano', exact=True).click()
+    page.get_by_text('Recetas de la semana', exact=True).click()
+    weekly = page.locator('.weekly-recipes')
+    card = weekly.locator('section').first
+    title = card.get_by_role('heading').inner_text()
+    expect(weekly.locator('section')).not_to_have_count(0)
+    assert weekly.locator('section').count() <= 2
+    assert page.evaluate("""() => {
+      const days = proposedMealPlan();
+      const selected = days.flatMap(day => day.meals).filter(meal => meal.selected);
+      return selected.every(meal => !weeklyRecipeEntry(meal.moment, meal.selected.index));
+    }""")
+    card.get_by_role('button', name='Guardar en Recetario').click()
+    expect(card.get_by_role('button', name='Guardada en Recetario')).to_be_disabled()
+    if card.get_by_role('button', name='Añadir al menú').count() == 0:
+        page.evaluate("""() => {
+          s.dayPreferences[day()].training = 'Sí';
+          render();
+        }""")
+        page.get_by_text('Recetas de la semana', exact=True).click()
+    card.get_by_role('button', name='Añadir al menú').click()
+    expect(page.locator('[data-meal-status]')).to_contain_text('Receta añadida al menú')
+    assert page.locator('.meal-plan select option:checked').all_text_contents().count(title) == 1
+    page.get_by_text('Recetario', exact=True).click()
+    expect(page.locator('.recipe-book').get_by_text(title, exact=True)).to_be_visible()
     page.get_by_label('Producto', exact=True).fill('Producto de prueba')
     page.get_by_role('button', name='Añadir producto', exact=True).click()
     expect(page.get_by_text('Compra sugerida en Froiz.')).to_be_visible()

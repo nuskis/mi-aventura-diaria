@@ -57,8 +57,11 @@ function proposedMealPlan() {
 
     const mealsForDay = new Map();
     const meals = moments.map((moment) => {
-      const options = mealPlanOptions(moment, training);
       const chosen = saved.meals?.[moment];
+      const options = mealPlanOptions(moment, training).filter(({ index }) => {
+        const entry = weeklyRecipeEntry(moment, index);
+        return !entry || index === chosen || savedWeeklyRecipe(entry);
+      });
       if (chosen === 'none') return { moment, options, selected: null };
       const manual = options.find(({ index }) => index === chosen);
       const pairedAfter = moment === 'after' && mealsForDay.get('before')?.index === 0;
@@ -75,7 +78,8 @@ function proposedMealPlan() {
         return value;
       };
       const selected = manual ?? (pairedAfter ? options.find(({ index }) => index === 0) : undefined) ??
-        options.map((option) => ({ option, score: score(option) }))
+        options.filter(({ index }) => !weeklyRecipeEntry(moment, index))
+          .map((option) => ({ option, score: score(option) }))
           .sort((a, b) => b.score - a.score)[0]?.option;
       if (selected) {
         const [name, , , ingredients] = selected.recipe;
