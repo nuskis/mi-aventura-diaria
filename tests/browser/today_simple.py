@@ -1,0 +1,73 @@
+from datetime import datetime, timezone
+from pathlib import Path
+from os import environ
+from mimetypes import guess_type
+from playwright.sync_api import sync_playwright, expect
+root = Path(__file__).resolve().parents[2]
+origin = 'http://mi-aventura.test'
+with sync_playwright() as playwright:
+    browser = playwright.chromium.launch(executable_path=environ.get('PLAYWRIGHT_CHROMIUM_EXECUTABLE'), args=['--no-sandbox'])
+    page = browser.new_page(viewport={'width': 390, 'height': 844}, is_mobile=True, has_touch=True)
+    errors = []
+    page.on('pageerror', lambda error: errors.append(str(error)))
+    def asset(route):
+        url = route.request.url
+        if not url.startswith(origin + '/'):
+            route.abort()
+            return
+        path = root / (url.removeprefix(origin + '/').split('?')[0] or 'index.html')
+        if path.is_file():
+            route.fulfill(path=path, content_type=guess_type(path)[0])
+        else:
+            route.fulfill(status=404)
+    page.route('**/*', asset)
+    page.clock.set_fixed_time(datetime(2026, 12, 6, 8, tzinfo=timezone.utc))
+    page.goto(origin)
+    page.evaluate("""() => {
+      s = fresh();
+      const d = day(), yesterday = datePlus(d, -1);
+      const event = {id:'dinner', name:'Cena de prueba', date:yesterday, cat:'Hobbies', kind:'fixed', at:1380, mins:60};
+      const sheets = {id:'sheets', name:'Cambiar las sábanas', date:d, cat:'Casa', kind:'flex', mins:20, priority:true};
+      s.tasks = [event, sheets];
+      s.outingPreferences = {'manual:dinner':{type:'none',return:45}};
+      s.plans = {[yesterday]:{start:420,end:1440,items:[{...planItem(event),start:1380,end:1440}]}};
+      buildDay(d, 480, 1320, dayPreferences(d));
+      document.querySelector('main').hidden = false;
+      document.querySelector('#authbox').hidden = true;
+      tab = 'Hoy';
+      render();
+    }""")
+    pending = page.locator('.notice').filter(has_text='Pendiente de ayer')
+    expect(pending).to_be_visible()
+    expect(page.get_by_text('Cena de prueba', exact=True)).to_be_hidden()
+    assert page.evaluate("""() => {
+      const morning = s.plans[day()].items.find(i => i.name === 'Rutina de mañana');
+      return morning.bedMakingCovered && !executionSteps(morning, day()).some(s => s.name === 'Hacer la cama');
+    }""")
+    card = page.locator('[aria-label="Actividad actual"]')
+    assert card.bounding_box()['y'] < page.locator('.lunar-banner').bounding_box()['y']
+    card.get_by_role('button', name='Empezar ahora', exact=True).click()
+    expect(card.get_by_role('button', name='Terminar paso', exact=True)).to_be_visible()
+    expect(card.get_by_role('button', name='Detener', exact=True)).to_be_hidden()
+    card.get_by_text('Opciones', exact=True).click()
+    expect(card.get_by_role('button', name='Detener', exact=True)).to_be_visible()
+    pending.get_by_text('Resolver', exact=False).click()
+    pending.get_by_role('button', name='Ya lo hice').click()
+    expect(pending).to_have_count(0)
+    assert page.evaluate("""() => {
+      const today = s.plans[day()].items;
+      const item = today.find(i => i.outingStep === 'return');
+      const yesterday = s.plans[datePlus(day(), -1)].items;
+      return item.status === 'done' && item.resolvedWithoutTime && !item.actualSteps &&
+        yesterday.some(i => i.taskId === 'dinner' && i.start === 1380 && i.end === 1440);
+    }""")
+    sheets = page.locator('#today-plan [data-mission-id="sheets"]')
+    expect(sheets.get_by_role('button', name='✓ Hecho', exact=True)).to_be_hidden()
+    sheets.get_by_text('Cambiar las sábanas', exact=True).click()
+    expect(sheets.get_by_role('button', name='✓ Hecho', exact=True)).to_be_visible()
+    page.locator('.quick-actions').get_by_text('Añadir', exact=True).click()
+    expect(page.get_by_role('button', name='Nueva tarea', exact=True)).to_be_visible()
+    page.get_by_role('button', name='Reajustar el día', exact=True).click()
+    expect(page.get_by_role('button', name='Guardar horario y reajustar', exact=True)).to_be_visible()
+    assert not errors, errors
+    print('Hoy en móvil: resolver ayer, actividad arriba, controles plegados y una sola tarea para la cama')

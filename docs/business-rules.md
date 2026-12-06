@@ -102,3 +102,5 @@ Los eventos importados de Google se consultan como compromisos de calendario.
 
 - Completar la actividad independiente «Ventilar las habitaciones» añade un cierre de dos minutos en la misma vivienda. Se procura ventilar quince minutos y se puede adelantar el cierre antes de una salida con trayecto.
 - Si el cierre no cabe, permanece pendiente y se muestra un aviso en Hoy. Solo se programa en su ubicación. El ritual de la mañana conserva sus propios pasos de apertura y cierre.
+
+- Un tramo de salida de ayer que ya terminó en el horario previsto se puede resolver desde Hoy, sin exigir una hora real. Al cambiar las sábanas en el plan del día, se retira «Hacer la cama» de la rutina de mañana pendiente.

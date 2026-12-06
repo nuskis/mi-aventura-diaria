@@ -126,14 +126,14 @@ function planner() {
   let p = getPlan(),
     n = nowMinutes(),
     start = planDate() === day() ? clock(Math.min(1439, n)) : dayPreferences(planDate()).wake;
-  let form = `<form data-form="plan"><label>Desde<input type="time" name="start" value="${p ? clock(p.start) : start}" required></label><label>Hasta<input type="time" name="end" value="${p ? clock(p.end) : dayPreferences(planDate()).end}" required></label><button class="primary">${p ? 'Regenerar pendientes' : 'Crear mi horario'}</button></form>`;
+  let form = `<form data-form="plan"><label>Desde<input type="time" name="start" value="${p ? clock(p.start) : start}" required></label><label>Hasta<input type="time" name="end" value="${p ? clock(p.end) : dayPreferences(planDate()).end}" required></label><button class="primary">${p ? 'Guardar horario y reajustar' : 'Crear mi horario'}</button></form>`;
   if (!p)
     return panel(
       '✦ Tu jornada de aventura',
       `<p>Organiza tus misiones pendientes en un horario realista. Deja 5 minutos de margen entre actividades.</p>${form}`
     );
   let rows = p.items
-    .filter((item) => !item.gymMealDeferred)
+    .filter((item) => !item.gymMealDeferred && !expiredOutingItem(item, planDate()))
     .filter(
       (i) =>
         !(
@@ -157,7 +157,8 @@ function planner() {
       done: i.status === 'done',
       deferred: i.status === 'skipped',
       unscheduled: i.unscheduled && i.status === 'pending',
-      html: `<div data-mission-id="${esc(i.taskId)}" class="slot ${taskColor(i)} ${i.status === 'done' ? 'finished' : i.status === 'skipped' ? 'skipped' : ''}"><time>${i.status === 'skipped' ? 'Omitida' : i.unscheduled ? 'Sin hueco' : clock(i.start) + '<br>' + clock(i.end)}</time><div class="quest"><strong>${esc(i.name)}</strong><br><small>${s.tasks.some((task) => task.id === i.taskId && task.priority) ? '★ Prioritaria · ' : ''}${i.status === 'done' && Number.isFinite(i.start) && Number.isFinite(i.end) ? durationText(Math.max(0, i.end - i.start - pauseMinutes(i.actualPauses, i.start, i.end))) + ' reales · ' + durationText(i.duration) + ' previstos' : durationText(i.duration)} · ${isWorkMeeting(s.tasks.find((t) => t.id === i.taskId)) ? 'Reunión laboral · ' : ''}${timingName(i)}${i.movedFrom ? ' · Reprogramada desde ' + esc(i.movedFrom) : ''} · ${i.run ? 'En curso' : i.status === 'done' ? 'Completada' : i.status === 'skipped' ? 'Omitida' : 'Pendiente'}</small>${gymDetails(i, planDate())}${i.run && tab === 'Hoy' ? '<small class="timeline-running">⏱ En curso · controles arriba</small>' : p.items.some((x) => x.run) && !i.run ? '' : executionButtons(i, planDate())}${i.reservationOnly ? '<small>Horario original reservado</small>' : i.run ? '' : i.status === 'pending' ? `<div class="actions">${planDate() <= day() && !continuationBlocker(i) ? `<button data-action="plan-done" data-id="${esc(i.id)}">✓ Hecho</button>` : ''}${planDate() === day() ? continuationControls(i) : ''}${i.outing ? outingButton(i.outing) : i.kind === 'fixed' ? `<button data-action="task-edit" data-id="${esc(i.taskId)}">Editar compromiso</button>${!workTask(i) && planDate() >= day() ? outingButton('manual:' + i.taskId) : ''}${retirementButton(s.tasks.find((task) => task.id === i.taskId))}` : `<details class="slot-more"><summary>Opciones</summary><div class="actions"><button data-action="task-edit" data-id="${esc(i.taskId)}">Editar misión</button><button data-action="plan-less" data-id="${esc(i.id)}" ${i.duration <= 5 ? 'disabled' : ''}>−5 min</button><button data-action="plan-more" data-id="${esc(i.id)}">+5 min</button>${isAutoWork(s.tasks.find((t) => t.id === i.taskId)) ? '<details><summary>Aplazar trabajo</summary><div class="actions">' + [10, 15, 20, 30].map((m) => '<button data-action="plan-defer" data-id="' + esc(i.id) + '" data-defer="' + m + '">' + m + ' min</button>').join('') + '</div></details>' : '<button data-action="plan-defer" data-id="' + esc(i.id) + '">Aplazar</button>'}${mandatoryActivity(i) || s.tasks.some((task) => task.id === i.taskId && task.ventilationSource) ? '' : `<button data-action="plan-tomorrow" data-id="${esc(i.id)}">Mañana</button><button data-action="plan-omit" data-id="${esc(i.id)}">Omitir hoy</button>`}${retirementButton(s.tasks.find((task) => task.id === i.taskId))}</div></details>`}</div>` : i.status === 'skipped' ? (planDate() >= day() && !optionalActivityHidden(s.tasks.find((task) => task.id === i.taskId)) ? `<div class="actions"><button data-action="plan-restore" data-id="${esc(i.id)}">Recuperar actividad</button>${retirementButton(s.tasks.find((task) => task.id === i.taskId))}</div>` : '') : `<button data-action="plan-undo" data-id="${esc(i.id)}">Deshacer</button>`}</div></div>`,
+      html: `<div data-mission-id="${esc(i.taskId)}" class="slot ${taskColor(i)} ${i.status === 'done' ? 'finished' : i.status === 'skipped' ? 'skipped' : ''}"><time>${i.status === 'skipped' ? 'Omitida' : i.resolvedWithoutTime ? 'Sin hora' : i.unscheduled ? 'Sin hueco' : clock(i.start) + '<br>' + clock(i.end)}</time><div class="quest">${tab === 'Hoy' && i.status === 'pending' && !i.unscheduled && !i.run
+        ? '<details class="today-slot"><summary><strong>' + esc(i.name) + '</strong></summary>' : '<strong>' + esc(i.name) + '</strong><br>'}<small>${s.tasks.some((task) => task.id === i.taskId && task.priority) ? '★ Prioritaria · ' : ''}${i.status === 'done' && !i.resolvedWithoutTime && Number.isFinite(i.start) && Number.isFinite(i.end) ? durationText(Math.max(0, i.end - i.start - pauseMinutes(i.actualPauses, i.start, i.end))) + ' reales · ' + durationText(i.duration) + ' previstos' : durationText(i.duration)} · ${isWorkMeeting(s.tasks.find((t) => t.id === i.taskId)) ? 'Reunión laboral · ' : ''}${timingName(i)}${i.movedFrom ? ' · Reprogramada desde ' + esc(i.movedFrom) : ''} · ${i.run ? 'En curso' : i.status === 'done' ? 'Completada' : i.status === 'skipped' ? 'Omitida' : 'Pendiente'}</small>${gymDetails(i, planDate())}${i.run && tab === 'Hoy' ? '<small class="timeline-running">⏱ En curso · controles arriba</small>' : p.items.some((x) => x.run) && !i.run ? '' : executionButtons(i, planDate())}${i.reservationOnly ? '<small>Horario original reservado</small>' : i.run ? '' : i.status === 'pending' ? `<div class="actions">${planDate() <= day() && !continuationBlocker(i) ? `<button data-action="plan-done" data-id="${esc(i.id)}">✓ Hecho</button>` : ''}${planDate() === day() ? continuationControls(i) : ''}${i.outing ? outingButton(i.outing) : i.kind === 'fixed' ? `<button data-action="task-edit" data-id="${esc(i.taskId)}">Editar compromiso</button>${!workTask(i) && planDate() >= day() ? outingButton('manual:' + i.taskId) : ''}${retirementButton(s.tasks.find((task) => task.id === i.taskId))}` : `<details class="slot-more"><summary>Opciones</summary><div class="actions"><button data-action="task-edit" data-id="${esc(i.taskId)}">Editar misión</button><button data-action="plan-less" data-id="${esc(i.id)}" ${i.duration <= 5 ? 'disabled' : ''}>−5 min</button><button data-action="plan-more" data-id="${esc(i.id)}">+5 min</button>${isAutoWork(s.tasks.find((t) => t.id === i.taskId)) ? '<details><summary>Aplazar trabajo</summary><div class="actions">' + [10, 15, 20, 30].map((m) => '<button data-action="plan-defer" data-id="' + esc(i.id) + '" data-defer="' + m + '">' + m + ' min</button>').join('') + '</div></details>' : '<button data-action="plan-defer" data-id="' + esc(i.id) + '">Aplazar</button>'}${mandatoryActivity(i) || s.tasks.some((task) => task.id === i.taskId && task.ventilationSource) ? '' : `<button data-action="plan-tomorrow" data-id="${esc(i.id)}">Mañana</button><button data-action="plan-omit" data-id="${esc(i.id)}">Omitir hoy</button>`}${retirementButton(s.tasks.find((task) => task.id === i.taskId))}</div></details>`}</div>` : i.status === 'skipped' ? (planDate() >= day() && !optionalActivityHidden(s.tasks.find((task) => task.id === i.taskId)) ? `<div class="actions"><button data-action="plan-restore" data-id="${esc(i.id)}">Recuperar actividad</button>${retirementButton(s.tasks.find((task) => task.id === i.taskId))}</div>` : '') : `<button data-action="plan-undo" data-id="${esc(i.id)}">Deshacer</button>`}${tab === 'Hoy' && i.status === 'pending' && !i.unscheduled && !i.run ? '</details>' : ''}</div></div>`,
     }));
   for (const e of googleEvents(planDate()))
     rows.push({
@@ -187,7 +188,7 @@ function planner() {
   rows = grouped.pending.map((x) => x.html).join('');
   return panel(
     '✦ Tu jornada de aventura',
-    `<p class="muted">${p.items.filter((i) => i.status === 'done').length}/${p.items.length} actividades · ${clock(p.start)}–${clock(p.end)}</p>${tab === 'Hoy' ? '' : workSummary(p, planDate())}${fold('Configurar horario', form + `<button data-action="plan-adjust">Reajustar pendientes</button>`)}${overdueCommitmentNotice(p, planDate())}${outingConflictPanel(p)}<div class="timeline">${rows || empty('No tienes actividades programadas pendientes.')}</div><div class="timeline-archive">${completed ? fold('Completadas (' + grouped.done.length + ')', completed) : ''}${past ? fold('Compromisos pasados (' + grouped.past.length + ')', past) : ''}${deferred ? fold('Omitidas (' + grouped.deferred.length + ')', deferred) : ''}${unscheduled ? fold('Sin hueco (' + grouped.unscheduled.length + ')', unscheduled) : ''}</div>`
+    `<p class="muted">${p.items.filter((i) => i.status === 'done').length}/${p.items.length} actividades · ${clock(p.start)}–${clock(p.end)}</p>${tab === 'Hoy' ? '' : workSummary(p, planDate())}${fold('Configurar horario', form)}${tab === 'Agenda' ? expiredOutingPanel(p, planDate()) : ''}${overdueCommitmentNotice(p, planDate())}${outingConflictPanel(p)}<div class="timeline">${rows || empty('No tienes actividades programadas pendientes.')}</div><div class="timeline-archive">${completed ? fold('Completadas (' + grouped.done.length + ')', completed) : ''}${past ? fold('Compromisos pasados (' + grouped.past.length + ')', past) : ''}${deferred ? fold('Omitidas (' + grouped.deferred.length + ')', deferred) : ''}${unscheduled ? fold('Sin hueco (' + grouped.unscheduled.length + ')', unscheduled) : ''}</div>`
   );
 }
 
@@ -455,7 +456,9 @@ function chooseActivityPanel(d) {
   return (
     '<div class="quick-actions"><button data-action="quick-choose">' +
     (assistantExpanded ? 'Cerrar alternativas' : 'Elegir otra actividad') +
-    '</button>' + add + '<button data-action="quick-add">＋ Nueva tarea</button><button data-action="quick-meeting">＋ Reunión</button><button data-action="quick-plan">Cambiar horario</button></div>' +
+    '</button>' + add + '<details class="slot-more"><summary>Añadir</summary><div class="actions">' +
+    '<button data-action="quick-add">Nueva tarea</button><button data-action="quick-meeting">Reunión</button></div></details>' +
+    '<button data-action="quick-plan">Reajustar el día</button></div>' +
     (assistantExpanded
       ? '<div class="notice"><label>Área<select data-assistant-category><option value="">Todas</option>' +
         cats
@@ -582,7 +585,7 @@ function dayLoad(p, d) {
     b = p.end,
     span = Math.max(0, b - a);
   if (!span) return null;
-  let pending = p.items.filter((i) => i.status === 'pending' && !i.gymMealDeferred),
+  let pending = p.items.filter((i) => i.status === 'pending' && !i.gymMealDeferred && !expiredOutingItem(i, d)),
     scheduled = pending.filter((i) => !i.unscheduled),
     occupied = mergeLoadSpans(
       [
@@ -698,7 +701,7 @@ function dayLoadPanel(p, d) {
   let l = dayLoad(p, d);
   if (!l) return '';
   const prioritiesWithoutSlot = p.items.filter((item) => item.status === 'pending' &&
-    item.unscheduled && !mandatoryActivity(item) &&
+    item.unscheduled && !item.outing && !mandatoryActivity(item) &&
     s.tasks.some((task) => task.id === item.taskId && task.priority && !task.ventilationSource));
   let pets = p.items.filter((i) => i.status === 'pending' && i.unscheduled && mandatoryActivity(i));
   let petAlert = pets
@@ -759,7 +762,7 @@ function dayLoadPanel(p, d) {
           .filter(
             (i) =>
               i.status === 'pending' &&
-              i.unscheduled && !i.gymMealDeferred &&
+              i.unscheduled && !i.gymMealDeferred && !expiredOutingItem(i, d) &&
               !mandatoryActivity(i) &&
               !isAutoWork(s.tasks.find((t) => t.id === i.taskId))
           )
@@ -774,7 +777,7 @@ function dayLoadPanel(p, d) {
               '">Editar</button></div>'
           )
           .join('') +
-        '<button data-action="plan-adjust">Reajustar pendientes</button></details>'
+        '</details>'
       : '') +
     '</div>'
   );

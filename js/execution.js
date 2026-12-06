@@ -10,7 +10,8 @@ function executionSteps(i, d) {
   if (t?.continuation?.steps) return filterShower(t.continuation.steps);
   let key = t?.routineKey?.split(':').at(-1);
   if (['morning', 'night', 'shower'].includes(key))
-    return filterShower(routineSteps(key, d).map(([name, mins]) => ({ name, mins })));
+    return filterShower(routineSteps(key, d).map(([name, mins]) => ({ name, mins })))
+      .filter((step) => !i.bedMakingCovered || step.name !== 'Hacer la cama');
   if (key !== 'gym') return [{ name: i.name, mins: i.duration }];
   let a = l.gymDress ?? 10,
     b = l.gymOut ?? 20,
@@ -249,7 +250,7 @@ function updateRunClocks() {
     el.classList.toggle('overdue', c.remaining <= 0 && i.run.pausedAt == null);
   }
 }
-function executionButtons(i, d) {
+function executionButtons(i, d, compact = false) {
   if (i.reservationOnly || d !== day() || i.status !== 'pending' || continuationBlocker(i)) return '';
   if (i.run) {
     let r = i.run;
@@ -272,8 +273,10 @@ function executionButtons(i, d) {
       '</button> <button class="primary" data-action="run-next" data-id="' +
       esc(i.id) +
       '">' +
-      (r.index === r.steps.length - 1 ? 'Finalizar actividad' : '✓ ' + esc(r.steps[r.index].name)) +
-      '</button> <button data-action="run-cancel" data-id="' +
+      (r.index === r.steps.length - 1 ? 'Finalizar actividad' : compact ? 'Terminar paso' : '✓ ' + esc(r.steps[r.index].name)) +
+      '</button>' +
+      (compact ? '<details class="slot-more"><summary>Opciones</summary><div class="actions">' : ' ') +
+      '<button data-action="run-cancel" data-id="' +
       esc(i.id) +
       '">Detener</button>' +
       (canDeferRoutineStep(i)
@@ -283,6 +286,7 @@ function executionButtons(i, d) {
           esc(i.id) +
           '">Omitir hoy</button>'
         : '') +
+      (compact ? continuationControls(i) + '</div></details>' : '') +
       '</div>'
     );
   }
