@@ -374,6 +374,7 @@ function fillAutoGaps(p, d, start) {
         .filter(
           (i) =>
             i.unscheduled &&
+            !i.gymMealDeferred &&
             i.status === 'pending' &&
             !s.tasks.find((task) => task.id === i.taskId)?.ventilationSource &&
             !i.run &&
@@ -981,8 +982,12 @@ const routineDependencyRules = {
   postbreakfast: [{ keys: ['gym'] }, { keys: ['shower'] }],
   teeth: [{ keys: ['postbreakfast', 'breakfast'], delay: 30 }],
 };
+function completedFallbackBreakfast(plan, date) {
+  return plan.items.find((item) => item.name === 'Desayuno' && item.status === 'done' &&
+    s.tasks.some((task) => task.id === item.taskId && task.routineKey === 'routine:' + date + ':postbreakfast'));
+}
 // Devuelve las restricciones temporales y bloqueos derivados de otras actividades.
-function activityDependencies(p, i, d) {
+function activityDependencies(p, i, d, gymDeferred = false) {
   if (continuationBlocker(i)) return { blocked: true, earliest: 0 };
   const task = s.tasks.find((task) => task.id === i.taskId);
   if (Object.hasOwn(laundryDependencies, task?.optionalKey)) {
@@ -992,8 +997,12 @@ function activityDependencies(p, i, d) {
     return { blocked: earliest === null, earliest: earliest ?? 0 };
   }
   const key = task?.routineKey?.split(':').at(-1);
+  const breakfast = key === 'gym' ? completedFallbackBreakfast(p, d) : null;
+  if (breakfast) return { blocked: false, earliest: breakfast.end };
   let earliest = 0;
-  for (let rule of routineDependencyRules[key] || []) {
+  const rules = gymDeferred && key === 'postbreakfast' ? routineDependencyRules.breakfast
+    : gymDeferred && key === 'shower' ? [] : routineDependencyRules[key] || [];
+  for (let rule of rules) {
     let predecessor = rule.keys
       .map((k) =>
         p.items.find(
@@ -1045,56 +1054,52 @@ function planningPriority(i) {
   if (s.tasks.some((task) => !task.done && task.continuation?.after === i.taskId)) return 92;
   let t = s.tasks.find((t) => t.id === i.taskId) || {},
     k = t.routineKey?.split(':').at(-1);
+  if (t.laundryStart) return t.priority ? 91 : 77;
+  if (t.laundryFollowup) return 93;
   // Conserva las necesidades básicas por delante de las prioridades manuales.
   if (t.priority && !isAutoWork(t) && !['lunch', 'breakfast', 'dinner', 'morning', 'night', 'teeth', 'prebreakfast'].includes(k))
     return 96;
   let training = s.tasks.some(
     (x) => x.routineKey === 'routine:' + (t.date || day()) + ':gym' && !x.done
   );
-  return t.laundryStart
-    ? t.priority
-      ? 91
-      : 77
-    : t.laundryFollowup
-      ? 93
-      : k === 'prebreakfast'
-        ? 98
-        : k === 'postbreakfast'
-          ? 89
-          : k === 'teeth' &&
-              (training ||
-                s.tasks.some(
-                  (x) => x.routineKey === 'routine:' + (t.date || day()) + ':postbreakfast'
-                ))
-            ? 88
-            : k?.startsWith('pet')
-              ? 120
-              : ['lunch', 'breakfast', 'dinner', 'morning', 'night'].includes(k)
-                ? 100
-                : k === 'teeth'
-                  ? 97
-                  : k === 'gym'
-                    ? 95
-                    : k === 'shower'
-                      ? 90
-                      : isAutoWork(t)
-                        ? 85
-                        : ['read', 'personal'].includes(k)
-                          ? 78
-                          : !t.routineKey && !t.optionalKey && i.kind === 'window'
-                            ? 92
-                            : t.optionalKey && i.kind === 'window'
-                              ? 76 + (t.priority ? 8 : 0)
-                              : t.priority ||
-                                  dayPreferences(t.date || day()).priorities.includes(t.cat)
-                                ? 60
-                                : ['read', 'personal'].includes(k)
-                                  ? 40
-                                  : t.cat === 'Casa'
-                                    ? 20
-                                    : k === 'social'
-                                      ? 0
-                                      : 30;
+  return k === 'prebreakfast'
+    ? 98
+    : k === 'postbreakfast'
+      ? 89
+      : k === 'teeth' &&
+          (training ||
+            s.tasks.some(
+              (x) => x.routineKey === 'routine:' + (t.date || day()) + ':postbreakfast'
+            ))
+        ? 88
+        : k?.startsWith('pet')
+          ? 120
+          : ['lunch', 'breakfast', 'dinner', 'morning', 'night'].includes(k)
+            ? 100
+            : k === 'teeth'
+              ? 97
+              : k === 'gym'
+                ? 95
+                : k === 'shower'
+                  ? 90
+                  : isAutoWork(t)
+                    ? 85
+                    : ['read', 'personal'].includes(k)
+                      ? 78
+                      : !t.routineKey && !t.optionalKey && i.kind === 'window'
+                        ? 92
+                        : t.optionalKey && i.kind === 'window'
+                          ? 76 + (t.priority ? 8 : 0)
+                          : t.priority ||
+                              dayPreferences(t.date || day()).priorities.includes(t.cat)
+                            ? 60
+                            : ['read', 'personal'].includes(k)
+                              ? 40
+                              : t.cat === 'Casa'
+                                ? 20
+                                : k === 'social'
+                                  ? 0
+                                  : 30;
 }
 function comparePlanningPriority(a, b, date) {
   const difference = planningPriority(b) - planningPriority(a);
@@ -1104,6 +1109,15 @@ function comparePlanningPriority(a, b, date) {
   return Number(priorities.includes(category(b))) - Number(priorities.includes(category(a)));
 }
 function replan(p, start, d = planDate()) {
+  const gym = p.items.find((item) => item.status === 'pending' && !item.run &&
+    s.tasks.some((task) => task.id === item.taskId && task.routineKey === 'routine:' + d + ':gym'));
+  allocateDay(p, start, d, false);
+  // Si el gimnasio no cabe, conserva una ducha y un desayuno sin depender del entrenamiento.
+  if (gym?.unscheduled) allocateDay(p, start, d, true);
+}
+
+function allocateDay(p, start, d, gymDeferred) {
+  const breakfastEaten = !!completedFallbackBreakfast(p, d);
   let cursor = Math.max(start, p.start, d === day() ? nowMinutes() : 0),
     occupied = [
       ...googleBlocks(d).map((e) => [e.start, e.end]),
@@ -1151,6 +1165,16 @@ function replan(p, start, d = planDate()) {
             (x) => s.tasks.find((t) => t.id === x.taskId)?.routineKey === 'routine:' + d + ':gym'
           )
         : null;
+    const key = task?.routineKey?.split(':').at(-1);
+    if (key === 'prebreakfast') {
+      i.gymMealDeferred = gymDeferred || breakfastEaten;
+      if (i.gymMealDeferred) {
+        i.unscheduled = true;
+        continue;
+      }
+    }
+    if (key === 'gym' && gymDeferred) continue;
+    if (key === 'postbreakfast') i.name = gymDeferred ? 'Desayuno' : task.name;
     let auto = isAutoWork(task),
       margin = 0,
       morning = auto
@@ -1160,7 +1184,7 @@ function replan(p, start, d = planDate()) {
           )
         : null;
     if (mandatoryActivity(i)) delete i.outsideMealWindow;
-    let dependency = activityDependencies(p, i, d);
+    let dependency = activityDependencies(p, i, d, gymDeferred);
     if (dependency.blocked) {
       i.unscheduled = true;
       continue;
@@ -1171,7 +1195,7 @@ function replan(p, start, d = planDate()) {
         auto ? p.deferWorkUntil || 0 : 0,
         morning && !morning.unscheduled && morning.status !== 'skipped' ? morning.end : 0,
         i.kind === 'window' ? i.from : 0,
-        gym && !gym.unscheduled && gym.status !== 'skipped' ? gym.end : 0
+        !gymDeferred && gym && !gym.unscheduled && gym.status !== 'skipped' ? gym.end : 0
       ),
       limit = Math.min(
         p.end,
@@ -1233,16 +1257,6 @@ function replan(p, start, d = planDate()) {
           c = q;
           break;
         }
-      }
-    }
-    if (task?.routineKey?.endsWith(':gym') && c + i.duration > limit) {
-      let q = Math.max(earliest, i.from || 0);
-      for (const [a, b] of occupied.slice().sort((x, y) => x[0] - y[0])) {
-        if (q < b && q + i.duration > a) q = b;
-      }
-      if (q + i.duration <= p.end) {
-        c = q;
-        limit = p.end;
       }
     }
     if (i.deferUntil && !(mandatoryActivity(i) && i.kind === 'window')) {

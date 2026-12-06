@@ -44,6 +44,8 @@ objetivo habitual.
 - Si se abre para ventilar, prever el cierre. La basura tiene preferencia vespertina.
   Las tareas de vivienda dependen de la ubicación.
 
+- El gimnasio respeta la franja elegida. Si no cabe, se explica el conflicto y se puede aceptar otra hora. Mientras siga pendiente, se programa el desayuno habitual, la ducha y el cepillado.
+
 ## Preparación antes de salir
 
 Básica para gimnasio y recados. Completa para salir a tomar algo, comidas o cenas con amigos,
