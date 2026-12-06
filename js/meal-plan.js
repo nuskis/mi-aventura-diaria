@@ -3,9 +3,15 @@
 const mealPlanMoments = ['before', 'after', 'breakfast', 'brunch', 'lunch', 'snack', 'dinner'];
 const optionalMealMoments = ['brunch', 'snack'];
 
+const mealPlanLengths = [1, 2, 3, 4, 5, 6, 7];
+const defaultMealPlanLength = 3;
+
+function mealPlanLength() {
+  return mealPlanLengths.includes(s.mealPlanLength) ? s.mealPlanLength : defaultMealPlanLength;
+}
+
 function mealPlanDates() {
-  const today = day();
-  return [today, datePlus(today, 1), datePlus(today, 2)];
+  return Array.from({ length: mealPlanLength() }, (_, offset) => datePlus(day(), offset));
 }
 
 function mealPlanTraining(date) {
@@ -91,7 +97,12 @@ function mealPlanMarkup(days, excluded) {
 }
 
 function shoppingMealPlan() {
-  return '<details class="meal-plan"><summary>Plan de 3 días</summary>' +
+  return '<details class="meal-plan"><summary>Plan de comidas</summary>' +
+    '<label for="meal-plan-length">¿Cuántos días quieres planificar?</label>' +
+    '<select id="meal-plan-length" data-meal-field="length">' +
+    mealPlanLengths.map((days) => '<option value="' + days + '"' +
+      (days === mealPlanLength() ? ' selected' : '') + '>' + days + (days === 1 ? ' día' : ' días') + '</option>').join('') +
+    '</select>' +
     '<div data-meal-content>' + mealPlanMarkup(mealPlanDates().map(proposedMeals), new Set()) + '</div>' +
     '<p role="status" data-meal-status></p></details>';
 }
@@ -101,12 +112,21 @@ function updateMealPlanChoice(select) {
   const field = select.dataset.mealField;
   const excluded = new Set([...document.querySelectorAll('[name="mealProduct"]:not(:checked):not(:disabled)')]
     .map((input) => shoppingProductKey(input.value)));
+  const panel = select.closest('.meal-plan');
+  if (field === 'length') {
+    const length = Number(select.value);
+    if (!mealPlanLengths.includes(length)) return;
+    s.mealPlanLength = length;
+    panel.querySelector('[data-meal-content]').innerHTML = mealPlanMarkup(mealPlanDates().map(proposedMeals), excluded);
+    panel.querySelector('[data-meal-status]').textContent = '';
+    queueSync();
+    return;
+  }
   s.mealPlan ??= {};
   for (const oldDate of Object.keys(s.mealPlan)) if (oldDate < day()) delete s.mealPlan[oldDate];
   const saved = s.mealPlan[date] ??= { mode: 'auto', meals: {} };
   if (field === 'mode') saved.mode = select.value;
   else (saved.meals ??= {})[field] = select.value === 'none' ? 'none' : Number(select.value);
-  const panel = select.closest('.meal-plan');
   panel.querySelector('[data-meal-content]').innerHTML = mealPlanMarkup(mealPlanDates().map(proposedMeals), excluded);
   panel.querySelector('[data-meal-date="' + date + '"][data-meal-field="' + field + '"]')?.focus({ preventScroll: true });
   panel.querySelector('[data-meal-status]').textContent = field === 'mode'

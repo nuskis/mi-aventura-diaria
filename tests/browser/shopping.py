@@ -61,8 +61,17 @@ with sync_playwright() as playwright:
       s.dayPreferences = { '2026-12-09': {training: 'Sí'}, '2026-12-10': {training: 'Hoy descanso'} };
       render();
     }""")
-    page.get_by_text('Plan de 3 días', exact=True).click()
+    page.get_by_text('Plan de comidas', exact=True).click()
     plan = page.locator('.meal-plan')
+    length = plan.get_by_label('¿Cuántos días quieres planificar?')
+    expect(length).to_have_value('3')
+    expect(plan.locator('.meal-plan-day')).to_have_count(3)
+    length.select_option('1')
+    expect(plan.locator('.meal-plan-day')).to_have_count(1)
+    length.select_option('7')
+    expect(plan.locator('.meal-plan-day')).to_have_count(7)
+    length.select_option('2')
+    expect(plan.locator('.meal-plan-day')).to_have_count(2)
     expect(plan.get_by_label('Antes de entrenar · 09/12/2026')).to_have_value('0')
     expect(plan.get_by_label('Antes de entrenar · 10/12/2026')).to_have_count(0)
     expect(plan.get_by_label('Almuerzo · media mañana · 09/12/2026')).to_have_value('none')
@@ -83,10 +92,11 @@ with sync_playwright() as playwright:
       s.dayPreferences['2026-12-09'].training = 'Hoy descanso';
       render();
     }""")
-    page.get_by_text('Plan de 3 días', exact=True).click()
+    page.get_by_text('Plan de comidas', exact=True).click()
+    expect(length).to_have_value('2')
     expect(plan.get_by_label('Antes de entrenar · 09/12/2026')).to_have_count(0)
     expect(plan.get_by_label('Comida · 09/12/2026')).to_have_value('none')
-    page.get_by_text('Plan de 3 días', exact=True).click()
+    page.get_by_text('Plan de comidas', exact=True).click()
     page.get_by_text('Recetario', exact=True).click()
     page.get_by_label('Tipo de día', exact=True).select_option('rest')
     expect(page.locator('.recipe-book').get_by_text('Café con leche y medio plátano', exact=True)).to_be_hidden()
