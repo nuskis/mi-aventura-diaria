@@ -11,6 +11,10 @@ document.addEventListener('submit', (e) => {
   let f = e.target;
   if (!f.dataset.form) return;
   e.preventDefault();
+  if (f.dataset.form === 'recipe-ingredients') {
+    addRecipeIngredients(f);
+    return;
+  }
   let v = Object.fromEntries(new FormData(f)),
     name = (v.name || '').trim(),
     id = uid();
@@ -1327,6 +1331,10 @@ document.addEventListener('input', (e) => {
   }
 });
 document.addEventListener('change', async (e) => {
+  if (e.target.matches('[data-recipe-filter]')) {
+    filterShoppingRecipes(e.target.closest('.recipe-book'));
+    return;
+  }
   if (e.target.matches('[data-assistant-category]')) {
     assistantCategory = e.target.value;
     render();
