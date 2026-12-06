@@ -45,6 +45,7 @@ function createHarness(remoteRow, pending, options = {}) {
     }
   };
   const context = vm.createContext({
+    googleBlocks: () => [],
     window: { supabase: { createClient: () => client }, addEventListener() {} },
     document: { querySelector: (selector) => selector === 'main' ? element('main') : null, getElementById: () => null, addEventListener() {} },
     $: element, KEY: 'test', s: {}, valid: value => !!value && typeof value === 'object',

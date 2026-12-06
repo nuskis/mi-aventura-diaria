@@ -51,6 +51,32 @@ async function readCloud() {
   if (error) throw error;
   return data;
 }
+let calendarModuleRetry = null;
+
+function retryCalendarModule() {
+  if (calendarModuleRetry) return calendarModuleRetry;
+  const source = $('agenda-calendar-script')?.src;
+  const loadError = 'No se pudo cargar el módulo de calendario. Vuelve a pulsar Entrar o recarga la página.';
+  if (!source) return Promise.reject(Error(loadError));
+  calendarModuleRetry = new Promise((resolve, reject) => {
+    const url = new URL(source);
+    url.searchParams.set('retry', String(Date.now()));
+    const script = document.createElement('script');
+    const finish = (loaded) => {
+      clearTimeout(timeout);
+      script.remove();
+      if (loaded && typeof googleBlocks === 'function') resolve();
+      else reject(Error(loadError));
+    };
+    const timeout = setTimeout(() => finish(false), 8000);
+    script.onload = () => finish(true);
+    script.onerror = () => finish(false);
+    script.src = url.href;
+    document.head.append(script);
+  }).finally(() => { calendarModuleRetry = null; });
+  return calendarModuleRetry;
+}
+
 async function enter(session) {
   if (!session) return;
   ready = false;
@@ -59,6 +85,12 @@ async function enter(session) {
   const generation = ++sessionGeneration;
   conflictedLocal = null;
   try {
+    // Conserva las reservas de calendario. Si falta el módulo, recupéralo antes de leer o reajustar.
+    if (typeof googleBlocks !== 'function') {
+      msg.textContent = 'Recuperando el calendario…';
+      await retryCalendarModule();
+      if (generation !== sessionGeneration) return;
+    }
     let row = await readCloud();
     if (generation !== sessionGeneration) return;
     let pending = null;
@@ -115,6 +147,7 @@ async function enter(session) {
     else if (dirty) queueSync();
   } catch (e) {
     if (generation !== sessionGeneration) return;
+    ready = false;
     msg.textContent = 'No se pudo cargar tu aventura: ' + e.message;
     auth.hidden = false;
     main.hidden = true;

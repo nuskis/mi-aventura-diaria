@@ -1432,4 +1432,3 @@ document.addEventListener('change', async (e) => {
   }
 });
 if (!valid(s)) s = fresh();
-render();

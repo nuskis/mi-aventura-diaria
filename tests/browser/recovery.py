@@ -47,11 +47,21 @@ with sync_playwright() as playwright:
     )
     page = browser.new_page(viewport={'width': 390, 'height': 844}, is_mobile=True, has_touch=True)
     errors = []
-    page.on('pageerror', lambda error: errors.append(str(error)))
+    page.on('pageerror', lambda error: errors.append(error.stack))
     page.on('dialog', lambda dialog: dialog.accept())
+
+    calendar_retries = []
+    calendar_initial = []
 
     def asset(route):
         url = route.request.url
+        if 'js/google-calendar.js?' in url:
+            if '&retry=' in url:
+                calendar_retries.append(url)
+            elif not calendar_initial:
+                calendar_initial.append(url)
+                route.abort()
+                return
         if url.startswith('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2'):
             route.fulfill(body=supabase_fixture, content_type='application/javascript')
         elif url.startswith(origin + '/'):
@@ -77,7 +87,10 @@ with sync_playwright() as playwright:
     page.evaluate("""() => localStorage.setItem(KEY + '-pending-ana@example.test', JSON.stringify({
       data: { ...fresh(), context: 'Valladolid' }, revision: '2026-01-01T00:00:00.000Z', dirty: true
     }))""")
+    assert page.evaluate("typeof googleBlocks") == 'undefined'
     login('ana@example.test')
+    assert len(calendar_retries) == 1
+    assert page.evaluate("typeof googleBlocks") == 'function'
     page.get_by_role('button', name='Resolver conflicto').click()
     page.get_by_role('button', name='Exportar cambios locales').click()
     password_dialog = page.locator('#backup-password')
