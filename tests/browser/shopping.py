@@ -31,9 +31,18 @@ with sync_playwright() as playwright:
       render();
     }""")
     expect(page.get_by_role('heading', name='Lista de la compra')).to_have_count(0)
-    page.locator('nav [data-tab="Más"]').click()
-    page.locator('.subnav [data-tab="Compra"]').click()
+    page.locator('nav [data-tab="Compra"]').click()
     expect(page.get_by_role('heading', name='Lista de la compra')).to_be_visible()
+    assert page.locator('nav [data-tab]').evaluate_all("(tabs) => tabs.map(tab => tab.dataset.tab)") == [
+        'Hoy', 'Agenda', 'Progreso', 'Aventura', 'Compra', 'Más',
+    ]
+    expect(page.locator('nav [data-tab="Compra"]')).to_have_attribute('aria-current', 'page')
+    page.set_viewport_size({'width': 320, 'height': 820})
+    nav = page.locator('#nav')
+    assert nav.evaluate('el => el.scrollWidth <= el.clientWidth')
+    assert all(button['y'] == nav.locator('button').first.bounding_box()['y']
+               for button in nav.locator('button').evaluate_all('(buttons) => buttons.map(b => ({y: b.getBoundingClientRect().y}))'))
+    page.set_viewport_size({'width': 390, 'height': 844})
     page.get_by_label('Producto', exact=True).fill('Producto de prueba')
     page.get_by_role('button', name='Añadir producto', exact=True).click()
     expect(page.get_by_text('Compra sugerida en Froiz.')).to_be_visible()
@@ -61,8 +70,7 @@ with sync_playwright() as playwright:
     }""")
     page.locator('nav [data-tab="Hoy"]').click()
     expect(page.get_by_label('Producto', exact=True)).to_have_count(0)
-    page.locator('nav [data-tab="Más"]').click()
-    page.locator('.subnav [data-tab="Compra"]').click()
+    page.locator('nav [data-tab="Compra"]').click()
     expect(product).to_be_visible()
     assert page.evaluate('document.documentElement.scrollWidth <= innerWidth')
     assert not errors, errors
