@@ -25,7 +25,7 @@ with sync_playwright() as playwright:
       const d = day();
       const n = nowMinutes();
       s = fresh();
-      s.routine = { enabled: false };
+      s.routineConfig = { enabled: false };
       const sheets = {id:'sheets', name:'Cambiar las sábanas', cat:'Casa', mins:20,
         date:d, kind:'window', from:n+90, to:n+110, done:false, priority:false,
         autoGap:true, optionalKey:'cambiar-las-sabanas', optionalContext:'Valladolid'};
@@ -39,6 +39,8 @@ with sync_playwright() as playwright:
         { ...planItem(fixed), start:n+45, end:n+60 },
       ] } };
       window.original = { first:n+90, fixed:n+45 };
+      // El escenario ya representa un día abierto, sin incorporación inicial de recetas.
+      s.plans[d].mealSignature = mealScheduleSignature(scheduledMealProposal(d));
       document.querySelector('main').hidden = false;
       document.querySelector('#authbox').hidden = true;
       render();
@@ -80,7 +82,7 @@ with sync_playwright() as playwright:
       const n = nowMinutes();
       s = fresh();
       s.logs[d] = {morning:{priorities:['Casa', 'Organización']}};
-      s.routine = {enabled: false};
+      s.routineConfig = {enabled: false};
       s.optionalDisabled = opportunityCatalog.map(x => x[0]);
       s.customActivities = [
         ['fixture-hobby', 'Montar una maqueta', 'Hobbies', 5, 'habitual', 1],
@@ -91,6 +93,7 @@ with sync_playwright() as playwright:
       s.tasks = [fixed];
       const plan = {start:n,end:n+30,items:[{...planItem(fixed),start:n+20,end:n+30}]};
       s.plans = {[d]:plan};
+      plan.mealSignature = mealScheduleSignature(scheduledMealProposal(d));
       fillAutoGaps(plan, d, n);
       render();
     }""")

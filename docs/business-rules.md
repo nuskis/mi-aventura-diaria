@@ -2,6 +2,8 @@
 
 ## Planificación
 
+- «Reajustar el día» recalcula el plan actual desde Hoy y muestra las actividades movidas, recuperadas o sin hueco y el motivo disponible. Una merienda o un almuerzo de media mañana propuestos automáticamente ceden ante una misión personal con franja.
+
 | Prioridad base | Actividades |
 | --- | --- |
 | Crítica | Cuidado de los animales, compromisos fijos y necesidades personales básicas |
@@ -119,6 +121,8 @@ Los eventos importados de Google se consultan como compromisos de calendario.
 - Las horas y duraciones se muestran en formato HH:MM. El reloj de una actividad en curso usa MM:SS. El estado guarda duraciones en minutos.
 
 ## Compra
+
+- Compra muestra primero la lista pendiente y el acceso al plan de comidas. El catálogo se despliega al buscar un producto. En el bloque «Preparar» del planning, el desplegable de ingredientes incluye los pasos de la receta.
 
 - El menú propuesto se incorpora al planning automáticamente en las fechas del plan. Las tarjetas de comida y preparación permiten desplegar los ingredientes y cantidades. Las comidas de rutina muestran el plato y el almuerzo y la merienda se reservan aparte. Las recetas que necesitan preparación reservan un bloque contiguo antes de comer y respetan los compromisos fijos. Los platos iniciados y la preparación ya iniciada o completada conservan su receta.
 

@@ -102,6 +102,8 @@ with sync_playwright() as playwright:
     page.locator('.quick-actions').get_by_text('Crear tarea o reunión', exact=True).click()
     expect(page.get_by_role('button', name='Nueva tarea', exact=True)).to_be_visible()
     page.get_by_role('button', name='Reajustar el día', exact=True).click()
+    expect(page.locator('#quick-plan-status')).to_have_text('El planning sigue igual.')
+    page.get_by_text('Configurar horario', exact=True).click()
     expect(page.get_by_role('button', name='Guardar horario y reajustar', exact=True)).to_be_visible()
     row.get_by_role('button', name='Mañana', exact=True).click()
     assert page.evaluate("""() => {

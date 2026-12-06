@@ -13,3 +13,26 @@ jobs:
 
       - name: Comprobar estructura de la aplicación
         run: node --test tests/*.test.mjs
+
+  browser:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Instalar Chromium para las pruebas
+        run: |
+          python -m pip install playwright==1.62.0
+          python -m playwright install --with-deps chromium
+      - name: Probar los flujos de navegador con datos ficticios
+        env:
+          TZ: UTC
+        run: |
+          failures=0
+          for test in tests/browser/*.py; do
+            echo "::group::$test"
+            python "$test" || failures=$((failures + 1))
+            echo "::endgroup::"
+          done
+          test "$failures" -eq 0

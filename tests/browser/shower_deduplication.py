@@ -34,15 +34,15 @@ with sync_playwright() as playwright:
       buildDay(d, 420, 1440, dayPreferences(d));
       render();
     }""")
-    expect(page.get_by_text('Ducha y arreglo personal', exact=True)).to_be_visible()
+    expect(page.locator('.slot').get_by_text('Ducha y arreglo personal', exact=True)).to_be_visible()
     dinner = page.locator('[data-mission-id="dinner"]')
     dinner.get_by_role('button', name='Preparación y trayecto').click()
     dialog = page.get_by_role('dialog')
     dialog.get_by_label('Ducha antes del evento (hh:mm)').fill('00:15')
     dialog.get_by_role('button', name='Guardar y reajustar').click()
-    expect(page.get_by_text('Ducharme antes de salir', exact=True)).to_be_visible()
-    expect(page.get_by_text('Elegir y dejar lista la ropa', exact=True)).to_be_visible()
-    expect(page.get_by_text('Peinarme y vestirme', exact=True)).to_be_visible()
+    expect(page.locator('.slot').get_by_text('Ducharme antes de salir', exact=True)).to_be_visible()
+    expect(page.locator('.slot').get_by_text('Elegir y dejar lista la ropa', exact=True)).to_be_visible()
+    expect(page.locator('.slot').get_by_text('Peinarme y vestirme', exact=True)).to_be_visible()
     assert page.evaluate("""() => {
       const steps = s.plans[agendaDate].items.filter(item => item.outing === 'manual:dinner');
       const [clothes, shower, hair, makeup] = ['clothes', 'shower', 'hair', 'makeup']
@@ -57,7 +57,7 @@ with sync_playwright() as playwright:
     dinner.get_by_role('button', name='Preparación y trayecto').click()
     dialog.get_by_label('Ducha antes del evento (hh:mm)').fill('00:00')
     dialog.get_by_role('button', name='Guardar y reajustar').click()
-    expect(page.get_by_text('Ducha y arreglo personal', exact=True)).to_be_visible()
-    expect(page.get_by_text('Ducharme antes de salir', exact=True)).to_have_count(0)
+    expect(page.locator('.slot').get_by_text('Ducha y arreglo personal', exact=True)).to_be_visible()
+    expect(page.locator('.slot').get_by_text('Ducharme antes de salir', exact=True)).to_have_count(0)
     assert not errors, errors
     print('Móvil: una sola ducha, cuidados conservados y rutina restaurada al retirar la ducha del evento')

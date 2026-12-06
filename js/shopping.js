@@ -60,6 +60,7 @@ function renderShoppingCatalog(products) {
 function filterShoppingCatalog(input) {
   const words = shoppingProductKey(input.value).split(/\s+/);
   const catalog = input.closest('.shopping-page').querySelector('[data-shopping-catalog]');
+  if (input.value.trim()) catalog.open = true;
   let found = false;
   for (const category of catalog.querySelectorAll('[data-shopping-category]')) {
     const buttons = [...category.querySelectorAll('[data-name]')];
@@ -111,14 +112,17 @@ function shoppingPanel(date) {
   const tiles = (items) => '<ul class="shopping-grid">' + items.map(shoppingProductTile).join('') + '</ul>';
   return '<section class="panel shopping-page"><header class="shopping-heading"><h2>Lista de la compra</h2>' +
     '<button data-action="shopping-open">Hacer la compra hoy</button></header>' +
-    '<form class="shopping-add" data-form="shopping-product"><label>Producto' +
-    '<input name="name" type="search" data-shopping-search maxlength="120" autocomplete="off" required></label>' +
-    '<button class="primary">Añadir producto</button></form>' +
     (suggested ? '<p class="muted">Compra sugerida en ' + esc(shoppingStores[suggested].name) + '.</p>' : '') +
     (pending.length ? tiles(pending) : '<p class="muted">No hay productos pendientes.</p>') +
     (bought.length ? fold('Comprados', tiles(bought)) : '') +
-    shoppingMealPlan() + shoppingWeeklyRecipes() + shoppingRecipes() + '<div data-shopping-catalog><h3>Catálogo de productos</h3>' + renderShoppingCatalog(products) +
-    '<p class="muted" data-shopping-empty hidden>Sin resultados. Puedes añadir el producto que has escrito.</p></div></section>';
+    shoppingMealPlan() +
+    '<form class="shopping-add" data-form="shopping-product"><label>Producto' +
+    '<input name="name" type="search" data-shopping-search maxlength="120" autocomplete="off" required></label>' +
+    '<button class="primary">Añadir producto</button></form>' +
+    '<details class="fold" data-shopping-catalog><summary>Catálogo de productos</summary><div class="fold-body">' +
+    renderShoppingCatalog(products) +
+    '<p class="muted" data-shopping-empty hidden>Sin resultados. Puedes añadir el producto que has escrito.</p></div></details>' +
+    shoppingWeeklyRecipes() + shoppingRecipes() + '</section>';
 }
 
 const shoppingReviewMinutes = 5;

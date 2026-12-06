@@ -462,7 +462,7 @@ function chooseActivityPanel(d) {
     (assistantExpanded ? 'Cerrar alternativas' : 'Elegir otra actividad') +
     '</button>' + add + '<details class="slot-more"><summary>Crear tarea o reunión</summary><div class="actions">' +
     '<button data-action="quick-add">Nueva tarea</button><button data-action="quick-meeting">Reunión</button></div></details>' +
-    '<button data-action="quick-plan">Reajustar el día</button></div>' +
+    '<button data-action="quick-plan">Reajustar el día</button><small id="quick-plan-status" role="status"></small></div>' +
     (assistantExpanded
       ? '<div class="notice"><label>Área<select data-assistant-category><option value="">Todas</option>' +
         cats
@@ -690,6 +690,28 @@ function isPetFeeding(t) {
     /^Comida (?:seca|húmeda) de los animales$/i.test(t?.name || '')
   );
 }
+function planChangesPanel(plan, date) {
+  const changes = recentPlanChanges.get(plan);
+  if (!changes?.length || date < day()) return '';
+  const groups = [
+    ['lost', 'sin hueco'], ['found', 'recuperadas'], ['moved', 'reajustadas'],
+  ];
+  const counts = groups.map(([kind, label]) => {
+    const count = changes.filter((change) => change.kind === kind).length;
+    return count ? count + ' ' + label : '';
+  }).filter(Boolean).join(' · ');
+  const rows = [...changes].sort((a, b) => Number(b.kind === 'lost') - Number(a.kind === 'lost'))
+    .map(({ item, kind, start, end }) => {
+      const current = clock(item.start) + '–' + clock(item.end);
+      const detail = kind === 'lost' ? '⚠️ ' + unscheduledReason(plan, item, date)
+        : kind === 'found' ? 'Ahora tiene hueco de ' + current
+          : clock(start) + '–' + clock(end) + ' → ' + current;
+      return '<li><strong>' + esc(item.name) + '</strong> · ' + esc(detail) + '</li>';
+    });
+  return '<details class="fold plan-changes"><summary>Cambios en el planning · ' + counts +
+    '</summary><div class="fold-body"><ul>' + rows.join('') + '</ul></div></details>';
+}
+
 function dayLoadPanel(p, d) {
   const ventilation = p?.items.find((item) => item.status === 'pending' && item.unscheduled &&
     s.tasks.some((task) => task.id === item.taskId && task.ventilationSource));
@@ -699,7 +721,8 @@ function dayLoadPanel(p, d) {
       executionButtons(ventilation, d) + '</div>'
     : '';
   let l = dayLoad(p, d);
-  if (!l) return '';
+  const changes = planChangesPanel(p, d);
+  if (!l) return changes;
   const prioritiesWithoutSlot = p.items.filter((item) => item.status === 'pending' &&
     item.unscheduled && !item.outing && !mandatoryActivity(item) &&
     s.tasks.some((task) => task.id === item.taskId && task.priority && !task.ventilationSource));
@@ -728,7 +751,7 @@ function dayLoadPanel(p, d) {
   if (tab === 'Hoy') {
     const priorities = prioritiesWithoutSlot.length
       ? '<div class="notice load-warning"><strong>⚠️ Prioridad sin hueco</strong><ul>' +
-        prioritiesWithoutSlot.map((item) => '<li>' + esc(item.name) +
+        prioritiesWithoutSlot.map((item) => '<li>' + esc(item.name) + ' · ' + esc(unscheduledReason(p, item, d)) +
           ' <button data-action="task-edit" data-id="' + esc(item.taskId) + '">Editar</button></li>').join('') +
         '</ul></div>'
       : '';
@@ -736,7 +759,7 @@ function dayLoadPanel(p, d) {
       !item.gymMealDeferred && !item.outing && item !== ventilation &&
       !mandatoryActivity(item) && !prioritiesWithoutSlot.includes(item) &&
       !isAutoWork(s.tasks.find((task) => task.id === item.taskId)));
-    return ventilationNotice + petAlert + priorities +
+    return ventilationNotice + petAlert + priorities + changes +
       (movedMealsNotice ? fold('Alimentación en horario alternativo', movedMealsNotice) : '') +
       (optional.length ? fold('Otras tareas sin hueco (' + optional.length + ')',
         '<ul>' + optional.map((item) => '<li>' + esc(item.name) + ' · ' +
@@ -749,7 +772,7 @@ function dayLoadPanel(p, d) {
       ? 'Jornada con poco margen'
       : 'Margen disponible';
   return (
-    ventilationNotice + petAlert + movedMealsNotice +
+    ventilationNotice + petAlert + movedMealsNotice + changes +
     (prioritiesWithoutSlot.length
       ? '<div class="notice load-warning"><strong>⚠️ Prioridad sin hueco</strong><p>' +
         prioritiesWithoutSlot.map((item) => esc(item.name)).join(' · ') + '</p></div>'

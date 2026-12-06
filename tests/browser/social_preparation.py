@@ -40,8 +40,8 @@ with sync_playwright() as playwright:
     expect(dialog.get_by_role('combobox', name='Preparación', exact=True)).to_have_value('full')
     dialog.get_by_label('Trayecto de ida (hh:mm)').fill('00:20')
     dialog.get_by_role('button', name='Guardar y reajustar').click()
-    expect(page.get_by_text('Peinarme', exact=True)).to_be_visible()
-    expect(page.get_by_text('Desplazamiento de ida', exact=True)).to_be_visible()
+    expect(page.locator('.slot').get_by_text('Peinarme', exact=True)).to_be_visible()
+    expect(page.locator('.slot').get_by_text('Desplazamiento de ida', exact=True)).to_be_visible()
     assert page.evaluate("""() => s.plans[agendaDate].items.find(i => i.name === 'Elegir ropa y vestirme').start""") == 1180
     assert page.evaluate('document.documentElement.scrollWidth <= innerWidth')
     assert not errors, errors

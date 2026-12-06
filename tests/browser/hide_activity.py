@@ -41,6 +41,8 @@ with sync_playwright() as playwright:
           {...current,start:n,end:n+5},{...manual,start:n+5,end:n+10}]},
         [next]:{start:420,end:1320,items:[{...tomorrow,start:n,end:n+5}]},
       };
+      // El escenario ya representa un día abierto, sin incorporación inicial de recetas.
+      s.plans[d].mealSignature = mealScheduleSignature(scheduledMealProposal(d));
       document.querySelector('main').hidden = false;
       document.querySelector('#authbox').hidden = true;
       tab = 'Hoy';

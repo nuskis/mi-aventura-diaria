@@ -617,6 +617,22 @@ document.addEventListener('click', async (e) => {
       return;
     }
     case 'quick-plan': {
+      const plan = getPlan();
+      if (plan) {
+        reschedule(plan, nowMinutes(), day());
+        save();
+        const changes = document.querySelector('.plan-changes');
+        if (changes) {
+          changes.open = true;
+          changes.querySelector('summary')?.focus({ preventScroll: true });
+          changes.scrollIntoView({ block: 'center' });
+        } else {
+          const status = document.getElementById('quick-plan-status');
+          if (status) status.textContent = 'El planning sigue igual.';
+          document.querySelector('[data-action="quick-plan"]')?.focus();
+        }
+        return;
+      }
       const el = openTodayPlan();
       if (!el) return;
       let f = [...el.querySelectorAll('details.fold')].find(

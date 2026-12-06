@@ -923,7 +923,27 @@ function catchUpOverdueRun() {
   return true;
 }
 
+const recentPlanChanges = new WeakMap();
+
+function rememberPlanChanges(plan, previous) {
+  const changes = [];
+  for (const item of plan.items) {
+    const old = previous.get(item.id);
+    if (!old || item.status !== 'pending' || item.run || item.gymMealDeferred) continue;
+    if (item.unscheduled && !old.unscheduled) changes.push({ item, kind: 'lost' });
+    else if (!item.unscheduled && old.unscheduled) changes.push({ item, kind: 'found' });
+    else if (!item.unscheduled && (item.start !== old.start || item.end !== old.end))
+      changes.push({ item, kind: 'moved', start: old.start, end: old.end });
+  }
+  if (changes.length) recentPlanChanges.set(plan, changes);
+  else recentPlanChanges.delete(plan);
+}
+
 function reschedule(p, start, d = planDate(), includeNeighbors = true) {
+  const previous = new Map(p.items.filter((item) => item.status === 'pending' && !item.run &&
+    Number.isFinite(item.start) && Number.isFinite(item.end))
+    .filter((item) => !s.tasks.some((task) => task.id === item.taskId && (task.autoGap || isAutoWork(task))))
+    .map((item) => [item.id, { start: item.start, end: item.end, unscheduled: item.unscheduled }]));
   if (d >= day()) {
     let stale = new Set(
       p.items
@@ -981,6 +1001,7 @@ function reschedule(p, start, d = planDate(), includeNeighbors = true) {
   fillAutoGaps(p, d, start);
   syncBedMaking(p, d);
   overflow(p, d);
+  rememberPlanChanges(p, previous);
   if (includeNeighbors && d >= day()) {
     rescheduleOutingNeighbors(p, d);
     const nextDate = datePlus(d, 1);
@@ -1079,7 +1100,8 @@ function planningPriority(i) {
   if (s.tasks.some((task) => !task.done && task.continuation?.after === i.taskId)) return 92;
   let t = s.tasks.find((t) => t.id === i.taskId) || {},
     k = t.routineKey?.split(':').at(-1);
-  if (t.mealMoment || t.mealPreparationFor) return 94;
+  if (t.mealMoment) return 91;
+  if (t.mealPreparationFor) return 94;
   if (t.laundryStart) return t.priority ? 91 : 77;
   if (t.laundryFollowup) return 93;
   // Conserva las necesidades básicas por delante de las prioridades manuales.

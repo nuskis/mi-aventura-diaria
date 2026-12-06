@@ -95,3 +95,5 @@
 .meal-ingredients { margin-block: 4px; }
 .meal-ingredients summary { cursor: pointer; min-height: 36px; width: fit-content; }
 .meal-ingredients ul { margin-block: 0 8px; padding-inline-start: 20px; }
+
+#quick-plan-status:empty { display: none; }

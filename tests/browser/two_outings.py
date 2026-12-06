@@ -140,6 +140,9 @@ with sync_playwright() as playwright:
     editor.get_by_role('button', name='Guardar y reajustar').click()
     page.get_by_text('Ver actividades sin hueco', exact=True).click()
     expect(page.locator('.load-summary')).to_contain_text('«Comida de grupo» ocupa toda su franja.')
+    changes = page.locator('details').filter(has=page.get_by_text('Cambios en el planning', exact=False))
+    page.get_by_text('Cambios en el planning', exact=False).click()
+    expect(changes.get_by_text('Leer al volver', exact=True)).to_be_visible()
     assert page.evaluate("""() => {
       const before = window.beforeDelay;
       const after = Object.fromEntries(s.plans[agendaDate].items.map(i => [i.taskId, i]));
