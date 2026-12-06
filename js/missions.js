@@ -161,7 +161,7 @@ function missionLocation(t) {
 }
 function missionSearchResults(query) {
   const words = libraryNormalize(query).split(/\s+/).filter(Boolean);
-  if (!words.length) return '<p>Escribe el nombre o parte del nombre de la misión.</p>';
+  if (!words.length) return '';
   const found = s.tasks.filter((task) => {
     if (isAutoWork(task) || task.routineKey) return false;
     const name = libraryNormalize(task.name);
@@ -170,11 +170,42 @@ function missionSearchResults(query) {
   if (!found.length) return '<p role="status">No hay coincidencias.</p>';
   return found.slice(0, 60).map((task) => {
     const location = missionLocation(task);
-    return `<button type="button" class="mission-search-result" data-action="mission-locate" data-id="${esc(task.id)}">
+    return `<button type="button" class="mission-search-result" data-action="mission-preview" data-id="${esc(task.id)}">
       <span><strong>${esc(task.name)}</strong><small>${esc(location.label)}</small></span>
       <span aria-hidden="true">›</span>
     </button>`;
   }).join('') + (found.length > 60 ? '<p>Acota la búsqueda para ver más resultados.</p>' : '');
+}
+
+function openMissionPreview(task) {
+  const { d, i: item, label } = missionLocation(task);
+  let actions = '';
+  if (d === day() && item?.status === 'pending' && !item.reservationOnly) {
+    if (item.run) {
+      actions = '<button data-action="mission-preview-today">Ir a la actividad en curso</button>';
+    } else {
+      const occupied = s.plans[d].items.some((entry) => entry.run && entry.status === 'pending');
+      const early = item.kind === 'fixed' && !item.outing && nowMinutes() < item.at;
+      const blocked = continuationBlocker(item) || !laundryTaskReady(task, d, nowMinutes());
+      const start = occupied || early || blocked ? '' : executionButtons(item, d);
+      const done = blocked ? '' : `<button data-action="plan-done" data-id="${esc(item.id)}">Hecho</button>`;
+      const move = canMoveActivityTomorrow(item) ? nextDayActivityButton(item, 'Pasar a mañana') : '';
+      actions = start + done + move;
+    }
+  }
+  const dialog = recoveryDialog('mission-preview-dialog', `
+    <h2 id="mission-preview-title">${esc(task.name)}</h2>
+    <p>${esc(label)}</p>
+    <div class="actions">
+      ${actions}
+      <button data-action="mission-locate" data-id="${esc(task.id)}">Ver en Agenda</button>
+    </div>
+    <form method="dialog"><button autofocus>Cerrar</button></form>
+  `);
+  dialog.setAttribute('aria-labelledby', 'mission-preview-title');
+  dialog.onclick = (event) => {
+    if (event.target.closest('button[data-action]')) dialog.close();
+  };
 }
 
 function missionFinder() {

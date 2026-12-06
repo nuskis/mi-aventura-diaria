@@ -541,6 +541,14 @@ document.addEventListener('click', async (e) => {
     g = s.goals.find((g) => g.id === id),
     r = s.rewards.find((r) => r.id === id);
   switch (a) {
+    case 'mission-preview':
+      if (t) openMissionPreview(t);
+      return;
+    case 'mission-preview-today':
+      tab = 'Hoy';
+      render();
+      document.querySelector('.lunar-command')?.scrollIntoView({ block: 'center' });
+      return;
     case 'mission-dismiss':
       lastAddedMission = '';
       render();
