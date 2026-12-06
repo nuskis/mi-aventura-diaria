@@ -43,8 +43,8 @@ with sync_playwright() as playwright:
     page.get_by_role('button', name='Preparar viaje', exact=True).click()
     editor = page.get_by_role('dialog')
     editor.get_by_label('Aeropuerto de salida').fill('Aeropuerto de prueba')
-    editor.get_by_label('Trayecto hasta la salida (minutos)').fill('60')
-    editor.get_by_label('Margen de llegada (minutos)').fill('120')
+    editor.get_by_label('Tiempo hasta el aeropuerto (hh:mm)').fill('01:00')
+    editor.get_by_label('Antelación al llegar (hh:mm)').fill('02:00')
     editor.get_by_role('button', name='Guardar viaje').click()
     expect(editor).to_have_count(0)
     expect(page.get_by_text('Trayecto desde Casa hasta Aeropuerto de prueba', exact=True)).to_be_visible()
@@ -70,8 +70,8 @@ with sync_playwright() as playwright:
     }""")
     page.locator('[data-mission-id="train"]').get_by_role('button', name='Preparar viaje', exact=True).click()
     editor.get_by_label('Estación de salida').fill('Estación de prueba')
-    editor.get_by_label('Trayecto hasta la salida (minutos)').fill('35')
-    editor.get_by_label('Margen de llegada (minutos)').fill('15')
+    editor.get_by_label('Tiempo hasta la estación (hh:mm)').fill('00:35')
+    editor.get_by_label('Antelación al llegar (hh:mm)').fill('00:15')
     editor.get_by_role('button', name='Guardar viaje').click()
     assert page.evaluate("""() => {
       const current = s.plans[agendaDate], previous = s.plans[datePlus(agendaDate, -1)];

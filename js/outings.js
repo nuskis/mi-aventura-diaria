@@ -368,23 +368,21 @@ function openOutingEditor(event) {
     dialog.id = 'outing-editor';
     document.body.append(dialog);
   }
-  const minutes = (key, label) => '<label>' + label +
-    '<input type="number" name="' + key + '" min="0" max="360" step="1" required value="' +
-    esc(settings[key] || 0) + '"></label>';
+  const minutes = (key, label) =>
+    '<label>' + label + ' (hh:mm)' + durationInput(key, settings[key] || 0) + '</label>';
   const travel = travelType(event.name);
   if (travel) {
     const saved = settings.travel || {};
     const textField = (key, label, value) => '<label>' + label +
       '<input name="' + key + '" maxlength="120" required value="' + esc(value) + '"></label>';
-    dialog.innerHTML = '<form data-form="outing-edit" data-id="' + esc(event.key) +
+    dialog.innerHTML = '<form class="travel-editor" data-form="outing-edit" data-id="' + esc(event.key) +
       '" data-date="' + esc(event.sourceDate) + '"><h2>' + esc(event.name) + '</h2>' +
       '<p>Salida programada a las ' + clock(event.start) + '.</p>' +
       textField('origin', 'Desde', saved.origin || 'Casa') +
       textField('terminal', travel === 'flight' ? 'Aeropuerto de salida' : 'Estación de salida', saved.terminal || '') +
-      '<label>Trayecto hasta la salida (minutos)<input name="outbound" type="number" min="1" max="360" required value="' +
-      esc(settings.outbound || '') + '"></label>' +
-      '<label>Margen de llegada (minutos)<input name="arrivalMargin" type="number" min="0" max="360" required value="' +
-      esc(saved.arrivalMargin ?? '') + '"></label>' +
+      '<label>' + (travel === 'flight' ? 'Tiempo hasta el aeropuerto' : 'Tiempo hasta la estación') +
+      ' (hh:mm)' + durationInput('outbound', settings.outbound) + '</label>' +
+      '<label>Antelación al llegar (hh:mm)' + durationInput('arrivalMargin', saved.arrivalMargin) + '</label>' +
       '<div class="actions"><button type="button" data-action="outing-close">Cancelar</button>' +
       '<button class="primary">Guardar viaje</button></div></form>';
     dialog.showModal();
@@ -397,8 +395,8 @@ function openOutingEditor(event) {
     ).join('') + '</select></label>' +
     '<label class="wish-check"><input type="checkbox" name="reusePreparation"' +
     (settings.reusePreparation ? ' checked' : '') + '><span>Ya voy arreglada para este plan</span></label>' +
-    minutes('shower', 'Ducha antes del evento (minutos)') +
-    minutes('outbound', 'Trayecto de ida (minutos)') + minutes('return', 'Trayecto de vuelta (minutos)') +
+    minutes('shower', 'Ducha antes del evento') +
+    minutes('outbound', 'Trayecto de ida') + minutes('return', 'Trayecto de vuelta') +
     '<div class="actions"><button type="button" data-action="outing-close">Cancelar</button>' +
     '<button class="primary">Guardar y reajustar</button></div></form>';
   dialog.showModal();

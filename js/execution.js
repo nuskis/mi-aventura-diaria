@@ -168,11 +168,7 @@ function countdownData(r, now) {
     remaining = deadline - (r.pausedAt != null ? r.pausedAt * 60 : now),
     abs = Math.floor(Math.abs(remaining)),
     fmt = (v) => String(v).padStart(2, '0'),
-    label =
-      (abs >= 3600 ? fmt(Math.floor(abs / 3600)) + ':' : '') +
-      fmt(Math.floor((abs % 3600) / 60)) +
-      ':' +
-      fmt(abs % 60);
+    label = fmt(Math.floor(abs / 60)) + ':' + fmt(abs % 60);
   return {
     remaining,
     label,

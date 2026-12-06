@@ -467,7 +467,7 @@ function finTouch() {
 function financeSettings() {
   return fold(
       'PIN del apartado Dinero',
-      `<p>El mismo PIN protege Dinero en todos tus dispositivos y se bloquea tras cinco minutos.</p><button data-fin-pin-action="manage">Gestionar PIN</button><p class="muted">No se muestra ninguna cifra financiera fuera del apartado protegido.</p>`
+      `<p>El mismo PIN protege Dinero en todos tus dispositivos y se bloquea tras 00:05 de inactividad.</p><button data-fin-pin-action="manage">Gestionar PIN</button><p class="muted">No se muestra ninguna cifra financiera fuera del apartado protegido.</p>`
     );
 }
 document.addEventListener('pointerdown', finTouch, { passive: true });

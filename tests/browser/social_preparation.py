@@ -38,7 +38,7 @@ with sync_playwright() as playwright:
     dinner.get_by_role('button', name='Preparación y trayecto').click()
     dialog = page.get_by_role('dialog')
     expect(dialog.get_by_role('combobox', name='Preparación', exact=True)).to_have_value('full')
-    dialog.get_by_label('Trayecto de ida (minutos)').fill('20')
+    dialog.get_by_label('Trayecto de ida (hh:mm)').fill('00:20')
     dialog.get_by_role('button', name='Guardar y reajustar').click()
     expect(page.get_by_text('Peinarme', exact=True)).to_be_visible()
     expect(page.get_by_text('Desplazamiento de ida', exact=True)).to_be_visible()

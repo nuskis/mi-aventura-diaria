@@ -51,7 +51,7 @@ function recoveryPanel() {
     '<p>Se guardan hasta siete días con sincronización confirmada y cuatro copias de seguridad en este navegador. Las copias locales incluyen tus datos privados sin cifrar.</p>' +
     (records.length ? records.map((entry) =>
       '<div class="row"><div class="grow">' + esc(recoveryLabels[entry.kind] || 'Copia anterior') +
-      (entry.date ? '<br><small>' + esc(new Date(entry.date).toLocaleString('es-ES')) + '</small>' : '') +
+      (entry.date ? '<br><small>' + esc(dateTimeText(entry.date)) + '</small>' : '') +
       '</div><div class="actions"><button data-action="version-export" data-id="' + esc(entry.id) +
       '">Exportar cifrada</button><button data-action="version-restore" data-id="' + esc(entry.id) +
       '">Restaurar</button></div></div>').join('') : '<p>Todavía no hay versiones guardadas.</p>') +

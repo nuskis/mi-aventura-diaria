@@ -65,8 +65,17 @@ function week() {
   d.setDate(d.getDate() - ((d.getDay() + 6) % 7));
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 }
-const durationText = (m) =>
-  m < 60 ? `${m} min` : `${Math.floor(m / 60)} h${m % 60 ? ' ' + (m % 60) + ' min' : ''}`;
+const durationText = (minutes) => clock(Math.round(minutes));
+
+function durationInput(name, minutes, enabled = true) {
+  return '<input type="text" name="' + esc(name) + '" maxlength="5" ' +
+    'pattern="[0-9]{2}:[0-5][0-9]" placeholder="00:00" value="' +
+    (Number.isFinite(minutes) ? durationText(minutes) : '') + '"' + (enabled ? ' required' : ' disabled') + '>';
+}
+function dateTimeText(value) {
+  const date = new Date(value);
+  return date.toLocaleDateString('es-ES') + ' · ' + clock(date.getHours() * 60 + date.getMinutes());
+}
 const durations = [5, 10, 15, 20, 30, 45, 60, 90, 120, 180, 240, 300, 360, 480, 600];
 function durationOptions(v, extra = []) {
   return [...new Set([...durations, ...extra, Number(v)])]
@@ -79,7 +88,7 @@ function durationOptions(v, extra = []) {
     .join('');
 }
 function addTaskForm() {
-  return `<details class="creation"><summary>＋ Nueva misión</summary><form data-form="task"><input name="name" placeholder="Nueva misión" required maxlength="160"><label>Área<select name="cat">${opts([...cats, 'Trabajo'])}</select></label><label>Duración estimada<select name="mins" data-duration>${durationOptions(15)}<option value="custom">Otra duración…</option></select></label><label class="custom-duration" hidden>Horas y minutos <div class="actions"><input name="hours" type="number" min="0" max="24" value="0" aria-label="Horas" style="width:75px"><span>h</span><input name="minutes" type="number" min="0" max="59" value="0" aria-label="Minutos" style="width:75px"><span>min</span></div></label>${timingFields()}<button class="primary">Añadir</button></form></details>`;
+  return `<details class="creation"><summary>＋ Nueva misión</summary><form data-form="task"><input name="name" placeholder="Nueva misión" required maxlength="160"><label>Área<select name="cat">${opts([...cats, 'Trabajo'])}</select></label><label>Duración estimada<select name="mins" data-duration>${durationOptions(15)}<option value="custom">Otra duración…</option></select></label><label class="custom-duration" hidden>Duración (hh:mm)${durationInput('customDuration', 0, false)}</label>${timingFields()}<button class="primary">Añadir</button></form></details>`;
 }
 function taskRow(t) {
   return `<div class="row" data-mission-id="${esc(t.id)}"><input aria-label="Completar misión" type="checkbox" data-action="task-toggle" data-id="${esc(t.id)}" ${t.done ? 'checked' : ''}><div class="grow"><div class="${t.done ? 'done' : ''}">${esc(t.name)}</div><small>${esc(t.cat)} · ${durationText(t.mins)} · ${timingName(t)}${t.date && tab !== 'Agenda' ? ' · ' + esc(t.date) : ''}${t.noReward ? ' · Sin XP' : ' · +10 XP'}${t.habitId ? ' · Vinculada a hábito' : ''}</small></div><button data-action="task-edit" data-id="${esc(t.id)}">Editar</button><button data-action="priority" data-id="${esc(t.id)}" title="Prioridad" aria-label="Cambiar prioridad">${t.priority ? '★' : '☆'}</button>${retirementButton(t)}</div>`;
@@ -186,11 +195,9 @@ function routinePanel() {
       (c.microbreaks ? 'checked' : '') +
       '><span>Reservar pausas breves durante el trabajo</span></label><label class="wish-check"><input type="checkbox" name="petMeals" ' +
       (c.petMeals ? 'checked' : '') +
-      '><span>Programar alimentación de animales a las 09:00, 14:00 y 21:00 (en casa)</span></label><label>Bloque de concentración (min)<input type="number" name="focusMins" min="15" max="59" value="' +
-      esc(c.focusMins) +
-      '" required></label><label>Pausa (min)<input type="number" name="breakMins" min="5" max="29" value="' +
-      esc(c.breakMins) +
-      '" required></label><label>Inicio laboral<input type="time" name="workStart" value="' +
+      '><span>Programar alimentación de animales a las 09:00, 14:00 y 21:00 (en casa)</span></label><label>Bloque de concentración (hh:mm)' + durationInput('focusMins', c.focusMins) +
+      '</label><label>Pausa (hh:mm)' + durationInput('breakMins', c.breakMins) +
+      '</label><label>Inicio laboral<input type="time" name="workStart" value="' +
       esc(c.workStart) +
       '" required></label><label>Fin laboral<input type="time" name="workEnd" value="' +
       esc(c.workEnd) +
