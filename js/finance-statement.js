@@ -3,12 +3,15 @@
 const statementFileLimit = 2 * 1024 * 1024;
 const statementPageSize = 30;
 const openStatements = new WeakMap();
-const statementLabels = {
-  match: 'Posible coincidencia',
-  review: 'Sin coincidencia',
-  duplicate: 'Línea repetida en el extracto',
-  skipped: 'Fuera de revisión',
-};
+const statementCategories = [
+  ['Supermercado', /\b(?:froiz|mercadona|lidl|aldi|carrefour|alcampo|dia supermercado)\b/],
+  ['Gasolina', /\b(?:repsol|cepsa|moeve|petronor|gasolinera|ballenoil)\b/],
+  ['Restaurantes, ocio y planes', /\b(?:restaurante|cafeteria|burger king|mcdonald|telepizza|just eat)\b/],
+  ['Ropa, libros, juegos y caprichos', /\b(?:zara|mango|primark|casa del libro|steam)\b/],
+  ['Belleza, farmacia y salud', /\b(?:farmacia|parafarmacia|sephora|primor)\b/],
+  ['Viajes y Dídac', /\b(?:renfe|vueling|iberia|iryo|ouigo)\b/],
+  ['Casa, gatos y otros', /\b(?:kiwoko|tiendanimal|zooplus|leroy merlin|ikea)\b/],
+];
 
 function normalizeStatementText(value) {
   return String(value || '').normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().trim();
@@ -51,6 +54,8 @@ function statementColumns(row) {
     amount: find([/^(?:importe|amount)(?: \(?eur\)?)?$/, /^cantidad$/]),
     currency: find([/^(?:moneda|currency|divisa)$/]),
     state: find([/^(?:estado|state|status)$/]),
+    reference: find([/^(?:transaction id|id de transaccion|referencia unica)$/]),
+    type: find([/^(?:tipo|type)$/]),
   };
 }
 
@@ -103,71 +108,92 @@ function statementCents(value) {
   return Number.isSafeInteger(cents) ? cents : null;
 }
 
-function statementMovementKeys(movements, accountKey) {
-  const keys = new Map();
+function statementKey(accountKey, date, cents, concept, reference = '') {
+  return JSON.stringify(reference
+    ? [accountKey, 'reference', reference]
+    : [accountKey, date, cents, normalizeStatementText(concept).replace(/\s+/g, ' ')]);
+}
+
+function existingStatementKeys(movements) {
+  const keys = new Set();
   for (const entry of movements) {
-    const amount = Math.round(moneyNum(entry.amount) * 100);
-    const outgoing = ['expense', 'shared', 'bill', 'transfer', 'saving'].includes(entry.type);
-    const incoming = ['income', 'refund', 'repayment'].includes(entry.type);
-    const transfer = ['transfer', 'saving'].includes(entry.type);
-    const directions = [];
-    if (entry.from === accountKey && (outgoing || incoming)) directions.push(outgoing ? -amount : amount);
-    if (transfer && entry.to === accountKey) directions.push(amount);
-    for (const cents of directions) {
-      const key = entry.date + ':' + cents;
-      if (!keys.has(key)) keys.set(key, []);
-      keys.get(key).push(entry.concept);
+    if (entry.statementKey) {
+      keys.add(entry.statementKey);
+      continue;
     }
+    const cents = Math.round(moneyNum(entry.amount) * 100);
+    if (['expense', 'shared', 'bill', 'transfer', 'saving'].includes(entry.type))
+      keys.add(statementKey(entry.from, entry.date, -cents, entry.concept));
+    if (['income', 'refund', 'repayment'].includes(entry.type))
+      keys.add(statementKey(entry.from, entry.date, cents, entry.concept));
+    if (['transfer', 'saving'].includes(entry.type))
+      keys.add(statementKey(entry.to, entry.date, cents, entry.concept));
   }
   return keys;
 }
 
-function compareStatement(data, columns, movements, accountKey, bills) {
-  const keys = statementMovementKeys(movements, accountKey);
+function statementSuggestion(line, movements, bills) {
+  const concept = normalizeStatementText(line.concept);
+  const known = movements.findLast((entry) => FIN_CATEGORIES.includes(entry.category) &&
+    normalizeStatementText(entry.concept) === concept);
+  const category = known?.category || statementCategories.find(([, pattern]) => pattern.test(concept))?.[0];
+  const transfer = /\b(?:top[ -]?up|entre mis cuentas|a mi cuenta|de mi cuenta|recarga revolut|traspaso propio)\b/.test(concept);
+  if (transfer || /\b(?:topup|top_up)\b/.test(line.bankType)) return 'transfer';
+  if (/\b(?:transferencia|traspaso|transfer)\b/.test(concept) || /^(?:transfer|transferencia)$/.test(line.bankType)) return '';
+  const fixedReceipt = line.cents < 0 && bills.some((bill) => {
+    const name = normalizeStatementText(bill.name);
+    return name.length >= 3 && concept.includes(name) && Math.round(moneyNum(bill.amount) * 100) === -line.cents;
+  });
+  if (fixedReceipt) return 'outside';
+  if (line.cents > 0) {
+    if (/\b(?:refund|devolucion|reembolso)\b/.test(concept + ' ' + line.bankType)) return category ? 'refund:' + category : '';
+    return 'income';
+  }
+  return category ? 'expense:' + category : '';
+}
+
+function prepareStatement(data, columns, movements, accountKey, bills) {
+  const existing = existingStatementKeys(movements);
   const seen = new Set();
-  return data.map((row) => {
+  return data.map((row, index) => {
     const date = statementDate(row[columns.date]);
     const concept = (row[columns.concept] || '').slice(0, 220);
     const cents = statementCents(row[columns.amount]);
     const currency = normalizeStatementText(row[columns.currency]);
     const state = normalizeStatementText(row[columns.state]);
-    const key = date + ':' + cents;
-    const duplicateKey = JSON.stringify([key, normalizeStatementText(concept)]);
-    let kind = 'review', detail = 'Revisa si falta en tus movimientos.';
-    if (!date || cents === null || !concept) {
-      kind = 'skipped';
-      detail = 'Fecha, concepto o importe sin interpretar.';
+    const bankType = normalizeStatementText(row[columns.type]);
+    const reference = (row[columns.reference] || '').slice(0, 220);
+    const key = statementKey(accountKey, date, cents, concept, reference);
+    const comparableKey = statementKey(accountKey, date, cents, concept);
+    const line = { index, date, concept, cents, currency, bankType, key, comparableKey, choice: '', detail: '' };
+    if (!date || cents === null || cents === 0 || !concept) {
+      line.detail = 'Fecha, concepto o importe sin interpretar, o importe cero.';
     } else if (currency && currency !== 'eur' && currency !== '€') {
-      kind = 'skipped';
-      detail = 'Importe en una moneda distinta del euro.';
+      line.detail = 'Importe en una moneda distinta del euro.';
     } else if (state && !['completed', 'completado', 'completada', 'liquidado', 'contabilizado', 'procesado'].includes(state)) {
-      kind = 'skipped';
-      detail = 'El extracto no marca esta línea como completada.';
+      line.detail = 'El extracto no marca esta línea como completada.';
+    } else if (existing.has(key) || existing.has(comparableKey) || seen.has(key)) {
+      line.detail = 'Ya registrado o repetido en este archivo.';
     } else {
-      const matches = keys.get(key);
-      if (seen.has(duplicateKey)) {
-        kind = 'duplicate';
-        detail = 'La misma fecha, importe y concepto aparecen en otra línea.';
-      } else if (matches) {
-        kind = 'match';
-        detail = matches.length > 1 ? matches.length + ' movimientos con la misma fecha e importe.'
-          : 'Misma fecha e importe que «' + (matches[0] || 'movimiento registrado') + '».';
-      }
-      if (kind === 'review' && cents < 0 && bills.some((bill) => {
-        const name = normalizeStatementText(bill.name);
-        return name.length >= 3 && normalizeStatementText(concept).includes(name) &&
-          Math.round(moneyNum(bill.amount) * 100) === -cents &&
-          !bill.chargedMonths?.includes(date.slice(0, 7));
-      })) detail = 'Podría corresponder a un recibo pendiente.';
-      seen.add(duplicateKey);
+      line.choice = statementSuggestion(line, movements, bills);
+      seen.add(key);
     }
-    return { date, concept, cents, currency, kind, detail };
+    return line;
   });
 }
 
+function statementChoices(line) {
+  const categories = FIN_CATEGORIES.map((category) => [
+    (line.cents < 0 ? 'expense:' : 'refund:') + category,
+    (line.cents > 0 ? 'Devolución · ' : '') + category,
+  ]);
+  return [['', 'Por clasificar'], ...categories, ...(line.cents > 0 ? [['income', 'Ingreso']] : []),
+    ['transfer', 'Traspaso entre mis cuentas'], ['outside', 'Fuera del presupuesto'], ['omit', 'Omitir esta línea']];
+}
+
 function financeStatementPanel() {
-  return '<details class="fold finance-statement"><summary>Revisar extracto</summary><div class="fold-body">' +
-    '<p class="muted">Compara un CSV o TSV de ING o Revolut. La vista previa se abre en este dispositivo y no modifica Dinero.</p>' +
+  return '<details class="fold finance-statement"><summary>Importar extracto</summary><div class="fold-body">' +
+    '<p class="muted">Carga un CSV o TSV de ING o Revolut. Revisa las categorías y confirma para actualizar el presupuesto. Los saldos se actualizan por separado.</p>' +
     '<form data-fin-statement><label>Cuenta del extracto<select name="statementAccount">' +
     '<option value="ing">ING</option><option value="revolut">Revolut</option></select></label>' +
     '<label>Archivo del extracto<input type="file" name="statementFile" accept=".csv,.tsv,text/csv,text/tab-separated-values" required></label>' +
@@ -181,7 +207,7 @@ function statementMappingMarkup(headers) {
     '<label>' + label + '<select name="' + field + '"><option value="">Elige una columna</option>' +
     headers.map((header, index) => '<option value="' + index + '"' + (guessed[field] === index ? ' selected' : '') + '>' +
       esc(header || 'Columna ' + (index + 1)) + '</option>').join('') + '</select></label>').join('') +
-    '<button type="button" data-statement-compare>Comparar movimientos</button>';
+    '<button type="button" data-statement-compare>Preparar importación</button>';
 }
 
 function statementDisplayAmount({ cents, currency }) {
@@ -191,44 +217,114 @@ function statementDisplayAmount({ cents, currency }) {
     ' ' + esc(currency.toUpperCase());
 }
 
-function renderStatementPage(form, offset) {
-  const preview = openStatements.get(form);
-  if (!preview?.comparison || !financeAccessGranted()) return;
-  const { comparison } = preview;
-  const end = Math.min(comparison.length, offset + statementPageSize);
-  const ordered = ['review', 'duplicate', 'skipped', 'match'];
-  const counts = ordered.map((kind) => comparison.filter((line) => line.kind === kind).length);
-  form.querySelector('[data-statement-result]').innerHTML =
-    '<p>' + counts[0] + ' por revisar · ' + counts[1] + ' repetidas · ' + counts[2] +
-    ' fuera de revisión · ' + counts[3] + ' posibles coincidencias</p><p class="muted">Líneas ' +
-    (offset + 1) + '–' + end + ' de ' + comparison.length + '</p><ul class="statement-rows">' +
-    comparison.slice(offset, end).map((line) => '<li><strong>' + esc(line.concept || 'Línea sin concepto') +
-      '</strong><br><span>' + esc(line.date || 'Sin fecha válida') + statementDisplayAmount(line) +
-      '</span><br><small>' + statementLabels[line.kind] + ' · ' + esc(line.detail) + '</small></li>').join('') +
-    '</ul><div class="actions">' +
-    (offset > 0 ? '<button type="button" data-statement-page="' + (offset - statementPageSize) + '">Anterior</button>' : '') +
-    (end < comparison.length ? '<button type="button" data-statement-page="' + end + '">Siguiente</button>' : '') + '</div>';
+function renderStatementSummary(form, lines) {
+  const budget = new Map();
+  let unresolved = 0, selected = 0;
+  for (const line of lines) {
+    if (line.detail) continue;
+    if (!line.choice) unresolved++;
+    else if (line.choice !== 'omit') {
+      selected++;
+      const [type, category] = line.choice.split(':');
+      if (category) {
+        const key = line.date.slice(0, 7) + ' · ' + category;
+        budget.set(key, (budget.get(key) || 0) + (type === 'expense' ? 1 : -1) * Math.abs(line.cents));
+      }
+    }
+  }
+  form.querySelector('[data-statement-summary]').innerHTML =
+    '<p>' + selected + ' para registrar · ' + unresolved + ' por clasificar · ' +
+    lines.filter((line) => line.detail).length + ' descartadas</p>' +
+    (budget.size ? '<details><summary>Ver impacto por mes y presupuesto</summary><ul>' +
+      [...budget].sort(([a], [b]) => a.localeCompare(b, 'es')).map(([label, cents]) =>
+        '<li>' + esc(label) + ' · ' + euros(cents / 100) + '</li>').join('') + '</ul></details>' : '') +
+    '<button type="button" class="primary" data-statement-import' + (!selected || unresolved ? ' disabled' : '') +
+    '>Confirmar importación</button>';
 }
 
-function compareOpenStatement(form) {
+function renderStatementPage(form, offset) {
+  const preview = openStatements.get(form);
+  if (!preview?.lines || !financeAccessGranted()) return;
+  const { lines } = preview;
+  const end = Math.min(lines.length, offset + statementPageSize);
+  form.querySelector('[data-statement-result]').innerHTML =
+    '<div data-statement-summary></div><p class="muted">Líneas ' +
+    (offset + 1) + '–' + end + ' de ' + lines.length + '</p><ul class="statement-rows">' +
+    lines.slice(offset, end).map((line) => '<li><strong>' + esc(line.concept || 'Línea sin concepto') +
+      '</strong><br><span>' + esc(line.date || 'Sin fecha válida') + statementDisplayAmount(line) + '</span>' +
+      (line.detail ? '<br><small>' + esc(line.detail) + '</small>' :
+        '<label>Clasificación<select data-statement-choice="' + line.index + '">' +
+        statementChoices(line).map(([value, name]) => '<option value="' + esc(value) + '"' +
+          (value === line.choice ? ' selected' : '') + '>' + esc(name) + '</option>').join('') +
+        '</select></label>') + '</li>').join('') + '</ul><div class="actions">' +
+    (offset > 0 ? '<button type="button" data-statement-page="' + (offset - statementPageSize) + '">Anterior</button>' : '') +
+    (end < lines.length ? '<button type="button" data-statement-page="' + end + '">Siguiente</button>' : '') + '</div>';
+  renderStatementSummary(form, lines);
+}
+
+function prepareOpenStatement(form) {
   const preview = openStatements.get(form);
   if (!preview || !financeAccessGranted()) return;
   const status = form.querySelector('[data-statement-status]');
   const fields = statementColumns(preview.headers);
   const values = ['date', 'concept', 'amount'].map((key) => form.elements[key]?.value);
   if (values.some((value) => !value) || new Set(values).size !== values.length) {
-    status.textContent = '⚠️ Elige tres columnas distintas para comparar.';
+    status.textContent = '⚠️ Elige tres columnas distintas.';
+    preview.lines = null;
     form.querySelector('[data-statement-result]').replaceChildren();
     return;
   }
   [fields.date, fields.concept, fields.amount] = values.map(Number);
   const finance = s.financeVault ? financeVaultSession.finance : s.finance;
-  const order = { review: 0, duplicate: 1, skipped: 2, match: 3 };
-  preview.comparison = compareStatement(preview.data, fields, finance?.movements || [],
-    form.elements.statementAccount.value, finance?.bills || [])
-    .sort((a, b) => order[a.kind] - order[b.kind]);
-  status.textContent = 'Comparación lista.';
+  const accountKey = form.elements.statementAccount.value;
+  preview.accountKey = accountKey;
+  preview.lines = prepareStatement(preview.data, fields, finance?.movements || [], accountKey, finance?.bills || [])
+    .sort((a, b) => Number(!!a.detail) - Number(!!b.detail) || Number(!!a.choice) - Number(!!b.choice));
+  status.textContent = 'Revisa las líneas por clasificar y confirma la importación.';
   renderStatementPage(form, 0);
+}
+
+async function commitStatement(form) {
+  const preview = openStatements.get(form);
+  if (!preview?.lines || preview.saving || financeVaultSaving || !financeAccessGranted() || conflict) return;
+  const candidates = preview.lines.filter((line) => !line.detail);
+  if (candidates.some((line) => !line.choice)) return;
+  const finance = moneyState();
+  const existing = existingStatementKeys(finance.movements);
+  const entries = [];
+  for (const line of candidates) {
+    if (line.choice === 'omit' || existing.has(line.key) || existing.has(line.comparableKey)) continue;
+    const [choice, category] = line.choice.split(':');
+    const type = choice === 'outside' || choice === 'transfer' ? 'statement' : choice;
+    const amount = Math.abs(line.cents) / 100;
+    entries.push({
+      id: uid(), date: line.date, concept: line.concept, type,
+      typeLabel: { expense: 'Gasto', refund: 'Devolución', income: 'Ingreso', transfer: 'Traspaso',
+        outside: 'Fuera del presupuesto' }[choice],
+      from: preview.accountKey, amount, category: category || '',
+      budgetAmount: type === 'expense' ? amount : type === 'refund' ? -amount : 0,
+      statementKey: line.key, statementCents: line.cents,
+    });
+    existing.add(line.key);
+  }
+  if (!entries.length) {
+    prepareOpenStatement(form);
+    form.querySelector('[data-statement-status]').textContent = 'No hay movimientos nuevos que registrar.';
+    return;
+  }
+  preview.saving = true;
+  const button = form.querySelector('[data-statement-import]');
+  if (button) button.disabled = true;
+  finance.movements.push(...entries);
+  try {
+    await saveFinance();
+    const status = document.querySelector('[data-statement-status]');
+    if (status && financeAccessGranted())
+      status.textContent = entries.length + (entries.length === 1 ? ' movimiento registrado. Saldos intactos.'
+        : ' movimientos registrados. Saldos intactos.');
+  } finally {
+    preview.saving = false;
+  }
 }
 
 document.addEventListener('submit', async (event) => {
@@ -258,8 +354,8 @@ document.addEventListener('submit', async (event) => {
     const preview = readStatement(input);
     openStatements.set(form, preview);
     form.querySelector('[data-statement-columns]').innerHTML = statementMappingMarkup(preview.headers);
-    status.textContent = 'Revisa las columnas antes de comparar.';
-    if (['date', 'concept', 'amount'].every((field) => form.elements[field].value)) compareOpenStatement(form);
+    status.textContent = 'Revisa las columnas antes de preparar la importación.';
+    if (['date', 'concept', 'amount'].every((field) => form.elements[field].value)) prepareOpenStatement(form);
   } catch (error) {
     if (form.isConnected && form.elements.statementFile.files[0] === file)
       status.textContent = '⚠️ ' + error.message;
@@ -276,12 +372,19 @@ document.addEventListener('change', (event) => {
   const form = event.target.closest('[data-fin-statement]');
   if (!form) return;
   if (event.target.name === 'statementFile') clearStatementPreview(form);
-  else if (openStatements.has(form)) compareOpenStatement(form);
+  else if (event.target.hasAttribute('data-statement-choice')) {
+    const lines = openStatements.get(form)?.lines;
+    const line = lines?.find((entry) => entry.index === Number(event.target.dataset.statementChoice));
+    if (!line || !statementChoices(line).some(([option]) => option === event.target.value)) return;
+    line.choice = event.target.value;
+    renderStatementSummary(form, lines);
+  } else if (openStatements.has(form)) prepareOpenStatement(form);
 });
 document.addEventListener('click', (event) => {
-  const button = event.target.closest('[data-statement-compare], [data-statement-page]');
+  const button = event.target.closest('[data-statement-compare], [data-statement-page], [data-statement-import]');
   if (!button) return;
   const form = button.closest('[data-fin-statement]');
-  if (button.hasAttribute('data-statement-compare')) compareOpenStatement(form);
+  if (button.hasAttribute('data-statement-compare')) prepareOpenStatement(form);
+  else if (button.hasAttribute('data-statement-import')) commitStatement(form);
   else renderStatementPage(form, Number(button.dataset.statementPage));
 });

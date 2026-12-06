@@ -1,3 +1,4 @@
+from datetime import datetime, timezone
 from pathlib import Path
 from os import environ
 from mimetypes import guess_type
@@ -20,6 +21,7 @@ with sync_playwright() as playwright:
         else:
             route.fulfill(status=404)
     page.route('**/*', asset)
+    page.clock.set_fixed_time(datetime(2026, 12, 6, 10, tzinfo=timezone.utc))
     page.goto(origin)
     page.evaluate("""() => {
       s = fresh();
@@ -80,26 +82,47 @@ with sync_playwright() as playwright:
     }""")
     page.get_by_role('button', name='Movimientos', exact=True).click()
     before = page.evaluate("JSON.stringify(s)")
-    totals = page.evaluate("JSON.stringify([finCalc().operating, finCalc().remaining, finCalc().scenarios])")
-    page.get_by_text('Revisar extracto', exact=True).click()
+    balances = page.evaluate("JSON.stringify(moneyState().balances)")
+    page.get_by_text('Importar extracto', exact=True).click()
     statement = page.locator('.finance-statement')
     upload = statement.get_by_label('Archivo del extracto')
-    upload.set_input_files({'name': 'ing-ficticio.csv', 'mimeType': 'text/csv',
-        'buffer': 'Fecha operación;Concepto;Importe\n01/12/2026;Traspaso ficticio;-25,50\n01/12/2026;Traspaso ficticio;-25,50\n02/12/2026;Un gasto a revisar;-3,25'.encode()})
+    ing_file = {'name': 'ing-ficticio.csv', 'mimeType': 'text/csv',
+        'buffer': 'Fecha operación;Concepto;Importe\n01/12/2026;Traspaso ficticio;-25,50\n02/12/2026;Froiz;-3,25\n02/12/2026;Froiz;-3,25\n03/12/2026;Un gasto a clasificar;-2,00'.encode()}
+    upload.set_input_files(ing_file)
     statement.get_by_role('button', name='Leer extracto').click()
-    expect(statement.get_by_text('1 por revisar · 1 repetidas · 0 fuera de revisión · 1 posibles coincidencias')).to_be_visible()
+    expect(statement.get_by_text('1 para registrar · 1 por clasificar · 2 descartadas')).to_be_visible()
+    confirm_import = statement.get_by_role('button', name='Confirmar importación')
+    expect(confirm_import).to_be_disabled()
+    candidate = statement.locator('.statement-rows li').filter(has_text='Un gasto a clasificar')
+    candidate.get_by_label('Clasificación').select_option('expense:Casa, gatos y otros')
+    expect(confirm_import).to_be_enabled()
+    assert page.evaluate("JSON.stringify(s)") == before
+    confirm_import.click()
+    expect(statement.get_by_role('status')).to_contain_text('2 movimientos registrados')
+    assert page.evaluate("finSpentByCategory()['Supermercado'] === 3.25 && finSpentByCategory()['Casa, gatos y otros'] === 2")
+    assert page.evaluate("JSON.stringify(moneyState().balances)") == balances
+    upload.set_input_files(ing_file)
+    statement.get_by_role('button', name='Leer extracto').click()
+    expect(statement.get_by_text('0 para registrar · 0 por clasificar · 4 descartadas')).to_be_visible()
+    expect(confirm_import).to_be_disabled()
     statement.get_by_label('Cuenta del extracto').select_option('revolut')
     upload.set_input_files({'name': 'revolut-ficticio.csv', 'mimeType': 'text/csv',
-        'buffer': b'Completed Date,Description,Amount,Currency,State\n2026-12-01 10:00:00,"Traspaso, ficticio",25.50,EUR,COMPLETED\n2026-12-02,Compra exterior,-4.50,USD,COMPLETED\n2026-12-03,Por liquidar,-6,EUR,PENDING'})
+        'buffer': b'Completed Date,Description,Amount,Currency,State,Type\n2026-12-01 10:00:00,"Recarga Revolut, ficticia",25.50,EUR,COMPLETED,TOPUP\n2026-12-02,Compra exterior,-4.50,USD,COMPLETED,CARD_PAYMENT\n2026-12-03,Por liquidar,-6,EUR,PENDING,CARD_PAYMENT'})
     statement.get_by_role('button', name='Leer extracto').click()
-    expect(statement.get_by_text('0 por revisar · 0 repetidas · 2 fuera de revisión · 1 posibles coincidencias')).to_be_visible()
+    expect(statement.get_by_text('1 para registrar · 0 por clasificar · 2 descartadas')).to_be_visible()
     expect(statement.get_by_text('Importe en una moneda distinta del euro.', exact=False)).to_be_visible()
-    assert page.evaluate("JSON.stringify(s)") == before
-    assert page.evaluate("JSON.stringify([finCalc().operating, finCalc().remaining, finCalc().scenarios])") == totals
-    statement.get_by_role('button', name='Limpiar vista previa').click()
-    expect(statement.locator('.statement-rows')).to_have_count(0)
-    print('Extractos ficticios de ING y Revolut: comparación local, duplicados, traspaso y totales intactos')
+    confirm_import.click()
+    expect(statement.get_by_role('status')).to_contain_text('1 movimiento registrado')
+    assert page.evaluate("moneyState().movements.find(m => m.concept.startsWith('Recarga')).budgetAmount === 0")
+    assert page.evaluate("JSON.stringify(moneyState().balances)") == balances
+    row = page.locator('.row').filter(has_text='Un gasto a clasificar')
+    page.once('dialog', lambda dialog: dialog.accept())
+    row.get_by_role('button', name='×').click()
+    expect(row).to_have_count(0)
+    assert page.evaluate("JSON.stringify(moneyState().balances)") == balances
+    assert page.evaluate("finSpentByCategory()['Casa, gatos y otros'] === 0")
     assert page.evaluate("document.documentElement.scrollWidth <= 390")
+    print('ING y Revolut: presupuesto tras confirmar, duplicados y traspasos protegidos, saldos intactos al registrar y eliminar')
     page.locator('nav [data-tab="Hoy"]').click(timeout=3000)
     page.locator('nav [data-tab="Más"]').click()
     page.locator('.subnav [data-tab="Dinero"]').click()

@@ -79,7 +79,7 @@ es, su hora prevista y la actividad con la que coincide.
 
 ## Dinero
 
-- Revisar extracto compara archivos CSV o TSV de ING y Revolut en el navegador. Usa fecha, cuenta e importe con signo para indicar posibles coincidencias. Su vista previa se descarta al salir y no crea movimientos ni cambia saldos, presupuestos o previsiones. Los traspasos se comparan por el signo de su cuenta de origen o destino.
+- Importar extracto prepara movimientos a partir de CSV o TSV de ING y Revolut. Las categorías sugeridas pueden corregirse y los casos sin clasificar se resuelven antes de confirmar. Los gastos y devoluciones afectan al presupuesto del mes de su fecha. Los ingresos, traspasos y líneas marcadas fuera de presupuesto tienen impacto cero en categorías. La carga, el registro, la edición y la eliminación de movimientos importados conservan los saldos; estos se actualizan por conciliación. El archivo completo permanece en el navegador y la app solo sincroniza los movimientos confirmados. La referencia única del banco, cuando existe, distingue los movimientos. Sin ella, las líneas idénticas de la misma cuenta, fecha, importe y concepto se consideran repetidas.
 
 - El resumen prioriza el margen realista, el acceso a registrar movimientos y hasta tres recibos pendientes. Presupuesto conserva todos los recibos e ingresos previstos. La conciliación, los escenarios completos y los saldos se consultan bajo demanda.
 

@@ -215,6 +215,7 @@ function finAdjust(accountKey, delta) {
       (Math.round(moneyNum(financeState.balances[accountKey]) * 100) + Math.round(moneyNum(delta) * 100)) / 100;
 }
 function finApply(movement, direction = 1) {
+  if (movement.statementKey) return;
   const amount = moneyNum(movement.amount) * direction;
   if (['expense', 'shared', 'bill'].includes(movement.type)) finAdjust(movement.from, -amount);
   else if (['income', 'refund', 'repayment'].includes(movement.type)) finAdjust(movement.from, amount);
@@ -399,7 +400,7 @@ function finMovementRows(c) {
     .slice()
     .sort((a, b) => (b.date || '').localeCompare(a.date || ''))
     .slice(0, 40);
-  return `<section class="panel"><div class="money-section-head"><h2>Movimientos</h2><small>${rows.length} mostrados</small></div>${rows.map((m) => `<div class="row ${m.receivable && !m.repaid ? 'money-receivable' : ''}"><div class="grow"><strong>${esc(m.concept)}</strong><br><small>${esc(m.date)} · ${esc(m.typeLabel || m.type)} · ${esc(m.category || 'Sin categoría')} · ${esc(finAccountName(m.from))}${m.extraordinary ? ' · extraordinario' : ''}</small>${m.receivable ? `<br><small>${m.repaid ? 'Cobrado' : 'Pendiente de cobro'}: ${euros(m.receivable)}</small>` : ''}</div><span class="${['expense', 'shared', 'bill'].includes(m.type) ? 'money-negative' : 'money-positive'}">${['expense', 'shared', 'bill'].includes(m.type) ? '-' : ['income', 'refund', 'repayment'].includes(m.type) ? '+' : ''}${euros(m.amount)}</span>${m.receivable && !m.repaid ? `<button data-fin="repay" data-id="${esc(m.id)}">Cobrado</button>` : ''}<button data-fin="move-edit" data-id="${esc(m.id)}">Editar</button><button data-fin="move-delete" data-id="${esc(m.id)}">×</button></div>`).join('') || empty('Aún no hay movimientos.')}</section>`;
+  return `<section class="panel"><div class="money-section-head"><h2>Movimientos</h2><small>${rows.length} mostrados</small></div>${rows.map((m) => `<div class="row ${m.receivable && !m.repaid ? 'money-receivable' : ''}"><div class="grow"><strong>${esc(m.concept)}</strong><br><small>${esc(m.date)} · ${esc(m.typeLabel || m.type)} · ${esc(m.category || 'Sin categoría')} · ${esc(finAccountName(m.from))}${m.extraordinary ? ' · extraordinario' : ''}${m.statementKey ? ' · Extracto' : ''}</small>${m.receivable ? `<br><small>${m.repaid ? 'Cobrado' : 'Pendiente de cobro'}: ${euros(m.receivable)}</small>` : ''}</div><span class="${['expense', 'shared', 'bill'].includes(m.type) ? 'money-negative' : 'money-positive'}">${m.statementKey ? (m.statementCents < 0 ? '-' : '+') : ['expense', 'shared', 'bill'].includes(m.type) ? '-' : ['income', 'refund', 'repayment'].includes(m.type) ? '+' : ''}${euros(m.amount)}</span>${m.receivable && !m.repaid ? `<button data-fin="repay" data-id="${esc(m.id)}">Cobrado</button>` : ''}<button data-fin="move-edit" data-id="${esc(m.id)}">Editar</button><button data-fin="move-delete" data-id="${esc(m.id)}">×</button></div>`).join('') || empty('Aún no hay movimientos.')}</section>`;
 }
 function finGoalsDebt(c) {
   let f = c.f,
@@ -804,7 +805,8 @@ document.addEventListener(
     }
     if (a === 'move-delete') {
       let m = f.movements.find((x) => x.id === id);
-      if (!m || !confirm('¿Eliminar este movimiento y deshacer su efecto en el saldo?')) return;
+      if (!m || !confirm(m.statementKey ? '¿Eliminar este movimiento del extracto registrado? El saldo se conserva.'
+        : '¿Eliminar este movimiento y deshacer su efecto en el saldo?')) return;
       finApply(m, -1);
       f.movements = f.movements.filter((x) => x.id !== id && x.sourceId !== id);
       await saveFinance();
@@ -818,6 +820,12 @@ document.addEventListener(
       let amount = moneyNum(raw),
         concept = prompt('Concepto', m.concept);
       if (amount <= 0 || concept === null || !concept.trim()) return;
+      if (m.statementKey && ['expense', 'refund'].includes(m.type)) {
+        const categories = FIN_CATEGORIES.map((category, index) => (index + 1) + '. ' + category).join('\n');
+        const selected = prompt('Categoría de presupuesto\n' + categories, String(FIN_CATEGORIES.indexOf(m.category) + 1));
+        if (selected === null || !FIN_CATEGORIES[Number(selected) - 1]) return;
+        m.category = FIN_CATEGORIES[Number(selected) - 1];
+      }
       finApply(m, -1);
       let ratio = m.type === 'shared' && m.amount ? m.budgetAmount / m.amount : 1;
       m.amount = amount;
