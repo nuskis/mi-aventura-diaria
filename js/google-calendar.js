@@ -110,25 +110,42 @@ function replaceGoogleAgenda(agenda) {
   normalizePlans();
 }
 
-function googleDay(d) {
-  let a = googleEvents(d).sort((a, b) => a.start - b.start),
-    g = s.googleAgenda;
-  if (!g)
-    return panel(
-      'Calendario personal',
-      `<button data-tab="Ajustes">Conectar Google Calendar</button>`
-    );
-  let p = s.plans?.[d];
-  if (p)
-    return panel(
-      'Google Calendar',
-      `<small>Última importación: ${esc(dateTimeText(g.fetched))}. ${a.length} eventos; consulta la agenda unificada.</small><button data-tab="Ajustes">Gestionar calendarios</button>`
-    );
-  return panel(
-    'Google Calendar · compromisos fijos',
-    `<small>Última importación: ${esc(dateTimeText(g.fetched))} · ${esc(g.from)} a ${esc(g.until)} (excluido)</small>${d < g.from || d >= g.until ? '<p>Fecha fuera del intervalo importado.</p>' : ''}${a.map((e) => `<div class="row"><span>${e.busy === false ? 'ℹ' : '🔒'} ${clock(e.start)}–${clock(e.end)}</span><div class="grow">${esc(e.name)}</div>${outingEligible(e) && !googleIsWork(e) && d >= day() ? outingButton(googleOutingKey(e), e.name) : ''}${p?.items.some((i) => i.kind === 'fixed' && i.status === 'pending' && i.at < e.end && i.at + i.duration > e.start) ? '<small>⚠ Coincide con una misión fija</small>' : ''}</div>`).join('') || '<p>No hay compromisos importados para esta fecha.</p>'}<button data-tab="Ajustes">Gestionar calendarios</button>`
-  );
+function googleAgendaControls(date) {
+  const agenda = s.googleAgenda;
+  const canRefresh = !!agenda?.selected?.length;
+  const last = agenda?.fetched
+    ? 'Última importación · ' + esc(dateTimeText(agenda.fetched))
+    : 'Aún no hay una importación.';
+  const outside = agenda && (date < agenda.from || date >= agenda.until)
+    ? '<small>⚠️ Esta fecha queda fuera del intervalo importado.</small>' : '';
+  return '<section class="panel agenda-calendar" aria-label="Google Calendar">' +
+    '<div><strong>Google Calendar</strong><small>' + last + '</small>' + outside + '</div>' +
+    '<div class="actions">' +
+    (canRefresh ? '<button data-google="refresh-agenda"' + (gBusy || !ready || conflict ? ' disabled' : '') +
+      '>Actualizar calendario</button>' : '') +
+    '<button data-google="settings">' + (canRefresh ? 'Gestionar calendarios' : 'Configurar Google Calendar') +
+    '</button></div><p role="status">' + esc(gMessage) + '</p></section>';
 }
+
+function googleDay(date) {
+  if (!s.googleAgenda || s.plans?.[date]) return '';
+  const events = googleEvents(date).sort((a, b) => a.start - b.start);
+  if (!events.length) return '';
+  return panel('Compromisos de Google Calendar', events.map((event) =>
+    '<div class="row"><span>' + (event.busy === false ? 'ℹ' : '🔒') + ' ' +
+    clock(event.start) + '–' + clock(event.end) + '</span><div class="grow">' +
+    esc(event.name) + '</div>' + (outingEligible(event) && !googleIsWork(event) && date >= day()
+      ? outingButton(googleOutingKey(event), event.name) : '') + '</div>').join(''));
+}
+
+function refreshGoogleAgenda() {
+  const agenda = s.googleAgenda;
+  if (!ready || conflict || gBusy || !agenda?.selected?.length) return;
+  const refresh = { selected: [...agenda.selected], modes: { ...agenda.modes } };
+  if (gToken && Date.now() < gExpiry) googleImport(refresh.selected, refresh.modes);
+  else googleConnect(refresh);
+}
+
 function googleSettings() {
   let g = s.googleAgenda;
   return panel(
@@ -156,7 +173,7 @@ async function googlePages(path, params, token) {
   } while (page);
   return out;
 }
-function googleConnect() {
+function googleConnect(refresh = null) {
   if (!ready || conflict || gBusy) return;
   if (!window.google?.accounts?.oauth2) {
     gMessage = 'Google todavía no está disponible. Recarga la página.';
@@ -170,7 +187,7 @@ function googleConnect() {
       scope: GOOGLE_SCOPES,
       include_granted_scopes: false,
       callback: async (r) => {
-        if (owner !== account || !ready) return;
+        if (owner !== account || !ready || conflict) return;
         if (r.error || !r.access_token) {
           gMessage = 'Autorización no completada: ' + (r.error || 'sin acceso');
           render();
@@ -186,10 +203,12 @@ function googleConnect() {
         gBusy = true;
         gMessage = 'Consultando calendarios…';
         render();
+        let importAfterConnect = false;
         try {
-          gCalendars = (
-            await googlePages('users/me/calendarList', { maxResults: '250' }, gToken)
-          ).filter((c) => ['owner', 'writer', 'reader'].includes(c.accessRole));
+          const calendars = (await googlePages('users/me/calendarList', { maxResults: '250' }, gToken))
+            .filter((c) => ['owner', 'writer', 'reader'].includes(c.accessRole));
+          if (owner !== account || !ready || conflict) return;
+          gCalendars = calendars;
           let previous = s.googleAgenda?.selected || [];
           gModes = { ...(s.googleAgenda?.modes || {}) };
           gSelected = new Set(
@@ -197,13 +216,17 @@ function googleConnect() {
               .filter((c) => (previous.length ? previous.includes(c.id) : c.primary))
               .map((c) => c.id)
           );
-          gMessage = 'Selecciona los calendarios y pulsa Importar / actualizar.';
+          importAfterConnect = refresh && refresh.selected.every((id) => gSelected.has(id));
+          gMessage = refresh && !importAfterConnect
+            ? '⚠️ Faltan calendarios de la última importación. Comprueba la cuenta de Google o revisa la selección.'
+            : 'Selecciona los calendarios y pulsa Importar / actualizar.';
         } catch (e) {
           gMessage = e.message;
         } finally {
           gBusy = false;
           render();
         }
+        if (importAfterConnect) await googleImport(refresh.selected, refresh.modes);
       },
       error_callback: (e) => {
         gMessage = 'No se abrió o se cerró la autorización de Google.';
@@ -270,20 +293,19 @@ function googleEventBlocks(e, from, until, mode = 'busy') {
   }
   return out;
 }
-async function googleImport() {
+async function googleImport(selected = [...gSelected], modes = { ...gModes }) {
   if (gBusy || !ready || conflict) return;
   if (!gToken || Date.now() >= gExpiry) {
     gMessage = 'El permiso temporal ha caducado. Pulsa Conectar con Google.';
     render();
     return;
   }
-  if (!gSelected.size) {
+  if (!selected.length) {
     gMessage = 'Selecciona al menos un calendario.';
     render();
     return;
   }
   let owner = account,
-    selected = [...gSelected],
     from = day(),
     until = datePlus(from, 31),
     token = gToken;
@@ -307,7 +329,7 @@ async function googleImport() {
         token
       );
       for (let e of events) {
-        let b = googleEventBlocks({ ...e, calendarKey: id }, from, until, gModes[id]);
+        let b = googleEventBlocks({ ...e, calendarKey: id }, from, until, modes[id]);
         blocks.push(...b);
         let date = String(e.start?.date || e.start?.dateTime || 'sin fecha').slice(0, 10),
           type = e.eventType || 'default',
@@ -330,7 +352,7 @@ async function googleImport() {
       .sort((a, b) => a.date.localeCompare(b.date));
     replaceGoogleAgenda({
       selected,
-      modes: { ...gModes },
+      modes,
       from,
       until,
       fetched: new Date().toISOString(),
@@ -339,7 +361,8 @@ async function googleImport() {
     gMessage = 'Importación completada. Los horarios existentes se han reajustado.';
     save();
   } catch (e) {
-    gMessage = e.message + ' · Se conserva la última importación si existe.';
+    if (e.message === 'Google Calendar: HTTP 401' && token === gToken) gExpiry = 0;
+    gMessage = '⚠️ ' + e.message + ' · Se conserva la última importación si existe.';
   } finally {
     gBusy = false;
     render();
@@ -363,6 +386,15 @@ document.addEventListener('click', (e) => {
   if (!b) return;
   if (b.dataset.google === 'connect') googleConnect();
   else if (b.dataset.google === 'import') googleImport();
+  else if (b.dataset.google === 'refresh-agenda') refreshGoogleAgenda();
+  else if (b.dataset.google === 'settings') {
+    tab = 'Ajustes';
+    render();
+    const connect = document.querySelector('[data-google="connect"]');
+    const settings = connect?.closest('details');
+    if (settings) settings.open = true;
+    connect?.focus();
+  }
   else if (
     b.dataset.google === 'remove' &&
     ready &&

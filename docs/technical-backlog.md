@@ -49,6 +49,7 @@ Supabase y Google Calendar se describen en la [arquitectura](architecture.md) y 
 | 0.17.17–0.17.23 | Catálogo de compra, recetario, menú por días y sugerencias semanales optativas. |
 | 0.17.24–0.17.25 | El menú y su preparación se incorporan a Hoy y Agenda con ingredientes desplegables. |
 | 0.17.26 | Reajuste directo con resumen, prioridad de las misiones con franja, pasos de cocina en el planning, Compra compacta y validación móvil en GitHub Actions. |
+| 0.17.27 | Agenda muestra la última importación de Google Calendar, permite actualizar y renueva el permiso temporal conservando la selección. |
 
 Las PR #3 y #4 introdujeron copias cifradas y la reserva social preliminar. La PR #4 corrigió
 también la captura del estado para exportación y quedó incorporada en `dc8109a`.

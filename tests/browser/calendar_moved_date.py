@@ -30,7 +30,7 @@ with sync_playwright() as playwright:
         end:{dateTime:first + 'T22:00:00'}};
       const blocks = googleEventBlocks(event, day(), datePlus(day(), 31));
       delete blocks[0].identity;
-      s.googleAgenda = {from:day(), until:datePlus(day(), 31), fetched:new Date().toISOString(), blocks};
+      s.googleAgenda = {from:day(), until:datePlus(day(), 31), fetched:new Date().toISOString(), selected:['fixture'], modes:{fixture:'busy'}, blocks};
       s.outingPreferences = {['google:' + blocks[0].occurrence]:{type:'full', shower:15, outbound:20, return:10}};
       buildDay(first, 420, 1440, dayPreferences(first));
       const finished = s.plans[first].items.find(i => i.name === 'Elegir y dejar lista la ropa');
@@ -47,15 +47,41 @@ with sync_playwright() as playwright:
         'id': 'moved-dinner', 'iCalUID': 'dinner@example.test', 'summary': 'Cena con amigos',
         'start': {'dateTime': dates['next'] + 'T21:00:00'}, 'end': {'dateTime': dates['next'] + 'T22:00:00'},
     }]}))
-    page.evaluate("""async () => {
+    page.evaluate("""() => {
       gToken = 'token-ficticio';
       gExpiry = Date.now() + 60000;
-      gSelected = new Set(['fixture']);
+      gSelected = new Set(['seleccion-sin-guardar']);
       account = 'cuenta-ficticia';
       ready = true;
-      await googleImport();
-      ready = false;
+      render();
     }""")
+    calendar = page.get_by_role('region', name='Google Calendar')
+    expect(calendar).to_contain_text('Última importación')
+    calendar.get_by_role('button', name='Actualizar calendario').click()
+    expect(calendar.get_by_role('status')).to_contain_text('Importación completada')
+    assert page.evaluate("s.googleAgenda.selected.join(',') === 'fixture'")
+    page.evaluate("""() => {
+      gExpiry = 0;
+      window.google = { accounts: { oauth2: {
+        hasGrantedAllScopes: () => true,
+        initTokenClient: (config) => ({
+          requestAccessToken: () => config.callback({ access_token: 'renovado-ficticio', expires_in: 3600 }),
+        }),
+      }}};
+    }""")
+    page.route('https://www.googleapis.com/calendar/v3/users/me/calendarList?**',
+               lambda route: route.fulfill(json={'items': [{'id': 'fixture', 'accessRole': 'reader'}]}))
+    calendar.get_by_role('button', name='Actualizar calendario').click()
+    expect(calendar.get_by_role('status')).to_contain_text('Importación completada')
+    assert page.evaluate("gToken === 'renovado-ficticio'")
+    page.route('https://www.googleapis.com/calendar/v3/users/me/calendarList?**',
+               lambda route: route.fulfill(json={'items': [{'id': 'otro', 'accessRole': 'reader'}]}))
+    previous = page.evaluate("JSON.stringify(s.googleAgenda)")
+    page.evaluate("gExpiry = 0")
+    calendar.get_by_role('button', name='Actualizar calendario').click()
+    expect(calendar.get_by_role('status')).to_contain_text('Faltan calendarios')
+    assert page.evaluate("JSON.stringify(s.googleAgenda)") == previous
+    page.evaluate("ready = false")
     assert page.evaluate("""({first, next}) => {
       const old = s.plans[first].items.filter(i => i.outing);
       const moved = s.plans[next].items.filter(i => i.outing);

@@ -953,10 +953,11 @@ function agenda() {
         )
         .join('')}</div>${addTaskForm()}`
     ) +
+    googleAgendaControls(d) +
     weatherPanel(d) +
     dayLoadPanel(s.plans?.[d], d) +
     prepareDay(d) +
-    (s.plans?.[d] ? '' : googleDay(d)) +
+    googleDay(d) +
     planner() +
     (!s.plans?.[d] ? routinePreview(d) : '') +
     panel(

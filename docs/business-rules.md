@@ -2,6 +2,8 @@
 
 ## Planificación
 
+- Agenda muestra la última importación de Google Calendar y permite actualizar los calendarios guardados. Si caduca el permiso, se solicita renovarlo. Si falta algún calendario, se conserva la importación anterior y se informa para revisar la cuenta o la selección.
+
 - «Reajustar el día» recalcula el plan actual desde Hoy y muestra las actividades movidas, recuperadas o sin hueco y el motivo disponible. Una merienda o un almuerzo de media mañana propuestos automáticamente ceden ante una misión personal con franja.
 
 | Prioridad base | Actividades |

@@ -97,3 +97,8 @@
 .meal-ingredients ul { margin-block: 0 8px; padding-inline-start: 20px; }
 
 #quick-plan-status:empty { display: none; }
+
+.agenda-calendar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
+.agenda-calendar small { display: block; }
+.agenda-calendar [role=status] { flex-basis: 100%; margin: 0; }
+.agenda-calendar [role=status]:empty { display: none; }
