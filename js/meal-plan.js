@@ -1,7 +1,11 @@
 'use strict';
 
 const mealPlanMoments = ['before', 'after', 'breakfast', 'brunch', 'lunch', 'snack', 'dinner'];
-const optionalMealMoments = ['brunch', 'snack'];
+// Prioridades relativas para ordenar el menú. No representan plazos de conservación.
+const delicateMealProducts = new Set([
+  'Fresas', 'Brotes tiernos', 'Espinacas', 'Champiñones', 'Lubina', 'Salmón ahumado',
+  'Pechuga de pollo', 'Pechuga de pavo', 'Carne picada de ternera', 'Queso fresco de Burgos',
+].map(shoppingProductKey));
 
 const mealPlanLengths = [1, 2, 3, 4, 5, 6, 7];
 const defaultMealPlanLength = 3;
@@ -27,24 +31,62 @@ function mealPlanOptions(moment, training) {
     recipe[1] === 'both' || recipe[1] === (training ? 'training' : 'rest') ? [{ recipe, index }] : []);
 }
 
-function proposedMeals(date) {
-  const rotation = Date.parse(date + 'T00:00:00Z') / 86400000;
-  const saved = s.mealPlan?.[date] || {};
-  const scheduledTraining = mealPlanTraining(date);
-  const training = saved.mode === 'training' || (saved.mode !== 'rest' && scheduledTraining);
-  const moments = training ? mealPlanMoments.filter((moment) => moment !== 'breakfast')
-    : mealPlanMoments.filter((moment) => !['before', 'after'].includes(moment));
+function mealPlanRandom(seed, key) {
+  let hash = seed | 0;
+  for (const char of key) hash = Math.imul(hash ^ char.charCodeAt(0), 16777619);
+  hash = Math.imul(hash ^ (hash >>> 16), 0x85ebca6b);
+  hash = Math.imul(hash ^ (hash >>> 13), 0xc2b2ae35);
+  return ((hash ^ (hash >>> 16)) >>> 0) / 4294967296;
+}
 
-  const meals = moments.map((moment) => {
-    const options = mealPlanOptions(moment, training);
-    const chosen = saved.meals?.[moment];
-    const start = ['before', 'after'].includes(moment) ? 0 : rotation % recipesByMoment[moment].length;
-    const suggested = optionalMealMoments.includes(moment) ? null
-      : options.find(({ index }) => index >= start) ?? options[0];
-    const selected = chosen === 'none' ? null : options.find(({ index }) => index === chosen) ?? suggested;
-    return { moment, options, selected };
+function mealPlanPriorityProducts() {
+  return new Set(Array.isArray(s.mealPlanUseFirst) ? s.mealPlanUseFirst : []);
+}
+
+function proposedMealPlan() {
+  const seed = Number.isInteger(s.mealPlanSeed) ? s.mealPlanSeed : 2166136261;
+  const useFirst = mealPlanPriorityProducts();
+  const recentProductDay = new Map();
+  const recipeCounts = new Map();
+  return mealPlanDates().map((date, offset) => {
+    const saved = s.mealPlan?.[date] || {};
+    const scheduledTraining = mealPlanTraining(date);
+    const training = saved.mode === 'training' || (saved.mode !== 'rest' && scheduledTraining);
+    const moments = training ? mealPlanMoments.filter((moment) => moment !== 'breakfast')
+      : mealPlanMoments.filter((moment) => !['before', 'after'].includes(moment));
+
+    const mealsForDay = new Map();
+    const meals = moments.map((moment) => {
+      const options = mealPlanOptions(moment, training);
+      const chosen = saved.meals?.[moment];
+      if (chosen === 'none') return { moment, options, selected: null };
+      const manual = options.find(({ index }) => index === chosen);
+      const pairedAfter = moment === 'after' && mealsForDay.get('before')?.index === 0;
+      const score = ({ recipe, index }) => {
+        let value = 5 * mealPlanRandom(seed, date + ':' + moment + ':' + index);
+        value -= 3 * (recipeCounts.get(recipe[0]) || 0);
+        for (const [product] of recipe[3]) {
+          const key = shoppingProductKey(product);
+          const lastDay = recentProductDay.get(key);
+          if (lastDay !== undefined) value += offset - lastDay <= 1 ? 2 : 0.5;
+          if (delicateMealProducts.has(key)) value -= offset * 1.4;
+          if (useFirst.has(key) && lastDay === undefined) value += Math.max(2, 14 - 3 * offset);
+        }
+        return value;
+      };
+      const selected = manual ?? (pairedAfter ? options.find(({ index }) => index === 0) : undefined) ??
+        options.map((option) => ({ option, score: score(option) }))
+          .sort((a, b) => b.score - a.score)[0]?.option;
+      if (selected) {
+        const [name, , , ingredients] = selected.recipe;
+        recipeCounts.set(name, (recipeCounts.get(name) || 0) + 1);
+        for (const [ingredient] of ingredients) recentProductDay.set(shoppingProductKey(ingredient), offset);
+      }
+      mealsForDay.set(moment, selected);
+      return { moment, options, selected };
+    });
+    return { date, scheduledTraining, mode: saved.mode || 'auto', meals };
   });
-  return { date, scheduledTraining, mode: saved.mode || 'auto', meals };
 }
 
 function mealPlanIngredients(days) {
@@ -81,10 +123,11 @@ function mealPlanMarkup(days, excluded) {
       }).join('') + '</fieldset>';
   }).join('');
   const pending = new Set((s.shoppingList || []).filter((item) => !item.checked).map((item) => shoppingProductKey(item.name)));
+  const useFirst = mealPlanPriorityProducts();
   const ingredients = mealPlanIngredients(days).map(({ product, amounts }) => {
     const key = shoppingProductKey(product);
     const alreadyPending = pending.has(key);
-    const checked = !alreadyPending && !excluded.has(key);
+    const checked = !alreadyPending && !excluded.has(key) && !useFirst.has(key);
     const quantities = [...amounts].map(([amount, count]) => count > 1 ? count + ' × ' + amount : amount);
     return '<label><input type="checkbox" name="mealProduct" value="' + esc(product) + '"' +
       (checked ? ' checked' : '') + (alreadyPending ? ' disabled' : '') + '> ' +
@@ -96,14 +139,28 @@ function mealPlanMarkup(days, excluded) {
     (ingredients.length ? '<button class="primary">Añadir seleccionados a Compra</button>' : '') + '</form>';
 }
 
+function mealPlanPantry() {
+  const priority = mealPlanPriorityProducts();
+  const products = [...new Set(Object.values(recipesByMoment)
+    .flatMap((recipes) => recipes.flatMap((recipe) => recipe[3].map(([name]) => name))))].sort((a, b) => a.localeCompare(b, 'es'));
+  return '<details class="meal-plan-pantry"><summary>Usar primero lo que tengo</summary>' +
+    '<p class="muted">Marca los ingredientes que quieres aprovechar en los primeros días.</p><div class="shopping-grid">' +
+    products.map((name) => {
+      const key = shoppingProductKey(name);
+      return '<label><input type="checkbox" data-meal-field="pantry" value="' + esc(key) + '"' +
+        (priority.has(key) ? ' checked' : '') + '> ' + esc(name) + '</label>';
+    }).join('') + '</div></details>';
+}
+
 function shoppingMealPlan() {
   return '<details class="meal-plan"><summary>Plan de comidas</summary>' +
     '<label for="meal-plan-length">¿Cuántos días quieres planificar?</label>' +
     '<select id="meal-plan-length" data-meal-field="length">' +
     mealPlanLengths.map((days) => '<option value="' + days + '"' +
       (days === mealPlanLength() ? ' selected' : '') + '>' + days + (days === 1 ? ' día' : ' días') + '</option>').join('') +
-    '</select>' +
-    '<div data-meal-content>' + mealPlanMarkup(mealPlanDates().map(proposedMeals), new Set()) + '</div>' +
+    '</select> <button type="button" class="primary" data-action="meal-plan-generate">Generar menú</button>' +
+    mealPlanPantry() +
+    '<div data-meal-content>' + mealPlanMarkup(proposedMealPlan(), new Set()) + '</div>' +
     '<p role="status" data-meal-status></p></details>';
 }
 
@@ -113,11 +170,24 @@ function updateMealPlanChoice(select) {
   const excluded = new Set([...document.querySelectorAll('[name="mealProduct"]:not(:checked):not(:disabled)')]
     .map((input) => shoppingProductKey(input.value)));
   const panel = select.closest('.meal-plan');
+  if (field === 'pantry') {
+    const priority = mealPlanPriorityProducts();
+    if (select.checked) priority.add(select.value);
+    else {
+      priority.delete(select.value);
+      excluded.delete(select.value);
+    }
+    s.mealPlanUseFirst = [...priority];
+    panel.querySelector('[data-meal-content]').innerHTML = mealPlanMarkup(proposedMealPlan(), excluded);
+    panel.querySelector('[data-meal-status]').textContent = 'Menú actualizado con lo que quieres aprovechar.';
+    queueSync();
+    return;
+  }
   if (field === 'length') {
     const length = Number(select.value);
     if (!mealPlanLengths.includes(length)) return;
     s.mealPlanLength = length;
-    panel.querySelector('[data-meal-content]').innerHTML = mealPlanMarkup(mealPlanDates().map(proposedMeals), excluded);
+    panel.querySelector('[data-meal-content]').innerHTML = mealPlanMarkup(proposedMealPlan(), excluded);
     panel.querySelector('[data-meal-status]').textContent = '';
     queueSync();
     return;
@@ -127,16 +197,26 @@ function updateMealPlanChoice(select) {
   const saved = s.mealPlan[date] ??= { mode: 'auto', meals: {} };
   if (field === 'mode') saved.mode = select.value;
   else (saved.meals ??= {})[field] = select.value === 'none' ? 'none' : Number(select.value);
-  panel.querySelector('[data-meal-content]').innerHTML = mealPlanMarkup(mealPlanDates().map(proposedMeals), excluded);
+  panel.querySelector('[data-meal-content]').innerHTML = mealPlanMarkup(proposedMealPlan(), excluded);
   panel.querySelector('[data-meal-date="' + date + '"][data-meal-field="' + field + '"]')?.focus({ preventScroll: true });
   panel.querySelector('[data-meal-status]').textContent = field === 'mode'
     ? 'Menú actualizado. Revisa qué te falta antes de decidir si necesitas comprar.' : '';
   queueSync();
 }
 
+function regenerateMealPlan(button) {
+  const panel = button.closest('.meal-plan');
+  const excluded = new Set([...panel.querySelectorAll('[name="mealProduct"]:not(:checked):not(:disabled)')]
+    .map((input) => shoppingProductKey(input.value)));
+  s.mealPlanSeed = Math.floor(Math.random() * 4294967296);
+  panel.querySelector('[data-meal-content]').innerHTML = mealPlanMarkup(proposedMealPlan(), excluded);
+  panel.querySelector('[data-meal-status]').textContent = 'Menú generado. Se conservan las recetas que elegiste.';
+  queueSync();
+}
+
 function addMealPlanShopping(form) {
   const selected = new FormData(form).getAll('mealProduct');
-  const current = new Set(mealPlanIngredients(mealPlanDates().map(proposedMeals)).map(({ product }) => product));
+  const current = new Set(mealPlanIngredients(proposedMealPlan()).map(({ product }) => product));
   const excluded = new Set([...form.querySelectorAll('[name="mealProduct"]:not(:checked):not(:disabled)')]
     .map((input) => shoppingProductKey(input.value)));
   let added = 0;
@@ -145,7 +225,7 @@ function addMealPlanShopping(form) {
   const panel = document.querySelector('.meal-plan');
   panel.open = true;
   if (added) panel.querySelector('[data-meal-content]').innerHTML =
-    mealPlanMarkup(mealPlanDates().map(proposedMeals), excluded);
+    mealPlanMarkup(proposedMealPlan(), excluded);
   panel.querySelector('[data-meal-status]').textContent = added
     ? added + (added === 1 ? ' ingrediente añadido a Compra.' : ' ingredientes añadidos a Compra.')
     : 'No hay ingredientes nuevos seleccionados.';

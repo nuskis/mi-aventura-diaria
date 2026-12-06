@@ -578,6 +578,9 @@ document.addEventListener('click', async (e) => {
     case 'today-task-close':
       document.getElementById('today-task-picker')?.close();
       return;
+    case 'meal-plan-generate':
+      regenerateMealPlan(b);
+      return;
     case 'shopping-open':
       openShoppingEditor(day());
       return;

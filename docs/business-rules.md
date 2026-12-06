@@ -120,7 +120,7 @@ Los eventos importados de Google se consultan como compromisos de calendario.
 
 ## Compra
 
-- El menú propone entre uno y siete días desde hoy según la duración elegida, con tres días como valor inicial con desayuno, comida y cena, y almuerzo y merienda opcionales. En entreno separa antes y después. Sigue la previsión de gimnasio y las decisiones de la agenda salvo ajuste explícito solo para el menú. Los platos compatibles elegidos se conservan. La propuesta agrupa cantidades por producto y solo añade lo seleccionado. Cambiar el menú conserva la lista existente y deja la decisión de salir a comprar a la persona.
+- El menú propone entre uno y siete días desde hoy según la duración elegida, con tres días como valor inicial con desayuno, comida y cena, almuerzo y merienda, con opción de omitir cualquier toma. En entreno separa antes y después. Sigue la previsión de gimnasio y las decisiones de la agenda salvo ajuste explícito solo para el menú. El menú combina un sorteo estable con variedad, ingredientes compartidos y preferencia por consumir temprano los delicados. «Usar primero» prioriza productos disponibles y los muestra inicialmente desmarcados en la compra. Regenerar conserva las elecciones compatibles y las omisiones explícitas. La propuesta agrupa cantidades por producto y solo añade lo seleccionado. Cambiar el menú conserva la lista existente y deja la decisión de salir a comprar a la persona.
 
 - Cada salida de compra reserva 00:05 para revisar la lista como primer paso, antes de la ida. Una compra pendiente creada antes de esta regla incorpora el paso al reajustar el día si mantiene sus tiempos originales.
 
