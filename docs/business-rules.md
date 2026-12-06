@@ -118,4 +118,6 @@ Los eventos importados de Google se consultan como compromisos de calendario.
 
 ## Compra
 
+- El catálogo inicial ofrece productos reutilizables por categoría y un buscador que admite búsquedas sin tildes. Solo las selecciones explícitas generan pendientes. Volver a elegir un producto comprado reactiva su entrada.
+
 - La lista guarda productos y su estado. Si quedan productos, Hoy puede sugerir dos compras básicas y una en el otro comercio habitual por semana. La persona confirma el hueco, revisa el horario y puede ajustar ida, compra y vuelta en formato HH:MM.

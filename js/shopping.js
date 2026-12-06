@@ -7,6 +7,71 @@ const shoppingStores = {
   other: { name: 'Otro comercio', walk: 10, shop: 25, opens: '09:00', closes: '22:00' },
 };
 
+// Catálogo inicial reutilizable. Solo se sincronizan los productos elegidos.
+const shoppingCatalog = {
+  'Fruta y verdura': ['Plátano', 'Fresas', 'Piña', 'Melón', 'Sandía', 'Manzana', 'Limón',
+    'Tomate', 'Tomates cherry', 'Lechuga', 'Espinacas', 'Brotes tiernos', 'Cebolla', 'Ajo',
+    'Patatas', 'Espárragos verdes', 'Champiñones', 'Setas', 'Brócoli', 'Judías verdes', 'Zanahoria'],
+  'Carne, pescado y huevos': ['Huevos', 'Pechuga de pollo', 'Pechuga de pavo', 'Filete de ternera',
+    'Carne picada de ternera', 'Lomo de cerdo', 'Jamón serrano', 'Jamón cocido', 'Salmón ahumado',
+    'Lubina', 'Dorada'],
+  'Lácteos y refrigerados': ['Leche semidesnatada', 'Yogur bífidus', 'Yogur natural desnatado',
+    'Yogur de proteínas', 'Queso fresco de Burgos', 'Queso de cabra', 'Queso semicurado',
+    'Mozzarella', 'Queso en lonchas', 'Mantequilla'],
+  'Pan, cereales y pasta': ['Pan blanco', 'Pan de molde', 'Pan de molde integral', 'Tortillas de trigo',
+    'Tortillas integrales', 'Arroz blanco', 'Arroz basmati', 'Vasitos de arroz', 'Pasta integral',
+    'Pasta tricolor', 'Copos de avena', 'Harina de avena con sabor'],
+  'Despensa': ['Café', 'Canela', 'Aceite de oliva virgen extra', 'Vinagre', 'Crema de cacahuete',
+    'Tomate triturado', 'Tomate frito', 'Aceitunas negras', 'Atún al natural', 'Bonito al natural',
+    'Espárragos en conserva', 'Sal', 'Pimienta negra', 'Perejil', 'Orégano', 'Albahaca',
+    'Pimentón', 'Hierbas provenzales', 'Garbanzos', 'Lentejas', 'Frutos secos'],
+  'Congelados': ['Salteado de verduras', 'Fruta congelada'],
+  'Hogar y animales': ['Papel higiénico', 'Papel de cocina', 'Bolsas de basura', 'Detergente',
+    'Lavavajillas', 'Comida seca para gatos', 'Comida húmeda para gatos', 'Arena para gatos'],
+};
+
+function shoppingProductKey(name) {
+  return name.trim().toLocaleLowerCase('es').normalize('NFD').replace(/\p{M}/gu, '');
+}
+
+function addShoppingProduct(name) {
+  name = name.trim();
+  if (!name || name.length > 120) return false;
+  const products = s.shoppingList ??= [];
+  const matches = products.filter((item) => shoppingProductKey(item.name) === shoppingProductKey(name));
+  if (matches.some((item) => !item.checked)) return false;
+  if (matches.length) matches[0].checked = false;
+  else products.push({ id: uid(), name, checked: false });
+  return true;
+}
+
+function renderShoppingCatalog(products) {
+  const pending = new Set(products.filter((item) => !item.checked).map((item) => shoppingProductKey(item.name)));
+  return Object.entries(shoppingCatalog).map(([category, names]) =>
+    '<section data-shopping-category><h4>' + esc(category) + '</h4><div class="shopping-grid">' +
+    names.map((name) => {
+      const selected = pending.has(shoppingProductKey(name));
+      return '<button type="button" class="shopping-catalog-tile" data-action="shopping-catalog-add" data-name="' +
+        esc(name) + '"' + (selected ? ' disabled' : '') + '>' + esc(name) +
+        (selected ? ' ✓' : '') + '</button>';
+    }).join('') + '</div></section>').join('');
+}
+
+function filterShoppingCatalog(input) {
+  const words = shoppingProductKey(input.value).split(/\s+/);
+  const catalog = input.closest('.shopping-page').querySelector('[data-shopping-catalog]');
+  let found = false;
+  for (const category of catalog.querySelectorAll('[data-shopping-category]')) {
+    const buttons = [...category.querySelectorAll('[data-name]')];
+    for (const button of buttons) {
+      button.hidden = !words.every((word) => shoppingProductKey(button.dataset.name).includes(word));
+    }
+    category.hidden = buttons.every((button) => button.hidden);
+    found ||= !category.hidden;
+  }
+  catalog.querySelector('[data-shopping-empty]').hidden = found;
+}
+
 function shoppingSuggestion(date) {
   if (dayPreferences(date).context !== 'Valladolid' || !s.shoppingList?.some((item) => !item.checked)) return '';
   const weekday = new Date(date + 'T12:00:00').getDay();
@@ -47,11 +112,13 @@ function shoppingPanel(date) {
   return '<section class="panel shopping-page"><header class="shopping-heading"><h2>Lista de la compra</h2>' +
     '<button data-action="shopping-open">Hacer la compra hoy</button></header>' +
     '<form class="shopping-add" data-form="shopping-product"><label>Producto' +
-    '<input name="name" maxlength="120" autocomplete="off" required></label>' +
+    '<input name="name" type="search" data-shopping-search maxlength="120" autocomplete="off" required></label>' +
     '<button class="primary">Añadir producto</button></form>' +
     (suggested ? '<p class="muted">Compra sugerida en ' + esc(shoppingStores[suggested].name) + '.</p>' : '') +
     (pending.length ? tiles(pending) : '<p class="muted">No hay productos pendientes.</p>') +
-    (bought.length ? fold('Comprados', tiles(bought)) : '') + '</section>';
+    (bought.length ? fold('Comprados', tiles(bought)) : '') +
+    '<div data-shopping-catalog><h3>Catálogo de productos</h3>' + renderShoppingCatalog(products) +
+    '<p class="muted" data-shopping-empty hidden>Sin resultados. Puedes añadir el producto que has escrito.</p></div></section>';
 }
 
 function openShoppingEditor(date, key = shoppingSuggestion(date)) {

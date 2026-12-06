@@ -60,3 +60,7 @@
   .shopping-add { flex-wrap: wrap; }
   .shopping-add button { flex-shrink: 0; }
 }
+
+.shopping-catalog-tile { min-height: 48px; background: #18253e; border-color: #53688b; overflow-wrap: anywhere; }
+.shopping-catalog-tile:disabled { opacity: .7; }
+.shopping-page [hidden] { display: none; }

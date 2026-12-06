@@ -16,8 +16,7 @@ document.addEventListener('submit', (e) => {
     id = uid();
   switch (f.dataset.form) {
     case 'shopping-product':
-      if (!name || name.length > 120) return;
-      (s.shoppingList ??= []).push({ id, name, checked: false });
+      if (!addShoppingProduct(name)) return;
       break;
     case 'shopping-plan': {
       const item = scheduleShopping(day(), v);
@@ -577,6 +576,9 @@ document.addEventListener('click', async (e) => {
     case 'shopping-close':
       document.getElementById('shopping-editor')?.close();
       return;
+    case 'shopping-catalog-add':
+      if (!addShoppingProduct(b.dataset.name)) return;
+      break;
     case 'shopping-check': {
       const product = s.shoppingList?.find((item) => item.id === id);
       if (!product) return;
@@ -1318,6 +1320,7 @@ document.addEventListener('click', async (e) => {
   save();
 });
 document.addEventListener('input', (e) => {
+  if (e.target.matches('[data-shopping-search]')) filterShoppingCatalog(e.target);
   if (e.target.matches('[data-library-search]')) {
     librarySearch = e.target.value;
     refreshLibraryList();
