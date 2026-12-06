@@ -35,6 +35,33 @@ with sync_playwright() as playwright:
     page.get_by_label('Repite el PIN', exact=True).fill('7268')
     page.get_by_role('button', name='Guardar y entrar').click()
     expect(page.get_by_role('heading', name='Dinero', exact=True)).to_be_visible()
+    page.evaluate("""() => {
+      const f = moneyState(), month = finMonth();
+      f.bills = [
+        {id:'paid', name:'Recibo ficticio pagado', group:'Prueba', amount:12, chargedMonths:[month]},
+        {id:'pending', name:'Recibo ficticio pendiente', group:'Prueba', amount:8, chargedMonths:[]},
+      ];
+      f.incomes = [{id:'income', name:'Ingreso ficticio pendiente', amount:20, confirmedMonths:[]}];
+      render();
+    }""")
+    expect(page.locator('.money-scenarios > div')).to_have_count(3)
+    expect(page.locator('.money-scenarios > div').first).to_contain_text('Realista')
+    assert page.locator('.money-margin').bounding_box()['y'] < page.locator('.money-toolbar').bounding_box()['y']
+    bills = page.locator('.money-bills')
+    expect(bills.locator('.row')).to_have_count(3)
+    expect(bills.locator('.row').nth(0)).to_contain_text('Recibo ficticio pendiente')
+    expect(bills.locator('.row').nth(1)).to_contain_text('Ingreso ficticio pendiente')
+    expect(bills.locator('.row').nth(2)).to_contain_text('Recibo ficticio pagado')
+    expect(bills.get_by_role('button', name='Confirmar pago')).to_be_visible()
+    expect(bills.get_by_role('button', name='Confirmar ingreso')).to_be_visible()
+    page.once('dialog', lambda dialog: dialog.dismiss())
+    bills.get_by_role('button', name='Confirmar pago').click()
+    expect(bills.get_by_role('button', name='Confirmar pago')).to_be_visible()
+    assert page.evaluate("!moneyState().bills.find(b => b.id === 'pending').chargedMonths.includes(finMonth())")
+    page.once('dialog', lambda dialog: dialog.accept('ING'))
+    bills.get_by_role('button', name='Confirmar pago').click()
+    expect(bills.locator('.row').first).to_contain_text('Ingreso ficticio pendiente')
+    assert page.evaluate("moneyState().bills.find(b => b.id === 'pending').chargedMonths.includes(finMonth())")
     page.locator('nav [data-tab="Hoy"]').click()
     page.locator('nav [data-tab="Más"]').click()
     page.locator('.subnav [data-tab="Dinero"]').click()
