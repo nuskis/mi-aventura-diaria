@@ -1,5 +1,11 @@
 'use strict';
 
+function openTodayPlan() {
+  const details = $('today-plan');
+  if (details) details.open = true;
+  return details;
+}
+
 // Eventos de interfaz e inicialización.
 document.addEventListener('submit', (e) => {
   let f = e.target;
@@ -61,9 +67,7 @@ document.addEventListener('submit', (e) => {
     case 'ritual':
       if (!saveRitual(f, v)) return;
       save();
-      requestAnimationFrame(() =>
-        $('today-plan')?.scrollIntoView({ block: 'start', behavior: 'smooth' })
-      );
+      requestAnimationFrame(() => openTodayPlan()?.scrollIntoView({ block: 'start', behavior: 'smooth' }));
       return;
     case 'prepare-day': {
       let d = planDate();
@@ -548,7 +552,8 @@ document.addEventListener('click', async (e) => {
       return;
     }
     case 'quick-plan': {
-      let el = document.getElementById('today-plan');
+      const el = openTodayPlan();
+      if (!el) return;
       let f = [...el.querySelectorAll('details.fold')].find(
         (x) => x.querySelector('summary')?.textContent === 'Configurar horario'
       );
@@ -690,7 +695,7 @@ document.addEventListener('click', async (e) => {
       if (!loadStarterRoutine()) return;
       break;
     case 'ritual-view-plan':
-      $('today-plan')?.scrollIntoView({ block: 'start', behavior: 'smooth' });
+      openTodayPlan()?.scrollIntoView({ block: 'start', behavior: 'smooth' });
       return;
     case 'ritual-edit':
       ritualEditing = true;

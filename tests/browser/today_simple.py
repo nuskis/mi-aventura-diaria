@@ -28,8 +28,13 @@ with sync_playwright() as playwright:
       const d = day(), yesterday = datePlus(d, -1);
       const event = {id:'dinner', name:'Cena de prueba', date:yesterday, cat:'Hobbies', kind:'fixed', at:1380, mins:60};
       const sheets = {id:'sheets', name:'Cambiar las sábanas', date:d, cat:'Casa', kind:'flex', mins:20, priority:true};
-      s.tasks = [event, sheets];
-      s.outingPreferences = {'manual:dinner':{type:'none',return:45}};
+      const outing = {id:'today-outing', name:'Recados de prueba', date:d, cat:'Casa', kind:'fixed', at:780, mins:30};
+      const optional = {id:'optional', name:'Llamada opcional', date:d, cat:'Casa', kind:'window',
+        from:420, to:440, mins:10, keepDate:true};
+      s.tasks = [event, sheets, outing, optional];
+      s.outingPreferences = {
+        'manual:dinner':{type:'none',return:45}, 'manual:today-outing':{type:'none',outbound:20},
+      };
       s.plans = {[yesterday]:{start:420,end:1440,items:[{...planItem(event),start:1380,end:1440}]}};
       buildDay(d, 480, 1320, dayPreferences(d));
       document.querySelector('main').hidden = false;
@@ -37,6 +42,13 @@ with sync_playwright() as playwright:
       tab = 'Hoy';
       render();
     }""")
+    expect(page.locator('.next-activities li')).to_have_count(3)
+    expect(page.locator('.next-fixed')).to_contain_text('13:00 · Recados de prueba')
+    expect(page.locator('.next-fixed')).to_contain_text('Salir a las 12:40')
+    expect(page.locator('#today-plan')).not_to_have_attribute('open', '')
+    optional = page.locator('details.fold').filter(has=page.get_by_text('Otras tareas sin hueco', exact=False))
+    expect(optional).to_be_visible()
+    expect(optional.get_by_text('Llamada opcional', exact=False)).to_be_hidden()
     pending = page.locator('.notice').filter(has_text='Pendiente de ayer')
     expect(pending).to_be_visible()
     expect(page.get_by_text('Cena de prueba', exact=True)).to_be_hidden()
@@ -61,6 +73,7 @@ with sync_playwright() as playwright:
       return item.status === 'done' && item.resolvedWithoutTime && !item.actualSteps &&
         yesterday.some(i => i.taskId === 'dinner' && i.start === 1380 && i.end === 1440);
     }""")
+    page.get_by_text('Ver toda la jornada', exact=True).click()
     sheets = page.locator('#today-plan [data-mission-id="sheets"]')
     expect(sheets.get_by_role('button', name='✓ Hecho', exact=True)).to_be_hidden()
     sheets.get_by_text('Cambiar las sábanas', exact=True).click()

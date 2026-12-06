@@ -163,7 +163,6 @@ function today() {
           s.tasks.find((t) => t.id === x.taskId)?.routineKey?.endsWith(':gym')
       ),
     done = p?.items.filter((i) => i.status === 'done').length || 0,
-    remaining = pending.length,
     hab = s.habits.filter((h) => habitDays(h).includes(d)).length,
     rec = s.tasks
       .filter(
@@ -178,10 +177,13 @@ function today() {
   return (
     `<div class="lunar-focus-grid"><section class="panel lunar-command" aria-label="Actividad actual">${i ? currentActivityCard(p, i, d) : ''}</section><aside class="lunar-side">${workSummary(p, d)}${nextFixedPanel(p, d)}</aside></div>` +
     expiredOutingPanel(p, d) +
-    lunarScene(i, d) +
-    `<div class="lunar-overview"><div class="lunar-daily-stats"><div><span class="lunar-stat-icon" aria-hidden="true">✓</span><strong>${done}</strong><small>Completadas</small></div><div><span class="lunar-stat-icon" aria-hidden="true">◴</span><strong>${remaining}</strong><small>Pendientes</small></div><div><span class="lunar-stat-icon" aria-hidden="true">✧</span><strong>${hab}/${s.habits.length}</strong><small>Hábitos</small></div></div><details class="fold lunar-weather"><summary>Tiempo y ropa · ${esc(s.context)} ${weatherHour(d, nowMinutes()) ? '· ' + Math.round(weatherHour(d, nowMinutes()).temp) + ' °C' : ''}</summary><div class="fold-body">${weatherPanel(d)}</div></details></div>` +
+    (p ? overdueCommitmentNotice(p, d) + outingConflictPanel(p) : '') +
     dayLoadPanel(p, d) +
     chooseActivityPanel(d) +
+    lunarScene(i, d) +
+    '<p class="muted today-progress">' + done + ' completadas · ' + hab + '/' +
+      s.habits.length + ' hábitos</p>' +
+    fold('Tiempo y ropa · ' + esc(s.context), weatherPanel(d)) +
     missionFinder() +
     opportunityPanel(d) +
     starterRoutine() +
@@ -190,7 +192,7 @@ function today() {
       : nowMinutes() >= 1260
         ? fold('Ritual de la mañana · sin registrar', ritual())
         : panel('Ritual de la mañana', ritual())) +
-    `<div id="today-plan">${s.plans?.[d] ? '' : googleDay(d)}${planner()}</div>` +
+    `<details class="fold" id="today-plan"><summary>Ver toda la jornada</summary><div class="fold-body">${s.plans?.[d] ? '' : googleDay(d)}${planner()}</div></details>` +
     fold(
       'Misiones pendientes sin programar',
       '<div id="quick-add-target">' +

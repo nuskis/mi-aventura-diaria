@@ -188,7 +188,7 @@ function planner() {
   rows = grouped.pending.map((x) => x.html).join('');
   return panel(
     '✦ Tu jornada de aventura',
-    `<p class="muted">${p.items.filter((i) => i.status === 'done').length}/${p.items.length} actividades · ${clock(p.start)}–${clock(p.end)}</p>${tab === 'Hoy' ? '' : workSummary(p, planDate())}${fold('Configurar horario', form)}${tab === 'Agenda' ? expiredOutingPanel(p, planDate()) : ''}${overdueCommitmentNotice(p, planDate())}${outingConflictPanel(p)}<div class="timeline">${rows || empty('No tienes actividades programadas pendientes.')}</div><div class="timeline-archive">${completed ? fold('Completadas (' + grouped.done.length + ')', completed) : ''}${past ? fold('Compromisos pasados (' + grouped.past.length + ')', past) : ''}${deferred ? fold('Omitidas (' + grouped.deferred.length + ')', deferred) : ''}${unscheduled ? fold('Sin hueco (' + grouped.unscheduled.length + ')', unscheduled) : ''}</div>`
+    `<p class="muted">${p.items.filter((i) => i.status === 'done').length}/${p.items.length} actividades · ${clock(p.start)}–${clock(p.end)}</p>${tab === 'Hoy' ? '' : workSummary(p, planDate())}${fold('Configurar horario', form)}${tab === 'Agenda' ? expiredOutingPanel(p, planDate()) + overdueCommitmentNotice(p, planDate()) + outingConflictPanel(p) : ''}<div class="timeline">${rows || empty('No tienes actividades programadas pendientes.')}</div><div class="timeline-archive">${completed ? fold('Completadas (' + grouped.done.length + ')', completed) : ''}${past ? fold('Compromisos pasados (' + grouped.past.length + ')', past) : ''}${deferred ? fold('Omitidas (' + grouped.deferred.length + ')', deferred) : ''}${unscheduled ? fold('Sin hueco (' + grouped.unscheduled.length + ')', unscheduled) : ''}</div>`
   );
 }
 
@@ -509,62 +509,39 @@ function advanceWork(p, i, n, d) {
 
 function nextActivity(p, i, d) {
   if (!p || !i) return '';
-  let n = nowMinutes(),
-    end = i.run ? executionEnd(i, n) : i.end || n;
-  let candidates = p.items
-      .filter(
-        (x) => x !== i && x.status === 'pending' && !x.unscheduled && !x.run && x.start >= end
-      )
-      .map((x) => ({ start: x.start, name: x.name }))
-      .concat(
-        googleBlocks(d)
-          .filter((x) => x.start >= end)
-          .map((x) => ({ start: x.start, name: x.name }))
-      )
-      .sort((a, b) => a.start - b.start),
-    next = candidates[0];
-  let gap = next ? next.start - end : Math.max(0, p.end - end);
-  let idea = gap >= 5 ? gapSuggestion(d, end, next ? next.start : p.end, new Set()) : null;
-  return (
-    '<div class="next-preview"><small>DESPUÉS</small><strong>' +
-    esc(idea ? idea[1] : next ? next.name : 'Tiempo libre') +
-    '</strong><small>' +
-    (idea
-      ? durationText(idea[3]) + ' · Propuesta'
-      : next
-        ? clock(next.start)
-        : 'Sin más compromisos') +
-    '</small>' +
-    (idea && next
-      ? '<small>Después: ' + esc(next.name) + ' · ' + clock(next.start) + '</small>'
-      : '') +
-    '</div>'
-  );
+  const now = nowMinutes();
+  const end = Math.max(now, i.run ? executionEnd(i, now) : i.unscheduled ? now : i.end);
+  const candidates = [
+    ...p.items.filter((item) => item !== i && item.status === 'pending' &&
+      !item.unscheduled && !item.reservationOnly && !item.run),
+    ...googleBlocks(d).filter((event) => !event.allDay),
+  ].filter((entry) => entry.start >= end).sort((a, b) => a.start - b.start);
+  const distinct = new Map(candidates.map((entry) => [JSON.stringify([entry.start, entry.name]), entry]));
+  const rows = [...distinct.values()].slice(0, 3);
+  return '<div class="next-preview"><small>Después</small>' +
+    (rows.length
+      ? '<ol class="next-activities">' + rows.map((row) =>
+        '<li><time>' + clock(row.start) + '</time><span>' + esc(row.name) + '</span></li>').join('') + '</ol>'
+      : '<small>Sin más actividades programadas</small>') + '</div>';
 }
+
 function nextFixedPanel(p, d) {
-  let n = nowMinutes(),
-    rows = [
-      ...googleBlocks(d).map((e) => ({ start: e.start, end: e.end, name: e.name })),
-      ...(p?.items || [])
-        .filter(
-          (i) =>
-            i.kind === 'fixed' &&
-            !i.outing &&
-            i.status === 'pending' &&
-            !isAutoWork(s.tasks.find((t) => t.id === i.taskId))
-        )
-        .map((i) => ({ start: i.at, end: i.at + i.duration, name: i.name })),
-    ]
-      .filter((e) => e.end > n)
-      .sort((a, b) => a.start - b.start),
-    e = rows[0];
-  return e
-    ? '<div class="next-fixed"><small>Próximo compromiso fijo</small><strong>' +
-        clock(e.start) +
-        ' · ' +
-        esc(e.name) +
-        '</strong></div>'
-    : '';
+  const now = nowMinutes();
+  const rows = [
+    ...googleBlocks(d).filter((event) => !event.allDay)
+      .map((event) => ({ ...event, key: googleOutingKey(event), preferenceKey: googleOutingPreferenceKey(event) })),
+    ...(p?.items || [])
+      .filter((item) => item.kind === 'fixed' && !item.outing && !item.reservationOnly &&
+        item.status === 'pending' && !isAutoWork(s.tasks.find((task) => task.id === item.taskId)))
+      .map((item) => ({ start: item.at, end: item.at + item.duration, name: item.name, key: 'manual:' + item.taskId })),
+  ].filter((event) => event.end > now).sort((a, b) => a.start - b.start);
+  const event = rows[0];
+  if (!event) return '';
+  const outbound = outingPreferences(event).outbound;
+  const departure = event.start - outbound;
+  return '<div class="next-fixed"><small>Próximo compromiso fijo</small><strong>' +
+    clock(event.start) + ' · ' + esc(event.name) + '</strong>' +
+    (outbound > 0 && departure >= now ? '<small>Salir a las ' + clock(departure) + '</small>' : '') + '</div>';
 }
 function mergeLoadSpans(spans, a, b) {
   let merged = [];
@@ -725,6 +702,24 @@ function dayLoadPanel(p, d) {
       movedMeals.map((item) => '<li>' + esc(item.name) + ' · ' + clock(item.start) + '–' +
         clock(item.end) + '</li>').join('') + '</ul></div>'
     : '';
+  if (tab === 'Hoy') {
+    const priorities = prioritiesWithoutSlot.length
+      ? '<div class="notice load-warning"><strong>⚠️ Prioridad sin hueco</strong><ul>' +
+        prioritiesWithoutSlot.map((item) => '<li>' + esc(item.name) +
+          ' <button data-action="task-edit" data-id="' + esc(item.taskId) + '">Editar</button></li>').join('') +
+        '</ul></div>'
+      : '';
+    const optional = p.items.filter((item) => item.status === 'pending' && item.unscheduled &&
+      !item.gymMealDeferred && !item.outing && item !== ventilation &&
+      !mandatoryActivity(item) && !prioritiesWithoutSlot.includes(item) &&
+      !isAutoWork(s.tasks.find((task) => task.id === item.taskId)));
+    return ventilationNotice + petAlert + priorities +
+      (movedMealsNotice ? fold('Alimentación en horario alternativo', movedMealsNotice) : '') +
+      (optional.length ? fold('Otras tareas sin hueco (' + optional.length + ')',
+        '<ul>' + optional.map((item) => '<li>' + esc(item.name) + ' · ' +
+          esc(unscheduledReason(p, item, d)) + '</li>').join('') + '</ul>') : '');
+  }
+
   let label = l.over
     ? 'Hay actividades que no encajan'
     : l.tight
