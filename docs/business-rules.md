@@ -104,3 +104,8 @@ Los eventos importados de Google se consultan como compromisos de calendario.
 - Si el cierre no cabe, permanece pendiente y se muestra un aviso en Hoy. Solo se programa en su ubicación. El ritual de la mañana conserva sus propios pasos de apertura y cierre.
 
 - Un tramo de salida de ayer que ya terminó en el horario previsto se puede resolver desde Hoy, sin exigir una hora real. Al cambiar las sábanas en el plan del día, se retira «Hacer la cama» de la rutina de mañana pendiente.
+
+## Pasar una actividad a mañana
+
+- Las tareas flexibles y rutinas pueden pasar al día siguiente. Si ya hay una copia pendiente de la misma rutina, se conserva una sola. El avance registrado viaja con lo que falta.
+- Los compromisos fijos, la alimentación y el cierre de ventanas se gestionan mediante su horario. Los bloques automáticos de trabajo se reajustan con las reglas de jornada.
