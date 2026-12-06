@@ -360,18 +360,27 @@ function finBudgetPanel(c) {
   )}</div><small>Los límites se adaptarán al cerrar el mes con una media ponderada de hasta tres meses, excluyendo movimientos extraordinarios.</small></section>`;
 }
 function finBillsPanel(c) {
-  let month = finMonth();
-  return `<section class="panel"><div class="money-section-head"><h2>Recibos e ingresos previstos</h2><strong>${euros(c.pendingBills)} reservados</strong></div><h3>Pagos fijos</h3>${c.f.bills
-    .map((b) => {
-      let done = b.chargedMonths?.includes(month);
-      return `<div class="row ${done ? 'bill-paid' : ''}"><div class="grow">${esc(b.name)}<br><small>${esc(b.group)} · ${euros(b.amount)} · ${done ? 'cobrado' : 'previsto'}</small></div>${done ? '' : `<button data-fin="bill-charge" data-id="${esc(b.id)}">Registrar cobro</button>`}</div>`;
-    })
-    .join('')}<h3>Ingresos</h3>${c.f.incomes
-    .map((i) => {
-      let done = i.confirmedMonths?.includes(month);
-      return `<div class="row ${done ? 'bill-paid' : ''}"><div class="grow">${esc(i.name)}<br><small>${euros(i.amount)} · ${done ? 'confirmado' : 'previsto'}</small></div>${done ? '' : `<button data-fin="income-confirm" data-id="${esc(i.id)}">Confirmar ingreso</button>`}</div>`;
-    })
-    .join('')}</section>`;
+  const month = finMonth();
+  const payments = c.f.bills.map((bill) => ({
+    ...bill, done: Boolean(bill.chargedMonths?.includes(month)), type: 'payment',
+  }));
+  const incomes = c.f.incomes.map((income) => ({
+    ...income, done: Boolean(income.confirmedMonths?.includes(month)), type: 'income',
+  }));
+  const rows = [...payments, ...incomes].sort((a, b) => Number(a.done) - Number(b.done));
+  return '<section class="panel money-bills"><div class="money-section-head"><h2>Recibos e ingresos previstos</h2>' +
+    '<strong>' + euros(c.pendingBills) + ' reservados para pagos</strong></div>' +
+    (rows.map((entry) => {
+      const payment = entry.type === 'payment';
+      const status = entry.done ? (payment ? 'Pagado' : 'Ingreso confirmado') :
+        (payment ? 'Pago pendiente' : 'Ingreso previsto');
+      const detail = payment && entry.group ? ' · ' + esc(entry.group) : '';
+      const button = entry.done ? '' : '<button data-fin="' + (payment ? 'bill-charge' : 'income-confirm') +
+        '" data-id="' + esc(entry.id) + '">' + (payment ? 'Confirmar pago' : 'Confirmar ingreso') + '</button>';
+      return '<div class="row' + (entry.done ? ' money-bill-recorded' : '') + '"><div class="grow">' +
+        '<strong>' + esc(entry.name) + '</strong><br><small>' + status + detail + ' · ' +
+        euros(entry.amount) + '</small></div>' + button + '</div>';
+    }).join('') || empty('No hay recibos ni ingresos previstos.')) + '</section>';
 }
 function finMovementRows(c) {
   let rows = c.f.movements
@@ -407,7 +416,7 @@ function finGoalsDebt(c) {
 }
 function finDashboard(c) {
   let alerts = finAlerts(c);
-  return `${finReconcilePanel()}<section class="panel"><span class="eyebrow">✦ MES NATURAL · ${esc(finMonthLabel(finMonth()).toUpperCase())}</span><h2>Tu margen de gasto</h2><div class="money-scenarios">${finScenarioCard('Prudente', c.scenarios.prudent, 'prudent', c)}${finScenarioCard('Realista', c.scenarios.real, 'real', c)}${finScenarioCard('Máximo', c.scenarios.max, 'max', c)}</div><div class="money-mini-grid" style="margin-top:10px"><div class="money-mini"><small>Esta semana · dinámico</small><strong>${euros(c.weekly)}</strong></div><div class="money-mini"><small>Cierre previsto operativo</small><strong>${euros(c.closing)}</strong></div></div></section><section class="panel"><h2>Avisos</h2>${alerts.map(([t, d, cl]) => `<div class="money-alert ${cl || ''}"><strong>${esc(t)}</strong><br><small>${esc(d)}</small></div>`).join('')}</section><div class="money-toolbar"><button class="primary" data-fin="view" data-view="moves">＋ Movimiento</button><button data-fin="show-reconcile">Conciliar hoy</button><button data-fin="view" data-view="budget">Ver presupuesto</button><button data-fin="view" data-view="goals">Objetivos y deuda</button></div>${finAccountsPanel(c)}${finBudgetPanel(c)}${finGoalsDebt(c)}${finBillsPanel(c)}`;
+  return `<section class="panel money-margin"><span class="eyebrow">✦ MES NATURAL · ${esc(finMonthLabel(finMonth()).toUpperCase())}</span><h2>Tu margen de gasto</h2><div class="money-scenarios">${finScenarioCard('Realista', c.scenarios.real, 'real', c)}${finScenarioCard('Prudente', c.scenarios.prudent, 'prudent', c)}${finScenarioCard('Máximo', c.scenarios.max, 'max', c)}</div><div class="money-mini-grid" style="margin-top:10px"><div class="money-mini"><small>Margen realista para esta semana</small><strong>${euros(c.weekly)}</strong></div><div class="money-mini"><small>Saldo operativo previsto al cierre</small><strong>${euros(c.closing)}</strong></div></div></section><section class="panel"><h2>Avisos</h2>${alerts.map(([t, d, cl]) => `<div class="money-alert ${cl || ''}"><strong>${esc(t)}</strong><br><small>${esc(d)}</small></div>`).join('')}</section><div class="money-toolbar"><button class="primary" data-fin="view" data-view="moves">＋ Movimiento</button><button data-fin="show-reconcile">Conciliar hoy</button><button data-fin="view" data-view="budget">Ver presupuesto</button><button data-fin="view" data-view="goals">Objetivos y deuda</button></div>${finReconcilePanel()}${finBillsPanel(c)}${finAccountsPanel(c)}${finBudgetPanel(c)}${finGoalsDebt(c)}`;
 }
 function finClosePanel(c) {
   let closed = c.f.closes.some((x) => x.month === finMonth()),
@@ -433,7 +442,12 @@ function money() {
       budget: () => finBudgetPanel(c) + finBillsPanel(c),
       goals: () => finGoalsDebt(c) + finFullPanel(c) + finClosePanel(c),
     };
-  return `<section class="panel"><div class="money-section-head"><div><span class="eyebrow">✦ ZONA FINANCIERA PRIVADA</span><h2>Dinero</h2></div><div class="actions">${s.financeVault ? '<button data-fin-pin-action="download-vault">Copia cifrada</button>' : '<button data-fin-pin-action="activate-vault">Cifrar Dinero</button><button data-fin-pin-action="change">Cambiar PIN</button>'}<button data-fin-pin-action="lock">Bloquear</button></div></div><div class="money-view-tabs">${[
+  const security = '<section class="panel money-security"><details class="slot-more"><summary>Seguridad</summary>' +
+    '<div class="actions">' + (s.financeVault
+      ? '<button data-fin-pin-action="download-vault">Copia cifrada</button>'
+      : '<button data-fin-pin-action="activate-vault">Cifrar Dinero</button><button data-fin-pin-action="change">Cambiar PIN</button>') +
+    '</div></details><button data-fin-pin-action="lock">Bloquear</button></section>';
+  return `<section class="panel"><h2>Dinero</h2><div class="money-view-tabs">${[
     ['summary', 'Resumen'],
     ['moves', 'Movimientos'],
     ['budget', 'Presupuesto'],
@@ -443,7 +457,7 @@ function money() {
       ([k, l]) =>
         `<button data-fin="view" data-view="${k}" class="${finView === k ? 'active' : ''}">${l}</button>`
     )
-    .join('')}</div></section>${views[finView]?.() || views.summary()}`;
+    .join('')}</div></section>${views[finView]?.() || views.summary()}${security}`;
 };
 function pinRecord() {
   return moneyState().pin || null;
@@ -689,8 +703,9 @@ document.addEventListener(
     }
     if (a === 'bill-charge') {
       let bill = f.bills.find((x) => x.id === id);
-      if (!bill) return;
+      if (!bill || bill.chargedMonths?.includes(finMonth())) return;
       let account = prompt('Cuenta del cargo: ING o Revolut', 'ING');
+      if (account === null) return;
       let key = /revolut/i.test(account || '') ? 'revolut' : 'ing',
         m = {
           id: uid(),

@@ -42,6 +42,7 @@ Supabase y Google Calendar se describen en la [arquitectura](architecture.md) y 
 | 0.17.10 | Mañana se aplica a tareas y rutinas movibles, conserva avances y evita duplicar la misma rutina. Los compromisos y las necesidades domésticas protegidas ofrecen cambio de hora. |
 | 0.17.11 | Reconoce vuelos y trenes de Google Calendar y compromisos manuales. Permite indicar punto de partida, terminal, trayecto y margen para reservar la salida. |
 | 0.17.12 | Unifica horas y duraciones como HH:MM; el temporizador indica minutos y segundos. Aclara los campos y ordena el formulario de viajes. |
+| 0.17.13 | Dinero abre con el margen realista del mes y los tres escenarios visibles. Los recibos pendientes aparecen antes que los registrados. |
 
 Las PR #3 y #4 introdujeron copias cifradas y la reserva social preliminar. La PR #4 corrigió
 también la captura del estado para exportación y quedó incorporada en `dc8109a`.
