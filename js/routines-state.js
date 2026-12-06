@@ -3,13 +3,13 @@
 'use strict';
 const KEY = 'mi-aventura-diaria-v1';
 const cats = ['Salud', 'Finanzas', 'Casa', 'Organización', 'Hobbies'];
-const tabs = ['Hoy', 'Agenda', 'Progreso', 'Aventura', 'Más'];
+const tabs = ['Hoy', 'Agenda', 'Progreso', 'Aventura', 'Compra', 'Más'];
 const navGroups = {
   Progreso: ['Hábitos', 'Objetivos', 'Historial'],
   Aventura: ['Mundo', 'Personaje', 'Recompensas'],
-  Más: ['Ajustes', 'Dinero', 'Compra'],
+  Más: ['Ajustes', 'Dinero'],
 };
-const navIcons = { Hoy: '⌂', Agenda: '▦', Progreso: '◈', Aventura: '✧', Más: '☰' };
+const navIcons = { Hoy: '⌂', Agenda: '▦', Progreso: '◈', Aventura: '✧', Compra: '🛒', Más: '☰' };
 const $ = (id) => document.getElementById(id);
 const day = () => {
   let d = new Date();
