@@ -109,3 +109,7 @@ Los eventos importados de Google se consultan como compromisos de calendario.
 
 - Las tareas flexibles y rutinas pueden pasar al día siguiente. Si ya hay una copia pendiente de la misma rutina, se conserva una sola. El avance registrado viaja con lo que falta.
 - Los compromisos fijos, la alimentación y el cierre de ventanas se gestionan mediante su horario. Los bloques automáticos de trabajo se reajustan con las reglas de jornada.
+
+## Viajes
+
+- Un vuelo o tren reconocido conserva su hora de salida. La persona confirma el origen, el aeropuerto o estación, la duración del trayecto y el margen deseado. El plan reserva hacia atrás el trayecto y el margen, incluso antes de la hora habitual de inicio de la jornada.

@@ -16,9 +16,24 @@ function outingType(name) {
   return /\b(recados|gimnasio)\b/.test(title) ? 'basic' : 'none';
 }
 
+function travelType(name) {
+  const title = String(name || '').trim().normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase();
+  if (/^(vuelo(?:\s+(?:a|de|desde)|\s+[a-z0-9]{2}\s*\d+|$)|flight(?:\s+(?:to|from)|\s+[a-z0-9]{2}\s*\d+|$))\b/.test(title))
+    return 'flight';
+  if (/^(tren|train)(?:\s+(?:a|de|desde|to|from|[a-z]*\d)|$)|^(?:ave|avlo|ouigo|iryo)\s+(?:\d|a\b|de\b)/.test(title))
+    return 'train';
+  return '';
+}
+
 function outingEligible(event) {
-  return event.busy !== false && !event.allDay && !event.continues &&
-    (event.type == null || event.type === 'default') && (event.outingEnd ?? event.end) - event.start < 720;
+  if (event.busy === false || event.allDay || event.continues) return false;
+  const regular = event.type == null || event.type === 'default';
+  if (travelType(event.name)) return regular || event.type === 'fromGmail';
+  return regular && (event.outingEnd ?? event.end) - event.start < 720;
+}
+
+function outingLeadMinutes(settings) {
+  return (settings.outbound || 0) + (settings.travel?.arrivalMargin || 0);
 }
 
 function outingSources(p, d) {
@@ -87,14 +102,18 @@ function outingPlanSegments(p, d) {
       i.status !== 'skipped' && s.tasks.find((t) => t.id === i.taskId)?.routineKey === 'routine:' + d + ':gym'
     );
     if (gym && settings.type === 'basic') continue;
-    const leave = event.start - (settings.outbound || 0);
+    const leave = event.start - outingLeadMinutes(settings);
     const recentShower = p.items.some((i) => {
       const task = s.tasks.find((t) => t.id === i.taskId);
       return (i.status === 'done' || i.run) && !i.showerCovered && task?.routineKey?.endsWith(':shower') &&
         i.end <= leave && i.end >= leave - 120;
     });
     if (settings.shower && !recentShower) insertOutingShower(steps, settings.shower, event, d);
-    if (settings.outbound) steps.push(['outbound', 'Desplazamiento de ida', settings.outbound]);
+    if (settings.outbound) steps.push(['outbound', settings.travel
+      ? 'Trayecto desde ' + settings.travel.origin + ' hasta ' + settings.travel.terminal
+      : 'Desplazamiento de ida', settings.outbound]);
+    if (settings.travel?.arrivalMargin) steps.push(['travel-buffer',
+      'Margen en ' + settings.travel.terminal, settings.travel.arrivalMargin]);
     if (settings.return) steps.push(['return', 'Desplazamiento de vuelta', settings.return]);
     let cursor = event.start - steps.filter(([key]) => key !== 'return').reduce((total, step) => total + step[2], 0);
     for (const [key, name, duration] of steps) {
@@ -112,6 +131,7 @@ function outingPlanSegments(p, d) {
         segments.push({
           event, key, name: segmentName, at: start, duration: finish - start,
           date: offset ? datePlus(d, offset) : d, crossesDay: split || offset !== 0,
+          travelReservation: Boolean(settings.travel && ['outbound', 'travel-buffer'].includes(key)),
           completesStep: offset === lastOffset,
         });
       }
@@ -157,14 +177,14 @@ function fitPetFeedingAroundPreparation(plan, segments, reserved, existing, date
     return !old || (old.status === 'pending' && !old.run && old.kind === 'fixed');
   });
   const preparations = available.filter(({ key, crossesDay }) =>
-    !crossesDay && key !== 'outbound' && key !== 'return');
+    !crossesDay && key !== 'outbound' && key !== 'return' && key !== 'travel-buffer');
   if (!preparations.length) return;
   const hard = [...reserved];
   const movable = new Set(preparations);
   for (const segment of available) {
     if (movable.has(segment)) continue;
     const end = segment.at + segment.duration;
-    const limit = segment.crossesDay ? 1440 : plan.end;
+    const limit = segment.crossesDay || segment.travelReservation ? 1440 : plan.end;
     if (end <= limit && !reserved.some((block) => overlapsOutingBlock(block, segment.at, end)))
       hard.push({ start: segment.at, end });
   }
@@ -259,13 +279,13 @@ function syncOutings(p, d, start) {
   const daySegments = segments.filter((entry) => entry.date === d);
   fitPetFeedingAroundPreparation(p, daySegments, reserved, existing, d, earliest);
   for (const segment of daySegments.sort((a, b) => a.at - b.at)) {
-    const { event, key, name, at, duration, crossesDay, completesStep } = segment;
+    const { event, key, name, at, duration, crossesDay, travelReservation, completesStep } = segment;
     const taskId = JSON.stringify(['outing', d, event.key, key]);
     const old = existing.get(taskId);
     if (old && (old.status !== 'pending' || old.run || old.kind !== 'fixed')) continue;
     let reason = '';
-    const threshold = crossesDay ? (d === day() ? nowMinutes() : 0) : earliest;
-    const limit = crossesDay ? 1440 : p.end;
+    const threshold = crossesDay || travelReservation ? (d === day() ? nowMinutes() : 0) : earliest;
+    const limit = crossesDay || travelReservation ? 1440 : p.end;
     const expired = crossesDay ? at + duration <= threshold : at < threshold;
     if (segment.preparationNeedsMoreTime) reason = 'no queda tiempo antes de salir tras reservar la alimentación';
     else if (expired || at + duration > limit) reason = 'fuera del tiempo disponible';
@@ -290,8 +310,19 @@ function syncOutings(p, d, start) {
   syncDailyShower(p, d);
 }
 
-function outingButton(key) {
-  return '<button data-action="outing-edit" data-id="' + esc(key) + '">Preparación y trayecto</button>';
+function outingButton(key, name) {
+  return '<button data-action="outing-edit" data-id="' + esc(key) + '">' +
+    (travelType(name) ? 'Preparar viaje' : 'Preparación y trayecto') + '</button>';
+}
+
+function travelDepartureSummary(event) {
+  const settings = outingPreferences(event);
+  if (!settings.travel) return '';
+  const departure = event.start - outingLeadMinutes(settings);
+  const arrival = event.start - settings.travel.arrivalMargin;
+  const time = (minute) => clock((minute + 1440) % 1440) + (minute < 0 ? ' (día anterior)' : '');
+  return '<small class="travel-departure">Salir a las ' + time(departure) +
+    ' · Llegar a ' + esc(settings.travel.terminal) + ' a las ' + time(arrival) + '</small>';
 }
 
 function expiredOutingItem(item, date) {
@@ -340,6 +371,25 @@ function openOutingEditor(event) {
   const minutes = (key, label) => '<label>' + label +
     '<input type="number" name="' + key + '" min="0" max="360" step="1" required value="' +
     esc(settings[key] || 0) + '"></label>';
+  const travel = travelType(event.name);
+  if (travel) {
+    const saved = settings.travel || {};
+    const textField = (key, label, value) => '<label>' + label +
+      '<input name="' + key + '" maxlength="120" required value="' + esc(value) + '"></label>';
+    dialog.innerHTML = '<form data-form="outing-edit" data-id="' + esc(event.key) +
+      '" data-date="' + esc(event.sourceDate) + '"><h2>' + esc(event.name) + '</h2>' +
+      '<p>Salida programada a las ' + clock(event.start) + '.</p>' +
+      textField('origin', 'Desde', saved.origin || 'Casa') +
+      textField('terminal', travel === 'flight' ? 'Aeropuerto de salida' : 'Estación de salida', saved.terminal || '') +
+      '<label>Trayecto hasta la salida (minutos)<input name="outbound" type="number" min="1" max="360" required value="' +
+      esc(settings.outbound || '') + '"></label>' +
+      '<label>Margen de llegada (minutos)<input name="arrivalMargin" type="number" min="0" max="360" required value="' +
+      esc(saved.arrivalMargin ?? '') + '"></label>' +
+      '<div class="actions"><button type="button" data-action="outing-close">Cancelar</button>' +
+      '<button class="primary">Guardar viaje</button></div></form>';
+    dialog.showModal();
+    return;
+  }
   dialog.innerHTML = '<form data-form="outing-edit" data-id="' + esc(event.key) + '" data-date="' + esc(event.sourceDate) +
     '"><h2>' + esc(event.name) + '</h2><label>Preparación<select name="type">' +
     [['none', 'Sin preparación'], ['basic', 'Básica'], ['full', 'Completa']].map(([value, label]) =>
