@@ -35,6 +35,7 @@ with sync_playwright() as playwright:
       render();
     }""")
     page.on('dialog', lambda dialog: dialog.accept())
+    page.locator('.quick-actions').get_by_text('Añadir', exact=True).click()
     page.get_by_role('button', name='Elegir tarea existente').click()
     dialog = page.get_by_role('dialog')
     search = dialog.get_by_role('searchbox', name='Buscar tarea')
@@ -52,6 +53,7 @@ with sync_playwright() as playwright:
     assert page.evaluate("s.plans[day()].items.filter(i => i.taskId === 'pending').length") == 1
     assert page.evaluate("!s.plans[day()].items.some(i => i.taskId === 'other')")
     assert page.evaluate("s.tasks.find(t => t.id === 'pending').priority")
+    page.locator('.quick-actions').get_by_text('Añadir', exact=True).click()
     page.get_by_role('button', name='Elegir tarea existente').click()
     search.fill('preparar documentacion')
     expect(dialog.get_by_role('status')).to_have_text('No hay tareas que coincidan.')

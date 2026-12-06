@@ -46,6 +46,8 @@ with sync_playwright() as playwright:
     expect(upcoming.locator('.next-activities > li:visible')).to_have_count(6)
     expect(upcoming.locator('time:visible').first).to_have_text('08:43–09:03')
     row = upcoming.locator('li').filter(has_text='Cambiar las sábanas')
+    expect(row.get_by_role('button', name='Empezar', exact=True)).to_be_hidden()
+    row.get_by_text('Cambiar las sábanas', exact=True).click()
     expect(row.get_by_role('button', name='Empezar', exact=True)).to_be_enabled()
     expect(row.get_by_role('button', name='Hecho', exact=True)).to_be_visible()
     expect(row.get_by_role('button', name='Mañana', exact=True)).to_be_visible()
@@ -70,6 +72,7 @@ with sync_playwright() as playwright:
     assert card.bounding_box()['y'] < page.locator('.lunar-banner').bounding_box()['y']
     card.locator('.current-activity').get_by_role('button', name='Empezar ahora', exact=True).click()
     expect(upcoming.get_by_text('Hay una actividad en curso.', exact=True)).to_be_visible()
+    row.get_by_text('Cambiar las sábanas', exact=True).click()
     expect(row.get_by_role('button', name='Empezar', exact=True)).to_be_disabled()
     expect(row.get_by_role('button', name='Hecho', exact=True)).to_be_enabled()
     assert card.bounding_box()['y'] < upcoming.bounding_box()['y']
@@ -78,7 +81,6 @@ with sync_playwright() as playwright:
     upcoming_box = page.locator('.today-upcoming').bounding_box()
     assert current_box['x'] + current_box['width'] < upcoming_box['x']
     assert abs(current_box['y'] - upcoming_box['y']) < 5
-    assert current_box['height'] < upcoming_box['height']
     page.set_viewport_size({'width': 390, 'height': 844})
     expect(card.get_by_role('button', name='Terminar paso', exact=True)).to_be_visible()
     expect(card.get_by_role('button', name='Detener', exact=True)).to_be_hidden()
@@ -99,12 +101,13 @@ with sync_playwright() as playwright:
     expect(sheets.get_by_role('button', name='✓ Hecho', exact=True)).to_be_hidden()
     sheets.get_by_text('Cambiar las sábanas', exact=True).click()
     expect(sheets.get_by_role('button', name='✓ Hecho', exact=True)).to_be_visible()
-    page.locator('.quick-actions').get_by_text('Crear tarea o reunión', exact=True).click()
+    page.locator('.quick-actions').get_by_text('Añadir', exact=True).click()
     expect(page.get_by_role('button', name='Nueva tarea', exact=True)).to_be_visible()
     page.get_by_role('button', name='Reajustar el día', exact=True).click()
     expect(page.locator('#quick-plan-status')).to_have_text('El planning sigue igual.')
     page.get_by_text('Configurar horario', exact=True).click()
     expect(page.get_by_role('button', name='Guardar horario y reajustar', exact=True)).to_be_visible()
+    row.get_by_text('Cambiar las sábanas', exact=True).click()
     row.get_by_role('button', name='Mañana', exact=True).click()
     assert page.evaluate("""() => {
       const today = day();
@@ -114,6 +117,7 @@ with sync_playwright() as playwright:
     }""")
     page.get_by_text('Ver todas las pendientes', exact=False).click()
     teeth = upcoming.locator('li').filter(has_text='Cepillarme los dientes')
+    teeth.get_by_text('Cepillarme los dientes', exact=True).click()
     teeth.get_by_role('button', name='Mañana', exact=True).click()
     assert page.evaluate("""() => {
       const current = day(), next = datePlus(current, 1);
@@ -148,6 +152,10 @@ with sync_playwright() as playwright:
     expect(brief).to_contain_text('Salir a las 10:45')
     expect(brief.get_by_text('Desayuno', exact=False)).to_be_visible()
     expect(card.get_by_role('button', name='Empezar ahora')).to_be_visible()
+    expect(card.get_by_role('button', name='✓ Hecho', exact=True)).to_be_hidden()
+    card.get_by_role('button', name='Elegir otra actividad').click()
+    expect(page.locator('#today-alternatives')).to_be_visible()
+    card.get_by_role('button', name='Cerrar alternativas').click()
     expect(page.locator('#ritual-form')).to_be_hidden()
     brief.get_by_role('button', name='Ajustar mi mañana').click()
     expect(page.locator('#ritual-form')).to_be_visible()

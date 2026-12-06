@@ -575,6 +575,8 @@ document.addEventListener('click', async (e) => {
     case 'quick-choose':
       assistantExpanded = !assistantExpanded;
       render();
+      if (assistantExpanded) $('today-alternatives')?.scrollIntoView({ block: 'center' });
+      else document.querySelector('[data-action="quick-choose"]')?.focus({ preventScroll: true });
       return;
     case 'today-task-picker':
       openTodayTaskPicker();

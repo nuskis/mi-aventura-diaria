@@ -432,10 +432,16 @@ function quickMeeting() {
     '" required></label><label>Duración (hh:mm)' + durationInput('mins', 30) + '</label><p class="muted">Bloquea el horario y cuenta dentro de tu objetivo laboral.</p><div class="actions"><button type="button" data-action="meeting-close">Cancelar</button><button class="primary">Añadir y reajustar</button></div></form>';
   if (!dialog.open) dialog.showModal();
 }
-function chooseActivityPanel(d) {
+function chooseActivityButton() {
+  return '<button data-action="quick-choose" aria-expanded="' + assistantExpanded + '">' +
+    (assistantExpanded ? 'Cerrar alternativas' : 'Elegir otra actividad') + '</button>';
+}
+function chooseActivityPanel(d, showChoice = true) {
   let p = s.plans?.[d],
     n = nowMinutes();
-  const add = '<button data-action="today-task-picker">Elegir tarea existente</button>';
+  const add = '<details class="slot-more"><summary>Añadir</summary><div class="actions">' +
+    '<button data-action="today-task-picker">Elegir tarea existente</button>' +
+    '<button data-action="quick-add">Nueva tarea</button><button data-action="quick-meeting">Reunión</button></div></details>';
   if (!p) return '<div class="quick-actions">' + add + '</div>';
   let active = p.items.some((i) => i.run),
     limit = Math.max(
@@ -458,13 +464,10 @@ function chooseActivityPanel(d) {
     ),
     choices = optionalChoices(d, assistantCategory || null, limit, n);
   return (
-    '<div class="quick-actions"><button data-action="quick-choose">' +
-    (assistantExpanded ? 'Cerrar alternativas' : 'Elegir otra actividad') +
-    '</button>' + add + '<details class="slot-more"><summary>Crear tarea o reunión</summary><div class="actions">' +
-    '<button data-action="quick-add">Nueva tarea</button><button data-action="quick-meeting">Reunión</button></div></details>' +
+    '<div class="quick-actions">' + (showChoice ? chooseActivityButton() : '') + add +
     '<button data-action="quick-plan">Reajustar el día</button><small id="quick-plan-status" role="status"></small></div>' +
     (assistantExpanded
-      ? '<div class="notice"><label>Área<select data-assistant-category><option value="">Todas</option>' +
+      ? '<div class="notice" id="today-alternatives"><label>Área<select data-assistant-category><option value="">Todas</option>' +
         cats
           .map(
             (c) =>
@@ -524,9 +527,12 @@ function upcomingActivityRow(item, active, now) {
       (active ? ' disabled' : '') + '>Empezar</button>' : '') +
     (actionable ? '<button data-action="plan-done" data-id="' + id + '">Hecho</button>' : '') +
     (task ? nextDayActivityButton(item) : '');
-  return '<li><time>' + clock(item.start) + '–' + clock(item.end) + '</time><div><strong>' +
-    esc(item.name) + '</strong>' + scheduledMealIngredients(item) + (actions ? '<div class="actions">' + actions + '</div>' : '') +
-    '</div></li>';
+  const name = '<strong>' + esc(item.name) + '</strong>';
+  const ingredients = scheduledMealIngredients(item);
+  const content = actions || ingredients
+    ? '<details class="upcoming-options"><summary>' + name + '</summary>' + ingredients +
+      (actions ? '<div class="actions">' + actions + '</div>' : '') + '</details>' : name;
+  return '<li><time>' + clock(item.start) + '–' + clock(item.end) + '</time><div>' + content + '</div></li>';
 }
 
 function nextActivity(p, i, d) {

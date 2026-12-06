@@ -128,22 +128,19 @@ function currentActivityOptions(i) {
   const defer = i.kind === 'fixed' ? '' : `<button data-action="plan-defer" data-id="${id}">Aplazar</button>`;
   const retire = retirementButton(s.tasks.find((task) => task.id === i.taskId));
   const move = nextDayActivityButton(i);
-  if (!defer && !retire && !move) return '';
-  return '<div class="actions">' + defer + omit + move +
-    (retire ? '<details class="slot-more"><summary>Opciones</summary>' + retire + '</details>' : '') + '</div>';
+  const complete = '<button data-action="plan-done" data-id="' + id + '">✓ Hecho</button>';
+  return '<details class="slot-more current-options"><summary>Opciones</summary><div class="actions">' +
+    complete + continuationControls(i) + defer + omit + move + retire + '</div></details>';
 }
 
 function currentActivityCard(item, date) {
   const label = item.run ? 'EN CURSO' : item.unscheduled ? 'SIN HUECO' :
     item.start <= nowMinutes() ? 'ACTIVIDAD ACTUAL' : 'PRÓXIMA ACTIVIDAD';
   const priority = s.tasks.some((task) => task.id === item.taskId && task.priority);
-  const complete = item.run ? '' :
-    '<button data-action="plan-done" data-id="' + esc(item.id) + '">✓ Hecho</button>';
-  const completion = item.run ? '' : complete + continuationControls(item);
   return '<div class="mission"><div class="current-activity"><small>' + label +
     (priority ? ' · ★ PRIORITARIA' : '') + (item.unscheduled ? '' : ' · ' + clock(item.start)) + '</small><h3>' + esc(item.name) +
     '</h3>' + scheduledMealIngredients(item) + executionButtons(item, date, true) +
-    (completion ? '<div class="actions">' + completion + '</div>' : '') +
+    (item.run ? '' : chooseActivityButton()) +
     currentActivityOptions(item) + '</div></div>';
 }
 
@@ -162,7 +159,7 @@ function morningBrief(plan, date, current) {
     item !== current);
   const essentials = [...new Set([animals, breakfast, priority].filter(Boolean))].map((item) =>
     '<li>' + esc(item.name) + ' · ' + (item.unscheduled ? '⚠️ Sin hueco' : clock(item.start)) + '</li>').join('');
-  return '<section class="panel morning-brief" aria-labelledby="morning-brief-title">' +
+  return '<section class="morning-brief" aria-labelledby="morning-brief-title">' +
     '<div class="morning-brief-heading"><h2 id="morning-brief-title">Tu mañana</h2>' +
     '<button data-action="ritual-edit">Ajustar mi mañana</button></div>' +
     nextFixedPanel(plan, date) + (essentials ? '<ul>' + essentials + '</ul>' : '') + '</section>';
@@ -198,14 +195,14 @@ function today() {
       .sort((a, b) => Number(b.priority) - Number(a.priority) || a.mins - b.mins)[0];
   const brief = morningBrief(p, d, i);
   return (
-    brief + `<div class="today-focus">
-      ${i ? `<section class="panel lunar-command" aria-label="Actividad actual">${currentActivityCard(i, d)}</section>` : ''}
+    `<div class="today-focus">
+      ${i || brief ? `<section class="panel lunar-command" aria-label="Actividad actual">${i ? currentActivityCard(i, d) : ''}${brief}</section>` : ''}
       <section class="panel today-upcoming" aria-label="Lo que queda hoy">${nextActivity(p, i, d)}</section>
       <aside class="lunar-side">${workSummary(p, d)}${brief ? '' : nextFixedPanel(p, d)}</aside></div>` +
     expiredOutingPanel(p, d) +
     (p ? overdueCommitmentNotice(p, d) + outingConflictPanel(p) : '') +
     dayLoadPanel(p, d) +
-    chooseActivityPanel(d) +
+    chooseActivityPanel(d, !i) +
     shoppingSuggestionLink(d) +
     lunarScene(i, d) +
     '<p class="muted today-progress">' + done + ' completadas · ' + hab + '/' +

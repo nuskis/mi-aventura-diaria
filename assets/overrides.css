@@ -107,3 +107,8 @@
 .morning-brief-heading h2 { margin: 0; }
 .morning-brief ul { margin-block: 8px 0; padding-inline-start: 20px; }
 .morning-brief .next-fixed { margin-top: 8px; }
+
+.morning-brief { margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--line); }
+.upcoming-options > summary, .current-options > summary { cursor: pointer; min-height: 32px; }
+.upcoming-options > summary strong { overflow-wrap: anywhere; }
+.current-options { margin-top: 6px; }

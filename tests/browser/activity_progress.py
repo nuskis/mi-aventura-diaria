@@ -46,6 +46,8 @@ with sync_playwright() as playwright:
     page.set_viewport_size({'width': 1173, 'height': 913})
     partial = current.get_by_role('button', name='Hecho en parte', exact=True)
     complete = current.get_by_role('button', name='✓ Hecho', exact=True)
+    expect(partial).to_be_hidden()
+    current.get_by_text('Opciones', exact=True).click()
     expect(partial).to_be_visible()
     assert partial.evaluate("button => button.parentElement === button.previousElementSibling.parentElement")
     assert abs(partial.bounding_box()['y'] - complete.bounding_box()['y']) < 5
