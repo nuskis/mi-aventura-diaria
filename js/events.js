@@ -30,7 +30,7 @@ document.addEventListener('submit', (e) => {
     case 'activity-progress': {
       const plan = getPlan();
       const item = plan?.items.find((entry) => entry.id === f.dataset.id);
-      if (planDate() !== day() || !item || !saveContinuation(plan, item, day(), Number(v.minutes), v.after)) {
+      if (planDate() !== day() || !item || !saveContinuation(plan, item, day(), parseMissionDuration(v.minutes), v.after)) {
         alert('⚠️ Revisa los minutos y la actividad que debe terminar primero.');
         return;
       }
@@ -45,7 +45,7 @@ document.addEventListener('submit', (e) => {
       const p = s.plans?.[d];
       if (!event) return;
       const travel = travelType(event.name);
-      const numeric = (key) => Number(v[key]);
+      const numeric = (key) => parseMissionDuration(v[key]);
       const validMinutes = (minutes) => Number.isInteger(minutes) && minutes >= 0 && minutes <= 360;
       let settings;
       if (travel) {
@@ -93,10 +93,10 @@ document.addEventListener('submit', (e) => {
         gf = parseClock(v.gymFrom),
         gt = parseClock(v.gymTo),
         gm = Number(v.gymMins),
-        go = Number(v.gymOut),
-        gb = Number(v.gymBack),
-        gd = Number(v.gymDress),
-        ga = Number(v.gymAfter),
+        go = parseMissionDuration(v.gymOut),
+        gb = parseMissionDuration(v.gymBack),
+        gd = parseMissionDuration(v.gymDress),
+        ga = parseMissionDuration(v.gymAfter),
         ws = parseClock(v.workStart),
         we = parseClock(v.workEnd);
       if (
@@ -228,7 +228,7 @@ document.addEventListener('submit', (e) => {
     case 'quick-meeting': {
       let d = v.date,
         at = parseClock(v.at),
-        mins = Number(v.mins);
+        mins = parseMissionDuration(v.mins);
       if (
         !name ||
         !/^\d{4}-\d{2}-\d{2}$/.test(d) ||
@@ -281,8 +281,8 @@ document.addEventListener('submit', (e) => {
     }
     case 'task': {
       if (!name) return;
-      let mins = v.mins === 'custom' ? 60 * Number(v.hours) + Number(v.minutes) : Number(v.mins);
-      if (!Number.isFinite(mins) || mins <= 0) {
+      let mins = v.mins === 'custom' ? parseMissionDuration(v.customDuration) : Number(v.mins);
+      if (!Number.isFinite(mins) || mins <= 0 || mins > 1440) {
         alert('Indica una duración mayor que cero.');
         return;
       }
@@ -371,7 +371,7 @@ document.addEventListener('submit', (e) => {
       render();
       return;
     case 'activity-create': {
-      let mins = Number(v.mins),
+      let mins = parseMissionDuration(v.mins),
         freq = Number(v.freq);
       if (
         !name ||
@@ -411,7 +411,7 @@ document.addEventListener('submit', (e) => {
     }
     case 'activity-log': {
       let x = activityCatalog().find((x) => x[0] === v.key);
-      if (!registerActivity(x, v.date, Number(v.mins))) {
+      if (!registerActivity(x, v.date, parseMissionDuration(v.mins))) {
         alert('No se pudo registrar: revisa la fecha, duración o si ya está hecha o en curso.');
         return;
       }
@@ -425,7 +425,7 @@ document.addEventListener('submit', (e) => {
     }
     case 'activity-edit': {
       let x = baseActivityCatalog().find((x) => x[0] === v.key),
-        mins = Number(v.mins),
+        mins = parseMissionDuration(v.mins),
         freq = Number(v.freq);
       if (
         !x ||
@@ -452,7 +452,9 @@ document.addEventListener('submit', (e) => {
         .map((x) => x[0])
         .filter((k) => !new FormData(f).getAll('optional').includes(k));
       break;
-    case 'routine-config':
+    case 'routine-config': {
+      const focus = parseMissionDuration(v.focusMins);
+      const pause = parseMissionDuration(v.breakMins);
       if (!v.workStart || !v.workEnd || parseClock(v.workEnd) <= parseClock(v.workStart)) {
         alert('Revisa el horario laboral');
         return;
@@ -466,12 +468,12 @@ document.addEventListener('submit', (e) => {
         return;
       }
       if (
-        !Number.isInteger(+v.focusMins) ||
-        +v.focusMins < 15 ||
-        +v.focusMins > 59 ||
-        !Number.isInteger(+v.breakMins) ||
-        +v.breakMins < 5 ||
-        +v.breakMins > 29
+        !Number.isInteger(focus) ||
+        focus < 15 ||
+        focus > 59 ||
+        !Number.isInteger(pause) ||
+        pause < 5 ||
+        pause > 29
       ) {
         alert('Revisa la duración de bloques y pausas');
         return;
@@ -480,8 +482,8 @@ document.addEventListener('submit', (e) => {
         ...s.routineConfig,
         workTarget: 420,
         petMeals: !!v.petMeals,
-        focusMins: +v.focusMins,
-        breakMins: +v.breakMins,
+        focusMins: focus,
+        breakMins: pause,
         enabled: !!v.enabled,
         work: !!v.work,
         microbreaks: !!v.microbreaks,
@@ -491,6 +493,7 @@ document.addEventListener('submit', (e) => {
         sleep: v.sleep,
       };
       break;
+    }
     case 'context': {
       s.context = v.context;
       const plan = s.plans?.[day()];
@@ -1030,15 +1033,15 @@ document.addEventListener('click', async (e) => {
         i.status = 'done';
         i.unscheduled = false;
         if (workTask(i) && !i.run && i.kind !== 'fixed') {
-          let raw = prompt('Minutos realmente trabajados', String(i.duration));
+          let raw = prompt('Tiempo trabajado (hh:mm)', durationText(i.duration));
           if (raw === null) {
             i.status = 'pending';
             return;
           }
-          let mins = Number(raw);
+          let mins = parseMissionDuration(raw);
           if (!Number.isInteger(mins) || mins < 1 || mins > 720) {
             i.status = 'pending';
-            alert('Indica minutos válidos');
+            alert('Indica un tiempo válido en formato hh:mm');
             return;
           }
           i.end = nowMinutes();
@@ -1319,7 +1322,9 @@ document.addEventListener('change', async (e) => {
     return;
   }
   if (e.target.matches('[data-duration]')) {
-    e.target.form.querySelector('.custom-duration').hidden = e.target.value !== 'custom';
+    const custom = e.target.form.querySelector('.custom-duration');
+    custom.hidden = e.target.value !== 'custom';
+    custom.querySelector('input').disabled = custom.hidden;
     return;
   }
   if (e.target.id === 'available') {

@@ -143,9 +143,8 @@ function openContinuationEditor(plan, item, date) {
   const special = missingDressingRoom(plan, item, date);
   recoveryDialog('continuation-editor',
     '<form data-form="activity-progress" data-id="' + esc(item.id) +
-    '"><h2>' + esc(item.name) + '</h2><label>Minutos que faltan' +
-    '<input type="number" name="minutes" min="' + remainingProgressSteps(item, date).length +
-    '" max="720" required value="' + Math.min(720, item.duration) + '"></label><label>Continuar después de<select name="after">' +
+    '"><h2>' + esc(item.name) + '</h2><label>Tiempo que falta (hh:mm)' +
+    durationInput('minutes', Math.min(720, item.duration)) + '</label><label>Continuar después de<select name="after">' +
     option('', 'Cuando haya hueco') + (special ? option('dressing-room', special[1]) : '') +
     candidates.map((candidate) => option(candidate.taskId, candidate.name)).join('') +
     '</select></label><div class="actions"><button type="button" data-action="progress-close">Cancelar</button>' +

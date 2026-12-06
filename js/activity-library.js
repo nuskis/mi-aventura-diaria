@@ -97,9 +97,8 @@ function optionalPanel() {
           opts(cats) +
           '</select></label>'
         : '') +
-      '<label>Duración (minutos)<input type="number" name="mins" min="1" max="240" required value="' +
-      (x?.[3] ?? 10) +
-      '"></label><label>Frecuencia (días; 0 = flexible)<input type="number" name="freq" min="0" max="365" required value="' +
+      '<label>Duración (hh:mm)' + durationInput('mins', x?.[3] ?? 10) +
+      '</label><label>Frecuencia (días; 0 = flexible)<input type="number" name="freq" min="0" max="365" required value="' +
       (x?.[5] ?? 0) +
       '"></label><label>Momento preferente<select name="time">' +
       activityMomentOptions(x ? activityTime(x) : 'any') +
@@ -126,9 +125,8 @@ function optionalPanel() {
       day() +
       '" value="' +
       day() +
-      '" required></label><label>Duración real (min)<input type="number" name="mins" min="1" max="1440" value="' +
-      x[3] +
-      '" required></label><p class="muted">Se registrará en el historial sin inventar una hora ni añadir un bloque al horario. Si ya hay una misión equivalente pendiente, se completará.</p><div class="actions"><button class="primary">Registrar realizada</button><button type="button" data-action="activity-close">Cancelar</button></div></form>';
+      '" required></label><label>Duración real (hh:mm)' + durationInput('mins', x[3]) +
+      '</label><p class="muted">Se registrará en el historial sin inventar una hora ni añadir un bloque al horario. Si ya hay una misión equivalente pendiente, se completará.</p><div class="actions"><button class="primary">Registrar realizada</button><button type="button" data-action="activity-close">Cancelar</button></div></form>';
   }
   return panel(
     'Biblioteca de actividades',

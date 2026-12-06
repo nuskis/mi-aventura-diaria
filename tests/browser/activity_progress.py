@@ -51,7 +51,7 @@ with sync_playwright() as playwright:
     page.set_viewport_size({'width': 390, 'height': 844})
     partial.click()
     dialog = page.get_by_role('dialog')
-    dialog.get_by_label('Minutos que faltan').fill('7')
+    dialog.get_by_label('Tiempo que falta (hh:mm)').fill('00:07')
     dialog.get_by_role('combobox').select_option('dressing-room')
     dialog.get_by_role('button', name='Guardar avance').click()
     expect(dialog).to_have_count(0)

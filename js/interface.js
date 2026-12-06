@@ -5,7 +5,7 @@ function settings() {
   return (
     panel(
       'Configuración',
-      `<p class="muted">${s.googleAgenda ? 'Calendario importado · ' + esc(new Date(s.googleAgenda.fetched).toLocaleString('es-ES')) : 'Calendario sin importar'}</p><button data-action="logout-proxy">Cerrar sesión</button>`
+      `<p class="muted">${s.googleAgenda ? 'Calendario importado · ' + esc(dateTimeText(s.googleAgenda.fetched)) : 'Calendario sin importar'}</p><button data-action="logout-proxy">Cerrar sesión</button>`
     ) +
     fold('Avisos sonoros', alarmOptions()) +
     fold('Google Calendar', googleSettings()) +

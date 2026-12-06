@@ -38,7 +38,7 @@ with sync_playwright() as playwright:
     dinner.get_by_role('button', name='Preparación y trayecto').click()
     dialog = page.get_by_role('dialog')
     dialog.get_by_role('combobox', name='Preparación', exact=True).select_option('none')
-    dialog.get_by_label('Trayecto de vuelta (minutos)').fill('30')
+    dialog.get_by_label('Trayecto de vuelta (hh:mm)').fill('00:30')
     dialog.get_by_role('button', name='Guardar y reajustar').click()
     expect(page.get_by_text('Desplazamiento de vuelta · antes de medianoche', exact=True)).to_be_visible()
     page.locator('[data-action="agenda-next"]').click()
@@ -50,7 +50,7 @@ with sync_playwright() as playwright:
     }""")
     following.get_by_role('button', name='Preparación y trayecto').click()
     expect(dialog.get_by_role('heading', name='Cena con amigos')).to_be_visible()
-    dialog.get_by_label('Trayecto de vuelta (minutos)').fill('10')
+    dialog.get_by_label('Trayecto de vuelta (hh:mm)').fill('00:10')
     dialog.get_by_role('button', name='Guardar y reajustar').click()
     expect(following).to_have_count(0)
     assert not errors, errors
