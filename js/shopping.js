@@ -117,7 +117,7 @@ function shoppingPanel(date) {
     (suggested ? '<p class="muted">Compra sugerida en ' + esc(shoppingStores[suggested].name) + '.</p>' : '') +
     (pending.length ? tiles(pending) : '<p class="muted">No hay productos pendientes.</p>') +
     (bought.length ? fold('Comprados', tiles(bought)) : '') +
-    shoppingRecipes() + '<div data-shopping-catalog><h3>Catálogo de productos</h3>' + renderShoppingCatalog(products) +
+    shoppingMealPlan() + shoppingRecipes() + '<div data-shopping-catalog><h3>Catálogo de productos</h3>' + renderShoppingCatalog(products) +
     '<p class="muted" data-shopping-empty hidden>Sin resultados. Puedes añadir el producto que has escrito.</p></div></section>';
 }
 

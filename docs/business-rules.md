@@ -120,6 +120,8 @@ Los eventos importados de Google se consultan como compromisos de calendario.
 
 ## Compra
 
+- El menú propone los tres días desde hoy con desayuno, comida y cena, y almuerzo y merienda opcionales. En entreno separa antes y después. Sigue la previsión de gimnasio y las decisiones de la agenda salvo ajuste explícito solo para el menú. Los platos compatibles elegidos se conservan. La propuesta agrupa cantidades por producto y solo añade lo seleccionado. Cambiar el menú conserva la lista existente y deja la decisión de salir a comprar a la persona.
+
 - Cada salida de compra reserva 00:05 para revisar la lista como primer paso, antes de la ida. Una compra pendiente creada antes de esta regla incorpora el paso al reajustar el día si mantiene sus tiempos originales.
 
 - El recetario distingue desayuno, media mañana, comida, merienda y cena, además de antes y después de entrenar. El filtro por tipo de día incluye las recetas aptas para ambos. Las fichas son orientativas para una ración. Solo se añaden a Compra los ingredientes marcados y el mismo producto pendiente no se duplica.

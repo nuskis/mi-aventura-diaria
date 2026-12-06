@@ -319,10 +319,17 @@ function trainingMealCondition(d, l, templates) {
   if (l.training === 'No' || (gym.length && gym.every((i) => i.status === 'skipped'))) return false;
   return templates.some((x) => x[0] === 'gym') || gym.some((i) => i.status === 'pending');
 }
+function trainingExpected(date, preferences) {
+  const weekday = new Date(date + 'T12:00:00').getDay();
+  return preferences.training === 'Sí' ||
+    (preferences.training === 'Si encuentro tiempo' &&
+      !['Viaje', 'De viaje', 'Otro'].includes(preferences.context) &&
+      !['Agotada', 'Baja'].includes(preferences.energy) && [1, 2, 4, 5].includes(weekday));
+}
+
 function routineTemplates(d, l) {
   let home = l.context === 'Valladolid',
     travel = ['Viaje', 'De viaje', 'Otro'].includes(l.context),
-    wd = new Date(d + 'T12:00:00').getDay(),
     low = ['Agotada', 'Baja'].includes(l.energy);
   let a = [
     ['morning', 'Rutina de mañana', 'Organización', routineDuration('morning', d), 300, 660],
@@ -371,10 +378,7 @@ function routineTemplates(d, l) {
       ['tidy', 'Recogida básica de casa', 'Casa', 10, 1080, 1320]
     );
   else if (!travel) a.push(['tidy', 'Recogida básica de casa', 'Casa', 10, 1080, 1320]);
-  if (
-    l.training === 'Sí' ||
-    (!travel && l.training === 'Si encuentro tiempo' && !low && [1, 2, 4, 5].includes(wd))
-  )
+  if (trainingExpected(d, l))
     a.push([
       'gym',
       'Ir al gimnasio',

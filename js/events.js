@@ -11,6 +11,10 @@ document.addEventListener('submit', (e) => {
   let f = e.target;
   if (!f.dataset.form) return;
   e.preventDefault();
+  if (f.dataset.form === 'meal-plan-shopping') {
+    addMealPlanShopping(f);
+    return;
+  }
   if (f.dataset.form === 'recipe-ingredients') {
     addRecipeIngredients(f);
     return;
@@ -1331,6 +1335,10 @@ document.addEventListener('input', (e) => {
   }
 });
 document.addEventListener('change', async (e) => {
+  if (e.target.matches('[data-meal-field]')) {
+    updateMealPlanChoice(e.target);
+    return;
+  }
   if (e.target.matches('[data-recipe-filter]')) {
     filterShoppingRecipes(e.target.closest('.recipe-book'));
     return;
