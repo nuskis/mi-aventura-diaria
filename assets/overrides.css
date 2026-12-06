@@ -169,3 +169,6 @@
 .upcoming-options > summary, .current-options > summary { cursor: pointer; min-height: 32px; }
 .upcoming-options > summary strong { overflow-wrap: anywhere; }
 .current-options { margin-top: 6px; }
+
+#prepare-day-error { width: 100%; }
+[data-form="prepare-day"] [aria-invalid="true"] { border-color: #e9ac7e; }

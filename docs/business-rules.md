@@ -57,6 +57,7 @@ objetivo habitual.
   Las tareas de vivienda dependen de la ubicación.
 
 - El gimnasio respeta la franja elegida. Si no cabe, se explica el conflicto y se puede aceptar otra hora. Mientras siga pendiente, se programa el desayuno habitual, la ducha y el cepillado.
+- En Preparar jornada, una franja insuficiente para el gimnasio opcional permite guardar el día y muestra cuánto tiempo falta o qué conflicto lo impide. Las franjas incorrectas de jornada o trabajo se señalan en su campo.
 
 ## Preparación antes de salir
 

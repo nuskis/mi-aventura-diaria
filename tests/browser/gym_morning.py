@@ -77,5 +77,40 @@ with sync_playwright() as playwright:
       const meeting = items.find(i => i.taskId === 'meeting');
       return !gym.unscheduled && gym.start >= meeting.end && meeting.start === 480;
     }""")
+    page.evaluate("""() => {
+      queueSync = () => {};
+      tab = 'Agenda';
+      agendaDate = datePlus(day(), 1);
+      render();
+    }""")
+    page.get_by_text('Preparar jornada · Sin decidir', exact=True).click()
+    form = page.locator('[data-form="prepare-day"]')
+    submit = form.get_by_role('button', name='Guardar y planificar jornada')
+    form.locator('[name="workToday"]').check()
+    form.locator('[name="workStart"]').fill('09:00')
+    form.locator('[name="workEnd"]').fill('08:00')
+    submit.click()
+    expect(form.get_by_role('alert')).to_contain_text('Fin laboral debe ser posterior')
+    expect(form.locator('[name="workEnd"]')).to_be_focused()
+    form.locator('[name="workEnd"]').fill('17:00')
+    expect(form.locator('[name="gymOut"]')).to_have_value('00:20')
+    form.locator('[name="gymFrom"]').fill('07:00')
+    form.locator('[name="gymTo"]').fill('08:00')
+    form.locator('[name="gymMins"]').select_option('90')
+    form.locator('[name="training"]').select_option('Sí')
+    submit.click()
+    expect(form.get_by_role('alert')).to_contain_text('dura 01:00 y el entrenamiento requiere 01:30')
+    expect(form.locator('[name="gymTo"]')).to_be_focused()
+    form.locator('[name="training"]').select_option('Si encuentro tiempo')
+    submit.click()
+    notice = page.locator('#prepared-day-notice')
+    expect(notice).to_contain_text('Gimnasio sin programar')
+    expect(notice).to_contain_text('dura 01:00 y el entrenamiento requiere 01:30')
+    assert page.evaluate("""() => {
+      const d = planDate();
+      return s.dayPreferences[d].training === 'Si encuentro tiempo' &&
+        s.dayPreferences[d].gymOut === 20 && s.plans[d].items.length > 0 &&
+        !s.tasks.some(t => t.routineKey === 'routine:' + d + ':gym');
+    }""")
     assert not errors, errors
     print('Móvil: secuencia de gimnasio, reunión protegida, desayuno alternativo y nueva franja con confirmación')

@@ -60,6 +60,7 @@ Supabase y Google Calendar se describen en la [arquitectura](architecture.md) y 
 | 0.17.38 | Tarjeta de tiempo y ropa más legible y controles táctiles alineados en Hoy. |
 | 0.17.39 | Buscador de misiones con filtro al escribir y resultados táctiles. |
 | 0.17.40 | Ficha breve con horario y acciones disponibles desde el buscador de misiones. |
+| 0.17.41 | Validación de Preparar jornada por campo y guardado cuando el gimnasio es opcional. |
 
 Las PR #3 y #4 introdujeron copias cifradas y la reserva social preliminar. La PR #4 corrigió
 también la captura del estado para exportación y quedó incorporada en `dc8109a`.

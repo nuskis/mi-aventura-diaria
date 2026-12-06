@@ -6,6 +6,17 @@ function openTodayPlan() {
   return details;
 }
 
+function prepareDayError(form, field, message) {
+  const input = form.elements.namedItem(field);
+  const error = form.querySelector('#prepare-day-error');
+  error.textContent = '⚠️ ' + message;
+  input.after(error);
+  error.hidden = false;
+  input.setAttribute('aria-invalid', 'true');
+  input.setAttribute('aria-describedby', error.id);
+  input.focus();
+}
+
 // Eventos de interfaz e inicialización.
 document.addEventListener('submit', (e) => {
   let f = e.target;
@@ -113,37 +124,49 @@ document.addEventListener('submit', (e) => {
         alert('Selecciona una fecha futura.');
         return;
       }
-      let a = parseClock(v.wake),
-        b = parseClock(v.end),
-        gf = parseClock(v.gymFrom),
-        gt = parseClock(v.gymTo),
-        gm = Number(v.gymMins),
-        go = parseMissionDuration(v.gymOut),
-        gb = parseMissionDuration(v.gymBack),
-        gd = parseMissionDuration(v.gymDress),
-        ga = parseMissionDuration(v.gymAfter),
-        ws = parseClock(v.workStart),
-        we = parseClock(v.workEnd);
-      if (
-        ![a, b].every(Number.isFinite) ||
-        b <= a ||
-        (v.training !== 'Hoy descanso' &&
-          (![gf, gt, gm, go, gb, gd, ga].every(Number.isFinite) ||
-            gm <= 0 ||
-            gt - gf < gm ||
-            go < 0 ||
-            gb < 0 ||
-            go > 180 ||
-            gb > 180 ||
-            gd < 0 ||
-            ga < 0 ||
-            gd > 120 ||
-            ga > 120)) ||
-        (v.workToday && (![ws, we].every(Number.isFinite) || we <= ws))
-      ) {
-        alert(
-          'Revisa las franjas y duraciones: la hora final debe ser posterior y el gimnasio debe caber en su franja.'
+      const oldError = f.querySelector('[aria-invalid="true"]');
+      oldError?.removeAttribute('aria-invalid');
+      oldError?.removeAttribute('aria-describedby');
+      f.querySelector('#prepare-day-error').hidden = true;
+      const a = parseClock(v.wake), b = parseClock(v.end);
+      const ws = parseClock(v.workStart), we = parseClock(v.workEnd);
+      const checks = [
+        ['wake', Number.isFinite(a), 'Indica la hora de levantarte.'],
+        ['end', Number.isFinite(b), 'Indica la hora de fin del día.'],
+        ['end', b > a, 'Fin del día debe ser posterior a Levantarme (' + v.wake + ').'],
+      ];
+      if (v.workToday) checks.push(
+        ['workStart', Number.isFinite(ws), 'Indica la hora de inicio laboral.'],
+        ['workEnd', Number.isFinite(we), 'Indica la hora de fin laboral.'],
+        ['workEnd', we > ws, 'Fin laboral debe ser posterior a Inicio laboral (' + v.workStart + ').'],
+      );
+      const gymSettings = dayPreferences(d);
+      const gm = Number(v.gymMins);
+      const gymDurations = [
+        ['gymOut', 'Ida', 180], ['gymBack', 'Vuelta', 180],
+        ['gymDress', 'Vestirme y preparar bolsa', 120], ['gymAfter', 'Ducha y cambiarme', 120],
+      ];
+      for (const [field, label, max] of gymDurations) {
+        const duration = parseMissionDuration(v[field]);
+        const valid = Number.isFinite(duration) && duration <= max;
+        if (v.training !== 'Hoy descanso') checks.push(
+          [field, valid, label + ' debe estar entre 00:00 y ' + durationText(max) + ' (horas:minutos).'],
         );
+        if (valid) gymSettings[field] = duration;
+      }
+      let gymIssue = '';
+      if (v.training !== 'Hoy descanso') {
+        checks.push(
+          ['gymFrom', Number.isFinite(parseClock(v.gymFrom)), 'Indica la hora de inicio de la franja de gimnasio.'],
+          ['gymTo', Number.isFinite(parseClock(v.gymTo)), 'Indica la hora de fin de la franja de gimnasio.'],
+          ['gymMins', Number.isInteger(gm) && gm > 0, 'Elige una duración de entrenamiento mayor de 00:00.'],
+        );
+        gymIssue = gymTrainingWindowIssue(v.gymFrom, v.gymTo, gm);
+        if (v.training === 'Sí') checks.push(['gymTo', !gymIssue, gymIssue]);
+      }
+      const invalid = checks.find(([, valid]) => !valid);
+      if (invalid) {
+        prepareDayError(f, invalid[0], invalid[2]);
         return;
       }
       let previous = JSON.stringify(s);
@@ -158,10 +181,10 @@ document.addEventListener('submit', (e) => {
         gymFrom: v.gymFrom,
         gymTo: v.gymTo,
         gymMins: gm,
-        gymOut: go,
-        gymBack: gb,
-        gymDress: gd,
-        gymAfter: ga,
+        gymOut: gymSettings.gymOut,
+        gymBack: gymSettings.gymBack,
+        gymDress: gymSettings.gymDress,
+        gymAfter: gymSettings.gymAfter,
         priorities: new FormData(f).getAll('priorityArea'),
       };
       (s.dayPreferences ??= {})[d] = l;
@@ -172,19 +195,22 @@ document.addEventListener('submit', (e) => {
         let gym = s.plans[d].items.find(
           (i) => s.tasks.find((t) => t.id === i.taskId)?.routineKey === 'routine:' + d + ':gym'
         );
-        preparedNotice[d] =
-          'Jornada preparada. ' +
-          (l.training === 'Sí'
-            ? gym && !gym.unscheduled
-              ? 'Gimnasio con desplazamientos: ' + clock(gym.start) + '–' + clock(gym.end)
-              : '⚠ No hay hueco para el gimnasio en la franja elegida.'
-            : 'Preferencias guardadas.');
+        let result = 'Preferencias guardadas.';
+        if (gym && !gym.unscheduled)
+          result = 'Gimnasio con desplazamientos: ' + clock(gym.start) + '–' + clock(gym.end) + '.';
+        else if (gym?.unscheduled)
+          result = '⚠️ Gimnasio sin programar. ' + gymWindowExplanation(s.plans[d], d, gym);
+        else if (gymIssue)
+          result = '⚠️ Gimnasio sin programar. ' + gymIssue;
+        else if (l.training === 'Sí')
+          result = '⚠️ No se ha generado una actividad de gimnasio para esta fecha.';
+        preparedNotice[d] = 'Jornada preparada. ' + result;
         save();
         requestAnimationFrame(() => {
           let el = document.querySelector('[data-form="prepare-day"]')?.closest('details');
           if (el) el.open = false;
           document
-            .querySelector('[role="status"].notice')
+            .getElementById('prepared-day-notice')
             ?.scrollIntoView({ block: 'center', behavior: 'smooth' });
         });
       } catch (err) {

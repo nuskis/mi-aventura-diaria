@@ -319,10 +319,20 @@ function trainingMealCondition(d, l, templates) {
   if (l.training === 'No' || (gym.length && gym.every((i) => i.status === 'skipped'))) return false;
   return templates.some((x) => x[0] === 'gym') || gym.some((i) => i.status === 'pending');
 }
+function gymTrainingWindowIssue(from, to, minutes) {
+  const available = parseClock(to) - parseClock(from);
+  if (available <= 0) return 'Gimnasio hasta debe ser posterior a Gimnasio desde (' + from + ').';
+  if (available < minutes)
+    return 'La franja de gimnasio ' + from + '–' + to + ' dura ' + durationText(available) +
+      ' y el entrenamiento requiere ' + durationText(minutes) + '.';
+  return '';
+}
+
 function trainingExpected(date, preferences) {
   const weekday = new Date(date + 'T12:00:00').getDay();
   return preferences.training === 'Sí' ||
     (preferences.training === 'Si encuentro tiempo' &&
+      !gymTrainingWindowIssue(preferences.gymFrom, preferences.gymTo, preferences.gymMins) &&
       !['Viaje', 'De viaje', 'Otro'].includes(preferences.context) &&
       !['Agotada', 'Baja'].includes(preferences.energy) && [1, 2, 4, 5].includes(weekday));
 }
@@ -872,6 +882,7 @@ function prepareDay(d) {
   let gym = s.plans?.[d]?.items.find(
     (i) => s.tasks.find((t) => t.id === i.taskId)?.routineKey === 'routine:' + d + ':gym'
   );
+  const gymIssue = l.training === 'Si encuentro tiempo' && gymTrainingWindowIssue(l.gymFrom, l.gymTo, l.gymMins);
   let notice =
     preparedNotice[d] ||
     (s.dayPreferences?.[d]
@@ -880,10 +891,10 @@ function prepareDay(d) {
           ? gym && !gym.unscheduled
             ? 'Gimnasio con desplazamientos ' + clock(gym.start) + '–' + clock(gym.end)
             : 'Gimnasio sin hueco'
-          : 'Preferencias guardadas')
+          : gymIssue ? '⚠️ Gimnasio sin programar. ' + gymIssue : 'Preferencias guardadas')
       : '');
   return (
-    (notice ? `<div class="notice" role="status">${esc(notice)}</div>` : '') +
+    (notice ? `<div id="prepared-day-notice" class="notice" role="status">${esc(notice)}</div>` : '') +
     fold(
       'Preparar jornada · ' +
         (l.training === 'Sí'
@@ -891,7 +902,7 @@ function prepareDay(d) {
           : l.training === 'Hoy descanso'
             ? 'Descanso'
             : 'Sin decidir'),
-      `<form data-form="prepare-day"><p class="muted" style="width:100%">Elige «Sí, quiero gimnasio» para incluirlo aunque no sea tu día habitual.</p><label>Ubicación<select name="context">${opts(['Valladolid', 'Mataró', 'De viaje', 'Otro'], l.context)}</select></label><label>Entrenamiento<select name="training">${[
+      `<form data-form="prepare-day" novalidate><p id="prepare-day-error" class="notice" role="alert" hidden></p><p class="muted" style="width:100%">Elige «Sí, quiero gimnasio» para incluirlo aunque no sea tu día habitual.</p><label>Ubicación<select name="context">${opts(['Valladolid', 'Mataró', 'De viaje', 'Otro'], l.context)}</select></label><label>Entrenamiento<select name="training">${[
         ['Sí', 'Sí, quiero gimnasio'],
         ['Si encuentro tiempo', 'Si encuentro tiempo'],
         ['Hoy descanso', 'No, descanso'],
@@ -899,7 +910,7 @@ function prepareDay(d) {
         .map(([v, n]) => `<option value="${v}" ${v === l.training ? 'selected' : ''}>${n}</option>`)
         .join(
           ''
-        )}</select></label><label>Gimnasio desde<input name="gymFrom" type="time" value="${esc(l.gymFrom)}" required></label><label>Gimnasio hasta<input name="gymTo" type="time" value="${esc(l.gymTo)}" required></label><label>Duración del entrenamiento<select name="gymMins">${durationOptions(l.gymMins)}</select></label><label>Ida (min)<input type="number" name="gymOut" min="0" max="180" value="${esc(l.gymOut)}" required></label><label>Vuelta (min)<input type="number" name="gymBack" min="0" max="180" value="${esc(l.gymBack)}" required></label><label>Vestirme y preparar bolsa (min)<input type="number" name="gymDress" min="0" max="120" value="${esc(l.gymDress)}" required></label><label>Ducha y cambiarme (min)<input type="number" name="gymAfter" min="0" max="120" value="${esc(l.gymAfter)}" required></label><small style="width:100%">La franja corresponde al entrenamiento. Preparación y trayectos se reservan juntos; la ducha se programa aparte, preferiblemente tras entrenar.</small><label class="wish-check"><input type="checkbox" name="workToday" ${l.workToday ? 'checked' : ''}><span>Trabajo este día</span></label><label>Inicio laboral<input name="workStart" type="time" value="${esc(l.workStart)}" required></label><label>Fin laboral<input name="workEnd" type="time" value="${esc(l.workEnd)}" required></label><label>Levantarme<input name="wake" type="time" value="${esc(l.wake)}" required></label><label>Fin del día<input name="end" type="time" value="${esc(l.end)}" required></label><div class="ritual-options">${cats.map((c) => `<label class="wish-check"><input type="checkbox" name="priorityArea" value="${esc(c)}" ${l.priorities.includes(c) ? 'checked' : ''}><span>${esc(c)}</span></label>`).join('')}</div><button type="submit" class="primary">Guardar y planificar jornada</button></form><small>Solo modifica esta fecha. Mañana podrás revisar tus preferencias en el ritual.</small>`
+        )}</select></label><label>Gimnasio desde<input name="gymFrom" type="time" value="${esc(l.gymFrom)}" required></label><label>Gimnasio hasta<input name="gymTo" type="time" value="${esc(l.gymTo)}" required></label><label>Duración del entrenamiento<select name="gymMins">${durationOptions(l.gymMins)}</select></label><label>Ida (HH:MM)${durationInput('gymOut', l.gymOut)}</label><label>Vuelta (HH:MM)${durationInput('gymBack', l.gymBack)}</label><label>Vestirme y preparar bolsa (HH:MM)${durationInput('gymDress', l.gymDress)}</label><label>Ducha y cambiarme (HH:MM)${durationInput('gymAfter', l.gymAfter)}</label><small style="width:100%">La franja corresponde al entrenamiento. Preparación y trayectos se reservan juntos; la ducha se programa aparte, preferiblemente tras entrenar.</small><label class="wish-check"><input type="checkbox" name="workToday" ${l.workToday ? 'checked' : ''}><span>Trabajo este día</span></label><label>Inicio laboral<input name="workStart" type="time" value="${esc(l.workStart)}" required></label><label>Fin laboral<input name="workEnd" type="time" value="${esc(l.workEnd)}" required></label><label>Levantarme<input name="wake" type="time" value="${esc(l.wake)}" required></label><label>Fin del día<input name="end" type="time" value="${esc(l.end)}" required></label><div class="ritual-options">${cats.map((c) => `<label class="wish-check"><input type="checkbox" name="priorityArea" value="${esc(c)}" ${l.priorities.includes(c) ? 'checked' : ''}><span>${esc(c)}</span></label>`).join('')}</div><button type="submit" class="primary">Guardar y planificar jornada</button></form><small>Solo modifica esta fecha. Mañana podrás revisar tus preferencias en el ritual.</small>`
     )
   );
 }
