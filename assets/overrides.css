@@ -38,6 +38,21 @@
   #app[data-screen="Hoy"] .lunar-banner { min-height: 120px; }
 }
 
+.mission-finder input { width: 100%; }
+.mission-search-results { display: grid; gap: 5px; margin-top: 6px; }
+.mission-search-results p { margin: 4px 0; color: var(--muted); }
+#app .mission-search-result {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  min-height: 44px;
+  padding: 8px 10px;
+  text-align: left;
+}
+.mission-search-result small { display: block; color: var(--muted); }
+.mission-search-result > span:first-child { overflow-wrap: anywhere; }
+
 .next-activities { display:grid; gap:4px; list-style:none; margin:4px 0 0; padding:0; }
 .next-activities li { display:grid; grid-template-columns:6.25em minmax(0, 1fr); gap:6px; }
 .next-activities time { font-variant-numeric:tabular-nums; color:var(--muted); }

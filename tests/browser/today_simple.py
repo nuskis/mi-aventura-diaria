@@ -1,6 +1,7 @@
 from datetime import datetime, timezone
 from pathlib import Path
 from os import environ
+from re import compile as pattern
 from mimetypes import guess_type
 from playwright.sync_api import sync_playwright, expect
 root = Path(__file__).resolve().parents[2]
@@ -179,5 +180,19 @@ with sync_playwright() as playwright:
     expect(weather.get_by_text('Qué ponerte', exact=True)).to_be_visible()
     expect(weather.locator('.clothing-tip')).to_contain_text('paraguas o impermeable')
     expect(weather.get_by_role('link', name='Open-Meteo')).to_be_visible()
+    page.get_by_text('Buscar misiones', exact=True).click()
+    search = page.get_by_role('searchbox', name='Nombre de la misión')
+    results = page.locator('.mission-search-results')
+    expect(results.get_by_role('button')).to_have_count(0)
+    search.fill('sin coincidencia')
+    expect(results).to_have_text('No hay coincidencias.')
+    search.fill('ficTÍcia cita')
+    expect(search).to_be_focused()
+    result = results.get_by_role('button', name='Cita ficticia', exact=False)
+    expect(result).to_have_count(1)
+    result.click()
+    expect(page.locator('#app')).to_have_attribute('data-screen', 'Agenda')
+    expect(page.locator('[data-mission-id="morning-appointment"]')).to_have_class(
+        pattern('mission-highlight'))
     assert not errors, errors
     print('Hoy en móvil: resolver ayer, actividad arriba, controles plegados y una sola tarea para la cama')

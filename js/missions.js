@@ -1,8 +1,7 @@
 'use strict';
 // Búsqueda, localización y edición de misiones.
 let lastAddedMission = '',
-  missionSearch = '',
-  missionFinderOpen = false;
+  missionSearch = '';
 function openMissionEditor(t) {
   let loc = missionLocation(t);
   if (loc.i?.run) {
@@ -160,47 +159,39 @@ function missionLocation(t) {
     label: t.done ? 'Completada' : 'Sin programar · ' + spanishDate(t.date || day()),
   };
 }
+function missionSearchResults(query) {
+  const words = libraryNormalize(query).split(/\s+/).filter(Boolean);
+  if (!words.length) return '<p>Escribe el nombre o parte del nombre de la misión.</p>';
+  const found = s.tasks.filter((task) => {
+    if (isAutoWork(task) || task.routineKey) return false;
+    const name = libraryNormalize(task.name);
+    return words.every((word) => name.includes(word));
+  }).reverse();
+  if (!found.length) return '<p role="status">No hay coincidencias.</p>';
+  return found.slice(0, 60).map((task) => {
+    const location = missionLocation(task);
+    return `<button type="button" class="mission-search-result" data-action="mission-locate" data-id="${esc(task.id)}">
+      <span><strong>${esc(task.name)}</strong><small>${esc(location.label)}</small></span>
+      <span aria-hidden="true">›</span>
+    </button>`;
+  }).join('') + (found.length > 60 ? '<p>Acota la búsqueda para ver más resultados.</p>' : '');
+}
+
 function missionFinder() {
-  let t = s.tasks.find((t) => t.id === lastAddedMission),
-    found = s.tasks
-      .filter(
-        (t) =>
-          !isAutoWork(t) &&
-          !t.routineKey &&
-          (missionSearch
-            ? libraryNormalize(t.name).includes(libraryNormalize(missionSearch))
-            : !t.done)
-      )
-      .slice()
-      .reverse();
-  let row = (t) => {
-    let loc = missionLocation(t);
-    return (
-      '<div class="row"><div class="grow"><strong>' +
-      esc(t.name) +
-      '</strong><br><small>' +
-      esc(loc.label) +
-      '</small></div><button data-action="mission-locate" data-id="' +
-      esc(t.id) +
-      '">Ver</button></div>'
-    );
-  };
-  return (
-    (t
-      ? '<div class="notice" role="status"><strong>✓ Misión guardada</strong>' +
-        row(t) +
-        '<button data-action="mission-dismiss">Cerrar aviso</button></div>'
-      : '') +
-    '<details class="fold" ' +
-    (missionFinderOpen ? 'open' : '') +
-    '><summary>Buscar misiones</summary><form data-form="mission-search"><input name="search" value="' +
-    esc(missionSearch) +
-    '" placeholder="Nombre de la misión"><button>Buscar</button></form>' +
-    found.slice(0, 60).map(row).join('') +
-    (found.length > 60 ? '<small>Acota la búsqueda para ver más resultados.</small>' : '') +
-    (!found.length ? empty('No hay coincidencias.') : '') +
-    '</details>'
-  );
+  const saved = s.tasks.find((task) => task.id === lastAddedMission);
+  const notice = saved ? `<div class="notice" role="status">
+    <strong>✓ Misión guardada</strong>
+    <div class="row"><div class="grow"><strong>${esc(saved.name)}</strong><br>
+      <small>${esc(missionLocation(saved).label)}</small></div>
+      <button data-action="mission-locate" data-id="${esc(saved.id)}">Ver</button>
+    </div>
+    <button data-action="mission-dismiss">Cerrar aviso</button>
+  </div>` : '';
+  return notice + `<details class="fold mission-finder"><summary>Buscar misiones</summary>
+    <input type="search" aria-label="Nombre de la misión" placeholder="Nombre de la misión"
+      autocomplete="off" data-mission-search value="${esc(missionSearch)}">
+    <div class="mission-search-results">${missionSearchResults(missionSearch)}</div>
+  </details>`;
 }
 
 // Retira propuestas pendientes sin alterar ejecuciones, registros ni puntos.

@@ -384,11 +384,6 @@ document.addEventListener('submit', (e) => {
       document.getElementById('mission-editor-dialog')?.close();
       break;
     }
-    case 'mission-search':
-      missionSearch = v.search.trim();
-      missionFinderOpen = true;
-      render();
-      return;
     case 'activity-search':
       librarySearch = v.search.trim();
       libraryCategory = v.category;
@@ -1362,6 +1357,11 @@ document.addEventListener('click', async (e) => {
 });
 document.addEventListener('input', (e) => {
   if (e.target.matches('[data-shopping-search]')) filterShoppingCatalog(e.target);
+  if (e.target.matches('[data-mission-search]')) {
+    missionSearch = e.target.value;
+    e.target.closest('.mission-finder').querySelector('.mission-search-results').innerHTML =
+      missionSearchResults(missionSearch);
+  }
   if (e.target.matches('[data-library-search]')) {
     librarySearch = e.target.value;
     refreshLibraryList();
