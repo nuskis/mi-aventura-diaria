@@ -51,7 +51,7 @@ function render() {
     .join('');
   $('app').innerHTML =
     alarmBanner() +
-    (group && (group !== 'Más' || tab === 'Dinero' || tab === 'Ajustes')
+    (group
       ? `<div class="subnav">${navGroups[group].map((t) => `<button data-tab="${t}" class="${tab === t ? 'active' : ''}">${t}</button>`).join('')}</div>`
       : '') +
     {
@@ -64,6 +64,7 @@ function render() {
       Mundo: world,
       Personaje: character,
       Ajustes: settings,
+      Compra: () => shoppingPanel(day()),
       Dinero: () => financeAccessGranted() ? money() : moneyPinScreen(),
     }[tab]();
   for (const e of $('app').querySelectorAll('details.fold'))

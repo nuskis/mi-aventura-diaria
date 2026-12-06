@@ -30,15 +30,20 @@ with sync_playwright() as playwright:
       tab = 'Hoy';
       render();
     }""")
-    page.get_by_text('Lista de la compra', exact=True).click()
+    expect(page.get_by_role('heading', name='Lista de la compra')).to_have_count(0)
+    page.locator('nav [data-tab="Más"]').click()
+    page.locator('.subnav [data-tab="Compra"]').click()
+    expect(page.get_by_role('heading', name='Lista de la compra')).to_be_visible()
     page.get_by_label('Producto', exact=True).fill('Producto de prueba')
     page.get_by_role('button', name='Añadir producto', exact=True).click()
     expect(page.get_by_text('Compra sugerida en Froiz.')).to_be_visible()
     product = page.get_by_role('checkbox', name='Producto de prueba')
-    product.check()
+    product.click()
+    expect(page.get_by_text('No hay productos pendientes.', exact=True)).to_be_visible()
+    page.get_by_text('Comprados', exact=True).click()
     expect(product).to_be_checked()
     expect(page.get_by_text('Compra sugerida en Froiz.')).to_have_count(0)
-    product.uncheck()
+    product.click()
     page.get_by_role('button', name='Hacer la compra hoy').click()
     dialog = page.get_by_role('dialog')
     expect(dialog.get_by_label('Comercio')).to_have_value('froiz')
@@ -54,5 +59,11 @@ with sync_playwright() as playwright:
         planned.start >= nowMinutes() && planned.end - planned.start === 42 &&
         executionSteps(planned, day()).map(step => step.mins).join(',') === '6,29,7';
     }""")
+    page.locator('nav [data-tab="Hoy"]').click()
+    expect(page.get_by_label('Producto', exact=True)).to_have_count(0)
+    page.locator('nav [data-tab="Más"]').click()
+    page.locator('.subnav [data-tab="Compra"]').click()
+    expect(product).to_be_visible()
+    assert page.evaluate('document.documentElement.scrollWidth <= innerWidth')
     assert not errors, errors
     print('Móvil: lista persistida, sugerencia semanal y compra con ida, tienda y vuelta')

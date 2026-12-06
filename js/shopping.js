@@ -23,20 +23,35 @@ function shoppingSuggestion(date) {
   return '';
 }
 
+function shoppingSuggestionLink(date) {
+  const suggested = shoppingSuggestion(date);
+  if (!suggested) return '';
+  return '<button data-tab="Compra">Compra sugerida en ' + esc(shoppingStores[suggested].name) + '</button>';
+}
+
+function shoppingProductTile(item) {
+  const id = esc(item.id);
+  const name = esc(item.name);
+  return '<li class="shopping-tile"><label><input type="checkbox" data-action="shopping-check" data-id="' +
+    id + '"' + (item.checked ? ' checked' : '') + '><span>' + name +
+    '</span></label><button data-action="shopping-remove" data-id="' + id + '" aria-label="Quitar ' +
+    name + '">×</button></li>';
+}
+
 function shoppingPanel(date) {
   const suggested = shoppingSuggestion(date);
   const products = s.shoppingList || [];
-  const count = products.filter((item) => !item.checked).length;
-  return fold('Lista de la compra',
-    '<form data-form="shopping-product"><label>Producto<input name="name" maxlength="120" required></label>' +
+  const pending = products.filter((item) => !item.checked);
+  const bought = products.filter((item) => item.checked);
+  const tiles = (items) => '<ul class="shopping-grid">' + items.map(shoppingProductTile).join('') + '</ul>';
+  return '<section class="panel shopping-page"><header class="shopping-heading"><h2>Lista de la compra</h2>' +
+    '<button data-action="shopping-open">Hacer la compra hoy</button></header>' +
+    '<form class="shopping-add" data-form="shopping-product"><label>Producto' +
+    '<input name="name" maxlength="120" autocomplete="off" required></label>' +
     '<button class="primary">Añadir producto</button></form>' +
-    (count ? '<p class="muted">' + count + (count === 1 ? ' producto pendiente' : ' productos pendientes') + '</p>' : '') +
-    products.map((item) => '<div class="row"><label class="wish-check grow"><input type="checkbox" data-action="shopping-check" data-id="' +
-      esc(item.id) + '"' + (item.checked ? ' checked' : '') + '><span>' + esc(item.name) +
-      '</span></label><button data-action="shopping-remove" data-id="' + esc(item.id) +
-      '" aria-label="Quitar ' + esc(item.name) + '">Quitar</button></div>').join('') +
-    (suggested ? '<p>Compra sugerida en ' + esc(shoppingStores[suggested].name) + '.</p>' : '') +
-    '<button data-action="shopping-open">Hacer la compra hoy</button>');
+    (suggested ? '<p class="muted">Compra sugerida en ' + esc(shoppingStores[suggested].name) + '.</p>' : '') +
+    (pending.length ? tiles(pending) : '<p class="muted">No hay productos pendientes.</p>') +
+    (bought.length ? fold('Comprados', tiles(bought)) : '') + '</section>';
 }
 
 function openShoppingEditor(date, key = shoppingSuggestion(date)) {

@@ -7,7 +7,7 @@ const tabs = ['Hoy', 'Agenda', 'Progreso', 'Aventura', 'Más'];
 const navGroups = {
   Progreso: ['Hábitos', 'Objetivos', 'Historial'],
   Aventura: ['Mundo', 'Personaje', 'Recompensas'],
-  Más: ['Ajustes', 'Dinero'],
+  Más: ['Ajustes', 'Dinero', 'Compra'],
 };
 const navIcons = { Hoy: '⌂', Agenda: '▦', Progreso: '◈', Aventura: '✧', Más: '☰' };
 const $ = (id) => document.getElementById(id);

@@ -43,3 +43,20 @@
 #shopping-editor { width: min(94vw, 520px); border: 1px solid #665b79; border-radius: 14px; padding: 18px; background: #211d2b; color: var(--text); }
 #shopping-editor form { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; }
 #shopping-editor :is(input, select) { width: 100%; }
+
+.shopping-heading { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
+.shopping-heading h2 { margin: 0; }
+.shopping-add { display: flex; align-items: end; gap: 8px; margin: 14px 0; }
+.shopping-add label { flex: 1; min-width: 0; }
+.shopping-add input { width: 100%; }
+.shopping-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 138px), 1fr)); gap: 8px; list-style: none; padding: 0; }
+.shopping-tile { position: relative; border: 1px solid #53688b; border-radius: 12px; background: #18253e; min-width: 0; }
+.shopping-tile label { display: flex; align-items: center; gap: 8px; padding: 12px 32px 12px 8px; margin: 0; min-height: 60px; cursor: pointer; overflow-wrap: anywhere; }
+.shopping-tile label input { flex: none; accent-color: #82aaff; }
+.shopping-tile > button { position: absolute; right: 3px; top: 5px; background: transparent; padding: 4px; min-width: 27px; }
+.shopping-tile:has(:checked) { background: #242735; }
+.shopping-tile:has(:checked) span { text-decoration: line-through; }
+@media (max-width: 520px) {
+  .shopping-add { flex-wrap: wrap; }
+  .shopping-add button { flex-shrink: 0; }
+}
