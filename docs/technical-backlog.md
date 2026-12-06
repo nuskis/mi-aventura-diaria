@@ -44,6 +44,7 @@ Supabase y Google Calendar se describen en la [arquitectura](architecture.md) y 
 | 0.17.12 | Unifica horas y duraciones como HH:MM; el temporizador indica minutos y segundos. Aclara los campos y ordena el formulario de viajes. |
 | 0.17.13 | Dinero abre con el margen realista del mes y los tres escenarios visibles. Los recibos pendientes aparecen antes que los registrados. |
 | 0.17.14 | Añade lista de la compra editable y planificación semanal en Hoy, con tiempos de tienda y trayecto. |
+| 0.17.15 | La lista se abre en Más → Compra con tarjetas táctiles y un apartado de productos comprados. |
 
 Las PR #3 y #4 introdujeron copias cifradas y la reserva social preliminar. La PR #4 corrigió
 también la captura del estado para exportación y quedó incorporada en `dc8109a`.
