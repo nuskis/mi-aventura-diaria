@@ -20,6 +20,7 @@ function scenario({ imported = [], tasks = [], items = [], preferences = {}, wor
       return cursor.toISOString().slice(0, 10);
     },
     isAutoWork: () => false,
+    syncMealSchedule: () => {},
     dayPreferences: () => ({}),
     routineSteps: () => [['Ducharme', 8], ['Cuidado facial', 3], ['Peinarme', 3], ['Vestirme', 3]],
     isPetFeeding: (item) => /Comida húmeda/.test(item?.name || ''),

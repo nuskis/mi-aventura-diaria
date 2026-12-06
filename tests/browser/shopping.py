@@ -187,15 +187,44 @@ with sync_playwright() as playwright:
       shop.from = planned.from += 5;
       reschedule(plan, nowMinutes(), date);
       reschedule(plan, nowMinutes(), date);
-      const breakfast = plan.items.find(i => i.name === 'Desayuno');
+      const breakfast = plan.items.find(i => i.name.startsWith('Desayuno'));
       return breakfast && !breakfast.unscheduled && breakfast.start >= nowMinutes() &&
         breakfast.end <= planned.start && planned.duration === 47 &&
         executionSteps(planned, date)[0].name === 'Revisar la lista de la compra';
     }""")
+    page.evaluate("""() => {
+      const date = day();
+      s.mealPlan[date].meals.lunch = 2;
+      s.tasks.push({id: 'fixed-meeting', date, name: 'Cita de prueba', cat: 'Organización',
+        kind: 'fixed', at: 765, mins: 30, done: false, priority: false});
+      s.plans[date].items.push(planItem(s.tasks.at(-1)));
+    }""")
     page.locator('nav [data-tab="Hoy"]').click()
+    assert page.evaluate("""() => {
+      const items = s.plans[day()].items;
+      const meal = items.find(i => i.name.includes(' · Lubina con patatas y tomate') &&
+        !i.name.startsWith('Preparar'));
+      const prep = items.find(i => i.name === 'Preparar · Lubina con patatas y tomate');
+      const fixed = items.find(i => i.taskId === 'fixed-meeting');
+      const snack = items.find(i => i.name.startsWith('Merienda · '));
+      return meal && prep && !meal.unscheduled && !prep.unscheduled && prep.duration === 30 &&
+        prep.end === meal.start && (prep.start >= fixed.end || meal.end <= fixed.start) &&
+        fixed.start === 765 && snack && !snack.unscheduled;
+    }""")
     expect(page.get_by_label('Producto', exact=True)).to_have_count(0)
     page.locator('nav [data-tab="Compra"]').click()
     expect(product).to_be_visible()
     assert page.evaluate('document.documentElement.scrollWidth <= innerWidth')
+    page.evaluate("""() => {
+      s.tasks.push({id: 'future-fixed', date: datePlus(day(), 1), name: 'Cita futura', cat: 'Organización',
+        kind: 'fixed', at: 765, mins: 30, done: false, priority: false});
+    }""")
+    page.locator('nav [data-tab="Agenda"]').click()
+    page.locator('#agenda-date').fill('2026-12-10')
+    assert page.evaluate("""() => {
+      const plan = s.plans['2026-12-10'];
+      return plan.items.some(i => i.name.startsWith('Desayuno · ')) &&
+        plan.items.some(i => i.taskId === 'future-fixed' && i.start === 765);
+    }""")
     assert not errors, errors
     print('Móvil: lista persistida, sugerencia semanal y compra con ida, tienda y vuelta')

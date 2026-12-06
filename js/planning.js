@@ -376,7 +376,8 @@ function fillAutoGaps(p, d, start) {
             i.unscheduled &&
             !i.gymMealDeferred &&
             i.status === 'pending' &&
-            !s.tasks.find((task) => task.id === i.taskId)?.ventilationSource &&
+            !i.mealRecipe &&
+            !s.tasks.some((task) => task.id === i.taskId && (task.ventilationSource || task.mealPreparationFor)) &&
             !i.run &&
             i.kind !== 'fixed' &&
             !workTask(i) &&
@@ -950,6 +951,7 @@ function reschedule(p, start, d = planDate(), includeNeighbors = true) {
       if (!p.items.some((i) => i.taskId === t.id)) p.items.push(planItem(t));
   }
   if (d >= day()) {
+    syncMealSchedule(p, d);
     syncShoppingReview(p);
     syncOutings(p, d, start);
   }
@@ -1003,7 +1005,7 @@ const routineDependencyRules = {
   teeth: [{ keys: ['postbreakfast', 'breakfast'], delay: 30 }],
 };
 function completedFallbackBreakfast(plan, date) {
-  return plan.items.find((item) => item.name === 'Desayuno' && item.status === 'done' &&
+  return plan.items.find((item) => (item.name === 'Desayuno' || item.name?.startsWith('Desayuno · ')) && item.status === 'done' &&
     s.tasks.some((task) => task.id === item.taskId && task.routineKey === 'routine:' + date + ':postbreakfast'));
 }
 // Devuelve las restricciones temporales y bloqueos derivados de otras actividades.
@@ -1077,6 +1079,7 @@ function planningPriority(i) {
   if (s.tasks.some((task) => !task.done && task.continuation?.after === i.taskId)) return 92;
   let t = s.tasks.find((t) => t.id === i.taskId) || {},
     k = t.routineKey?.split(':').at(-1);
+  if (t.mealMoment || t.mealPreparationFor) return 94;
   if (t.laundryStart) return t.priority ? 91 : 77;
   if (t.laundryFollowup) return 93;
   // Conserva las necesidades básicas por delante de las prioridades manuales.
@@ -1178,8 +1181,20 @@ function allocateDay(p, start, d, gymDeferred) {
       occupied.push([i.start, i.end]);
     }
   }
+  const preparationByMeal = new Map();
+  for (const item of p.items) {
+    const task = s.tasks.find((entry) => entry.id === item.taskId);
+    if (task?.mealPreparationFor) preparationByMeal.set(task.mealPreparationFor, item);
+  }
+  for (const item of preparationByMeal.values()) {
+    if (item.status === 'pending' && !item.run) {
+      item.start = cursor;
+      item.end = cursor + item.duration;
+      item.unscheduled = true;
+    }
+  }
   for (const i of p.items
-    .filter((i) => i.status === 'pending' && i.kind !== 'fixed' && !i.run)
+    .filter((i) => !s.tasks.some((task) => task.id === i.taskId && task.mealPreparationFor) && i.status === 'pending' && i.kind !== 'fixed' && !i.run)
     .sort((a, b) => comparePlanningPriority(a, b, d))) {
     let task = s.tasks.find((t) => t.id === i.taskId),
       shower = task?.routineKey?.endsWith(':shower'),
@@ -1197,7 +1212,11 @@ function allocateDay(p, start, d, gymDeferred) {
       }
     }
     if (key === 'gym' && gymDeferred) continue;
-    if (key === 'postbreakfast') i.name = gymDeferred ? 'Desayuno' : task.name;
+    if (key === 'postbreakfast') i.name = (gymDeferred ? 'Desayuno' : task.name) +
+      (i.mealRecipe ? ' · ' + i.mealRecipe : '');
+    const prep = preparationByMeal.get(i.taskId);
+    const prepDuration = prep?.status === 'pending' && !prep.run ? prep.duration : 0;
+    const totalDuration = i.duration + prepDuration;
     let auto = isAutoWork(task),
       margin = 0,
       morning = auto
@@ -1212,12 +1231,13 @@ function allocateDay(p, start, d, gymDeferred) {
       i.unscheduled = true;
       continue;
     }
-    let earliest = Math.max(cursor, dependency.earliest);
+    let earliest = Math.max(cursor, dependency.earliest,
+      prep?.status === 'done' || prep?.run ? prep.end : 0);
     let c = Math.max(
         earliest,
         auto ? p.deferWorkUntil || 0 : 0,
         morning && !morning.unscheduled && morning.status !== 'skipped' ? morning.end : 0,
-        i.kind === 'window' ? i.from : 0,
+        i.kind === 'window' ? i.from - prepDuration : 0,
         !gymDeferred && gym && !gym.unscheduled && gym.status !== 'skipped' ? gym.end : 0
       ),
       limit = Math.min(
@@ -1225,7 +1245,7 @@ function allocateDay(p, start, d, gymDeferred) {
         task?.routineKey?.endsWith(':teeth') ? p.end : i.kind === 'window' ? i.to : p.end
       );
     for (const [a, b] of occupied.slice().sort((x, y) => x[0] - y[0])) {
-      if (c < b + margin && c + i.duration + margin > a) c = b + margin;
+      if (c < b + margin && c + totalDuration + margin > a) c = b + margin;
     }
     if (mandatoryActivity(i) && i.kind === 'window') {
       let preferred = i.outingMealAt ?? i.from + 30,
@@ -1282,17 +1302,18 @@ function allocateDay(p, start, d, gymDeferred) {
         }
       }
     }
-    if (i.deferUntil && !(mandatoryActivity(i) && i.kind === 'window')) {
+    if ((i.deferUntil || (prepDuration && prep.deferUntil)) && !(mandatoryActivity(i) && i.kind === 'window')) {
       let lo = Math.max(earliest, i.kind === 'window' ? i.from : 0),
         slots = [];
-      for (let q = lo; q + i.duration <= limit; q++)
-        if (!occupied.some(([a, b]) => q < b && q + i.duration > a)) slots.push(q);
-      let later = slots.find((q) => q >= i.deferUntil);
+      for (let q = lo; q + totalDuration <= limit; q++)
+        if (!occupied.some(([a, b]) => q < b && q + totalDuration > a)) slots.push(q);
+      let later = slots.find((q) => q + prepDuration >= (i.deferUntil || 0));
       c = later ?? limit;
     }
-    i.start = c;
-    i.end = c + i.duration;
+    i.start = c + prepDuration;
+    i.end = c + totalDuration;
     i.unscheduled = i.end > limit;
+    if (prepDuration) Object.assign(prep, { start: c, end: i.start, unscheduled: i.unscheduled });
     if (!i.unscheduled) {
       occupied.push([c, i.end]);
       if (auto)

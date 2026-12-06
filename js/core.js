@@ -289,7 +289,9 @@ function gymAlternative(p, d, id) {
     let previous = new Set(
       p.items
         .filter((x) => x.status === 'pending' && !x.unscheduled && !workTask(x) &&
-          !s.tasks.some((task) => task.id === x.taskId && task.autoGap && !task.priority))
+          !s.tasks.some((task) => task.id === x.taskId && !task.priority &&
+            (task.autoGap || task.mealPreparationFor || task.mealMoment ||
+              (task.routineKey && planningPriority(x) < 85))))
         .map((x) => x.id)
     );
     let baseline = workMinutes(p, d, 1440, true);

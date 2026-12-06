@@ -65,7 +65,7 @@ with sync_playwright() as playwright:
       const [light, gym, shower, meal, teeth] =
         ['prebreakfast','gym','shower','postbreakfast','teeth'].map(find);
       return gym.unscheduled && light.gymMealDeferred && !shower.unscheduled &&
-        meal.name === 'Desayuno' && !meal.unscheduled && !teeth.unscheduled &&
+        meal.name.startsWith('Desayuno') && !meal.unscheduled && !teeth.unscheduled &&
         meal.end + 30 <= teeth.start && items.find(i => i.taskId === 'meeting').start === 480;
     }""")
     expect(warning.get_by_role('button', name='Aceptar nueva franja')).to_be_visible()

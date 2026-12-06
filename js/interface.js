@@ -27,6 +27,7 @@ function settings() {
   );
 }
 function render() {
+  if (tab === 'Hoy' || tab === 'Agenda') refreshVisibleMealSchedule(planDate());
   let oldTab = $('app').dataset.screen,
     open =
       oldTab === tab

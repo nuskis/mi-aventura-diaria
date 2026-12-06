@@ -32,6 +32,7 @@ function scenario(kind = 'flex', taskFields = {}, itemFields = {}) {
     dayPreferences: () => ({ context: taskFields.optionalKey ? 'Valladolid' : 'Viaje', workToday: !!taskFields.routineKey, priorities: [] }),
     routineConfig: () => ({ workTarget: 60, microbreaks: false }),
     ensureRoutine: () => {},
+    syncMealSchedule: () => {},
     googleBlocks: () => [],
     datePlus: (source, offset) => {
       const cursor = new Date(source + 'T12:00:00Z');

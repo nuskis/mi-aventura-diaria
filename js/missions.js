@@ -248,7 +248,7 @@ function hideOptionalActivity(key) {
 function canMoveActivityTomorrow(item) {
   const task = s.tasks.find((task) => task.id === item?.taskId);
   return Boolean(task && item.status === 'pending' && item.kind !== 'fixed' &&
-    !item.reservationOnly && !task.ventilationSource && !mandatoryActivity(item) && !isAutoWork(task));
+    !item.reservationOnly && !task.ventilationSource && !task.mealPreparationFor && !mandatoryActivity(item) && !isAutoWork(task));
 }
 
 function nextDayActivityButton(item) {

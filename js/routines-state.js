@@ -671,7 +671,7 @@ function eligibleTask(t, d) {
     (!t.autoGap || t.date === d) &&
     (!t.optionalKey || t.date === d || t.laundryStart || t.laundryFollowup ||
       ((t.continuation || t.carryContinuation) && (!t.optionalContext || t.optionalContext === dayPreferences(d).context))) &&
-    (!t.routineKey || t.date === d) &&
+    (!(t.routineKey || t.mealMoment || t.mealPreparationFor) || t.date === d) &&
     (!t.date || t.date <= d) &&
     (t.kind !== 'fixed' || (t.date || day()) === d)
   );
