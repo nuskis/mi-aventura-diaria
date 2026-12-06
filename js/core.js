@@ -439,7 +439,7 @@ function chooseActivityButton() {
 function chooseActivityPanel(d, showChoice = true) {
   let p = s.plans?.[d],
     n = nowMinutes();
-  const add = '<details class="slot-more"><summary>Añadir</summary><div class="actions">' +
+  const add = '<details class="quick-add-menu"><summary>Añadir</summary><div class="actions">' +
     '<button data-action="today-task-picker">Elegir tarea existente</button>' +
     '<button data-action="quick-add">Nueva tarea</button><button data-action="quick-meeting">Reunión</button></div></details>';
   if (!p) return '<div class="quick-actions">' + add + '</div>';

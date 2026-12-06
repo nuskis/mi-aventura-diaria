@@ -207,7 +207,7 @@ function today() {
     lunarScene(i, d) +
     '<p class="muted today-progress">' + done + ' completadas · ' + hab + '/' +
       s.habits.length + ' hábitos</p>' +
-    fold('Tiempo y ropa · ' + esc(s.context), weatherPanel(d)) +
+    fold('Tiempo y ropa', weatherPanel(d)) +
     missionFinder() +
     opportunityPanel(d) +
     starterRoutine() +

@@ -120,23 +120,26 @@ function weatherMarkup(d) {
       ) +
       '</small> <button data-action="weather-refresh">Actualizar</button>'
     );
-  let num = (v) => (Number.isFinite(v) ? Math.round(v) + '°' : '—'),
-    rain = Number.isFinite(w.rain) ? w.rain + '%' : '—';
-  return (
-    '<div class="weather-line"><strong> ' +
-    esc(c) +
-    ' · ' +
-    (h ? num(h.temp) + ' · ' + weatherLabel(h.code) : weatherLabel(w.code)) +
-    '</strong><span> Mín. ' +
-    num(w.min) +
-    ' · Máx. ' +
-    num(w.max) +
-    ' · Lluvia ' +
-    rain +
-    '</span></div><small>Probabilidad máxima diaria de precipitación · <a href="https://open-meteo.com/" target="_blank" rel="noopener noreferrer">Open-Meteo</a></small><div class="clothing-tip"><small>Para salir: ' +
-    esc(clothingAdvice(w, h)) +
-    '</small></div>'
-  );
+  const num = (value) => (Number.isFinite(value) ? Math.round(value) + '°' : '—');
+  const rain = Number.isFinite(w.rain) ? w.rain + '%' : '—';
+  const advice = clothingAdvice(w, h);
+  return `
+    <div class="weather-overview">
+      <div>
+        <strong>${esc(c)}</strong>
+        <div>${weatherLabel(h?.code ?? w.code)}</div>
+      </div>
+      ${Number.isFinite(h?.temp) ? `<strong class="weather-temperature">${num(h.temp)}</strong>` : ''}
+    </div>
+    <dl class="weather-metrics">
+      <div><dt>Mínima</dt><dd>${num(w.min)}</dd></div>
+      <div><dt>Máxima</dt><dd>${num(w.max)}</dd></div>
+      <div><dt>Lluvia máx.</dt><dd>${rain}</dd></div>
+    </dl>
+    ${advice ? `<div class="clothing-tip"><strong>Qué ponerte</strong><p>${esc(advice)}</p></div>` : ''}
+    <small class="weather-source">Probabilidad máxima diaria de precipitación ·
+      <a href="https://open-meteo.com/" target="_blank" rel="noopener noreferrer">Open-Meteo</a>
+    </small>`;
 }
 function weatherPanel(d) {
   return '<div class="weather-strip" data-weather-day="' + d + '">' + weatherMarkup(d) + '</div>';

@@ -2,12 +2,40 @@
 /* Controles de Hoy con espacio para abrir solo los detalles necesarios. */
 .today-slot > summary { cursor: pointer; padding: 4px 0; }
 .today-slot[open] > summary { margin-bottom: 4px; }
-.quick-actions > details { align-self: center; }
+#app[data-screen="Hoy"] .quick-actions { align-items: flex-start; }
+#app[data-screen="Hoy"] .quick-actions > :is(button, details) { flex: 1 1 145px; }
+#app[data-screen="Hoy"] .quick-actions > button,
+#app .quick-add-menu > summary {
+  min-height: 44px;
+  padding: 10px 12px;
+  font: inherit;
+}
+#app .quick-add-menu > summary {
+  box-sizing: border-box;
+  cursor: pointer;
+  text-align: center;
+  border: 1px solid #706381;
+  border-radius: 10px;
+  background: linear-gradient(140deg, #343047, #27263b);
+}
+.quick-add-menu .actions { margin-top: 6px; }
+#app .quick-actions > [data-action="quick-plan"] { background: transparent; }
+#quick-plan-status { flex: 0 0 100%; color: var(--muted); }
+#quick-plan-status:empty { margin-top: -7px; }
+
+#app .weather-strip:has(.weather-overview) { padding: 0; border: 0; background: transparent; }
+.weather-overview { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.weather-temperature { font-size: 2rem; line-height: 1; color: var(--blue); }
+.weather-metrics { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; margin: 10px 0; }
+.weather-metrics > div { background: #19263b; border-radius: 8px; padding: 6px 8px; }
+.weather-metrics dt { font-size: .75rem; color: var(--muted); }
+.weather-metrics dd { margin: 2px 0 0; font-weight: 700; }
+.weather-strip .clothing-tip { border-inline-start: 2px solid var(--blue); padding-inline-start: 9px; }
+.clothing-tip p { margin: 2px 0 0; }
+.weather-source { display: block; margin-top: 8px; }
 .lunar-command .run-controls > details { margin-top: 6px; }
 @media (max-width: 750px) {
   #app[data-screen="Hoy"] .lunar-banner { min-height: 120px; }
-  #app[data-screen="Hoy"] .quick-actions { display: flex; flex-wrap: wrap; }
-  #app[data-screen="Hoy"] .quick-actions > * { flex: 1 1 42%; }
 }
 
 .next-activities { display:grid; gap:4px; list-style:none; margin:4px 0 0; padding:0; }

@@ -160,5 +160,24 @@ with sync_playwright() as playwright:
     brief.get_by_role('button', name='Ajustar mi mañana').click()
     expect(page.locator('#ritual-form')).to_be_visible()
     assert page.evaluate("!s.logs[day()]?.morning")
+    page.evaluate("""() => {
+      const date = day();
+      const hour = String(Math.floor(nowMinutes() / 60)).padStart(2, '0');
+      weatherCache[weatherCity(date)] = {fetched: Date.now(), data: {
+        daily: {time: [date], temperature_2m_min: [3], temperature_2m_max: [10],
+          precipitation_probability_max: [70], weather_code: [61], sunset: [date + 'T18:00']},
+        hourly: {time: [date + 'T' + hour + ':00'], temperature_2m: [5],
+          precipitation_probability: [0], wind_speed_10m: [5], weather_code: [0]},
+      }};
+      render();
+    }""")
+    weather = page.locator('details.fold').filter(has=page.get_by_text('Tiempo y ropa', exact=True))
+    expect(weather.locator('.weather-temperature')).to_be_hidden()
+    weather.locator('summary').click()
+    expect(weather.locator('.weather-temperature')).to_have_text('5°')
+    expect(weather.locator('.weather-metrics dd')).to_have_text(['3°', '10°', '70%'])
+    expect(weather.get_by_text('Qué ponerte', exact=True)).to_be_visible()
+    expect(weather.locator('.clothing-tip')).to_contain_text('paraguas o impermeable')
+    expect(weather.get_by_role('link', name='Open-Meteo')).to_be_visible()
     assert not errors, errors
     print('Hoy en móvil: resolver ayer, actividad arriba, controles plegados y una sola tarea para la cama')

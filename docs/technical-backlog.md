@@ -57,6 +57,7 @@ Supabase y Google Calendar se describen en la [arquitectura](architecture.md) y 
 | 0.17.35 | Traslada la colada usando el horario del día siguiente y da acceso directo desde los pendientes sin hueco. |
 | 0.17.36 | Hoy presenta la propuesta de la mañana directamente y deja el ritual disponible para ajustarla. |
 | 0.17.37 | Acciones de Hoy agrupadas en la actividad actual, las próximas filas y el menú Añadir. |
+| 0.17.38 | Tarjeta de tiempo y ropa más legible y controles táctiles alineados en Hoy. |
 
 Las PR #3 y #4 introdujeron copias cifradas y la reserva social preliminar. La PR #4 corrigió
 también la captura del estado para exportación y quedó incorporada en `dc8109a`.

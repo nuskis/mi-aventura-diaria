@@ -3,6 +3,7 @@
 ## Planificación
 
 - En Hoy, la actividad actual ofrece «Empezar ahora» y «Elegir otra actividad». Las demás acciones se agrupan en Opciones. Cada fila próxima muestra el horario y el nombre, y despliega sus acciones al tocarla.
+- Tiempo y ropa agrupa temperatura, previsión y vestimenta en un único desplegable de Hoy. Añadir agrupa los tres accesos de creación o selección, y el resultado del reajuste aparece debajo de los controles.
 
 - Antes de las 12:00, Hoy muestra la primera actividad y un resumen de la próxima cita, salida y necesidades de la mañana. Con sesión activa y rutina habilitada, crea el plan si todavía falta. El ritual permite ajustar la propuesta.
 
