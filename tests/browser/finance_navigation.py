@@ -107,12 +107,17 @@ with sync_playwright() as playwright:
     expect(confirm_import).to_be_disabled()
     statement.get_by_label('Cuenta del extracto').select_option('revolut')
     upload.set_input_files({'name': 'revolut-ficticio.csv', 'mimeType': 'text/csv',
-        'buffer': b'Completed Date,Description,Amount,Currency,State,Type\n2026-12-01 10:00:00,"Recarga Revolut, ficticia",25.50,EUR,COMPLETED,TOPUP\n2026-12-02,Compra exterior,-4.50,USD,COMPLETED,CARD_PAYMENT\n2026-12-03,Por liquidar,-6,EUR,PENDING,CARD_PAYMENT'})
+        'buffer': b'Completed Date,Description,Amount,Currency,State,Type\n2026-12-01 10:00:00,"Recarga Revolut, ficticia",25.50,EUR,COMPLETED,TOPUP\n2026-12-01,To pocket EUR Ahorro ficticio from EUR,5.00,EUR,COMPLETED,TRANSFER\n2026-12-02,Pocket Withdrawal,-8.00,EUR,COMPLETED,TRANSFER\n2026-12-02,Compra exterior,-4.50,USD,COMPLETED,CARD_PAYMENT\n2026-12-03,Por liquidar,-6,EUR,PENDING,CARD_PAYMENT'})
     statement.get_by_role('button', name='Leer extracto').click()
-    expect(statement.get_by_text('1 para registrar · 0 por clasificar · 2 descartadas')).to_be_visible()
+    expect(statement.get_by_text('3 para registrar · 0 por clasificar · 2 descartadas')).to_be_visible()
     expect(statement.get_by_text('Importe en una moneda distinta del euro.', exact=False)).to_be_visible()
+    for label in ('To pocket EUR', 'Pocket Withdrawal'):
+        pocket = statement.locator('.statement-rows li').filter(has_text=label)
+        expect(pocket.get_by_label('Clasificación')).to_have_value('transfer')
     confirm_import.click()
-    expect(statement.get_by_role('status')).to_contain_text('1 movimiento registrado')
+    expect(statement.get_by_role('status')).to_contain_text('3 movimientos registrados')
+    assert page.evaluate("""() => moneyState().movements.filter(m => /pocket/i.test(m.concept))
+      .every(m => m.budgetAmount === 0 && m.typeLabel === 'Traspaso')""")
     assert page.evaluate("moneyState().movements.find(m => m.concept.startsWith('Recarga')).budgetAmount === 0")
     assert page.evaluate("JSON.stringify(moneyState().balances)") == balances
     row = page.locator('.row').filter(has_text='Un gasto a clasificar')

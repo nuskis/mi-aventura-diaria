@@ -132,13 +132,17 @@ function existingStatementKeys(movements) {
   return keys;
 }
 
-function statementSuggestion(line, movements, bills) {
+function statementSuggestion(line, movements, bills, accountKey) {
   const concept = normalizeStatementText(line.concept);
   const known = movements.findLast((entry) => FIN_CATEGORIES.includes(entry.category) &&
     normalizeStatementText(entry.concept) === concept);
   const category = known?.category || statementCategories.find(([, pattern]) => pattern.test(concept))?.[0];
   const transfer = /\b(?:top[ -]?up|entre mis cuentas|a mi cuenta|de mi cuenta|recarga revolut|traspaso propio)\b/.test(concept);
-  if (transfer || /\b(?:topup|top_up)\b/.test(line.bankType)) return 'transfer';
+  const revolutPocket = accountKey === 'revolut' && (
+    /^(?:(?:to|from) pocket\s+\S|pocket (?:withdrawal|deposit)\b)/.test(concept) ||
+    /^pocket[ _-](?:withdrawal|deposit)$/.test(line.bankType)
+  );
+  if (transfer || revolutPocket || /\b(?:topup|top_up)\b/.test(line.bankType)) return 'transfer';
   if (/\b(?:transferencia|traspaso|transfer)\b/.test(concept) || /^(?:transfer|transferencia)$/.test(line.bankType)) return '';
   const fixedReceipt = line.cents < 0 && bills.some((bill) => {
     const name = normalizeStatementText(bill.name);
@@ -175,7 +179,7 @@ function prepareStatement(data, columns, movements, accountKey, bills) {
     } else if (existing.has(key) || existing.has(comparableKey) || seen.has(key)) {
       line.detail = 'Ya registrado o repetido en este archivo.';
     } else {
-      line.choice = statementSuggestion(line, movements, bills);
+      line.choice = statementSuggestion(line, movements, bills, accountKey);
       seen.add(key);
     }
     return line;
