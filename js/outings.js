@@ -294,9 +294,29 @@ function outingButton(key) {
   return '<button data-action="outing-edit" data-id="' + esc(key) + '">Preparación y trayecto</button>';
 }
 
+function expiredOutingItem(item, date) {
+  return date === day() && item.outing && item.outingSourceDate < date &&
+    item.status === 'pending' && !item.run && !item.reservationOnly && item.end <= nowMinutes();
+}
+
+function expiredOutingPanel(plan, date) {
+  const expired = plan?.items.filter((item) => expiredOutingItem(item, date)) || [];
+  if (!expired.length) return '';
+  return '<section class="notice"><strong>⚠️ Pendiente de ayer</strong>' +
+    expired.map((item) => {
+      const event = findOutingEvent(item.outing, item.outingSourceDate);
+      return '<details class="slot-more"><summary>Resolver · ' +
+        esc(event ? event.name + ' · ' + item.name : item.name) + '</summary><div class="actions">' +
+        '<button data-action="outing-resolve-done" data-id="' + esc(item.id) + '">Ya lo hice</button>' +
+        '<button data-action="outing-resolve-skip" data-id="' + esc(item.id) + '">No lo hice</button></div></details>';
+    }).join('') + '</section>';
+}
+
 function outingConflictPanel(p) {
   const groups = new Map();
   for (const conflict of p?.outingConflicts || []) {
+    if (p.items.some((item) => item.outing === conflict.key && item.name === conflict.step &&
+        expiredOutingItem(item, planDate()))) continue;
     if (!groups.has(conflict.key)) groups.set(conflict.key, []);
     groups.get(conflict.key).push(conflict);
   }

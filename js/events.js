@@ -913,6 +913,23 @@ document.addEventListener('click', async (e) => {
       reschedule(p, d === day() ? n : p.start, d);
       break;
     }
+    case 'outing-resolve-done':
+    case 'outing-resolve-skip': {
+      const date = day();
+      const plan = s.plans?.[date];
+      const item = plan?.items.find((item) => item.id === id);
+      if (!item || !expiredOutingItem(item, date)) return;
+      const done = a === 'outing-resolve-done';
+      item.status = done ? 'done' : 'skipped';
+      item.unscheduled = false;
+      item.resolvedWithoutTime = true;
+      if (done) {
+        const task = s.tasks.find((task) => task.id === item.taskId);
+        if (task) Object.assign(task, { done: true, doneDate: date });
+      }
+      reschedule(plan, nowMinutes(), date);
+      break;
+    }
     case 'run-defer':
     case 'run-skip-step':
     case 'run-start':
@@ -982,11 +999,13 @@ document.addEventListener('click', async (e) => {
         i.status = 'pending';
         delete i.deferUntil;
         if (a === 'plan-restore') {
+          delete i.resolvedWithoutTime;
           p.items = p.items.filter((x) => x !== i);
           p.items.push(i);
         }
         let task = s.tasks.find((t) => t.id === i.taskId);
         if (task && a === 'plan-undo') {
+          delete i.resolvedWithoutTime;
           task.done = false;
           task.doneDate = null;
         }

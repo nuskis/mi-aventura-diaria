@@ -892,6 +892,22 @@ function syncVentilation(plan, date, now) {
   else plan.items.push(planItem(task));
 }
 
+// Cambiar las sábanas ya deja la cama hecha. Se conserva la rutina si no está previsto.
+function syncBedMaking(plan, date) {
+  const morning = plan.items.find((item) => item.status === 'pending' && !item.run &&
+    s.tasks.some((task) => task.id === item.taskId && task.routineKey === 'routine:' + date + ':morning'));
+  if (!morning) return;
+  const sheetsPlanned = plan.items.some((item) => item.status !== 'skipped' && !item.unscheduled &&
+    s.tasks.some((task) => task.id === item.taskId &&
+      (task.optionalKey === 'cambiar-las-sabanas' || /^cambiar (?:las )?s[aá]banas$/i.test(task.name))));
+  const changed = morning.bedMakingCovered !== sheetsPlanned;
+  if (!changed && !sheetsPlanned) return;
+  morning.bedMakingCovered = sheetsPlanned;
+  const duration = executionSteps(morning, date).reduce((total, step) => total + step.mins, 0);
+  morning.duration = duration;
+  if (!morning.unscheduled) morning.end = morning.start + duration;
+}
+
 // ===== ORQUESTACIÓN DEL PLAN
 // Punto de entrada del reajuste: coordina rutinas, trabajo, dependencias y huecos.
 // Recupera el tiempo transcurrido mientras la aplicación estaba en segundo plano.
@@ -958,6 +974,7 @@ function reschedule(p, start, d = planDate(), includeNeighbors = true) {
   mergeAdjacentFocus(p);
   validateFocus20(p, d);
   fillAutoGaps(p, d, start);
+  syncBedMaking(p, d);
   overflow(p, d);
   if (includeNeighbors && d >= day()) {
     rescheduleOutingNeighbors(p, d);
