@@ -126,7 +126,7 @@ function googleDay(d) {
     );
   return panel(
     'Google Calendar · compromisos fijos',
-    `<small>Última importación: ${esc(new Date(g.fetched).toLocaleString('es-ES'))} · ${esc(g.from)} a ${esc(g.until)} (excluido)</small>${d < g.from || d >= g.until ? '<p>Fecha fuera del intervalo importado.</p>' : ''}${a.map((e) => `<div class="row"><span>${e.busy === false ? 'ℹ' : '🔒'} ${clock(e.start)}–${clock(e.end)}</span><div class="grow">${esc(e.name)}</div>${outingEligible(e) && !googleIsWork(e) && d >= day() ? outingButton(googleOutingKey(e)) : ''}${p?.items.some((i) => i.kind === 'fixed' && i.status === 'pending' && i.at < e.end && i.at + i.duration > e.start) ? '<small>⚠ Coincide con una misión fija</small>' : ''}</div>`).join('') || '<p>No hay compromisos importados para esta fecha.</p>'}<button data-tab="Ajustes">Gestionar calendarios</button>`
+    `<small>Última importación: ${esc(new Date(g.fetched).toLocaleString('es-ES'))} · ${esc(g.from)} a ${esc(g.until)} (excluido)</small>${d < g.from || d >= g.until ? '<p>Fecha fuera del intervalo importado.</p>' : ''}${a.map((e) => `<div class="row"><span>${e.busy === false ? 'ℹ' : '🔒'} ${clock(e.start)}–${clock(e.end)}</span><div class="grow">${esc(e.name)}</div>${outingEligible(e) && !googleIsWork(e) && d >= day() ? outingButton(googleOutingKey(e), e.name) : ''}${p?.items.some((i) => i.kind === 'fixed' && i.status === 'pending' && i.at < e.end && i.at + i.duration > e.start) ? '<small>⚠ Coincide con una misión fija</small>' : ''}</div>`).join('') || '<p>No hay compromisos importados para esta fecha.</p>'}<button data-tab="Ajustes">Gestionar calendarios</button>`
   );
 }
 function googleSettings() {
@@ -246,7 +246,7 @@ function googleEventBlocks(e, from, until, mode = 'busy') {
           ((!all &&
             (mode === 'strict' ||
               e.eventType === 'fromGmail' ||
-              /\b(flight|vuelo)\b/i.test(e.summary || ''))) ||
+              travelType(e.summary))) ||
             (e.transparency !== 'transparent' &&
               !['birthday', 'workingLocation'].includes(e.eventType))),
         name: String(

@@ -43,13 +43,26 @@ document.addEventListener('submit', (e) => {
       const event = findOutingEvent(f.dataset.id, f.dataset.date || planDate());
       const d = event?.sourceDate;
       const p = s.plans?.[d];
-      if (!event || !['none', 'basic', 'full'].includes(v.type)) return;
-      const durations = ['shower', 'outbound', 'return'].map((key) => Number(v[key]));
-      if (durations.some((minutes) => !Number.isInteger(minutes) || minutes < 0 || minutes > 360)) return;
-      const [shower, outbound, returnMinutes] = durations;
-      (s.outingPreferences ??= {})[event.preferenceKey || event.key] = {
-        type: v.type, reusePreparation: !!v.reusePreparation, shower, outbound, return: returnMinutes,
-      };
+      if (!event) return;
+      const travel = travelType(event.name);
+      const numeric = (key) => Number(v[key]);
+      const validMinutes = (minutes) => Number.isInteger(minutes) && minutes >= 0 && minutes <= 360;
+      let settings;
+      if (travel) {
+        const origin = v.origin?.trim();
+        const terminal = v.terminal?.trim();
+        const outbound = numeric('outbound');
+        const arrivalMargin = numeric('arrivalMargin');
+        if (!origin || !terminal || origin.length > 120 || terminal.length > 120 ||
+            !v.arrivalMargin || !validMinutes(arrivalMargin) || !validMinutes(outbound) || outbound === 0) return;
+        settings = { type: 'none', outbound, travel: { origin, terminal, arrivalMargin } };
+      } else {
+        const durations = ['shower', 'outbound', 'return'].map(numeric);
+        if (!['none', 'basic', 'full'].includes(v.type) || !durations.every(validMinutes)) return;
+        const [shower, outbound, returnMinutes] = durations;
+        settings = { type: v.type, reusePreparation: !!v.reusePreparation, shower, outbound, return: returnMinutes };
+      }
+      (s.outingPreferences ??= {})[event.preferenceKey || event.key] = settings;
       if (d < day()) {
         const current = getPlan();
         if (current) reschedule(current, planNow(), planDate());

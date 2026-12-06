@@ -877,7 +877,7 @@ function syncVentilation(plan, date, now) {
   const from = latest?.end ?? plan.start;
   const departure = outingSources(plan, date).map((event) => {
     const preferences = outingPreferences(event);
-    return { start: event.start - preferences.outbound,
+    return { start: event.start - (preferences.outbound ? outingLeadMinutes(preferences) : NaN),
       returnAt: event.end + (preferences.return || 0) };
   }).filter((outing) => outing.start >= from && outing.returnAt > now)
     .reduce((first, outing) => Math.min(first, outing.start), plan.end);

@@ -33,7 +33,7 @@ with sync_playwright() as playwright:
       s.googleAgenda = {from:day(), until:datePlus(day(), 31), fetched:new Date().toISOString(), blocks};
       s.outingPreferences = {['google:' + blocks[0].occurrence]:{type:'full', shower:15, outbound:20, return:10}};
       buildDay(first, 420, 1440, dayPreferences(first));
-      const finished = s.plans[first].items.find(i => i.name === 'Elegir ropa y vestirme');
+      const finished = s.plans[first].items.find(i => i.name === 'Elegir y dejar lista la ropa');
       finished.status = 'done';
       Object.assign(s.tasks.find(t => t.id === finished.taskId), {done:true, doneDate:first});
       document.querySelector('main').hidden = false;
@@ -60,7 +60,7 @@ with sync_playwright() as playwright:
       const old = s.plans[first].items.filter(i => i.outing);
       const moved = s.plans[next].items.filter(i => i.outing);
       return old.length === 1 && old[0].status === 'done' &&
-        moved.some(i => i.name === 'Ducharme antes de salir' && i.start === 1165) &&
+        moved.some(i => i.name === 'Ducharme antes de salir' && i.start === 1175) &&
         moved.some(i => i.name === 'Desplazamiento de ida' && i.start === 1240) &&
         moved.some(i => i.name === 'Desplazamiento de vuelta' && i.start === 1320);
     }""", dates)
@@ -77,7 +77,7 @@ with sync_playwright() as playwright:
       s.tasks.push(event);
       s.outingPreferences['manual:' + event.id] = {type:'full', shower:15, outbound:20, return:10};
       buildDay(first, 420, 1440, dayPreferences(first));
-      const finished = s.plans[first].items.find(i => i.name === 'Elegir ropa y vestirme');
+      const finished = s.plans[first].items.find(i => i.name === 'Elegir y dejar lista la ropa');
       finished.status = 'done';
       Object.assign(s.tasks.find(t => t.id === finished.taskId), {done:true, doneDate:first});
       agendaDate = first;
@@ -94,7 +94,7 @@ with sync_playwright() as playwright:
       const old = s.plans[first].items.filter(i => i.outing === 'manual:manual-dinner');
       const moved = s.plans[next].items.filter(i => i.outing === 'manual:manual-dinner');
       return old.length === 1 && old[0].status === 'done' &&
-        moved.some(i => i.name === 'Ducharme antes de salir' && i.start === 1165) &&
+        moved.some(i => i.name === 'Ducharme antes de salir' && i.start === 1175) &&
         moved.some(i => i.name === 'Desplazamiento de ida' && i.start === 1240) &&
         moved.some(i => i.name === 'Desplazamiento de vuelta' && i.start === 1320);
     }""", manual_dates)
