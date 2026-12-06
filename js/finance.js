@@ -471,7 +471,7 @@ function money() {
   let c = finCalc(),
     views = {
       summary: () => finDashboard(c),
-      moves: () => finQuickForm() + finMovementRows(c),
+      moves: () => financeStatementPanel() + finQuickForm() + finMovementRows(c),
       budget: () => finBudgetPanel(c) + finBillsPanel(c),
       goals: () => finGoalsDebt(c) + finFullPanel(c) + finClosePanel(c),
     };

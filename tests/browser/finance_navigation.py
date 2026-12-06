@@ -73,7 +73,34 @@ with sync_playwright() as playwright:
     expect(bills.locator('.row')).to_have_count(3)
     expect(bills.locator('.row').first).to_contain_text('Ingreso ficticio pendiente')
     expect(bills.get_by_role('button', name='Confirmar ingreso')).to_be_visible()
-    page.locator('nav [data-tab="Hoy"]').click()
+    page.evaluate("""() => {
+      moneyState().movements.push({type: 'transfer', date: '2026-12-01',
+        amount: 25.5, from: 'ing', to: 'revolut', concept: 'Traspaso ficticio'});
+      render();
+    }""")
+    page.get_by_role('button', name='Movimientos', exact=True).click()
+    before = page.evaluate("JSON.stringify(s)")
+    totals = page.evaluate("JSON.stringify([finCalc().operating, finCalc().remaining, finCalc().scenarios])")
+    page.get_by_text('Revisar extracto', exact=True).click()
+    statement = page.locator('.finance-statement')
+    upload = statement.get_by_label('Archivo del extracto')
+    upload.set_input_files({'name': 'ing-ficticio.csv', 'mimeType': 'text/csv',
+        'buffer': 'Fecha operación;Concepto;Importe\n01/12/2026;Traspaso ficticio;-25,50\n01/12/2026;Traspaso ficticio;-25,50\n02/12/2026;Un gasto a revisar;-3,25'.encode()})
+    statement.get_by_role('button', name='Leer extracto').click()
+    expect(statement.get_by_text('1 por revisar · 1 repetidas · 0 fuera de revisión · 1 posibles coincidencias')).to_be_visible()
+    statement.get_by_label('Cuenta del extracto').select_option('revolut')
+    upload.set_input_files({'name': 'revolut-ficticio.csv', 'mimeType': 'text/csv',
+        'buffer': b'Completed Date,Description,Amount,Currency,State\n2026-12-01 10:00:00,"Traspaso, ficticio",25.50,EUR,COMPLETED\n2026-12-02,Compra exterior,-4.50,USD,COMPLETED\n2026-12-03,Por liquidar,-6,EUR,PENDING'})
+    statement.get_by_role('button', name='Leer extracto').click()
+    expect(statement.get_by_text('0 por revisar · 0 repetidas · 2 fuera de revisión · 1 posibles coincidencias')).to_be_visible()
+    expect(statement.get_by_text('Importe en una moneda distinta del euro.', exact=False)).to_be_visible()
+    assert page.evaluate("JSON.stringify(s)") == before
+    assert page.evaluate("JSON.stringify([finCalc().operating, finCalc().remaining, finCalc().scenarios])") == totals
+    statement.get_by_role('button', name='Limpiar vista previa').click()
+    expect(statement.locator('.statement-rows')).to_have_count(0)
+    print('Extractos ficticios de ING y Revolut: comparación local, duplicados, traspaso y totales intactos')
+    assert page.evaluate("document.documentElement.scrollWidth <= 390")
+    page.locator('nav [data-tab="Hoy"]').click(timeout=3000)
     page.locator('nav [data-tab="Más"]').click()
     page.locator('.subnav [data-tab="Dinero"]').click()
     expect(page.get_by_role('heading', name='Dinero está protegido')).to_be_visible()
