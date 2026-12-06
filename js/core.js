@@ -133,6 +133,7 @@ function planner() {
       `<p>Organiza tus misiones pendientes en un horario realista. Deja 5 minutos de margen entre actividades.</p>${form}`
     );
   let rows = p.items
+    .filter((item) => !item.gymMealDeferred)
     .filter(
       (i) =>
         !(
@@ -284,7 +285,8 @@ function gymAlternative(p, d, id) {
     let n = d === day() ? nowMinutes() : q.start;
     let previous = new Set(
       p.items
-        .filter((x) => x.status === 'pending' && !x.unscheduled && !workTask(x))
+        .filter((x) => x.status === 'pending' && !x.unscheduled && !workTask(x) &&
+          !s.tasks.some((task) => task.id === x.taskId && task.autoGap && !task.priority))
         .map((x) => x.id)
     );
     let baseline = workMinutes(p, d, 1440, true);
@@ -303,12 +305,26 @@ function gymAlternative(p, d, id) {
     s = original;
   }
 }
+function gymWindowExplanation(p, d, item) {
+  const start = Math.max(p.start, item.from, d === day() ? nowMinutes() : 0);
+  const end = Math.min(p.end, item.to);
+  const window = 'Franja prevista ' + clock(item.from) + '–' + clock(item.to) + '. ';
+  if (end - start < item.duration) return window + 'El tiempo que queda en la franja es insuficiente.';
+  const commitments = [...googleBlocks(d).filter((event) => !event.allDay),
+    ...p.items.filter((entry) => entry.kind === 'fixed' && entry.status !== 'skipped' &&
+      !entry.unscheduled && !isAutoWork(s.tasks.find((task) => task.id === entry.taskId))),
+  ].filter((entry) => entry.start < end && entry.end > start).sort((a, b) => a.start - b.start);
+  if (!commitments.length) return window + 'No cabe el bloque seguido con la preparación y las demás actividades.';
+  return window + 'Compromisos en esa franja: ' + commitments.map((entry) =>
+    entry.name + ' (' + clock(entry.start) + '–' + clock(entry.end) + ')').join(', ') + '.';
+}
+
 function gymOptions(p, d, i) {
   let alt = gymAlternative(p, d, i.id);
   return (
-    '<div class="notice"><strong>Gimnasio pendiente · ' +
+    '<div class="notice load-warning"><strong>⚠️ Gimnasio pendiente · ' +
     durationText(i.duration) +
-    '</strong><p>' +
+    '</strong><p>' + esc(gymWindowExplanation(p, d, i)) + '</p><p>' +
     (alt
       ? 'Alternativa: ' +
         clock(alt.start) +
@@ -566,7 +582,7 @@ function dayLoad(p, d) {
     b = p.end,
     span = Math.max(0, b - a);
   if (!span) return null;
-  let pending = p.items.filter((i) => i.status === 'pending'),
+  let pending = p.items.filter((i) => i.status === 'pending' && !i.gymMealDeferred),
     scheduled = pending.filter((i) => !i.unscheduled),
     occupied = mergeLoadSpans(
       [
@@ -743,7 +759,7 @@ function dayLoadPanel(p, d) {
           .filter(
             (i) =>
               i.status === 'pending' &&
-              i.unscheduled &&
+              i.unscheduled && !i.gymMealDeferred &&
               !mandatoryActivity(i) &&
               !isAutoWork(s.tasks.find((t) => t.id === i.taskId))
           )
