@@ -115,3 +115,7 @@ Los eventos importados de Google se consultan como compromisos de calendario.
 - Un vuelo o tren reconocido conserva su hora de salida. La persona confirma el origen, el aeropuerto o estación, la duración del trayecto y el margen deseado. El plan reserva hacia atrás el trayecto y el margen, incluso antes de la hora habitual de inicio de la jornada.
 
 - Las horas y duraciones se muestran en formato HH:MM. El reloj de una actividad en curso usa MM:SS. El estado guarda duraciones en minutos.
+
+## Compra
+
+- La lista guarda productos y su estado. Si quedan productos, Hoy puede sugerir dos compras básicas y una en el otro comercio habitual por semana. La persona confirma el hueco, revisa el horario y puede ajustar ida, compra y vuelta en formato HH:MM.

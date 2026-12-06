@@ -15,6 +15,20 @@ document.addEventListener('submit', (e) => {
     name = (v.name || '').trim(),
     id = uid();
   switch (f.dataset.form) {
+    case 'shopping-product':
+      if (!name || name.length > 120) return;
+      (s.shoppingList ??= []).push({ id, name, checked: false });
+      break;
+    case 'shopping-plan': {
+      const item = scheduleShopping(day(), v);
+      if (!item) {
+        alert('⚠️ Revisa las duraciones y el horario de la tienda.');
+        return;
+      }
+      document.getElementById('shopping-editor')?.close();
+      if (item.unscheduled) alert('⚠️ No hay hueco. La compra queda pendiente en la agenda de hoy.');
+      break;
+    }
     case 'today-add-task': {
       const choice = e.submitter?.value;
       if (!choice) return;
@@ -557,6 +571,21 @@ document.addEventListener('click', async (e) => {
     case 'today-task-close':
       document.getElementById('today-task-picker')?.close();
       return;
+    case 'shopping-open':
+      openShoppingEditor(day());
+      return;
+    case 'shopping-close':
+      document.getElementById('shopping-editor')?.close();
+      return;
+    case 'shopping-check': {
+      const product = s.shoppingList?.find((item) => item.id === id);
+      if (!product) return;
+      product.checked = b.checked;
+      break;
+    }
+    case 'shopping-remove':
+      s.shoppingList = (s.shoppingList || []).filter((item) => item.id !== id);
+      break;
     case 'quick-add': {
       let el = document.getElementById('quick-add-target');
       if (el) {
@@ -1319,6 +1348,11 @@ document.addEventListener('change', async (e) => {
     let f = e.target.form;
     f.querySelector('.fixed-fields').hidden = e.target.value !== 'fixed';
     f.querySelector('.window-fields').hidden = e.target.value !== 'window';
+    return;
+  }
+  if (e.target.matches('[data-shopping-store]')) {
+    document.getElementById('shopping-editor')?.close();
+    openShoppingEditor(day(), e.target.value);
     return;
   }
   if (e.target.matches('[data-duration]')) {

@@ -39,3 +39,7 @@
 #outing-editor:has(.travel-editor) { width: min(94vw, 520px); border: 1px solid #665b79; border-radius: 14px; padding: 18px; background: #211d2b; color: var(--text); }
 #outing-editor .travel-editor { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; }
 #outing-editor .travel-editor input { width: 100%; }
+
+#shopping-editor { width: min(94vw, 520px); border: 1px solid #665b79; border-radius: 14px; padding: 18px; background: #211d2b; color: var(--text); }
+#shopping-editor form { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; }
+#shopping-editor :is(input, select) { width: 100%; }
