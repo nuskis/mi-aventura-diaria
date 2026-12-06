@@ -9,6 +9,7 @@ const statementCategories = [
   ['Restaurantes, ocio y planes', /\b(?:restaurante|cafeteria|burger king|mcdonald|telepizza|just eat)\b/],
   ['Ropa, libros, juegos y caprichos', /\b(?:zara|mango|primark|casa del libro|steam)\b/],
   ['Belleza, farmacia y salud', /\b(?:farmacia|parafarmacia|sephora|primor)\b/],
+  ['Gimnasio y entrenamiento', /\b(?:synergym|sg mataro|basic-fit|fitness park|vivagym)\b/],
   ['Viajes y Dídac', /\b(?:renfe|vueling|iberia|iryo|ouigo)\b/],
   ['Casa, gatos y otros', /\b(?:kiwoko|tiendanimal|zooplus|leroy merlin|ikea)\b/],
 ];

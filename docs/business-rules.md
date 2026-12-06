@@ -79,6 +79,8 @@ es, su hora prevista y la actividad con la que coincide.
 
 ## Dinero
 
+- «Gimnasio y entrenamiento» agrupa las cuotas y otros gastos de entrenamiento registrados como gasto variable. Si un cargo coincide con un recibo fijo registrado, la importación sigue sugiriendo tratarlo fuera del presupuesto variable.
+
 - Importar extracto prepara movimientos a partir de CSV o TSV de ING y Revolut. Las categorías sugeridas pueden corregirse y los casos sin clasificar se resuelven antes de confirmar. Los gastos y devoluciones afectan al presupuesto del mes de su fecha. Los ingresos, traspasos y líneas marcadas fuera de presupuesto tienen impacto cero en categorías. Las entradas y retiradas de las huchas y de la cuenta remunerada de Revolut se sugieren como traspasos internos. La carga, el registro, la edición y la eliminación de movimientos importados conservan los saldos; estos se actualizan por conciliación. El archivo completo permanece en el navegador y la app solo sincroniza los movimientos confirmados. La referencia única del banco, cuando existe, distingue los movimientos. Sin ella, las líneas idénticas de la misma cuenta, fecha, importe y concepto se consideran repetidas.
 
 - El resumen prioriza el margen realista, el acceso a registrar movimientos y hasta tres recibos pendientes. Presupuesto conserva todos los recibos e ingresos previstos. La conciliación, los escenarios completos y los saldos se consultan bajo demanda.

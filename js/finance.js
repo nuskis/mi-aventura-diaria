@@ -8,6 +8,7 @@ const FIN_CATEGORIES = [
   'Restaurantes, ocio y planes',
   'Ropa, libros, juegos y caprichos',
   'Belleza, farmacia y salud',
+  'Gimnasio y entrenamiento',
   'Viajes y Dídac',
   'Casa, gatos y otros',
 ];
