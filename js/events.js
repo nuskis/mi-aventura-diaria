@@ -736,41 +736,25 @@ document.addEventListener('click', async (e) => {
       s.equipped = s.equipped.includes(n) ? s.equipped.filter((v) => v !== n) : [...s.equipped, n];
       break;
     }
-    case 'plan-tomorrow':
+    case 'plan-tomorrow': {
+      const plan = getPlan();
+      const item = plan?.items.find((item) => item.id === id);
+      if (!item || !moveActivityTomorrow(plan, item, planDate())) return;
+      break;
+    }
     case 'plan-omit': {
-      let p = getPlan(),
-        i = p?.items.find((i) => i.id === id),
-        t = s.tasks.find((t) => t.id === i?.taskId);
-      if (!p || !i || !t || i.run || i.status !== 'pending' || i.kind === 'fixed' || planDate() < day())
-        return;
-      if (t.ventilationSource) return;
-      if (mandatoryActivity(i)) {
+      const plan = getPlan();
+      const item = plan?.items.find((item) => item.id === id);
+      const task = s.tasks.find((task) => task.id === item?.taskId);
+      if (!item || !task || item.run || item.status !== 'pending' ||
+          item.kind === 'fixed' || planDate() < day() || task.ventilationSource) return;
+      if (mandatoryActivity(item)) {
         alert('La alimentación es obligatoria. Elige otra hora para hoy.');
         return;
       }
-      let d = planDate();
-      if (a === 'plan-omit') {
-        i.status = 'skipped';
-        delete i.deferUntil;
-        reschedule(p, planNow(), d);
-        break;
-      }
-      if (t.routineKey) (s.routineOmissions ??= []).push(t.routineKey);
-      p.items = p.items.filter((x) => x.id !== id);
-      if (t.autoGap && t.optionalKey) {
-        ((s.autoGapDismissed ??= {})[d] ??= []).push(t.optionalKey);
-      }
-      if (isAutoWork(t) || t.workFlexible)
-        s.tasks = s.tasks.filter((x) => x.id !== t.id);
-      else {
-        t.date = datePlus(d, 1);
-        delete t.autoGap;
-        delete t.routineKey;
-        let next = ((s.plans ??= {})[t.date] ??= { start: 300, end: 1320, items: [] });
-        next.items.push({ ...i, movedFrom: d });
-        reschedule(next, next.start, t.date);
-      }
-      reschedule(p, planNow(), d);
+      item.status = 'skipped';
+      delete item.deferUntil;
+      reschedule(plan, planNow(), planDate());
       break;
     }
     case 'gap-rest': {

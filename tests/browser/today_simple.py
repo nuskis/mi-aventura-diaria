@@ -110,5 +110,26 @@ with sync_playwright() as playwright:
       return !s.plans[today].items.some(i => i.taskId === 'sheets') &&
         s.plans[tomorrow].items.some(i => i.taskId === 'sheets' && i.status === 'pending');
     }""")
+    page.get_by_text('Ver todas las pendientes', exact=False).click()
+    teeth = upcoming.locator('li').filter(has_text='Cepillarme los dientes')
+    teeth.get_by_role('button', name='Mañana', exact=True).click()
+    assert page.evaluate("""() => {
+      const current = day(), next = datePlus(current, 1);
+      const tasks = s.tasks.filter(task => task.routineKey === 'routine:' + next + ':teeth');
+      return tasks.length === 1 && s.plans[next].items.filter(i => i.taskId === tasks[0].id).length === 1 &&
+        !s.tasks.some(task => task.routineKey === 'routine:' + current + ':teeth');
+    }""")
+    page.clock.set_fixed_time(datetime(2026, 12, 6, 8, 2, tzinfo=timezone.utc))
+    card.get_by_role('button', name='Terminar paso', exact=True).click()
+    card.get_by_text('Opciones', exact=True).click()
+    card.get_by_role('button', name='Guardar lo hecho y seguir mañana', exact=True).click()
+    assert page.evaluate("""() => {
+      const today = day(), tomorrow = datePlus(today, 1);
+      const tasks = s.tasks.filter(t => t.routineKey === 'routine:' + tomorrow + ':morning');
+      return tasks.length === 1 && tasks[0].continuation.records[0].steps.length === 1 &&
+        tasks[0].continuation.records[0].elapsed === 2 &&
+        s.plans[tomorrow].items.some(i => i.taskId === tasks[0].id && !i.run) &&
+        !s.plans[today].items.some(i => i.taskId === tasks[0].id);
+    }""")
     assert not errors, errors
     print('Hoy en móvil: resolver ayer, actividad arriba, controles plegados y una sola tarea para la cama')

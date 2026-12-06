@@ -127,8 +127,9 @@ function currentActivityOptions(i) {
     : ` <button data-action="plan-omit" data-id="${id}">Omitir hoy</button>`;
   const defer = i.kind === 'fixed' ? '' : `<button data-action="plan-defer" data-id="${id}">Aplazar</button>`;
   const retire = retirementButton(s.tasks.find((task) => task.id === i.taskId));
-  if (!defer && !retire) return '';
-  return '<div class="actions">' + defer + omit +
+  const move = nextDayActivityButton(i);
+  if (!defer && !retire && !move) return '';
+  return '<div class="actions">' + defer + omit + move +
     (retire ? '<details class="slot-more"><summary>Opciones</summary>' + retire + '</details>' : '') + '</div>';
 }
 

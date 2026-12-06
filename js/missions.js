@@ -243,3 +243,78 @@ function hideOptionalActivity(key) {
   replanAffectedMissions((item) => s.tasks.some((task) => task.id === item.taskId &&
     task.optionalKey === key && !task.done && !task.routineKey && !isPetFeeding(task)));
 }
+
+// Una misión se traslada con su identidad para conservar dependencias y avance.
+function canMoveActivityTomorrow(item) {
+  const task = s.tasks.find((task) => task.id === item?.taskId);
+  return Boolean(task && item.status === 'pending' && item.kind !== 'fixed' &&
+    !item.reservationOnly && !task.ventilationSource && !mandatoryActivity(item) && !isAutoWork(task));
+}
+
+function nextDayActivityButton(item) {
+  const task = s.tasks.find((task) => task.id === item.taskId);
+  if (!task || item.reservationOnly || isAutoWork(task)) return '';
+  if (!canMoveActivityTomorrow(item)) {
+    if (item.outing) return outingButton(item.outing);
+    if (item.kind === 'fixed' || mandatoryActivity(item) ||
+        task.ventilationSource) {
+      return '<button data-action="task-edit" data-id="' + esc(item.taskId) + '">Cambiar hora</button>';
+    }
+    return '';
+  }
+  return '<button data-action="plan-tomorrow" data-id="' + esc(item.id) + '">' +
+    (item.run ? 'Guardar lo hecho y seguir mañana' : 'Mañana') + '</button>';
+}
+
+function moveActivityTomorrow(plan, item, date) {
+  if (!canMoveActivityTomorrow(item) || date < day() || (item.run && date !== day())) return false;
+  const task = s.tasks.find((task) => task.id === item.taskId);
+  const targetDate = datePlus(date, 1);
+  const routineKey = task.routineKey &&
+    'routine:' + targetDate + ':' + task.routineKey.split(':').at(-1);
+  const existing = routineKey && s.tasks.find((entry) => entry.routineKey === routineKey);
+  const target = s.plans?.[targetDate];
+  if (existing && (existing.done || existing.continuation ||
+      target?.items.some((entry) => entry.taskId === existing.id &&
+        (entry.run || entry.status !== 'pending')))) {
+    alert('⚠️ La rutina de mañana ya tiene actividad registrada. Se conserva el plan actual.');
+    return false;
+  }
+  const autoGap = task.autoGap;
+  if (item.run) {
+    const steps = remainingProgressSteps(item, date);
+    const minutes = Math.min(720, Math.max(steps.length, executionEnd(item, nowMinutes()) - nowMinutes()));
+    if (!saveContinuation(plan, item, date, minutes, null)) return false;
+  }
+
+  if (task.routineKey) {
+    (s.routineOmissions ??= []).push(task.routineKey);
+    task.routineKey = routineKey;
+  }
+  if (existing) {
+    s.tasks = s.tasks.filter((entry) => entry !== existing);
+    if (target) target.items = target.items.filter((entry) => entry.taskId !== existing.id);
+    for (const dependent of s.tasks) {
+      if (dependent.continuation?.after === existing.id) dependent.continuation.after = task.id;
+    }
+  }
+  if (autoGap && task.optionalKey) {
+    ((s.autoGapDismissed ??= {})[date] ??= []).push(task.optionalKey);
+    item.kind = task.kind = 'flex';
+    delete task.from;
+    delete task.to;
+    delete item.from;
+    delete item.to;
+  }
+  task.date = targetDate;
+  delete task.autoGap;
+  delete item.deferUntil;
+  delete item.bedMakingCovered;
+  delete item.showerCovered;
+  plan.items = plan.items.filter((entry) => entry !== item);
+  const next = target || getOrCreateDayPlan(targetDate);
+  next.items.push({ ...item, movedFrom: date });
+  reschedule(next, next.start, targetDate);
+  reschedule(plan, date === day() ? nowMinutes() : plan.start, date);
+  return true;
+}

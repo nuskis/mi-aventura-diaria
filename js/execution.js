@@ -286,7 +286,8 @@ function executionButtons(i, d, compact = false) {
           esc(i.id) +
           '">Omitir hoy</button>'
         : '') +
-      (compact ? continuationControls(i) + '</div></details>' : '') +
+      (compact ? continuationControls(i) +
+        (canMoveActivityTomorrow(i) ? nextDayActivityButton(i) : '') + '</div></details>' : '') +
       '</div>'
     );
   }
