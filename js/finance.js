@@ -267,9 +267,8 @@ function finScenarioCard(label, value, key, c) {
   return `<div class="money-scenario ${key === 'real' ? 'real' : ''}"><small>${label}</small><strong>${euros(value)}</strong><small>${hint}</small><small>Colchón calculado: ${euros(c.cushions[key])}</small></div>`;
 }
 function finReconcilePanel() {
-  let f = moneyState(),
-    due = f.lastReconcile !== day();
-  return `<section class="panel money-reconcile" ${due ? '' : 'hidden'} id="fin-reconcile"><div class="money-section-head"><div><span class="eyebrow">REVISIÓN DIARIA</span><h2>¿Cuadran tus cuentas?</h2></div><button data-fin="reconcile-skip">Ahora no</button></div><p>Introduce los saldos reales. La app conservará la diferencia como ajuste de conciliación, no como gasto.</p><form class="money-form" data-fin-form="reconcile">${[
+  const f = moneyState();
+  return `<section class="panel money-reconcile" hidden id="fin-reconcile"><div class="money-section-head"><div><span class="eyebrow">REVISIÓN DIARIA</span><h2>¿Cuadran tus cuentas?</h2></div><button data-fin="reconcile-skip">Ahora no</button></div><p>Introduce los saldos reales. La app conservará la diferencia como ajuste de conciliación, no como gasto.</p><form class="money-form" data-fin-form="reconcile">${[
     ['ing', 'ING'],
     ['revolut', 'Revolut disponible'],
     ['monzo', 'Monzo protegido'],
@@ -359,6 +358,19 @@ function finBudgetPanel(c) {
     ''
   )}</div><small>Los límites se adaptarán al cerrar el mes con una media ponderada de hasta tres meses, excluyendo movimientos extraordinarios.</small></section>`;
 }
+function finReceiptRows(rows) {
+  return rows.map((entry) => {
+    const payment = entry.type === 'payment';
+    const status = entry.done ? (payment ? 'Pagado' : 'Ingreso confirmado') :
+      (payment ? 'Pago pendiente' : 'Ingreso previsto');
+    const detail = payment && entry.group ? ' · ' + esc(entry.group) : '';
+    const button = entry.done ? '' : '<button data-fin="' + (payment ? 'bill-charge' : 'income-confirm') +
+      '" data-id="' + esc(entry.id) + '">' + (payment ? 'Confirmar pago' : 'Confirmar ingreso') + '</button>';
+    return '<div class="row' + (entry.done ? ' money-bill-recorded' : '') + '"><div class="grow">' +
+      '<strong>' + esc(entry.name) + '</strong><br><small>' + status + detail + ' · ' +
+      euros(entry.amount) + '</small></div>' + button + '</div>';
+  }).join('');
+}
 function finBillsPanel(c) {
   const month = finMonth();
   const payments = c.f.bills.map((bill) => ({
@@ -370,17 +382,17 @@ function finBillsPanel(c) {
   const rows = [...payments, ...incomes].sort((a, b) => Number(a.done) - Number(b.done));
   return '<section class="panel money-bills"><div class="money-section-head"><h2>Recibos e ingresos previstos</h2>' +
     '<strong>' + euros(c.pendingBills) + ' reservados para pagos</strong></div>' +
-    (rows.map((entry) => {
-      const payment = entry.type === 'payment';
-      const status = entry.done ? (payment ? 'Pagado' : 'Ingreso confirmado') :
-        (payment ? 'Pago pendiente' : 'Ingreso previsto');
-      const detail = payment && entry.group ? ' · ' + esc(entry.group) : '';
-      const button = entry.done ? '' : '<button data-fin="' + (payment ? 'bill-charge' : 'income-confirm') +
-        '" data-id="' + esc(entry.id) + '">' + (payment ? 'Confirmar pago' : 'Confirmar ingreso') + '</button>';
-      return '<div class="row' + (entry.done ? ' money-bill-recorded' : '') + '"><div class="grow">' +
-        '<strong>' + esc(entry.name) + '</strong><br><small>' + status + detail + ' · ' +
-        euros(entry.amount) + '</small></div>' + button + '</div>';
-    }).join('') || empty('No hay recibos ni ingresos previstos.')) + '</section>';
+    (finReceiptRows(rows) || empty('No hay recibos ni ingresos previstos.')) + '</section>';
+}
+function finPendingReceipts(c) {
+  const pending = finBillPending().map((bill) => ({ ...bill, type: 'payment' }));
+  const preview = pending.slice(0, 3);
+  return '<section class="panel money-pending"><div class="money-section-head"><h2>Recibos pendientes</h2>' +
+    (pending.length ? '<strong>' + pending.length + ' · ' + euros(c.pendingBills) + '</strong>' : '') + '</div>' +
+    (finReceiptRows(preview) || empty('No quedan recibos pendientes este mes.')) +
+    '<button data-fin="view" data-view="budget">' +
+    (pending.length > preview.length ? 'Ver todos los recibos e ingresos' : 'Ver recibos e ingresos') +
+    '</button></section>';
 }
 function finMovementRows(c) {
   let rows = c.f.movements
@@ -415,8 +427,29 @@ function finGoalsDebt(c) {
     )}<p><strong>Propuesta actual:</strong> primero Japón, después completar el colchón y, si sobra margen, valorar hasta ${euros(proposal)} para ${choice}.</p><button data-fin="debt-edit">Actualizar deudas y TAE</button></section></div>`;
 }
 function finDashboard(c) {
-  let alerts = finAlerts(c);
-  return `<section class="panel money-margin"><span class="eyebrow">✦ MES NATURAL · ${esc(finMonthLabel(finMonth()).toUpperCase())}</span><h2>Tu margen de gasto</h2><div class="money-scenarios">${finScenarioCard('Realista', c.scenarios.real, 'real', c)}${finScenarioCard('Prudente', c.scenarios.prudent, 'prudent', c)}${finScenarioCard('Máximo', c.scenarios.max, 'max', c)}</div><div class="money-mini-grid" style="margin-top:10px"><div class="money-mini"><small>Margen realista para esta semana</small><strong>${euros(c.weekly)}</strong></div><div class="money-mini"><small>Saldo operativo previsto al cierre</small><strong>${euros(c.closing)}</strong></div></div></section><section class="panel"><h2>Avisos</h2>${alerts.map(([t, d, cl]) => `<div class="money-alert ${cl || ''}"><strong>${esc(t)}</strong><br><small>${esc(d)}</small></div>`).join('')}</section><div class="money-toolbar"><button class="primary" data-fin="view" data-view="moves">＋ Movimiento</button><button data-fin="show-reconcile">Conciliar hoy</button><button data-fin="view" data-view="budget">Ver presupuesto</button><button data-fin="view" data-view="goals">Objetivos y deuda</button></div>${finReconcilePanel()}${finBillsPanel(c)}${finAccountsPanel(c)}${finBudgetPanel(c)}${finGoalsDebt(c)}`;
+  const alerts = finAlerts(c);
+  const commitment = c.f.lastReconcile !== day() ? 'Conciliar hoy' : 'Actualizar saldos';
+  const scenarios = '<div class="money-scenarios">' +
+    finScenarioCard('Realista', c.scenarios.real, 'real', c) +
+    finScenarioCard('Prudente', c.scenarios.prudent, 'prudent', c) +
+    finScenarioCard('Máximo', c.scenarios.max, 'max', c) + '</div>';
+  return `<section class="panel money-margin">
+    <small>${esc(finMonthLabel(finMonth()))}</small>
+    <div class="money-section-head">
+      <div><h2>Margen realista del mes</h2><strong class="money-main-amount">${euros(c.scenarios.real)}</strong></div>
+      <button class="primary" data-fin="view" data-view="moves" data-fin-new-movement>Registrar movimiento</button>
+    </div>
+    <small>Margen para esta semana · ${euros(c.weekly)}</small>
+    </section>` +
+    finPendingReceipts(c) +
+    '<div class="money-toolbar"><button data-fin="show-reconcile">' + commitment + '</button></div>' +
+    finReconcilePanel() +
+    fold('Avisos', alerts.map(([title, detail, style]) =>
+      '<div class="money-alert ' + (style || '') + '"><strong>' + esc(title) +
+      '</strong><br><small>' + esc(detail) + '</small></div>').join('')) +
+    fold('Escenarios de gasto', scenarios +
+      '<p class="muted">Saldo operativo previsto al cierre · ' + euros(c.closing) + '</p>') +
+    fold('Cuentas y saldos', finAccountsPanel(c));
 }
 function finClosePanel(c) {
   let closed = c.f.closes.some((x) => x.month === finMonth()),
@@ -689,6 +722,8 @@ document.addEventListener(
       finView = b.dataset.view;
       render();
       finTouch();
+      if (b.hasAttribute('data-fin-new-movement'))
+        document.querySelector('[data-fin-form="movement"] [name="amount"]')?.focus();
       return;
     }
     if (a === 'show-reconcile') {

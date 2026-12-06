@@ -51,6 +51,7 @@ Supabase y Google Calendar se describen en la [arquitectura](architecture.md) y 
 | 0.17.26 | Reajuste directo con resumen, prioridad de las misiones con franja, pasos de cocina en el planning, Compra compacta y validación móvil en GitHub Actions. |
 | 0.17.27 | Agenda muestra la última importación de Google Calendar, permite actualizar y renueva el permiso temporal conservando la selección. |
 | 0.17.28 | El arranque vuelve a pedir el módulo de calendario una vez si su carga falla antes de abrir la jornada. |
+| 0.17.29 | Resumen de Dinero centrado en margen realista, recibos pendientes y registro de movimientos. |
 
 Las PR #3 y #4 introdujeron copias cifradas y la reserva social preliminar. La PR #4 corrigió
 también la captura del estado para exportación y quedó incorporada en `dc8109a`.

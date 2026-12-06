@@ -79,6 +79,8 @@ es, su hora prevista y la actividad con la que coincide.
 
 ## Dinero
 
+- El resumen prioriza el margen realista, el acceso a registrar movimientos y hasta tres recibos pendientes. Presupuesto conserva todos los recibos e ingresos previstos. La conciliación, los escenarios completos y los saldos se consultan bajo demanda.
+
 - Mes natural. Traspasos propios no son gastos. En gastos compartidos imputar solo la parte propia.
 - Una devolución corrige la categoría original cuando corresponde.
 - Distinguir recibo previsto de confirmado. Separar ahorro protegido, objetivos, colchón y deuda.

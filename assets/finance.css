@@ -6,3 +6,10 @@
 
 .money-security { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
 .money-bill-recorded { color: var(--muted); }
+
+.money-margin .money-section-head { margin-block: 4px 10px; }
+.money-margin h2, .money-pending h2 { margin: 0; }
+.money-main-amount { display: block; color: #8fc4ff; font: 700 32px Georgia, serif; }
+.money-pending .row { margin-block: 8px; }
+.money-pending > button { margin-top: 6px; }
+.money-reconcile[hidden] { display: none; }
