@@ -142,7 +142,7 @@ function currentActivityCard(item, date) {
   const completion = item.run ? '' : complete + continuationControls(item);
   return '<div class="mission"><div class="current-activity"><small>' + label +
     (priority ? ' · ★ PRIORITARIA' : '') + (item.unscheduled ? '' : ' · ' + clock(item.start)) + '</small><h3>' + esc(item.name) +
-    '</h3>' + executionButtons(item, date, true) +
+    '</h3>' + scheduledMealIngredients(item) + executionButtons(item, date, true) +
     (completion ? '<div class="actions">' + completion + '</div>' : '') +
     currentActivityOptions(item) + '</div></div>';
 }

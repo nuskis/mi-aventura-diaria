@@ -106,3 +106,15 @@ function syncMealSchedule(plan, date) {
   plan.items = plan.items.filter((item) => !redundant.has(item.taskId));
   s.tasks = s.tasks.filter((task) => !redundant.has(task.id));
 }
+
+function scheduledMealIngredients(item) {
+  const title = item.mealRecipe || (item.name?.startsWith('Preparar · ') &&
+    s.tasks.some((task) => task.id === item.taskId && task.mealPreparationFor)
+    ? item.name.slice('Preparar · '.length) : '');
+  if (!title) return '';
+  const recipe = Object.values(recipesByMoment).flat().find(([name]) => name === title);
+  if (!recipe) return '';
+  return '<details class="meal-ingredients"><summary>Ingredientes</summary><ul>' +
+    recipe[3].map(([name, amount]) => '<li>' + esc(name) + ' · ' + esc(amount) + '</li>').join('') +
+    '</ul></details>';
+}

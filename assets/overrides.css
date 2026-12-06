@@ -91,3 +91,7 @@
 .weekly-recipes form { display: flex; flex-wrap: wrap; align-items: end; gap: 8px; margin-block: 8px; }
 .weekly-recipes label span { display: block; }
 .weekly-recipes [role=status]:empty { display: none; }
+
+.meal-ingredients { margin-block: 4px; }
+.meal-ingredients summary { cursor: pointer; min-height: 36px; width: fit-content; }
+.meal-ingredients ul { margin-block: 0 8px; padding-inline-start: 20px; }

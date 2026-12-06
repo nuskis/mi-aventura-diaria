@@ -120,7 +120,7 @@ Los eventos importados de Google se consultan como compromisos de calendario.
 
 ## Compra
 
-- El menú propuesto se incorpora al planning automáticamente en las fechas del plan. Las comidas de rutina muestran el plato y el almuerzo y la merienda se reservan aparte. Las recetas que necesitan preparación reservan un bloque contiguo antes de comer y respetan los compromisos fijos. Los platos iniciados y la preparación ya iniciada o completada conservan su receta.
+- El menú propuesto se incorpora al planning automáticamente en las fechas del plan. Las tarjetas de comida y preparación permiten desplegar los ingredientes y cantidades. Las comidas de rutina muestran el plato y el almuerzo y la merienda se reservan aparte. Las recetas que necesitan preparación reservan un bloque contiguo antes de comer y respetan los compromisos fijos. Los platos iniciados y la preparación ya iniciada o completada conservan su receta.
 
 - Cada lunes cambia la receta destacada del catálogo semanal. Puede aparecer una segunda si comparte al menos dos ingredientes con el menú o los productos marcados para aprovechar. Las recetas duran hasta 01:00. Las de más de 00:35 se ofrecen para el fin de semana. Solo entran en el menú cuando se elige un día. Es posible guardarlas en el recetario con un toque.
 

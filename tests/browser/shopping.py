@@ -220,6 +220,12 @@ with sync_playwright() as playwright:
         kind: 'fixed', at: 765, mins: 30, done: false, priority: false});
     }""")
     page.locator('nav [data-tab="Agenda"]').click()
+    preparation = page.get_by_text('Preparar · Lubina con patatas y tomate', exact=True)
+    expect(preparation).to_be_visible()
+    ingredients = preparation.locator('..').locator('.meal-ingredients')
+    expect(ingredients.get_by_text('Lubina · 1 filete', exact=True)).to_be_hidden()
+    ingredients.get_by_text('Ingredientes', exact=True).click()
+    expect(ingredients.get_by_text('Lubina · 1 filete', exact=True)).to_be_visible()
     page.locator('#agenda-date').fill('2026-12-10')
     assert page.evaluate("""() => {
       const plan = s.plans['2026-12-10'];
