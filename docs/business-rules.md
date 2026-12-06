@@ -119,6 +119,8 @@ Los eventos importados de Google se consultan como compromisos de calendario.
 
 ## Pasar una actividad a mañana
 
+- Hoy ofrece «Pasar a mañana» junto a los pendientes sin hueco que se pueden trasladar. Las fases automáticas de la colada buscan hueco dentro del horario del nuevo día, respetando la fase anterior y la ubicación.
+
 - Las tareas flexibles y rutinas pueden pasar al día siguiente. Si ya hay una copia pendiente de la misma rutina, se conserva una sola. El avance registrado viaja con lo que falta.
 - Los compromisos fijos, la alimentación y el cierre de ventanas se gestionan mediante su horario. Los bloques automáticos de trabajo se reajustan con las reglas de jornada.
 

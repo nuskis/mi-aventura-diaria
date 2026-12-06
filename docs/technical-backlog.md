@@ -54,6 +54,7 @@ Supabase y Google Calendar se describen en la [arquitectura](architecture.md) y 
 | 0.17.29 | Resumen de Dinero centrado en margen realista, recibos pendientes y registro de movimientos. |
 | 0.17.30 | Revisión local de extractos CSV y TSV de ING y Revolut, con comparación en modo de solo lectura. |
 | 0.17.31 | Importación de extractos con categorías revisables y registro en presupuesto. Los saldos se concilian aparte. |
+| 0.17.35 | Traslada la colada usando el horario del día siguiente y da acceso directo desde los pendientes sin hueco. |
 
 Las PR #3 y #4 introdujeron copias cifradas y la reserva social preliminar. La PR #4 corrigió
 también la captura del estado para exportación y quedó incorporada en `dc8109a`.

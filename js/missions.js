@@ -251,7 +251,7 @@ function canMoveActivityTomorrow(item) {
     !item.reservationOnly && !task.ventilationSource && !task.mealPreparationFor && !mandatoryActivity(item) && !isAutoWork(task));
 }
 
-function nextDayActivityButton(item) {
+function nextDayActivityButton(item, label = 'Mañana') {
   const task = s.tasks.find((task) => task.id === item.taskId);
   if (!task || item.reservationOnly || isAutoWork(task)) return '';
   if (!canMoveActivityTomorrow(item)) {
@@ -263,7 +263,7 @@ function nextDayActivityButton(item) {
     return '';
   }
   return '<button data-action="plan-tomorrow" data-id="' + esc(item.id) + '">' +
-    (item.run ? 'Guardar lo hecho y seguir mañana' : 'Mañana') + '</button>';
+    (item.run ? 'Guardar lo hecho y seguir mañana' : esc(label)) + '</button>';
 }
 
 function moveActivityTomorrow(plan, item, date) {
@@ -313,6 +313,11 @@ function moveActivityTomorrow(plan, item, date) {
   delete item.showerCovered;
   plan.items = plan.items.filter((entry) => entry !== item);
   const next = target || getOrCreateDayPlan(targetDate);
+  if (task.laundryFollowup && item.kind === 'window') {
+    // La franja anterior pertenecía al día de recogida. La dependencia sigue vigente.
+    task.from = item.from = next.start;
+    task.to = item.to = next.end;
+  }
   next.items.push({ ...item, movedFrom: date });
   reschedule(next, next.start, targetDate);
   reschedule(plan, date === day() ? nowMinutes() : plan.start, date);

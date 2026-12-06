@@ -722,7 +722,7 @@ function dayLoadPanel(p, d) {
     : '';
   let l = dayLoad(p, d);
   const changes = planChangesPanel(p, d);
-  if (!l) return changes;
+  if (!l && (tab !== 'Hoy' || !p || d !== day())) return changes;
   const prioritiesWithoutSlot = p.items.filter((item) => item.status === 'pending' &&
     item.unscheduled && !item.outing && !mandatoryActivity(item) &&
     s.tasks.some((task) => task.id === item.taskId && task.priority && !task.ventilationSource));
@@ -752,6 +752,7 @@ function dayLoadPanel(p, d) {
     const priorities = prioritiesWithoutSlot.length
       ? '<div class="notice load-warning"><strong>⚠️ Prioridad sin hueco</strong><ul>' +
         prioritiesWithoutSlot.map((item) => '<li>' + esc(item.name) + ' · ' + esc(unscheduledReason(p, item, d)) +
+          (canMoveActivityTomorrow(item) ? ' ' + nextDayActivityButton(item, 'Pasar a mañana') : '') +
           ' <button data-action="task-edit" data-id="' + esc(item.taskId) + '">Editar</button></li>').join('') +
         '</ul></div>'
       : '';
@@ -763,7 +764,9 @@ function dayLoadPanel(p, d) {
       (movedMealsNotice ? fold('Alimentación en horario alternativo', movedMealsNotice) : '') +
       (optional.length ? fold('Otras tareas sin hueco (' + optional.length + ')',
         '<ul>' + optional.map((item) => '<li>' + esc(item.name) + ' · ' +
-          esc(unscheduledReason(p, item, d)) + '</li>').join('') + '</ul>') : '');
+          esc(unscheduledReason(p, item, d)) +
+          (canMoveActivityTomorrow(item) ? ' ' + nextDayActivityButton(item, 'Pasar a mañana') : '') +
+          '</li>').join('') + '</ul>') : '');
   }
 
   let label = l.over

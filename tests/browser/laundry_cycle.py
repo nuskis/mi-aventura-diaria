@@ -74,6 +74,35 @@ with sync_playwright() as playwright:
       return store.length === 1 && store[0].date === day() &&
         plan.items.find(i => i.taskId === store[0].id).start >= nowMinutes();
     }""")
+    page.clock.set_fixed_time(datetime(2026, 12, 6, 22, 21, tzinfo=timezone.utc))
+    task_id = page.evaluate("""() => {
+      const t = s.tasks.find(t => t.optionalKey === 'guardar-la-colada');
+      const p = s.plans[day()];
+      const item = p.items.find(i => i.taskId === t.id);
+      t.from = item.from = 1340;
+      t.to = item.to = 1345;
+      tab = 'Hoy';
+      reschedule(p, nowMinutes(), day());
+      render();
+      return t.id;
+    }""")
+    pending = page.locator('.notice.load-warning').filter(has_text='Prioridad sin hueco')
+    expect(pending).to_contain_text('Guardar la ropa de la colada')
+    pending.get_by_role('button', name='Pasar a mañana', exact=True).click()
+    assert page.evaluate("""(id) => {
+      const tomorrow = datePlus(day(), 1);
+      const entries = Object.entries(s.plans).flatMap(([date, plan]) =>
+        plan.items.filter(i => i.taskId === id).map(i => ({date, i})));
+      return entries.length === 1 && entries[0].date === tomorrow &&
+        entries[0].i.status === 'pending' && !entries[0].i.unscheduled &&
+        entries[0].i.end <= s.plans[tomorrow].end &&
+        s.tasks.filter(t => t.optionalKey === 'guardar-la-colada').length === 1;
+    }""", task_id)
+    expect(pending.get_by_text('Guardar la ropa de la colada', exact=True)).to_have_count(0)
+    print('Móvil: colada sin hueco trasladada una sola vez y programada en el horario de mañana')
+    page.clock.set_fixed_time(datetime(2026, 12, 7, 8, tzinfo=timezone.utc))
+    page.get_by_role('button', name='Agenda', exact=True).click()
+    page.locator('#agenda-date').fill('2026-12-07')
     complete('guardar-la-colada')
     assert page.evaluate("laundryState(day()).key") == 'guardar-la-colada'
     assert not errors, errors
