@@ -9,8 +9,9 @@ function executionSteps(i, d) {
     : steps;
   if (t?.continuation?.steps) return filterShower(t.continuation.steps);
   if (t?.shoppingMinutes) {
-    const { out, shop, back } = t.shoppingMinutes;
-    if (out + shop + back === i.duration) return [
+    const { review = 0, out, shop, back } = t.shoppingMinutes;
+    if (review + out + shop + back === i.duration) return [
+      { name: shoppingReviewName, mins: review },
       { name: 'Ir a la tienda', mins: out },
       { name: 'Hacer la compra', mins: shop },
       { name: 'Volver', mins: back },
@@ -269,6 +270,8 @@ function executionButtons(i, d, compact = false) {
           r.steps.length +
           '</small></p>'
         : '') +
+      (r.steps[r.index].name === shoppingReviewName
+        ? '<button data-tab="Compra">Abrir lista de la compra</button>' : '') +
       timerMarkup(i) +
       '<button data-action="run-pause" data-id="' +
       esc(i.id) +

@@ -326,7 +326,7 @@ function routineTemplates(d, l) {
     low = ['Agotada', 'Baja'].includes(l.energy);
   let a = [
     ['morning', 'Rutina de mañana', 'Organización', routineDuration('morning', d), 300, 660],
-    ['breakfast', 'Desayuno', 'Salud', 20, 360, 540],
+    ['breakfast', 'Desayuno', 'Salud', 20, 360, 780],
     ['teeth', 'Cepillarme los dientes', 'Salud', 3, 360, 720],
     ['lunch', 'Comer y desconectar del trabajo', 'Salud', 30, 780, 900],
     ['dinner', 'Cena', 'Salud', 30, 1170, 1260],

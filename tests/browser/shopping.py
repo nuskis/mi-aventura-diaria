@@ -96,9 +96,27 @@ with sync_playwright() as playwright:
     assert page.evaluate("""() => {
       const shop = s.tasks.find(t => t.shoppingStore === 'froiz');
       const planned = s.plans[day()].items.find(i => i.taskId === shop.id);
-      return shop.mins === 42 && shop.date === day() && !planned.unscheduled &&
-        planned.start >= nowMinutes() && planned.end - planned.start === 42 &&
-        executionSteps(planned, day()).map(step => step.mins).join(',') === '6,29,7';
+      return shop.mins === 47 && shop.date === day() && !planned.unscheduled &&
+        planned.start >= nowMinutes() && planned.end - planned.start === 47 &&
+        executionSteps(planned, day()).map(step => step.mins).join(',') === '5,6,29,7';
+    }""")
+    page.clock.set_fixed_time(datetime(2026, 12, 9, 11, 40, tzinfo=timezone.utc))
+    assert page.evaluate("""() => {
+      const date = day();
+      const plan = s.plans[date];
+      s.routineConfig = { ...s.routineConfig, enabled: true };
+      const shop = s.tasks.find(t => t.shoppingStore === 'froiz');
+      const planned = plan.items.find(i => i.taskId === shop.id);
+      // Emula una compra ya planificada por la versión anterior.
+      delete shop.shoppingMinutes.review;
+      shop.mins = planned.duration = 42;
+      shop.from = planned.from += 5;
+      reschedule(plan, nowMinutes(), date);
+      reschedule(plan, nowMinutes(), date);
+      const breakfast = plan.items.find(i => i.name === 'Desayuno');
+      return breakfast && !breakfast.unscheduled && breakfast.start >= nowMinutes() &&
+        breakfast.end <= planned.start && planned.duration === 47 &&
+        executionSteps(planned, date)[0].name === 'Revisar la lista de la compra';
     }""")
     page.locator('nav [data-tab="Hoy"]').click()
     expect(page.get_by_label('Producto', exact=True)).to_have_count(0)

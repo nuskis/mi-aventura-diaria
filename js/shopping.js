@@ -121,6 +121,26 @@ function shoppingPanel(date) {
     '<p class="muted" data-shopping-empty hidden>Sin resultados. Puedes añadir el producto que has escrito.</p></div></section>';
 }
 
+const shoppingReviewMinutes = 5;
+const shoppingReviewName = 'Revisar la lista de la compra';
+
+function syncShoppingReview(plan) {
+  for (const item of plan.items) {
+    if (item.status !== 'pending' || item.run || item.kind !== 'window') continue;
+    const task = s.tasks.find((entry) => entry.id === item.taskId);
+    const times = task?.shoppingMinutes;
+    if (!times || times.review || task.done || task.continuation ||
+        ![times.out, times.shop, times.back].every(Number.isFinite) ||
+        times.out + times.shop + times.back !== item.duration || item.duration !== task.mins) continue;
+    times.review = shoppingReviewMinutes;
+    task.mins += times.review;
+    item.duration = task.mins;
+    // Amplía el inicio posible para conservar la primera hora de entrada en tienda.
+    const from = Math.max(0, item.from - times.review);
+    task.from = item.from = from;
+  }
+}
+
 function openShoppingEditor(date, key = shoppingSuggestion(date)) {
   const sunday = new Date(date + 'T12:00:00').getDay() === 0;
   if (!Object.hasOwn(shoppingStores, key)) key = sunday || dayPreferences(date).context !== 'Valladolid' ? 'other' : 'froiz';
@@ -134,7 +154,7 @@ function openShoppingEditor(date, key = shoppingSuggestion(date)) {
     '</label><label>Tiempo de vuelta (hh:mm)' + durationInput('back', store.walk) +
     '</label><label>Desde las (apertura)<input type="time" name="opens" value="' + store.opens +
     '" required></label><label>Hasta las (cierre)<input type="time" name="closes" value="' + store.closes +
-    '" required></label><small>Revisa el horario en festivos.</small>' +
+    '" required></label><small>El plan reserva 00:05 para revisar la lista antes de salir. Revisa el horario en festivos.</small>' +
     '<div class="actions"><button type="button" data-action="shopping-close">Cancelar</button>' +
     '<button class="primary">Buscar hueco</button></div></form>');
 }
@@ -147,8 +167,9 @@ function scheduleShopping(date, values) {
       out > 180 || back > 180 || shop < 1 || shop > 360 || opens + shop > closes) return null;
   const plan = getOrCreateDayPlan(date);
   const task = { id: uid(), name: 'Hacer la compra · ' + shoppingStores[values.store].name,
-    shoppingStore: values.store, shoppingMinutes: { out, shop, back }, date, cat: 'Casa', kind: 'window', mins: out + shop + back,
-    from: Math.max(0, opens - out), to: Math.min(1440, closes + back),
+    shoppingStore: values.store, shoppingMinutes: { review: shoppingReviewMinutes, out, shop, back }, date, cat: 'Casa', kind: 'window',
+    mins: shoppingReviewMinutes + out + shop + back,
+    from: Math.max(0, opens - out - shoppingReviewMinutes), to: Math.min(1440, closes + back),
     priority: true, keepDate: true, done: false };
   s.tasks.push(task);
   const item = planItem(task);

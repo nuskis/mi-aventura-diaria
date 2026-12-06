@@ -36,6 +36,8 @@ objetivo habitual.
 
 ## Gimnasio, comida y casa
 
+- El desayuno de la rutina conserva su franja hasta las 13:00 para jornadas tardías. Si la rutina de mañana queda sin hueco, el desayuno puede planificarse sin ella.
+
 - Secuencia de entrenamiento: ropa y bolsa, desayuno ligero, ida, entrenamiento, vuelta,
   ducha y cambio, desayuno completo e higiene dental con el margen configurado. Evitar
   duplicidades. Preparar y tomar el café consume tiempo.
@@ -117,6 +119,8 @@ Los eventos importados de Google se consultan como compromisos de calendario.
 - Las horas y duraciones se muestran en formato HH:MM. El reloj de una actividad en curso usa MM:SS. El estado guarda duraciones en minutos.
 
 ## Compra
+
+- Cada salida de compra reserva 00:05 para revisar la lista como primer paso, antes de la ida. Una compra pendiente creada antes de esta regla incorpora el paso al reajustar el día si mantiene sus tiempos originales.
 
 - El recetario distingue desayuno, media mañana, comida, merienda y cena, además de antes y después de entrenar. El filtro por tipo de día incluye las recetas aptas para ambos. Las fichas son orientativas para una ración. Solo se añaden a Compra los ingredientes marcados y el mismo producto pendiente no se duplica.
 

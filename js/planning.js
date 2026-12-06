@@ -949,7 +949,10 @@ function reschedule(p, start, d = planDate(), includeNeighbors = true) {
     ))
       if (!p.items.some((i) => i.taskId === t.id)) p.items.push(planItem(t));
   }
-  if (d >= day()) syncOutings(p, d, start);
+  if (d >= day()) {
+    syncShoppingReview(p);
+    syncOutings(p, d, start);
+  }
   for (const item of p.items) releasePriorityGap(s.tasks.find((task) => task.id === item.taskId), item);
   clearAutoGaps(p, d);
   if (d >= day()) syncVentilation(p, d, start);
@@ -1030,8 +1033,11 @@ function activityDependencies(p, i, d, gymDeferred = false) {
       )
       .find(Boolean);
     if (!predecessor) continue;
-    if (predecessor.unscheduled || !Number.isFinite(predecessor.end))
+    if (predecessor.unscheduled || !Number.isFinite(predecessor.end)) {
+      // Si falla la rutina de mañana, el desayuno puede ocupar un hueco propio.
+      if ((key === 'breakfast' || (gymDeferred && key === 'postbreakfast')) && rule.keys.includes('morning')) continue;
       return { blocked: true, earliest };
+    }
     earliest = Math.max(earliest, predecessor.end + (rule.delay || 0));
   }
   return { blocked: false, earliest };

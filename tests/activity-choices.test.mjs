@@ -45,7 +45,7 @@ function scenario(kind = 'flex', taskFields = {}, itemFields = {}) {
     routineSteps: () => [['Primer paso', 5], ['Segundo paso', 10]],
     executionEnd: (activity) => activity.end,
   });
-  for (const script of ['execution', 'outings', 'continuation', 'household-catalog', 'planning', 'missions', 'dashboard', 'events']) {
+  for (const script of ['execution', 'outings', 'continuation', 'household-catalog', 'planning', 'missions', 'dashboard', 'shopping', 'events']) {
     vm.runInContext(readFileSync('js/' + script + '.js', 'utf8'), context);
   }
   return {
