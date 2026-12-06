@@ -507,22 +507,42 @@ function advanceWork(p, i, n, d) {
   return executionStart(p, i, n, d);
 }
 
+const upcomingActivityLimit = 6;
+
+function upcomingActivityRow(item, active, now) {
+  const planned = Boolean(item.taskId);
+  const task = planned && s.tasks.find((task) => task.id === item.taskId);
+  const id = esc(item.id);
+  const actionable = task && !continuationBlocker(item);
+  const canStart = actionable && (item.kind !== 'fixed' || item.outing || isAutoWork(task) || item.at <= now);
+  const canMove = task && item.kind !== 'fixed' && !task.routineKey && !task.workFlexible &&
+    !task.ventilationSource && !mandatoryActivity(item) && !isAutoWork(task);
+  const actions =
+    (canStart ? '<button data-action="run-start" data-id="' + id + '"' +
+      (active ? ' disabled' : '') + '>Empezar</button>' : '') +
+    (actionable ? '<button data-action="plan-done" data-id="' + id + '">Hecho</button>' : '') +
+    (canMove ? '<button data-action="plan-tomorrow" data-id="' + id + '">Mañana</button>' : '');
+  return '<li><time>' + clock(item.start) + '–' + clock(item.end) + '</time><div><strong>' +
+    esc(item.name) + '</strong>' + (actions ? '<div class="actions">' + actions + '</div>' : '') +
+    '</div></li>';
+}
+
 function nextActivity(p, i, d) {
-  if (!p || !i) return '';
   const now = nowMinutes();
-  const end = Math.max(now, i.run ? executionEnd(i, now) : i.unscheduled ? now : i.end);
   const candidates = [
-    ...p.items.filter((item) => item !== i && item.status === 'pending' &&
+    ...(p?.items || []).filter((item) => item !== i && item.status === 'pending' &&
       !item.unscheduled && !item.reservationOnly && !item.run),
     ...googleBlocks(d).filter((event) => !event.allDay),
-  ].filter((entry) => entry.start >= end).sort((a, b) => a.start - b.start);
+  ].filter((entry) => entry.end > now).sort((a, b) => a.start - b.start);
   const distinct = new Map(candidates.map((entry) => [JSON.stringify([entry.start, entry.name]), entry]));
-  const rows = [...distinct.values()].slice(0, 3);
-  return '<div class="next-preview"><small>Después</small>' +
-    (rows.length
-      ? '<ol class="next-activities">' + rows.map((row) =>
-        '<li><time>' + clock(row.start) + '</time><span>' + esc(row.name) + '</span></li>').join('') + '</ol>'
-      : '<small>Sin más actividades programadas</small>') + '</div>';
+  const rows = [...distinct.values()];
+  if (!rows.length) return '<div class="next-preview"><small>Sin más actividades programadas</small></div>';
+  const list = (items) => '<ol class="next-activities">' +
+    items.map((item) => upcomingActivityRow(item, Boolean(i?.run), now)).join('') + '</ol>';
+  const rest = rows.slice(upcomingActivityLimit);
+  return '<div class="next-preview"><small>Lo que queda hoy</small>' +
+    list(rows.slice(0, upcomingActivityLimit)) +
+    (rest.length ? fold('Ver todas las pendientes (' + rows.length + ')', list(rest)) : '') + '</div>';
 }
 
 function nextFixedPanel(p, d) {
