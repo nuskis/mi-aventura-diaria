@@ -132,7 +132,7 @@ function currentActivityOptions(i) {
     (retire ? '<details class="slot-more"><summary>Opciones</summary>' + retire + '</details>' : '') + '</div>';
 }
 
-function currentActivityCard(p, item, date) {
+function currentActivityCard(item, date) {
   const label = item.run ? 'EN CURSO' : item.unscheduled ? 'SIN HUECO' :
     item.start <= nowMinutes() ? 'ACTIVIDAD ACTUAL' : 'PRÓXIMA ACTIVIDAD';
   const priority = s.tasks.some((task) => task.id === item.taskId && task.priority);
@@ -143,7 +143,7 @@ function currentActivityCard(p, item, date) {
     (priority ? ' · ★ PRIORITARIA' : '') + (item.unscheduled ? '' : ' · ' + clock(item.start)) + '</small><h3>' + esc(item.name) +
     '</h3>' + executionButtons(item, date, true) +
     (completion ? '<div class="actions">' + completion + '</div>' : '') +
-    currentActivityOptions(item) + '</div>' + nextActivity(p, item, date) + '</div>';
+    currentActivityOptions(item) + '</div></div>';
 }
 
 function today() {
@@ -175,7 +175,10 @@ function today() {
       )
       .sort((a, b) => Number(b.priority) - Number(a.priority) || a.mins - b.mins)[0];
   return (
-    `<div class="lunar-focus-grid"><section class="panel lunar-command" aria-label="Actividad actual">${i ? currentActivityCard(p, i, d) : nextActivity(p, i, d)}</section><aside class="lunar-side">${workSummary(p, d)}${nextFixedPanel(p, d)}</aside></div>` +
+    `<div class="today-focus">
+      ${i ? `<section class="panel lunar-command" aria-label="Actividad actual">${currentActivityCard(i, d)}</section>` : ''}
+      <section class="panel today-upcoming" aria-label="Lo que queda hoy">${nextActivity(p, i, d)}</section>
+      <aside class="lunar-side">${workSummary(p, d)}${nextFixedPanel(p, d)}</aside></div>` +
     expiredOutingPanel(p, d) +
     (p ? overdueCommitmentNotice(p, d) + outingConflictPanel(p) : '') +
     dayLoadPanel(p, d) +

@@ -431,7 +431,7 @@ function quickMeeting() {
 function chooseActivityPanel(d) {
   let p = s.plans?.[d],
     n = nowMinutes();
-  const add = '<button data-action="today-task-picker">Añadir tarea a hoy</button>';
+  const add = '<button data-action="today-task-picker">Elegir tarea existente</button>';
   if (!p) return '<div class="quick-actions">' + add + '</div>';
   let active = p.items.some((i) => i.run),
     limit = Math.max(
@@ -456,7 +456,7 @@ function chooseActivityPanel(d) {
   return (
     '<div class="quick-actions"><button data-action="quick-choose">' +
     (assistantExpanded ? 'Cerrar alternativas' : 'Elegir otra actividad') +
-    '</button>' + add + '<details class="slot-more"><summary>Añadir</summary><div class="actions">' +
+    '</button>' + add + '<details class="slot-more"><summary>Crear tarea o reunión</summary><div class="actions">' +
     '<button data-action="quick-add">Nueva tarea</button><button data-action="quick-meeting">Reunión</button></div></details>' +
     '<button data-action="quick-plan">Reajustar el día</button></div>' +
     (assistantExpanded
@@ -540,7 +540,8 @@ function nextActivity(p, i, d) {
   const list = (items) => '<ol class="next-activities">' +
     items.map((item) => upcomingActivityRow(item, Boolean(i?.run), now)).join('') + '</ol>';
   const rest = rows.slice(upcomingActivityLimit);
-  return '<div class="next-preview"><small>Lo que queda hoy</small>' +
+  return '<div class="next-preview"><h2>Lo que queda hoy</h2>' +
+    (i?.run ? '<p class="muted upcoming-status">Hay una actividad en curso.</p>' : '') +
     list(rows.slice(0, upcomingActivityLimit)) +
     (rest.length ? fold('Ver todas las pendientes (' + rows.length + ')', list(rest)) : '') + '</div>';
 }

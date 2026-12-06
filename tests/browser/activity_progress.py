@@ -47,7 +47,7 @@ with sync_playwright() as playwright:
     expect(partial).to_be_visible()
     assert partial.evaluate("button => button.parentElement === button.previousElementSibling.parentElement")
     assert abs(partial.bounding_box()['y'] - complete.bounding_box()['y']) < 5
-    assert partial.bounding_box()['x'] + partial.bounding_box()['width'] < current.locator('.next-preview').bounding_box()['x']
+    assert partial.bounding_box()['x'] + partial.bounding_box()['width'] < page.locator('.today-upcoming').bounding_box()['x']
     page.set_viewport_size({'width': 390, 'height': 844})
     partial.click()
     dialog = page.get_by_role('dialog')
