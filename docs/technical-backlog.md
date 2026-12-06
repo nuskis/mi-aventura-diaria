@@ -36,6 +36,7 @@ Supabase y Google Calendar se describen en la [arquitectura](architecture.md) y 
 | 0.17.4 | La ventilación independiente añade un cierre de ventanas en la misma vivienda y avisa si no cabe antes de salir. |
 | 0.17.5 | Respeta la franja del gimnasio, explica qué la ocupa y ofrece una alternativa sin moverlo automáticamente. Conserva desayuno y ducha si no cabe. |
 | 0.17.6 | Hoy pone la actividad actual primero, agrupa acciones, permite resolver un tramo nocturno anterior y evita duplicar hacer la cama cuando se cambian las sábanas. |
+| 0.17.7 | Hoy resume las tres actividades siguientes, muestra la hora de salida de la próxima cita y deja la jornada completa plegada. |
 
 Las PR #3 y #4 introdujeron copias cifradas y la reserva social preliminar. La PR #4 corrigió
 también la captura del estado para exportación y quedó incorporada en `dc8109a`.

@@ -9,3 +9,8 @@
   #app[data-screen="Hoy"] .quick-actions { display: flex; flex-wrap: wrap; }
   #app[data-screen="Hoy"] .quick-actions > * { flex: 1 1 42%; }
 }
+
+.next-activities { display:grid; gap:4px; list-style:none; margin:4px 0 0; padding:0; }
+.next-activities li { display:grid; grid-template-columns:3em minmax(0, 1fr); gap:6px; }
+.next-activities time { font-variant-numeric:tabular-nums; color:var(--muted); }
+.today-progress { margin:6px 0 10px; }
