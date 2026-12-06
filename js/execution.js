@@ -8,6 +8,14 @@ function executionSteps(i, d) {
     ? steps.filter((step) => step.name !== 'Ducharme')
     : steps;
   if (t?.continuation?.steps) return filterShower(t.continuation.steps);
+  if (t?.shoppingMinutes) {
+    const { out, shop, back } = t.shoppingMinutes;
+    if (out + shop + back === i.duration) return [
+      { name: 'Ir a la tienda', mins: out },
+      { name: 'Hacer la compra', mins: shop },
+      { name: 'Volver', mins: back },
+    ].filter((step) => step.mins > 0);
+  }
   let key = t?.routineKey?.split(':').at(-1);
   if (['morning', 'night', 'shower'].includes(key))
     return filterShower(routineSteps(key, d).map(([name, mins]) => ({ name, mins })))

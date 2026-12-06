@@ -184,6 +184,7 @@ function today() {
     (p ? overdueCommitmentNotice(p, d) + outingConflictPanel(p) : '') +
     dayLoadPanel(p, d) +
     chooseActivityPanel(d) +
+    shoppingPanel(d) +
     lunarScene(i, d) +
     '<p class="muted today-progress">' + done + ' completadas · ' + hab + '/' +
       s.habits.length + ' hábitos</p>' +

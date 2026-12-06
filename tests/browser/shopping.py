@@ -1,0 +1,58 @@
+from datetime import datetime, timezone
+from pathlib import Path
+from os import environ
+from mimetypes import guess_type
+from playwright.sync_api import sync_playwright, expect
+root = Path(__file__).resolve().parents[2]
+origin = 'http://mi-aventura.test'
+with sync_playwright() as playwright:
+    browser = playwright.chromium.launch(executable_path=environ.get('PLAYWRIGHT_CHROMIUM_EXECUTABLE'), args=['--no-sandbox'])
+    page = browser.new_page(viewport={'width': 390, 'height': 844}, is_mobile=True, has_touch=True)
+    errors = []
+    page.on('pageerror', lambda error: errors.append(str(error)))
+    def asset(route):
+        url = route.request.url
+        if not url.startswith(origin + '/'):
+            route.abort()
+            return
+        path = root / (url.removeprefix(origin + '/').split('?')[0] or 'index.html')
+        if path.is_file():
+            route.fulfill(path=path, content_type=guess_type(path)[0])
+        else:
+            route.fulfill(status=404)
+    page.route('**/*', asset)
+    page.clock.set_fixed_time(datetime(2026, 12, 9, 10, tzinfo=timezone.utc))
+    page.goto(origin)
+    page.evaluate("""() => {
+      s = fresh();
+      document.querySelector('main').hidden = false;
+      document.querySelector('#authbox').hidden = true;
+      tab = 'Hoy';
+      render();
+    }""")
+    page.get_by_text('Lista de la compra', exact=True).click()
+    page.get_by_label('Producto', exact=True).fill('Producto de prueba')
+    page.get_by_role('button', name='Añadir producto', exact=True).click()
+    expect(page.get_by_text('Compra sugerida en Froiz.')).to_be_visible()
+    product = page.get_by_role('checkbox', name='Producto de prueba')
+    product.check()
+    expect(product).to_be_checked()
+    expect(page.get_by_text('Compra sugerida en Froiz.')).to_have_count(0)
+    product.uncheck()
+    page.get_by_role('button', name='Hacer la compra hoy').click()
+    dialog = page.get_by_role('dialog')
+    expect(dialog.get_by_label('Comercio')).to_have_value('froiz')
+    dialog.get_by_label('Tiempo de ida (hh:mm)').fill('00:06')
+    dialog.get_by_label('Tiempo en tienda (hh:mm)').fill('00:29')
+    dialog.get_by_label('Tiempo de vuelta (hh:mm)').fill('00:07')
+    dialog.get_by_role('button', name='Buscar hueco').click()
+    expect(dialog).to_have_count(0)
+    assert page.evaluate("""() => {
+      const shop = s.tasks.find(t => t.shoppingStore === 'froiz');
+      const planned = s.plans[day()].items.find(i => i.taskId === shop.id);
+      return shop.mins === 42 && shop.date === day() && !planned.unscheduled &&
+        planned.start >= nowMinutes() && planned.end - planned.start === 42 &&
+        executionSteps(planned, day()).map(step => step.mins).join(',') === '6,29,7';
+    }""")
+    assert not errors, errors
+    print('Móvil: lista persistida, sugerencia semanal y compra con ida, tienda y vuelta')
