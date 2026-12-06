@@ -175,7 +175,7 @@ function today() {
       )
       .sort((a, b) => Number(b.priority) - Number(a.priority) || a.mins - b.mins)[0];
   return (
-    `<div class="lunar-focus-grid"><section class="panel lunar-command" aria-label="Actividad actual">${i ? currentActivityCard(p, i, d) : ''}</section><aside class="lunar-side">${workSummary(p, d)}${nextFixedPanel(p, d)}</aside></div>` +
+    `<div class="lunar-focus-grid"><section class="panel lunar-command" aria-label="Actividad actual">${i ? currentActivityCard(p, i, d) : nextActivity(p, i, d)}</section><aside class="lunar-side">${workSummary(p, d)}${nextFixedPanel(p, d)}</aside></div>` +
     expiredOutingPanel(p, d) +
     (p ? overdueCommitmentNotice(p, d) + outingConflictPanel(p) : '') +
     dayLoadPanel(p, d) +
@@ -192,7 +192,7 @@ function today() {
       : nowMinutes() >= 1260
         ? fold('Ritual de la mañana · sin registrar', ritual())
         : panel('Ritual de la mañana', ritual())) +
-    `<details class="fold" id="today-plan"><summary>Ver toda la jornada</summary><div class="fold-body">${s.plans?.[d] ? '' : googleDay(d)}${planner()}</div></details>` +
+    `<details class="fold" id="today-plan"><summary>Horario e historial</summary><div class="fold-body">${s.plans?.[d] ? '' : googleDay(d)}${planner()}</div></details>` +
     fold(
       'Misiones pendientes sin programar',
       '<div id="quick-add-target">' +

@@ -42,7 +42,17 @@ with sync_playwright() as playwright:
       tab = 'Hoy';
       render();
     }""")
-    expect(page.locator('.next-activities li')).to_have_count(3)
+    upcoming = page.locator('.next-preview')
+    expect(upcoming.locator('.next-activities > li:visible')).to_have_count(6)
+    expect(upcoming.locator('time:visible').first).to_have_text('08:43–09:03')
+    row = upcoming.locator('li').filter(has_text='Cambiar las sábanas')
+    expect(row.get_by_role('button', name='Empezar', exact=True)).to_be_enabled()
+    expect(row.get_by_role('button', name='Hecho', exact=True)).to_be_visible()
+    expect(row.get_by_role('button', name='Mañana', exact=True)).to_be_visible()
+    remaining = upcoming.get_by_text('Ver todas las pendientes', exact=False)
+    remaining.click()
+    assert upcoming.locator('.next-activities > li:visible').count() > 6
+    remaining.click()
     expect(page.locator('.next-fixed')).to_contain_text('13:00 · Recados de prueba')
     expect(page.locator('.next-fixed')).to_contain_text('Salir a las 12:40')
     expect(page.locator('#today-plan')).not_to_have_attribute('open', '')
@@ -58,7 +68,7 @@ with sync_playwright() as playwright:
     }""")
     card = page.locator('[aria-label="Actividad actual"]')
     assert card.bounding_box()['y'] < page.locator('.lunar-banner').bounding_box()['y']
-    card.get_by_role('button', name='Empezar ahora', exact=True).click()
+    card.locator('.current-activity').get_by_role('button', name='Empezar ahora', exact=True).click()
     expect(card.get_by_role('button', name='Terminar paso', exact=True)).to_be_visible()
     expect(card.get_by_role('button', name='Detener', exact=True)).to_be_hidden()
     card.get_by_text('Opciones', exact=True).click()
@@ -73,7 +83,7 @@ with sync_playwright() as playwright:
       return item.status === 'done' && item.resolvedWithoutTime && !item.actualSteps &&
         yesterday.some(i => i.taskId === 'dinner' && i.start === 1380 && i.end === 1440);
     }""")
-    page.get_by_text('Ver toda la jornada', exact=True).click()
+    page.get_by_text('Horario e historial', exact=True).click()
     sheets = page.locator('#today-plan [data-mission-id="sheets"]')
     expect(sheets.get_by_role('button', name='✓ Hecho', exact=True)).to_be_hidden()
     sheets.get_by_text('Cambiar las sábanas', exact=True).click()
@@ -82,5 +92,12 @@ with sync_playwright() as playwright:
     expect(page.get_by_role('button', name='Nueva tarea', exact=True)).to_be_visible()
     page.get_by_role('button', name='Reajustar el día', exact=True).click()
     expect(page.get_by_role('button', name='Guardar horario y reajustar', exact=True)).to_be_visible()
+    row.get_by_role('button', name='Mañana', exact=True).click()
+    assert page.evaluate("""() => {
+      const today = day();
+      const tomorrow = datePlus(today, 1);
+      return !s.plans[today].items.some(i => i.taskId === 'sheets') &&
+        s.plans[tomorrow].items.some(i => i.taskId === 'sheets' && i.status === 'pending');
+    }""")
     assert not errors, errors
     print('Hoy en móvil: resolver ayer, actividad arriba, controles plegados y una sola tarea para la cama')

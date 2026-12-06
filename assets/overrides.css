@@ -11,6 +11,11 @@
 }
 
 .next-activities { display:grid; gap:4px; list-style:none; margin:4px 0 0; padding:0; }
-.next-activities li { display:grid; grid-template-columns:3em minmax(0, 1fr); gap:6px; }
+.next-activities li { display:grid; grid-template-columns:6.25em minmax(0, 1fr); gap:6px; }
 .next-activities time { font-variant-numeric:tabular-nums; color:var(--muted); }
 .today-progress { margin:6px 0 10px; }
+
+.next-activities li { border-bottom: 1px solid #64557855; padding: 8px 0; }
+.next-activities .actions { margin-top: 4px; }
+.next-activities .actions button { padding: 5px 8px; min-height: 36px; }
+.next-preview > details.fold { margin-top: 8px; }
