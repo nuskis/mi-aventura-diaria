@@ -26,7 +26,22 @@ function settings() {
     )
   );
 }
+const morningBriefEnd = 12 * 60;
+
+function prepareVisibleMorning() {
+  const date = day();
+  if (!ready || conflict || s.plans?.[date] || !routineConfig().enabled ||
+      nowMinutes() >= morningBriefEnd) return;
+  const preferences = dayPreferences(date);
+  const start = Math.max(nowMinutes(), parseClock(preferences.wake));
+  const end = parseClock(preferences.end);
+  if (!Number.isFinite(start) || !Number.isFinite(end) || end <= start) return;
+  buildDay(date, start, end, preferences);
+  queueSync();
+}
+
 function render() {
+  if (tab === 'Hoy') prepareVisibleMorning();
   if (tab === 'Hoy' || tab === 'Agenda') refreshVisibleMealSchedule(planDate());
   let oldTab = $('app').dataset.screen,
     open =

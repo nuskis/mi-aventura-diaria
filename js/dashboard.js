@@ -147,6 +147,27 @@ function currentActivityCard(item, date) {
     currentActivityOptions(item) + '</div></div>';
 }
 
+function morningBrief(plan, date, current) {
+  if (!plan || current?.run || nowMinutes() >= morningBriefEnd) return '';
+  const tasks = new Map(s.tasks.map((task) => [task.id, task]));
+  const pending = plan.items.filter((item) => item.status === 'pending' && !item.gymMealDeferred &&
+    (item.unscheduled || item.end > nowMinutes()));
+  const breakfast = pending.find((item) => /:(?:breakfast|postbreakfast)$/.test(tasks.get(item.taskId)?.routineKey || ''));
+  const animals = pending.filter((item) => mandatoryActivity(item)).sort((a, b) =>
+    (a.unscheduled ? a.from : a.start) - (b.unscheduled ? b.from : b.start))[0];
+  const preferences = dayPreferences(date);
+  const priority = pending.find((item) => !item.unscheduled &&
+    (tasks.get(item.taskId)?.priority || preferences.priorities.includes(tasks.get(item.taskId)?.cat)) &&
+    !mandatoryActivity(item) && !item.mealRecipe && !tasks.get(item.taskId)?.mealPreparationFor &&
+    item !== current);
+  const essentials = [...new Set([animals, breakfast, priority].filter(Boolean))].map((item) =>
+    '<li>' + esc(item.name) + ' · ' + (item.unscheduled ? '⚠️ Sin hueco' : clock(item.start)) + '</li>').join('');
+  return '<section class="panel morning-brief" aria-labelledby="morning-brief-title">' +
+    '<div class="morning-brief-heading"><h2 id="morning-brief-title">Tu mañana</h2>' +
+    '<button data-action="ritual-edit">Ajustar mi mañana</button></div>' +
+    nextFixedPanel(plan, date) + (essentials ? '<ul>' + essentials + '</ul>' : '') + '</section>';
+}
+
 function today() {
   let d = day(),
     l = s.logs[d]?.morning,
@@ -175,11 +196,12 @@ function today() {
           !Object.values(s.plans || {}).some((p) => p.items.some((i) => i.taskId === t.id))
       )
       .sort((a, b) => Number(b.priority) - Number(a.priority) || a.mins - b.mins)[0];
+  const brief = morningBrief(p, d, i);
   return (
-    `<div class="today-focus">
+    brief + `<div class="today-focus">
       ${i ? `<section class="panel lunar-command" aria-label="Actividad actual">${currentActivityCard(i, d)}</section>` : ''}
       <section class="panel today-upcoming" aria-label="Lo que queda hoy">${nextActivity(p, i, d)}</section>
-      <aside class="lunar-side">${workSummary(p, d)}${nextFixedPanel(p, d)}</aside></div>` +
+      <aside class="lunar-side">${workSummary(p, d)}${brief ? '' : nextFixedPanel(p, d)}</aside></div>` +
     expiredOutingPanel(p, d) +
     (p ? overdueCommitmentNotice(p, d) + outingConflictPanel(p) : '') +
     dayLoadPanel(p, d) +
@@ -194,7 +216,7 @@ function today() {
     starterRoutine() +
     (l?.sleep
       ? fold('Ritual de la mañana · completado', ritual())
-      : nowMinutes() >= 1260
+      : (p && nowMinutes() < morningBriefEnd) || nowMinutes() >= 1260
         ? fold('Ritual de la mañana · sin registrar', ritual())
         : panel('Ritual de la mañana', ritual())) +
     `<details class="fold" id="today-plan"><summary>Horario e historial</summary><div class="fold-body">${s.plans?.[d] ? '' : googleDay(d)}${planner()}</div></details>` +

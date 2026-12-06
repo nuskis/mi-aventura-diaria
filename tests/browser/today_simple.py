@@ -133,5 +133,24 @@ with sync_playwright() as playwright:
         s.plans[tomorrow].items.some(i => i.taskId === tasks[0].id && !i.run) &&
         !s.plans[today].items.some(i => i.taskId === tasks[0].id);
     }""")
+    page.evaluate("""() => {
+      s = fresh();
+      ready = true;
+      queueSync = () => {};
+      const date = day();
+      s.tasks = [{ id: 'morning-appointment', name: 'Cita ficticia', date, kind: 'fixed',
+        cat: 'Organización', at: 660, mins: 30, done: false, priority: false }];
+      s.outingPreferences = { 'manual:morning-appointment': {type: 'none', outbound: 15} };
+      render();
+    }""")
+    brief = page.get_by_role('region', name='Tu mañana')
+    expect(brief).to_contain_text('11:00 · Cita ficticia')
+    expect(brief).to_contain_text('Salir a las 10:45')
+    expect(brief.get_by_text('Desayuno', exact=False)).to_be_visible()
+    expect(card.get_by_role('button', name='Empezar ahora')).to_be_visible()
+    expect(page.locator('#ritual-form')).to_be_hidden()
+    brief.get_by_role('button', name='Ajustar mi mañana').click()
+    expect(page.locator('#ritual-form')).to_be_visible()
+    assert page.evaluate("!s.logs[day()]?.morning")
     assert not errors, errors
     print('Hoy en móvil: resolver ayer, actividad arriba, controles plegados y una sola tarea para la cama')

@@ -102,3 +102,8 @@
 .agenda-calendar small { display: block; }
 .agenda-calendar [role=status] { flex-basis: 100%; margin: 0; }
 .agenda-calendar [role=status]:empty { display: none; }
+
+.morning-brief-heading { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
+.morning-brief-heading h2 { margin: 0; }
+.morning-brief ul { margin-block: 8px 0; padding-inline-start: 20px; }
+.morning-brief .next-fixed { margin-top: 8px; }

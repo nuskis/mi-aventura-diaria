@@ -782,7 +782,12 @@ document.addEventListener('click', async (e) => {
       ritualEditing = true;
       ritualStep = 0;
       render();
-      $('ritual-form')?.scrollIntoView({ block: 'start' });
+      {
+        const form = $('ritual-form');
+        const details = form?.closest('details');
+        if (details) details.open = true;
+        form?.scrollIntoView({ block: 'start' });
+      }
       return;
     case 'ritual-back':
     case 'ritual-next': {

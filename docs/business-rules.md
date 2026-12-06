@@ -2,6 +2,8 @@
 
 ## Planificación
 
+- Antes de las 12:00, Hoy muestra la primera actividad y un resumen de la próxima cita, salida y necesidades de la mañana. Con sesión activa y rutina habilitada, crea el plan si todavía falta. El ritual permite ajustar la propuesta.
+
 - Agenda muestra la última importación de Google Calendar y permite actualizar los calendarios guardados. Si caduca el permiso, se solicita renovarlo. Si falta algún calendario, se conserva la importación anterior y se informa para revisar la cuenta o la selección.
 
 - «Reajustar el día» recalcula el plan actual desde Hoy y muestra las actividades movidas, recuperadas o sin hueco y el motivo disponible. Una merienda o un almuerzo de media mañana propuestos automáticamente ceden ante una misión personal con franja.
