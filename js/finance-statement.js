@@ -142,7 +142,11 @@ function statementSuggestion(line, movements, bills, accountKey) {
     /^(?:(?:to|from) pocket\s+\S|pocket (?:withdrawal|deposit)\b)/.test(concept) ||
     /^pocket[ _-](?:withdrawal|deposit)$/.test(line.bankType)
   );
-  if (transfer || revolutPocket || /\b(?:topup|top_up)\b/.test(line.bankType)) return 'transfer';
+  // Algunos extractos incluyen un «Â» junto al espacio de «Cuenta remunerada».
+  const savingsConcept = normalizeStatementText(line.concept.replace(/Â(?=\s|$)/g, ''));
+  const revolutSavings = accountKey === 'revolut' &&
+    /^(?:to|from)\s+(?:eur\s+)?cuenta\s+remunerada(?:\s+(?:to|from)\s+eur)?$/.test(savingsConcept);
+  if (transfer || revolutPocket || revolutSavings || /\b(?:topup|top_up)\b/.test(line.bankType)) return 'transfer';
   if (/\b(?:transferencia|traspaso|transfer)\b/.test(concept) || /^(?:transfer|transferencia)$/.test(line.bankType)) return '';
   const fixedReceipt = line.cents < 0 && bills.some((bill) => {
     const name = normalizeStatementText(bill.name);
