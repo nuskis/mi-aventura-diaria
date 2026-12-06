@@ -38,6 +38,7 @@ Supabase y Google Calendar se describen en la [arquitectura](architecture.md) y 
 | 0.17.6 | Hoy pone la actividad actual primero, agrupa acciones, permite resolver un tramo nocturno anterior y evita duplicar hacer la cama cuando se cambian las sábanas. |
 | 0.17.7 | Hoy resume las tres actividades siguientes, muestra la hora de salida de la próxima cita y deja la jornada completa plegada. |
 | 0.17.8 | Hoy muestra seis pendientes con hora de inicio y fin, acciones rápidas y un desplegable para las restantes. |
+| 0.17.9 | Separa actividad actual y pendientes en Hoy, aclara el inicio cuando hay un temporizador y distingue elegir una tarea de crearla. |
 
 Las PR #3 y #4 introdujeron copias cifradas y la reserva social preliminar. La PR #4 corrigió
 también la captura del estado para exportación y quedó incorporada en `dc8109a`.
