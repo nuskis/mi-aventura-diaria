@@ -1,3 +1,4 @@
+from datetime import datetime, timezone
 from pathlib import Path
 from os import environ
 from mimetypes import guess_type
@@ -20,6 +21,7 @@ with sync_playwright() as playwright:
         else:
             route.fulfill(status=404)
     page.route('**/*', asset)
+    page.clock.set_fixed_time(datetime(2026, 12, 6, 10, tzinfo=timezone.utc))
     page.goto(origin)
     page.evaluate("""() => {
       const d = day();
