@@ -133,3 +133,7 @@ si la plataforma existente permite resolver el cambio.
 - Aspirado de salón y dormitorio incluye alfombra (20 minutos por defecto, conserva preferencias explícitas y clave histórica). No genera una misión independiente.
 - Retirada conservadora de propuestas automáticas antiguas al reajustar, con protección de registros realizados, avances y referencias. Las misiones manuales se conservan.
 - Pendiente: otras equivalencias, colchón, lavandería, animales, plantas, carga flexible y navegación.
+
+### 0.17.52 · Caminadora (primer bloque)
+- Estado paralelo y panel Hoy, objetivo 90 min adaptable, preparación/retirada de 3 min, confirmación manual de tiempo real, registro semanal móvil. Retira paseos laborales del catálogo.
+- Pendiente: reservas automáticas de preparación/retirada en agenda y avisos, integración de persistencia y exclusión de misiones (verificar), controles durante trabajo.

@@ -1440,3 +1440,57 @@ function taskColor(i) {
         t?.cat
       ] || 'org';
 }
+
+// La caminadora es un estado paralelo al trabajo, no una segunda ejecución de misión.
+function treadmillGoal(preferences) {
+  if (preferences.context !== 'Valladolid' || !preferences.workToday) return 0;
+  return ({'Muy alta':120, Alta:90, Media:90, Normal:90, Baja:45, Agotada:0})[preferences.energy] ?? 90;
+}
+function treadmillMinutes(date) {
+  return s.tasks.filter(task => task.treadmillSession && task.date === date)
+    .reduce((total, task) => total + (task.treadmillMinutes || 0), 0);
+}
+function treadmillOpen() {
+  return s.tasks.find(task => task.treadmillSession && !task.done);
+}
+function treadmillWorkWindow(plan, minute) {
+  return (plan?.items || []).filter(item => item.status === 'pending' && !item.unscheduled && workTask(item) && item.end > minute && item.start <= minute + 10)
+    .reduce((longest, item) => Math.max(longest, item.end - Math.max(minute, item.start)), 0);
+}
+function treadmillPanel(date) {
+  const preferences = dayPreferences(date), goal = treadmillGoal(preferences), active = treadmillOpen(), total = treadmillMinutes(date);
+  if (!active && (!goal || s.context !== 'Valladolid')) return '';
+  const window = treadmillWorkWindow(s.plans?.[date], nowMinutes());
+  const suggestion = Math.min(60, Math.max(0, goal-total), Math.max(0,window-6));
+  const weekly = Array.from({length:7},(_,i)=>treadmillMinutes(datePlus(date,-i))).reduce((a,b)=>a+b,0);
+  let body = '<p><strong>'+total+' / '+goal+' min</strong> hoy · '+weekly+' min en los últimos 7 días</p>';
+  if (active) {
+    if (s.context !== 'Valladolid') return panel('Caminadora',body+'<p>Hay una sesión pendiente en Valladolid.</p>');
+    const elapsed = active.treadmillStarted ? Math.max(0,Math.floor((Date.now()-active.treadmillStarted)/60000)) : 0;
+    if (active.treadmillPhase === 'setup') body += '<p>Colocar caminadora · 3 min. Confirma cuando esté lista.</p><button data-action="treadmill-start">Lista, empezar a caminar</button><button data-action="treadmill-cancel">Cancelar preparación</button>';
+    else if (active.treadmillPhase === 'walking') body += '<p>En uso · '+elapsed+' min transcurridos · objetivo de sesión '+active.treadmillTarget+' min. Puedes seguir trabajando.</p><button data-action="treadmill-stop">Terminar caminata</button>';
+    else body += '<p>Retirar caminadora · 3 min.</p><button data-action="treadmill-remove">Ya está retirada</button>';
+  } else {
+    body += suggestion >= 15 ? '<p>Bloque laboral compatible: sugerencia de '+suggestion+' min.</p>' : '<p>Sin bloque largo disponible ahora; puedes iniciar cuando te convenga.</p>';
+    body += '<button data-action="treadmill-setup" data-mins="'+(suggestion>=15?suggestion:Math.min(60,Math.max(30,goal-total)))+'">Colocar caminadora · 3 min</button>';
+  }
+  return panel('Caminadora',body);
+}
+function treadmillAction(action, target) {
+  const date = day(), active = treadmillOpen();
+  if (s.context !== 'Valladolid') return false;
+  if (action === 'treadmill-setup') {
+    if (active || !treadmillGoal(dayPreferences(date))) return false;
+    s.tasks.push({id:uid(),name:'Sesión de caminadora',cat:'Salud',date,mins:6,kind:'flex',done:false,noReward:true,treadmillSession:true,treadmillPhase:'setup',treadmillTarget:Math.max(15,Math.min(60,Number(target)||30))});
+  } else if (!active) return false;
+  else if (action === 'treadmill-start' && active.treadmillPhase === 'setup') {active.treadmillPhase='walking';active.treadmillStarted=Date.now();}
+  else if (action === 'treadmill-cancel' && active.treadmillPhase === 'setup') {s.tasks=s.tasks.filter(task=>task.id!==active.id);}
+  else if (action === 'treadmill-stop' && active.treadmillPhase === 'walking') {
+    const elapsed=Math.max(0,Math.floor((Date.now()-active.treadmillStarted)/60000));
+    const input=prompt('¿Cuántos minutos has caminado realmente?',String(Math.min(elapsed,120)));
+    if (input===null || !/^\\d+$/.test(input.trim()) || Number(input)>elapsed) return false;
+    active.treadmillMinutes=Number(input);active.treadmillPhase='remove';
+  } else if (action === 'treadmill-remove' && active.treadmillPhase === 'remove') {active.done=true;active.doneDate=date;active.treadmillPhase='closed';}
+  else return false;
+  return true;
+}
