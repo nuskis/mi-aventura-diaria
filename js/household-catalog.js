@@ -234,7 +234,7 @@ const legacyOpportunityCatalog = [
     'Casa',
     10,
     'periodic',
-    3,
+    7,
   ],
   ['aspirar-el-dormitorio', 'Aspirar el dormitorio y su alfombra', 'Casa', 20, 'periodic', 4],
   ['fregar-el-suelo-de-la-cocina', 'Fregar el suelo de la cocina', 'Casa', 15, 'periodic', 4],
@@ -1638,3 +1638,6 @@ function textileStillRemoved(key,date,context){if(!textileReturnRules[key])retur
 
 // El cambio completo incluye limpieza y secado antes de echar arena nueva.
 function litterChangeSteps(duration=25){const total=Math.max(4,duration),empty=Math.max(1,Math.floor(total*0.2)),wash=Math.max(1,Math.floor(total*0.4)),dry=Math.max(1,Math.floor(total*0.2));return [{name:'Vaciar la arena usada',mins:empty},{name:'Lavar el arenero',mins:wash},{name:'Secar completamente el arenero',mins:dry},{name:'Añadir arena limpia',mins:total-empty-wash-dry}];}
+
+// Frecuencia estacional de revisión, nunca una orden automática de riego.
+function plantReviewFrequency(date){const month=Number(date.slice(5,7));return [12,1,2].includes(month)?10:[6,7,8].includes(month)?5:7;}

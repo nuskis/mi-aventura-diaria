@@ -209,3 +209,6 @@ si la plataforma existente permite resolver el cambio.
 
 ### 0.17.70 · Cuidado unificado de plantas
 - Una misión cada tres días con clave histórica, incluye revisión, riego según necesidad y limpieza de hojas cuando proceda. Usa el flujo existente Hecho en parte; no cambia temporizadores. Retira propuestas automáticas duplicadas sin eliminar historial. Ajusta prueba de rutina matinal por reducción de un minuto en renovación de agua.
+
+### 0.17.71 · Frecuencia estacional de plantas
+- Invierno 10 días, primavera y otoño 7, verano 5. Respeta frecuencia personalizada existente. Una única misión; riego solo si hace falta.

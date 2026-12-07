@@ -71,7 +71,7 @@ function activityCatalog(d = day()) {
           ? learnedActivityMinutes(x[0], base, d)
           : base;
     if(x[0]==='cambiar-las-sabanas' && mattressDue(d)) mins+=10;
-    return [x[0], x[1], x[2], mins, x[4], p?.freq ?? x[5]];
+    return [x[0], x[1], x[2], mins, x[4], p?.freq ?? (x[0]==='revisar-el-estado-de-las-plantas' && typeof plantReviewFrequency==='function'?plantReviewFrequency(d):x[5])];
   });
 }
 function cycleBound(x) {
