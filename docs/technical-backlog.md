@@ -115,3 +115,8 @@ si la plataforma existente permite resolver el cambio.
 - 0.17.46: protección uniforme de pausas laborales y huecos residuales breves; mantiene oportunidades domésticas en huecos amplios.
 
 - 0.17.47: agrupación doméstica por habitación inferida del horario, con margen de prioridad limitado y preferencia compartida por planificación y sugerencias.
+
+
+### 0.17.48 · Catálogo doméstico, primera fase
+- Catálogo revisado por ocho estancias, claves antiguas conservadas cuando procede y nuevas claves con habitación explícita.
+- Pendiente: activar fases dependientes, retirar propuestas antiguas ya materializadas sin borrar historial, reglas de precedencia, carga flexible y ciclos de lavandería. No se considera completada la revisión del motor.
