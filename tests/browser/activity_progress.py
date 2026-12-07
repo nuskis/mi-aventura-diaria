@@ -24,9 +24,9 @@ with sync_playwright() as playwright:
     page.evaluate("""() => {
       const d = day();
       const n = nowMinutes();
-      const task = { id: 'bedroom', name: 'Recoger objetos fuera de sitio del dormitorio',
+      const task = { id: 'bedroom', name: 'Recoger la mesilla izquierda · dormitorio',
         cat: 'Casa', mins: 5, kind: 'window', from: n, to: n + 5, date: d,
-        done: false, priority: false, autoGap: true, optionalKey: 'recoger-objetos-dormitorio',
+        done: false, priority: false, autoGap: true, optionalKey: 'dormitorio-clear-left',
         optionalContext: 'Valladolid' };
       s = fresh();
       const next = { id: 'later', name: 'Leer', cat: 'Hobbies', mins: 10, date: d,
@@ -65,7 +65,7 @@ with sync_playwright() as playwright:
         s.plans[day()].items.find(i => i.taskId === 'bedroom').unscheduled;
     }""")
     page.locator('nav [data-tab="Agenda"]').click()
-    closet = page.locator('.slot').filter(has_text='Recoger objetos fuera de sitio del vestidor')
+    closet = page.locator('.slot').filter(has_text='Guardar ropa en el armario')
     closet.get_by_role('button', name='✓ Hecho', exact=True).click()
     assert page.evaluate("""() => !s.plans[day()].items.find(i => i.taskId === 'bedroom').unscheduled""")
     assert page.evaluate('document.documentElement.scrollWidth <= innerWidth')

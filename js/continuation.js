@@ -54,12 +54,17 @@ function continuationCandidates(plan, item) {
   });
 }
 
+// Conserva las continuaciones antiguas y permite ordenar la ropa antes de terminar el dormitorio.
+function isBedroomContinuation(task) {
+  return ['recoger-objetos-dormitorio','dormitorio-clear-left','dormitorio-clear-right','dormitorio-clear-dresser'].includes(task?.optionalKey);
+}
+
 // Ofrece el vestidor como desbloqueo opcional cuando todavía no está en la jornada.
 function missingDressingRoom(plan, item, date) {
   const task = s.tasks.find((candidate) => candidate.id === item.taskId);
-  if (task?.optionalKey !== 'recoger-objetos-dormitorio' || dayPreferences(date).context !== 'Valladolid')
+  if (!isBedroomContinuation(task) || dayPreferences(date).context !== 'Valladolid')
     return null;
-  const key = 'recoger-objetos-vestidor';
+  const key = 'guardar-ropa-en-el-armario';
   if (plan.items.some((candidate) =>
     s.tasks.some((entry) => entry.id === candidate.taskId && entry.optionalKey === key))) return null;
   return activityCatalog(date).find(([id]) => id === key);
@@ -134,8 +139,8 @@ function continuationControls(item) {
 function openContinuationEditor(plan, item, date) {
   const task = s.tasks.find((candidate) => candidate.id === item.taskId);
   const candidates = continuationCandidates(plan, item);
-  const preferred = (candidate) => task.optionalKey === 'recoger-objetos-dormitorio' &&
-    s.tasks.some((entry) => entry.id === candidate.taskId && entry.optionalKey === 'recoger-objetos-vestidor');
+  const preferred = (candidate) => isBedroomContinuation(task) &&
+    s.tasks.some((entry) => entry.id === candidate.taskId && entry.optionalKey === 'guardar-ropa-en-el-armario');
   candidates.sort((a, b) => Number(preferred(b)) - Number(preferred(a)));
   const current = task.continuation?.after;
   const option = (id, name) => '<option value="' + esc(id) + '"' +
