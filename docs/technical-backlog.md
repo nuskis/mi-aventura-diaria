@@ -163,3 +163,7 @@ si la plataforma existente permite resolver el cambio.
 ### 0.17.58 · Objetivo de caminata y retirada anticipada
 - Previsión a través de varios bloques laborales, unión de intervalos y reserva de retirada sin invadir descansos. Indicador de minutos restantes y hora de retirada. Aviso al alcanzar objetivo efectivo.
 - Pendiente: convertir las reservas en misiones normales completas; objetivo diario reducido explícitamente cuando hay poca disponibilidad; validación real de sincronización y migración.
+
+### 0.17.59 · Reglas funcionales validadas
+- Reuniones excluidas salvo autorización puntual; objetivo viable; continuación libre; consolidación de historial al detener.
+- Pendiente: misiones ordinarias ejecutables de preparación y retirada, prueba de dispositivos y migración de sesiones antiguas.

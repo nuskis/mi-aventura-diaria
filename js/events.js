@@ -567,12 +567,14 @@ document.addEventListener('click', async (e) => {
     g = s.goals.find((g) => g.id === id),
     r = s.rewards.find((r) => r.id === id);
   switch (a) {
+    case 'treadmill-meeting':
+    case 'treadmill-continue':
     case 'treadmill-setup':
     case 'treadmill-start':
     case 'treadmill-cancel':
     case 'treadmill-stop':
     case 'treadmill-remove':
-      if (treadmillAction(a,b.dataset.mins,b.dataset.setup)) {
+      if (treadmillAction(a,b.dataset.mins,b.dataset.setup,b.dataset.meeting)) {
         const plan=s.plans?.[day()];
         if(plan) reschedule(plan,nowMinutes(),day());
         save();

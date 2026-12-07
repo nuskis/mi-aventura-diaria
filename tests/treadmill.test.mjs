@@ -5,7 +5,7 @@ import {readFileSync} from 'node:fs';
 const source=readFileSync('js/planning.js','utf8');
 const context=vm.createContext({s:{context:'Valladolid',tasks:[]}, day:()=> '2026-12-07', dayPreferences:()=>({context:'Valladolid',workToday:true,energy:'Media'}),uid:()=> 'session',prompt:()=> '0',Date});
 vm.runInContext(source.slice(source.indexOf('function treadmillGoal(')),context);
-context.googleEvents=()=>[];context.googleIsWork=()=>false;context.workClosed=()=>false;context.workTask=i=>i.taskId==='work';context.workSpans=()=>[];context.unionWorkMinutes=spans=>spans.reduce((sum,[a,b])=>sum+b-a,0);
+context.isWorkMeeting=()=>false;context.googleEvents=()=>[];context.googleIsWork=()=>false;context.workClosed=()=>false;context.workTask=i=>i.taskId==='work';context.workSpans=()=>[];context.unionWorkMinutes=spans=>spans.reduce((sum,[a,b])=>sum+b-a,0);
 test('Caminadora: objetivo adaptable y ubicación',()=>{assert.equal(vm.runInContext("treadmillGoal({context:'Valladolid',workToday:true,energy:'Media'})",context),90);assert.equal(vm.runInContext("treadmillGoal({context:'Mataró',workToday:true})",context),0);assert.equal(vm.runInContext("treadmillGoal({context:'Valladolid',workToday:false})",context),0);});
 test('Caminadora: ciclo paralelo, sin duplicados',()=>{const run=a=>vm.runInContext("treadmillAction('"+a+"',45)",context);assert.equal(run('treadmill-setup'),true);assert.equal(run('treadmill-setup'),false);assert.equal(run('treadmill-start'),true);assert.equal(run('treadmill-stop'),true);assert.equal(run('treadmill-remove'),true);assert.equal(context.s.tasks[0].done,true);});
 
@@ -60,4 +60,12 @@ assert.equal(result.minutes,90);assert.equal(result.end,650);
 context.spans=[[540,590],[610,630]];
 const short=vm.runInContext('treadmillForecastSpans(spans,540,90)',context);
 assert.equal(short.minutes,70);assert.equal(short.end,630);
+});
+
+test('Las reuniones no cuentan sin confirmación y solo cuentan desde la autorización',()=>{
+context.s={tasks:[]};context.googleEvents=()=>[{name:'Reunión',start:570,end:600,busy:true}];context.googleIsWork=()=>true;
+context.spans=[[540,620]];context.session={};context.plan={items:[]};
+assert.equal(JSON.stringify(vm.runInContext('treadmillFilterMeetings(spans,plan,day(),session,620)',context)),JSON.stringify([[540,570],[600,620]]));
+context.session.treadmillMeetings={'g:2026-12-07:570:600:Reunión':585};
+assert.equal(JSON.stringify(vm.runInContext('treadmillFilterMeetings(spans,plan,day(),session,620)',context)),JSON.stringify([[540,570],[600,620],[585,600]]));
 });

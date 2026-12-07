@@ -131,7 +131,7 @@ function workTask(i) {
   );
 }
 // Calcula minutos efectivos o previstos mediante la unión de intervalos laborales.
-function workSpans(p, d, n, forecast = false) {
+function workSpans(p, d, n, forecast = false, walking = null) {
   let spans = s.tasks.flatMap((task) => (task.continuation?.records || [])
     .filter((record) => record.date === d)
     .flatMap((record) => record.workSpans || [])
@@ -153,11 +153,11 @@ function workSpans(p, d, n, forecast = false) {
     }
   }
   for (let e of googleEvents(d))
-    if (googleIsWork(e) && e.busy !== false) {
+    if (!walking && googleIsWork(e) && e.busy !== false) {
       let b = forecast ? e.end : Math.min(e.end, n);
       if (b > e.start) spans.push([e.start, b]);
     }
-  return spans;
+  return walking ? treadmillFilterMeetings(spans,p,d,walking,n,forecast) : spans;
 }
 function workMinutes(p,d,n,forecast=false) {
   const spans=workSpans(p,d,n,forecast);
@@ -1465,36 +1465,73 @@ function treadmillWorkWindow(plan, minute) {
   return (plan?.items || []).filter(item => item.status === 'pending' && !item.unscheduled && workTask(item) && item.end > minute && item.start <= minute + 10)
     .reduce((longest, item) => Math.max(longest, item.end - Math.max(minute, item.start)), 0);
 }
+
+// Las reuniones no cuentan por defecto; la autorización se guarda por ocurrencia.
+function treadmillMeetings(plan,date) {
+  return [...googleEvents(date).filter(e=>googleIsWork(e)&&e.busy!==false).map(e=>({key:'g:'+date+':'+e.start+':'+e.end+':'+e.name,start:e.start,end:e.end,name:e.name})),
+    ...(plan?.items||[]).filter(i=>!i.unscheduled&&i.status!=='skipped'&&isWorkMeeting(s.tasks.find(t=>t.id===i.taskId))).map(i=>({key:'p:'+date+':'+i.id,start:i.start,end:i.end,name:i.name}))];
+}
+function treadmillFilterMeetings(spans,plan,date,session,n,forecast=false) {
+  const meetings=treadmillMeetings(plan,date);
+  let result=spans;
+  for(const meeting of meetings) {
+    result=result.flatMap(([a,b])=>b<=meeting.start||a>=meeting.end?[[a,b]]:[[a,Math.min(b,meeting.start)],[Math.max(a,meeting.end),b]].filter(([x,y])=>y>x));
+  }
+  for(const meeting of meetings) {
+    const confirmed=session.treadmillMeetings?.[meeting.key];
+    if(!Number.isFinite(confirmed)) continue;
+    const start=Math.max(meeting.start,confirmed),end=Math.min(meeting.end,forecast?1440:n);
+    if(end>start) result.push([start,end]);
+  }
+  return result;
+}
+function treadmillDailyTarget(date,plan=s.plans?.[date],now=nowMinutes()) {
+  const goal=treadmillGoal(dayPreferences(date)),total=treadmillMinutes(date);
+  if(!plan) return goal;
+  const future=workClosed(date)?0:treadmillForecast(plan,date,now,1440).minutes;
+  return Math.min(goal,Math.max(0,Math.floor(total+future)));
+}
+function treadmillMeetingControls(date,active) {
+  if(active?.treadmillPhase!=='walking'||date!==day()) return '';
+  const n=nowMinutes();
+  return treadmillMeetings(s.plans?.[date],date).filter(m=>m.start<=n&&m.end>n).map(m=>active.treadmillMeetings?.[m.key]!=null?'<small>🚶 Caminando durante esta reunión</small>':'<button data-action="treadmill-meeting" data-meeting="'+esc(m.key)+'">Caminar durante esta reunión</button>').join('');
+}
+
 function treadmillPanel(date) {
-  const active=treadmillOpen(), goal=treadmillGoal(dayPreferences(date));
+  const active=treadmillOpen(), goal=treadmillDailyTarget(date);
   if(!active && (!goal || workClosed(date))) return '';
   const total=treadmillMinutes(date);
   const reservation=s.plans?.[date]?.treadmillSlots?.[0];
   let body='<div class="treadmill-inline"><small>🚶 Caminadora · <strong data-treadmill-total>'+Math.floor(total)+'</strong> / '+goal+' min hoy</small><small data-treadmill-remaining>'+Math.max(0,Math.ceil(goal-total))+' min restantes</small>';
-  if(reservation) body+='<small>Retirada prevista: '+clock(reservation.remove)+'</small>';
+  if(active?.treadmillContinue && !workClosed(date)) body+='<small>Continuación libre · retirada al terminar la jornada</small>';
+  else if(reservation) body+='<small>Retirada prevista: '+clock(reservation.remove)+'</small>';
   else if(active) body+='<small>Retirada pendiente de encajar</small>';
   if(date===day() && s.context==='Valladolid') {
     if(!active && total<goal) body+='<button data-action="treadmill-setup" data-mins="'+(reservation?.minutes||goal)+'">Colocar caminadora · 3 min</button>';
-    else if(active.treadmillPhase==='setup') body+='<button data-action="treadmill-start">Ya está colocada</button><button data-action="treadmill-cancel">Cancelar</button>';
-    else if(active.treadmillPhase==='walking') body+='<small data-treadmill-status>'+treadmillStatus(date)+'</small><button data-action="treadmill-stop">Retirar caminadora · 3 min</button>';
+    else if(active?.treadmillPhase==='setup') body+='<button data-action="treadmill-start">Ya está colocada</button><button data-action="treadmill-cancel">Cancelar</button>';
+    else if(active?.treadmillPhase==='walking') body+='<small data-treadmill-status>'+treadmillStatus(date)+'</small><button data-action="treadmill-stop">Retirar caminadora · 3 min</button>';
     else if(active) body+='<small>Pendiente de retirar</small><button data-action="treadmill-remove">Ya está retirada</button>';
   }
-  return body+'</div>';
+  if(active?.treadmillPhase==='walking' && total>=goal && !active.treadmillContinue && goal>0) body+='<button data-action="treadmill-continue">Seguir caminando sin nuevo objetivo</button>';
+  return body+treadmillMeetingControls(date,active)+'</div>';
 }
 function treadmillStatus(date) {
   const running=s.plans?.[date]?.items.some(i=>i.run && i.run.pausedAt==null && i.status==='pending' && workTask(i));
-  const meeting=googleEvents(date).some(e=>googleIsWork(e)&&e.busy!==false&&e.start<=nowMinutes()&&e.end>nowMinutes());
-  return running||meeting?'Colocada · caminando durante el trabajo':'Colocada · sin sumar minutos';
+  const meetings=treadmillMeetings(s.plans?.[date],date).filter(e=>e.start<=nowMinutes()&&e.end>nowMinutes());
+  const meeting=meetings.some(e=>Number.isFinite(treadmillOpen()?.treadmillMeetings?.[e.key]));
+  return (meetings.length?meeting:running)?'Colocada · caminando durante el trabajo':'Colocada · sin sumar minutos';
 }
 function treadmillIntegratedMinutes(task,date,now=Date.now()) {
+  if(task.treadmillHistory && Object.hasOwn(task.treadmillHistory,date)) return task.treadmillHistory[date];
+  if(task.done && task.treadmillHistory) return 0;
   if(!Number.isFinite(task.treadmillStarted)) return 0;
   const midnight=new Date(date+'T00:00:00').getTime(), next=new Date(date+'T00:00:00'); next.setDate(next.getDate()+1);
   const from=Math.max(0,(task.treadmillStarted-midnight)/60000);
   const to=Math.min((next.getTime()-midnight)/60000,((task.treadmillStopped ?? now)-midnight)/60000);
   if(to<=from || dayPreferences(date).context!=='Valladolid') return 0;
-  return unionWorkMinutes(workSpans(s.plans?.[date],date,to,false).map(([a,b])=>[Math.max(a,from),Math.min(b,to)]).filter(([a,b])=>b>a));
+  return unionWorkMinutes(workSpans(s.plans?.[date],date,to,false,task).map(([a,b])=>[Math.max(a,from),Math.min(b,to)]).filter(([a,b])=>b>a));
 }
-function treadmillAction(action, target, setupMinute) {
+function treadmillAction(action, target, setupMinute, meetingKey) {
   const date = day(), active = treadmillOpen();
   if (s.context !== 'Valladolid') return false;
   if (action === 'treadmill-setup') {
@@ -1502,10 +1539,18 @@ function treadmillAction(action, target, setupMinute) {
     const reservation = (s.plans?.[date]?.treadmillSlots || []).find(slot => slot.setup === Number(setupMinute) && !slot.sessionId);
     s.tasks.push({treadmillReservation:reservation ? {...reservation} : null,id:uid(),name:'Sesión de caminadora',cat:'Salud',date,mins:6,kind:'flex',done:false,priority:false,noReward:true,treadmillSession:true,treadmillIntegrated:true,treadmillPhase:'setup',treadmillTarget:Math.max(15,Math.min(120,Number(target)||90))});
   } else if (!active) return false;
+  else if(action==='treadmill-meeting' && active.treadmillPhase==='walking') {
+    const n=nowMinutes(); const meeting=treadmillMeetings(s.plans?.[date],date).find(m=>m.key===meetingKey&&m.start<=n&&m.end>n);
+    if(!meeting) return false; (active.treadmillMeetings??={})[meeting.key]=n;
+  } else if(action==='treadmill-continue' && active.treadmillPhase==='walking') {active.treadmillContinue=true;}
   else if (action === 'treadmill-start' && active.treadmillPhase === 'setup') {active.treadmillPhase='walking';active.treadmillIntegrated=true;active.treadmillStarted=Date.now();}
   else if (action === 'treadmill-cancel' && active.treadmillPhase === 'setup') {s.tasks=s.tasks.filter(task=>task.id!==active.id);}
   else if (action === 'treadmill-stop' && active.treadmillPhase === 'walking') {
-    if(active.treadmillIntegrated) active.treadmillStopped=Date.now();
+    if(active.treadmillIntegrated) {
+      active.treadmillStopped=Date.now();
+      const history={};for(const d of new Set([active.date,date,...Object.keys(s.plans||{})])) if(d>=active.date&&d<=date) history[d]=treadmillIntegratedMinutes(active,d);
+      active.treadmillHistory=history;
+    }
     else {active.treadmillSeconds=treadmillElapsedSeconds(active);active.treadmillMinutes=Math.round(active.treadmillSeconds/60);}
     active.treadmillPhase='remove';
   } else if (action === 'treadmill-remove' && active.treadmillPhase === 'remove') {active.done=true;active.doneDate=date;active.treadmillPhase='closed';}
@@ -1561,9 +1606,7 @@ function treadmillAgenda(plan,date) {
 function treadmillForecast(plan,date,from,target) {
   const spans=(plan?.items || []).filter(i=>i.status==='pending' && !i.unscheduled && workTask(i))
     .map(i=>[Math.max(from,i.start),i.end]);
-  for(const event of googleEvents(date)) if(googleIsWork(event) && event.busy!==false)
-    spans.push([Math.max(from,event.start),event.end]);
-  return treadmillForecastSpans(spans,from,target);
+  return treadmillForecastSpans(treadmillFilterMeetings(spans,plan,date,treadmillOpen()||{},1440,true),from,target);
 }
 function treadmillForecastSpans(spans,from,target) {
   let minutes=0,end=from;
@@ -1592,8 +1635,8 @@ function treadmillActiveReservation(plan,date,now,session) {
     ...Object.keys(s.restSlots || {}).filter(k=>k.startsWith(date+':') && s.restSlots[k]).map(k=>k.split(':').slice(1).map(Number))];
   const remaining=Math.max(0,treadmillGoal(dayPreferences(date))-treadmillMinutes(date));
   const from=Math.max(now,plan.start)+(session.treadmillPhase==='setup'?3:0);
-  const forecast=session.treadmillPhase==='remove'||workClosed(date)||!remaining
-    ? {minutes:0,end:now} : treadmillForecast(plan,date,from,remaining);
+  const forecast=session.treadmillPhase==='remove'||workClosed(date)
+    ? {minutes:0,end:now} : treadmillForecast(plan,date,from,session.treadmillContinue?1440:remaining);
   const remove=treadmillFindRemoval(plan,date,Math.max(now,forecast.end),busy);
   return remove===null?[]:[{remove,sessionId:session.id,minutes:forecast.minutes}];
 }
@@ -1619,6 +1662,6 @@ function refreshTreadmillClock() {
   const session=treadmillOpen();
   if(typeof ready!=='undefined' && !ready) return;
   for(const node of document.querySelectorAll('[data-treadmill-total]')) node.textContent=Math.floor(treadmillMinutes(day()));
-  for(const node of document.querySelectorAll('[data-treadmill-remaining]')) node.textContent=Math.max(0,Math.ceil(treadmillGoal(dayPreferences(day()))-treadmillMinutes(day())))+' min restantes';
+  for(const node of document.querySelectorAll('[data-treadmill-remaining]')) node.textContent=Math.max(0,Math.ceil(treadmillDailyTarget(day())-treadmillMinutes(day())))+' min restantes';
   for(const node of document.querySelectorAll('[data-treadmill-status]')) node.textContent=treadmillStatus(day());
 }
