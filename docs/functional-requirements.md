@@ -59,7 +59,7 @@ silenciosa en desconexiones, cierres de sesión, restauraciones y conflictos ent
 
 ## Consolidación del motor doméstico · 7 de diciembre de 2026
 - Una única colada activa por vivienda: iniciar la siguiente solo al terminar de guardar la anterior. Se permiten otras actividades durante las esperas y aplazar fases. No se requieren ciclos simultáneos.
-- Combinar estimación de ropa sucia con revisión del cesto.
+- Proponer lavadora según estimación y textiles pendientes, sin revisión del cesto independiente.
 - Distribuir progresivamente el mantenimiento vencido al volver de Mataró.
 - Limpieza profunda solo con energía y tiempo suficientes, cualquier día de la semana.
 - Energía baja: imprescindible y alguna tarea pequeña.
@@ -67,7 +67,7 @@ silenciosa en desconexiones, cierres de sesión, restauraciones y conflictos ent
 - Escalonar primeras propuestas de actividades sin historial, sin inventar fechas de realización.
 
 ## Segunda revisión funcional
-- Cesto: seleccionar tipo de ropa que necesita lavado, manteniendo estimación orientativa. Si la ropa no está seca, elegir cuándo volver a comprobarla.
+- Elegir tipo de ropa al poner la lavadora, sin revisar ni registrar el cesto previamente. Si la ropa no está seca, elegir cuándo volver a comprobarla.
 - Sábanas, toallas, mantas, alfombrillas y textiles de animales: sustituir por recambios al retirar los usados, lavar y guardar; sin reposición posterior. Cortinas sin recambio: misión de reposición independiente. Mantener claves históricas.
 - Limpieza: misiones independientes agrupadas por estancia en horario. Si no hace falta limpiar, registrar revisión y reiniciar frecuencia sin aprender una duración de limpieza ficticia.
 - Regreso de Mataró: distribución automática sin revisión general obligatoria. Energía baja: imprescindibles y adicionales según huecos y ganas. Proteger ocio salvo necesidad imprescindible.

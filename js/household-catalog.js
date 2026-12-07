@@ -104,7 +104,6 @@ const reviewedRoomActivities = [
   ["vestidor-put-shoes","Colocar los zapatos en el zapatero · vestidor","Casa",5,"habitual",1],
   ["vestidor-put-bags","Colocar los bolsos en su sitio · vestidor","Casa",5,"periodic",3],
   ["vestidor-put-accessories","Colocar cinturones y accesorios · vestidor","Casa",5,"periodic",3],
-  ["vestidor-check-hamper","Revisar el cesto de ropa sucia · vestidor","Casa",2,"periodic",2],
   ["vestidor-mop","Fregar el suelo del vestidor · vestidor","Casa",10,"periodic",4],
   ["vestidor-dust","Quitar el polvo del vestidor · vestidor","Casa",10,"periodic",7],
   ["vestidor-clean-sill","Limpiar el alféizar · vestidor","Casa",5,"periodic",7],
@@ -182,7 +181,7 @@ const reviewedRoomActivities = [
 ];
 const integratedRoomActivityKeys = new Set(['salon-vacuum-rug','dormitorio-vacuum-rug','dormitorio-vacuum-mattress','cagadero-wash-tray']);
 const pendingRoomActivityKeys = new Set();
-const retiredRoomActivityKeys = new Set(["limpiar-puertas-e-interruptores","limpiar-rodapies","limpiar-detras-de-los-muebles","revisar-la-humedad-de-la-tierra-de-las-plantas","regar-las-plantas-que-lo-necesiten","limpiar-las-hojas-de-las-plantas","limpiar-el-arenero","lavar-mantas-y-textiles","dar-pequenos-paseos-durante-el-teletrabajo","recoger-objetos-cocina","recoger-objetos-salon","recoger-objetos-dormitorio","recoger-objetos-vestidor","recoger-objetos-bano","recoger-objetos-entrada","recoger-objetos-despacho","recoger-objetos-cagadero","ordenar-las-mesillas","organizar-el-armario","organizar-un-cajon","limpiar-pequenos-electrodomesticos","limpiar-los-frentes-de-los-muebles","limpiar-cristales","ordenar-estanterias","recoger-cables-y-cargadores","reponer-productos-de-higiene","ordenar-cosmeticos","limpiar-radiadores","organizar-un-pequeno-espacio-olvidado","ordenar-productos-de-limpieza"]);
+const retiredRoomActivityKeys = new Set(["vestidor-check-hamper","limpiar-puertas-e-interruptores","limpiar-rodapies","limpiar-detras-de-los-muebles","revisar-la-humedad-de-la-tierra-de-las-plantas","regar-las-plantas-que-lo-necesiten","limpiar-las-hojas-de-las-plantas","limpiar-el-arenero","lavar-mantas-y-textiles","dar-pequenos-paseos-durante-el-teletrabajo","recoger-objetos-cocina","recoger-objetos-salon","recoger-objetos-dormitorio","recoger-objetos-vestidor","recoger-objetos-bano","recoger-objetos-entrada","recoger-objetos-despacho","recoger-objetos-cagadero","ordenar-las-mesillas","organizar-el-armario","organizar-un-cajon","limpiar-pequenos-electrodomesticos","limpiar-los-frentes-de-los-muebles","limpiar-cristales","ordenar-estanterias","recoger-cables-y-cargadores","reponer-productos-de-higiene","ordenar-cosmeticos","limpiar-radiadores","organizar-un-pequeno-espacio-olvidado","ordenar-productos-de-limpieza"]);
 const legacyOpportunityCatalog = [
   ['guardar-ropa-en-el-armario', 'Guardar ropa en el armario', 'Casa', 5, 'habitual', 1],
   ['vaciar-el-escurridor', 'Vaciar el escurridor', 'Casa', 5, 'habitual', 1],
