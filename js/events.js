@@ -567,6 +567,13 @@ document.addEventListener('click', async (e) => {
     g = s.goals.find((g) => g.id === id),
     r = s.rewards.find((r) => r.id === id);
   switch (a) {
+    case 'laundry-type': {
+      const task=s.tasks.find(t=>t.id===id);
+      const types=Object.keys(laundryTypeNames);
+      const choice=prompt('Tipo de colada:\\n'+types.map((k,i)=>(i+1)+'. '+laundryTypeNames[k]).join('\\n'),String(Math.max(0,types.indexOf(task?.laundryType))+1));
+      if(choice===null||!assignLaundryType(task,types[Number(choice)-1],day())) return;
+      const plan=s.plans?.[day()];if(plan)reschedule(plan,nowMinutes(),day());save();return;
+    }
     case 'treadmill-request-remove':
     case 'treadmill-meeting':
     case 'treadmill-continue':

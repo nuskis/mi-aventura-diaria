@@ -110,6 +110,7 @@ function executionStart(p, i, n, d) {
     alert('⚠️ Antes debes barrer o aspirar el suelo hoy.');
     return false;
   }
+  if(typeof laundryStartAllowed==='function'&&!laundryStartAllowed(t,d,n)){alert('⚠️ No hay disponibilidad para atender esta lavadora al terminar.');return false;}
   if (!laundryTaskReady(t, d, n)) {
     alert('⚠️ Antes debe terminar la fase anterior de la colada en esta ubicación.');
     return false;

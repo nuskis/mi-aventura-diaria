@@ -1513,3 +1513,31 @@ function textileLaundryProposal(date,context) {
   const pending=pendingTextileLaundry(date,context),type=textileLaundryTypes[pending[0]?.optionalKey];
   return type?{type,sources:pending.filter(t=>textileLaundryTypes[t.optionalKey]===type).map(t=>t.id)}:null;
 }
+
+// Estimación prudente: días en la vivienda desde el último lavado de ropa, no peso real.
+function laundryClothingEstimate(date,context) {
+  const last=s.tasks.filter(t=>t.done&&t.doneDate<=date&&t.optionalKey==='poner-una-lavadora'&&t.optionalContext===context&&(!t.laundryType||['dark','white','color','delicate'].includes(t.laundryType))).map(t=>t.doneDate).sort().at(-1);
+  if(!last) return 3;
+  let count=0;
+  for(let d=date;d>last&&count<7;d=datePlus(d,-1)) if(dayPreferences(d).context===context) count++;
+  return count;
+}
+function laundryAttendanceSlot(plan,date,finish,occupied=[]) {
+  if(!plan||finish+60+10>plan.end) return false;
+  const blocks=[...occupied,...googleBlocks(date).map(e=>[e.start,e.end]),...(plan.items||[]).filter(i=>i.kind==='fixed'&&!i.unscheduled&&i.status!=='skipped').map(i=>[i.start,i.end])];
+  const ready=finish+60;
+  for(let at=ready;at+10<=Math.min(plan.end,ready+60);at++) if(!blocks.some(([a,b])=>a<at+10&&b>at)) return true;
+  return false;
+}
+function laundryStartAllowed(task,date,minute) {
+  if(task?.optionalKey!=='poner-una-lavadora') return true;
+  const last=laundryState(date);
+  return task.optionalContext===dayPreferences(date).context&&(!last||last.key==='guardar-la-colada')&&laundryAttendanceSlot(s.plans?.[date],date,minute+(task.mins||5));
+}
+function assignLaundryType(task,type,date) {
+  if(!task||task.done||task.optionalKey!=='poner-una-lavadora'||!Object.hasOwn(laundryTypeNames,type)) return false;
+  if(Object.values(s.plans||{}).some(p=>p.items.some(i=>i.taskId===task.id&&i.run))) return false;
+  task.laundryType=type;task.laundryTypeManual=true;task.laundrySources=pendingTextileLaundry(date,task.optionalContext).filter(t=>textileLaundryTypes[t.optionalKey]===type).map(t=>t.id);task.name='Poner lavadora · '+laundryTypeNames[type];
+  for(const p of Object.values(s.plans||{})) for(const i of p.items) if(i.taskId===task.id&&i.status==='pending') i.name=task.name;
+  return true;
+}

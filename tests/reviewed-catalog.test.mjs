@@ -75,3 +75,5 @@ context.s.tasks.push({done:true,doneDate:'2026-12-07',optionalKey:'poner-una-lav
 assert.equal(vm.runInContext("textileLaundryProposal('2026-12-07','Valladolid').type",context),'towels');
 assert.equal(vm.runInContext("textileLaundryProposal('2026-12-07','Mataró')",context),null);
 });
+
+test('La lavadora requiere hueco posterior y no ocupa el tiempo pasivo',()=>{context.googleBlocks=()=>[];context.plan={end:800,items:[]};context.blocks=[[600,660]];assert.equal(vm.runInContext("laundryAttendanceSlot(plan,'2026-12-07',550,blocks)",context),true);context.blocks=[[610,800]];assert.equal(vm.runInContext("laundryAttendanceSlot(plan,'2026-12-07',550,blocks)",context),false);});

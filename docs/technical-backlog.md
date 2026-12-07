@@ -183,3 +183,7 @@ si la plataforma existente permite resolver el cambio.
 ### 0.17.63 · Necesidades de lavandería por textiles
 - Deriva necesidades de sábanas y toallas retiradas, conserva origen por ID y propone lavado por tipo sin consumir la necesidad hasta completar el inicio de lavado. Mantiene ciclo existente y ubicación.
 - Pendiente: selección manual de tipo, otras actividades de textiles, secadora, cargas mixtas, estimación de ropa y validación de interfaz.
+
+### 0.17.64 · Estimación y disponibilidad de lavado
+- Estimación por días en vivienda desde lavado de ropa (no peso real), selección manual del tipo, verificación de hueco posterior para atender lavado. Mantiene ciclo único.
+- Pendiente: sustituir diálogo de selección por interfaz propia, verificar disponibilidad tras reconstruir trabajo, clima/secadora, y prueba de navegador.

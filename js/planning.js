@@ -783,9 +783,10 @@ function syncLaundryStart(p, d) {
       .map((t) => t.doneDate)
       .sort()
       .at(-1),
-    age = washed ? Math.round((Date.parse(d) - Date.parse(washed)) / 86400000) : 3;
+    age = typeof laundryClothingEstimate==='function'?laundryClothingEstimate(d,ctx):(washed ? Math.round((Date.parse(d) - Date.parse(washed)) / 86400000) : 3);
   const textile=typeof textileLaundryProposal==='function'?textileLaundryProposal(d,ctx):null;
   if (age < 2 && !textile) return;
+  if(p.end<555) return;
   let t = s.tasks.find(
     (t) => !t.done && t.optionalKey === 'poner-una-lavadora' && t.optionalContext === ctx
   );
@@ -798,7 +799,7 @@ function syncLaundryStart(p, d) {
     ) {
       for (let plan of Object.values(s.plans || {}))
         plan.items = plan.items.filter((i) => i.taskId !== t.id || i.status !== 'pending');
-      Object.assign(t, { date: d, from: 480, to: Math.min(p.end, 1200) });
+      Object.assign(t, { date: d, from: 480, to: Math.min(p.end-70, 1200) });
     }
     if (t.date === d) {
       t.priority = age >= 3 || !!textile;
@@ -1383,6 +1384,14 @@ function allocateDay(p, start, d, gymDeferred) {
         if (!occupied.some(([a, b]) => q < b && q + totalDuration > a)) slots.push(q);
       let later = slots.find((q) => q + prepDuration >= (i.deferUntil || 0));
       c = later ?? limit;
+    }
+    if(task?.optionalKey==='poner-una-lavadora' && typeof laundryAttendanceSlot==='function') {
+      let found=false;
+      for(let q=Math.max(c,i.deferUntil||0);q+totalDuration<=limit;q++) {
+        if(occupied.some(([a,b])=>q<b&&q+totalDuration>a)) continue;
+        if(laundryAttendanceSlot(p,d,q+totalDuration,occupied)){c=q;found=true;break;}
+      }
+      if(!found)c=limit;
     }
     i.start = c + prepDuration;
     i.end = c + totalDuration;
