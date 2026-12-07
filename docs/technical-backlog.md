@@ -202,3 +202,7 @@ si la plataforma existente permite resolver el cambio.
 ### 0.17.68 · Reposición de textiles
 - Genera una misión de reposición por origen tras guardar su colada, conserva ubicación y evita repetir retirada mientras siga pendiente. No cambia datos históricos.
 - Pendiente: verificar traslados reales y omisiones, mejorar interfaz y disponibilidad posterior a reajustes.
+
+### 0.17.69 · Cuidado de animales
+- Cambio de arena cada tres días con lavado y secado integrado, renovación de agua en rutina matinal, limpieza de cuencos dentro de comida húmeda, compañía y revisión semanal de existencias. Horarios de alimentación existentes conservados. Historial intacto.
+- Pendiente: enlace explícito a lista de compra desde revisión de existencias, revisar equivalencias del cuidado diario y validar pruebas.

@@ -8,6 +8,8 @@ function executionSteps(i, d) {
     ? steps.filter((step) => step.name !== 'Ducharme')
     : steps;
   if (t?.continuation?.steps) return filterShower(t.continuation.steps);
+  if(t?.optionalKey==='cambiar-la-arena-completamente') return litterChangeSteps(i.duration);
+  if(/^routine:.*:pet[12]$/.test(t?.routineKey||'')) return [{name:'Servir comida húmeda',mins:Math.max(1,i.duration-2)},{name:'Limpiar los cuencos de comida húmeda',mins:2}];
   if(t?.optionalKey==='cambiar-las-sabanas' && typeof sheetChangeSteps==='function') {
     const include=mattressDue(d);
     const base=s.activityPrefs?.['cambiar-las-sabanas']?.mins??20;

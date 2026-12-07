@@ -133,9 +133,9 @@ const reviewedRoomActivities = [
   ["cagadero-organize-shelves","Organizar las estanterías · cagadero","Casa",10,"periodic",30],
   ["cagadero-shake-mats","Sacudir las alfombrillas · cagadero","Casa",5,"periodic",2],
 ];
-const integratedRoomActivityKeys = new Set(['salon-vacuum-rug','dormitorio-vacuum-rug','dormitorio-vacuum-mattress']);
-const pendingRoomActivityKeys = new Set(["cagadero-wash-tray"]);
-const retiredRoomActivityKeys = new Set(["lavar-mantas-y-textiles","dar-pequenos-paseos-durante-el-teletrabajo","recoger-objetos-cocina","recoger-objetos-salon","recoger-objetos-dormitorio","recoger-objetos-vestidor","recoger-objetos-bano","recoger-objetos-entrada","recoger-objetos-despacho","recoger-objetos-cagadero","ordenar-las-mesillas","organizar-el-armario","organizar-un-cajon","limpiar-pequenos-electrodomesticos","limpiar-los-frentes-de-los-muebles","limpiar-cristales","ordenar-estanterias","recoger-cables-y-cargadores","reponer-productos-de-higiene","ordenar-cosmeticos","limpiar-radiadores","organizar-un-pequeno-espacio-olvidado","ordenar-productos-de-limpieza"]);
+const integratedRoomActivityKeys = new Set(['salon-vacuum-rug','dormitorio-vacuum-rug','dormitorio-vacuum-mattress','cagadero-wash-tray']);
+const pendingRoomActivityKeys = new Set();
+const retiredRoomActivityKeys = new Set(["limpiar-el-arenero","lavar-mantas-y-textiles","dar-pequenos-paseos-durante-el-teletrabajo","recoger-objetos-cocina","recoger-objetos-salon","recoger-objetos-dormitorio","recoger-objetos-vestidor","recoger-objetos-bano","recoger-objetos-entrada","recoger-objetos-despacho","recoger-objetos-cagadero","ordenar-las-mesillas","organizar-el-armario","organizar-un-cajon","limpiar-pequenos-electrodomesticos","limpiar-los-frentes-de-los-muebles","limpiar-cristales","ordenar-estanterias","recoger-cables-y-cargadores","reponer-productos-de-higiene","ordenar-cosmeticos","limpiar-radiadores","organizar-un-pequeno-espacio-olvidado","ordenar-productos-de-limpieza"]);
 const legacyOpportunityCatalog = [
   ['guardar-ropa-en-el-armario', 'Guardar ropa en el armario', 'Casa', 5, 'habitual', 1],
   ['vaciar-el-escurridor', 'Vaciar el escurridor', 'Casa', 5, 'habitual', 1],
@@ -217,6 +217,8 @@ const legacyOpportunityCatalog = [
   ['recoger-la-mesa', 'Recoger la mesa de centro', 'Casa', 5, 'habitual', 1],
   ['separar-ropa-sucia', 'Separar ropa sucia', 'Casa', 10, 'periodic', 3],
   ['poner-una-lavadora', 'Poner una lavadora', 'Casa', 10, 'periodic', 3],
+  ['pet-companionship','Jugar o hacer compañía a los animales','Casa',10,'habitual',1],
+  ['pet-food-stock','Revisar existencias de comida de los animales','Casa',5,'periodic',7],
   ['limpiar-comederos-y-bebederos', 'Limpiar comederos y bebederos', 'Casa', 10, 'periodic', 3],
   [
     'revisar-la-humedad-de-la-tierra-de-las-plantas',
@@ -253,7 +255,7 @@ const legacyOpportunityCatalog = [
   ['quitar-el-polvo-del-salon', 'Quitar el polvo del salón', 'Casa', 10, 'periodic', 7],
   ['limpiar-el-microondas', 'Limpiar el microondas', 'Casa', 10, 'periodic', 7],
   ['revisar-alimentos-de-la-nevera', 'Revisar alimentos de la nevera', 'Casa', 10, 'periodic', 7],
-  ['cambiar-la-arena-completamente', 'Cambiar la arena completamente', 'Casa', 10, 'periodic', 7],
+  ['cambiar-la-arena-completamente', 'Cambiar la arena y lavar el arenero', 'Casa', 25, 'periodic', 3],
   [
     'limpiar-las-hojas-de-las-plantas',
     'Limpiar las hojas de las plantas',
@@ -1632,3 +1634,6 @@ function textileReturnNeeds(date,context) {
 }
 function textileReturnReady(task,date){return !task?.textileReturnSource||task.optionalContext===dayPreferences(date).context;}
 function textileStillRemoved(key,date,context){if(!textileReturnRules[key])return false;return s.tasks.some(t=>t.done&&t.doneDate<=date&&t.optionalContext===context&&t.optionalKey===key&&!s.tasks.some(r=>r.textileReturnSource===t.id&&r.done&&r.doneDate<=date));}
+
+// El cambio completo incluye limpieza y secado antes de echar arena nueva.
+function litterChangeSteps(duration=25){const total=Math.max(4,duration),empty=Math.max(1,Math.floor(total*0.2)),wash=Math.max(1,Math.floor(total*0.4)),dry=Math.max(1,Math.floor(total*0.2));return [{name:'Vaciar la arena usada',mins:empty},{name:'Lavar el arenero',mins:wash},{name:'Secar completamente el arenero',mins:dry},{name:'Añadir arena limpia',mins:total-empty-wash-dry}];}

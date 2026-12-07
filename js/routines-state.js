@@ -286,8 +286,8 @@ function baseRoutineSteps(key, d) {
       ['Revisar mi agenda', 3],
       ...(!travel && home
         ? [
-            ['Revisar agua de los animales', 3],
-            ['Limpiar el arenero si hace falta', 4],
+            ['Renovar agua de los animales', 2],
+            ['Retirar excrementos del arenero si hace falta', 4],
           ]
         : []),
     ];
