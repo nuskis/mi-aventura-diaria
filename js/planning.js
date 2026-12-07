@@ -337,6 +337,19 @@ function clearAutoGaps(p, d) {
   p.items = p.items.filter((i) => !ids.has(i.taskId));
   s.tasks = s.tasks.filter((t) => !ids.has(t.id));
 }
+// Protege el descanso al terminar trabajo y los huecos breves entre bloques.
+function protectedWorkGap(plan, date, start, end) {
+  if (!plan || routineConfig().microbreaks === false) return start;
+  const work = plan.items.filter((item) => !item.unscheduled && item.status !== 'skipped' && workTask(item));
+  const previous = work.filter((item) => item.end <= start).sort((a,b) => b.end - a.end)[0];
+  const next = work.find((item) => item.start === end);
+  if (!previous) return start;
+  const pause = Math.max(5, s.tasks.find((task) => task.id === previous.taskId)?.workPause || 5);
+  const restUntil = Math.min(end, Math.max(start, previous.end + pause));
+  // Un hueco residual muy corto entre bloques no debe convertirse en otra obligación.
+  if (next && end - previous.end <= 20 && end - restUntil < 10) return end;
+  return restUntil;
+}
 function fillAutoGaps(p, d, start) {
   if (d < day()) return;
   let cursor = Math.max(p.start, start, d === day() ? nowMinutes() : 0),
@@ -360,14 +373,9 @@ function fillAutoGaps(p, d, start) {
   }
   if (cursor < p.end) gaps.push([cursor, p.end]);
   for (let [a, b] of gaps) {
-    let n = a,
+    let n = protectedWorkGap(p, d, a, b),
       lastCat = '',
       count = 0;
-    let previous = p.items.find((i) => !i.unscheduled && i.end === a && workTask(i));
-    if (previous && routineConfig().microbreaks !== false) {
-      let t = s.tasks.find((t) => t.id === previous.taskId);
-      n = Math.min(b, a + Math.max(5, t?.workPause || 5));
-    }
     while (b - n >= 5 && count++ < 30) {
       if (s.gapRest?.[d] >= b) break;
       let pending = p.items
@@ -1396,24 +1404,7 @@ function timingName(t) {
 function freeRow(a, b, used = new Set()) {
   let d = planDate(),
     key = d + ':' + a + ':' + b,
-    prev = s.plans?.[d]?.items.find(
-      (i) => !i.unscheduled && i.status !== 'skipped' && i.end === a && workTask(i)
-    ),
-    pause =
-      routineConfig().microbreaks !== false &&
-      ((prev && b - a <= Math.max(5, s.tasks.find((t) => t.id === prev.taskId)?.workPause || 5)) ||
-        (b - a <= 20 &&
-          s.plans?.[d]?.items.some(
-            (i) => !i.unscheduled && i.status !== 'skipped' && i.start === b && workTask(i)
-          ) &&
-          s.plans?.[d]?.items.some(
-            (i) =>
-              !i.unscheduled &&
-              i.status !== 'skipped' &&
-              workTask(i) &&
-              i.end <= a &&
-              a - i.end <= 25
-          ))),
+    pause = protectedWorkGap(s.plans?.[d], d, a, b) >= b,
     x = pause ? null : gapSuggestion(d, a, b, used),
     today = d === day(),
     rest = s.restSlots?.[key],

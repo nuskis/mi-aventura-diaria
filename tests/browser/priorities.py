@@ -107,3 +107,24 @@ with sync_playwright() as playwright:
     }""")
     assert not errors, errors
     print('Ritual: Casa y Organización se programan primero y Hobbies ocupa solo el hueco restante')
+
+    page.evaluate("""() => {
+      const d = day(), n = nowMinutes();
+      s = fresh();
+      s.routineConfig = {enabled:false,microbreaks:true};
+      s.optionalDisabled = opportunityCatalog.map(x => x[0]);
+      s.customActivities = [['fixture-house','Ordenar cajas','Casa',5,'habitual',1]];
+      const work = (id,start) => ({id,name:'Trabajo de prueba',cat:'Trabajo',date:d,kind:'fixed',at:start,mins:30,done:false,priority:false,workPause:5});
+      const first=work('work-a',n), second=work('work-b',n+40), third=work('work-c',n+100);
+      s.tasks=[first,second,third];
+      const plan={start:n,end:n+130,items:s.tasks.map(t=>({...planItem(t),start:t.at,end:t.at+t.mins}))};
+      s.plans={[d]:plan};
+      fillAutoGaps(plan,d,n);
+    }""")
+    assert page.evaluate("""() => {
+      const n=nowMinutes(), items=s.plans[day()].items;
+      return !items.some(i=>i.name==='Ordenar cajas' && i.start<n+40) &&
+        items.some(i=>i.name==='Ordenar cajas' && i.start>=n+75 && i.end<=n+100);
+    }""")
+    assert not errors, errors
+    print('Trabajo: pausa corta protegida y mantenimiento doméstico en hueco largo')

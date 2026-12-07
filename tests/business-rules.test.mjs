@@ -209,3 +209,21 @@ test('Waiting distinguishes laundry context, drying, and genuine lack of time', 
   item.unscheduled = false;
   assert.equal(waiting(plan,item,date),'');
 });
+
+// Las pausas breves no se rellenan con obligaciones, pero se aprovechan huecos largos.
+test('Work breaks protect short gaps and preserve longer domestic opportunities', () => {
+  const date = '2026-12-07';
+  const state = {tasks:[{id:'a',workPause:5},{id:'b',workPause:5}]};
+  let enabled = true;
+  const protect = loadFunction('js/planning.js', 'protectedWorkGap', {
+    s:state, routineConfig:()=>({microbreaks:enabled}), workTask:()=>true,
+  });
+  const plan = {items:[{taskId:'a',status:'done',start:480,end:530},{taskId:'b',status:'pending',start:540,end:590}]};
+  assert.equal(protect(plan,date,530,540),540);
+  assert.equal(protect(plan,date,533,540),540);
+  plan.items[1].start = 560;
+  assert.equal(protect(plan,date,530,560),535);
+  assert.equal(protect(plan,date,540,560),540);
+  enabled = false;
+  assert.equal(protect(plan,date,530,540),530);
+});

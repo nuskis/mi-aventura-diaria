@@ -101,8 +101,10 @@ function optionalChoices(d, cat, mins, n = d === day() ? nowMinutes() : 0, ignor
   );
 }
 function gapSuggestion(d, a, b, used) {
-  let n = d === day() ? Math.max(a, nowMinutes()) : a,
-    mins = b - n;
+  let n = d === day() ? Math.max(a, nowMinutes()) : a;
+  // Las propuestas de Hoy y Agenda respetan la misma reserva que el planificador.
+  n = protectedWorkGap(s.plans?.[d], d, n, b);
+  let mins = b - n;
   if (mins < 5 || d < day() || s.gapRest?.[d] >= b) return null;
   let choices = optionalChoices(d, null, mins, n).filter((x) => !used.has(x[0]));
   let groups = new Set([...used].map((k) => baseActivityCatalog().find((x) => x[0] === k)?.[2]));
