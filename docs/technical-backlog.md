@@ -139,3 +139,7 @@ si la plataforma existente permite resolver el cambio.
 - Pendiente: reservas automáticas de preparación/retirada en agenda y avisos, integración de persistencia y exclusión de misiones (verificar), controles durante trabajo.
 
 - Corrección de validación: campo priority, expresión de minutos y exclusión de misiones. Aviso de finalización integrado en el sistema existente. Pendiente agenda automática y prueba de sincronización real.
+
+### 0.17.53 · Propuestas de caminadora en agenda
+- Calcula propuestas derivadas en bloques laborales de 30–60 minutos con huecos reales de tres minutos, preservando descansos. Visibles en Hoy y Agenda.
+- No reserva todavía huecos ni altera trabajo; las propuestas no son compromisos. Pendiente reserva efectiva y validación de sincronización.

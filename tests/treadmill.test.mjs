@@ -15,3 +15,11 @@ vm.runInContext(source.slice(start,end+2),context);
 assert.equal(vm.runInContext("eligibleTask({treadmillSession:true,done:false},day())",context),false);
 assert.equal(JSON.parse(JSON.stringify(task)).treadmillPhase,'closed');
 });
+
+test('Propone sesiones solo en bloques de trabajo con preparación y retirada libres',()=>{
+context.s={tasks:[{id:'work'}],restSlots:{}};context.googleBlocks=()=>[];context.isAutoWork=t=>t?.id==='work';context.protectedWorkGap=(p,d,a,b)=>a===600?605:a;
+context.plan={start:500,end:700,items:[{taskId:'work',status:'pending',start:540,end:600}]};
+const slots=()=>vm.runInContext("treadmillSlots(plan,day(),500)",context);
+assert.equal(slots().length,1);assert.equal(slots()[0].setup,537);assert.equal(slots()[0].remove,605);
+context.s.restSlots={'2026-12-07:530:540':true};assert.equal(slots().length,0);
+});

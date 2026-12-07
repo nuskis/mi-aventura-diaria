@@ -1474,7 +1474,7 @@ function treadmillPanel(date) {
     body += suggestion >= 15 ? '<p>Bloque laboral compatible: sugerencia de '+suggestion+' min.</p>' : '<p>Sin bloque largo disponible ahora; puedes iniciar cuando te convenga.</p>';
     body += '<button data-action="treadmill-setup" data-mins="'+(suggestion>=15?suggestion:Math.min(60,Math.max(30,goal-total)))+'">Colocar caminadora · 3 min</button>';
   }
-  return panel('Caminadora',body);
+  return panel('Caminadora',body + (active ? '' : treadmillAgenda(s.plans?.[date],date)));
 }
 function treadmillAction(action, target) {
   const date = day(), active = treadmillOpen();
@@ -1493,4 +1493,39 @@ function treadmillAction(action, target) {
   } else if (action === 'treadmill-remove' && active.treadmillPhase === 'remove') {active.done=true;active.doneDate=date;active.treadmillPhase='closed';}
   else return false;
   return true;
+}
+
+// Selecciona huecos reales sin modificar la jornada laboral ni sus descansos.
+// La propuesta es derivada del plan: no crea misiones ni contabiliza trabajo adicional.
+function treadmillSlots(plan, date, now) {
+  const goal = treadmillGoal(dayPreferences(date));
+  if (!plan || !goal || date < day() || treadmillOpen()) return [];
+  let remaining = goal - treadmillMinutes(date);
+  if (remaining < 30) return [];
+  const busy = [...plan.items.filter(i=>!i.unscheduled && i.status !== 'skipped').map(i=>[i.start,i.end]),
+    ...googleBlocks(date).map(e=>[e.start,e.end]),
+    ...Object.keys(s.restSlots || {}).filter(k=>k.startsWith(date+':') && s.restSlots[k]).map(k=>k.split(':').slice(1).map(Number))];
+  const free = (a,b) => a >= Math.max(now,plan.start) && b <= plan.end && !busy.some(([x,y])=>x<b && y>a);
+  const work = plan.items.filter(i=>i.status==='pending' && !i.run && !i.unscheduled && isAutoWork(s.tasks.find(t=>t.id===i.taskId)))
+    .sort((a,b)=>a.start-b.start);
+  const slots=[];
+  for(const item of work) {
+    if(remaining<30 || slots.length>=3) break;
+    const start=item.start, end=item.end;
+    const duration=end-start;
+    if(duration<30 || duration>60 || duration>remaining+15) continue;
+    const setup=start-3;
+    const previousEnd=busy.filter(([a,b])=>b<=setup).reduce((last,[a,b])=>Math.max(last,b),plan.start);
+    if(!free(setup,start) || protectedWorkGap(plan,date,previousEnd,start)>setup) continue;
+    const nextStart=busy.filter(([a,b])=>a>=end).reduce((first,[a,b])=>Math.min(first,a),plan.end);
+    const remove=protectedWorkGap(plan,date,end,nextStart);
+    if(!free(remove,remove+3) || slots.some(slot=>slot.remove+3>setup)) continue;
+    slots.push({setup,start,end,remove,minutes:duration});
+    remaining-=duration;
+  }
+  return slots;
+}
+function treadmillAgenda(plan,date) {
+  const slots=treadmillSlots(plan,date,date===day()?nowMinutes():plan.start);
+  return slots.map(slot=>'<div class="notice"><strong>Caminadora · propuesta de '+slot.minutes+' min</strong><br><small>'+clock(slot.setup)+'–'+clock(slot.start)+' · Colocar (3 min)<br>'+clock(slot.start)+'–'+clock(slot.end)+' · Caminar durante el trabajo<br>'+clock(slot.remove)+'–'+clock(slot.remove+3)+' · Retirar (3 min)</small></div>').join('');
 }
