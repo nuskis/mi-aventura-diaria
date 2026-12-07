@@ -29,34 +29,35 @@ function baseActivityCatalog() {
 
 // ===== APRENDIZAJE DE ACTIVIDADES DOMÉSTICAS
 // Respeta las duraciones configuradas manualmente y el contexto de la actividad.
+// Una realización completa aporta una sola muestra, incluso si se repartió en varios días.
+function completedActivityMinutes(task, item) {
+  const steps = item.actualSteps;
+  if (!Array.isArray(steps) || steps.length !== 1 || steps[0].outcome) return null;
+  const step = steps[0];
+  if (!Number.isFinite(step.start) || !Number.isFinite(step.end) || step.end < step.start) return null;
+  const records = task.continuation?.records || [];
+  if (records.some(record => !Number.isFinite(record.elapsed) || record.elapsed < 0 ||
+      record.steps?.some(step => step.outcome))) return null;
+  const finalMinutes = netSpans(step.start, step.end, item.actualPauses || [])
+    .reduce((sum, [a, b]) => sum + b - a, 0);
+  return records.reduce((sum, record) => sum + record.elapsed, finalMinutes);
+}
 function learnedActivityMinutes(key, base, d) {
-  let ctx = dayPreferences(d).context,
-    ids = new Set(
-      s.tasks
-        .filter((t) => t.optionalKey === key && t.done && t.optionalContext === ctx)
-        .map((t) => t.id)
-    );
-  let samples = Object.entries(s.plans || {})
+  const ctx = dayPreferences(d).context;
+  const tasks = new Map(s.tasks.filter(t => t.optionalKey === key && t.done &&
+    t.optionalContext === ctx).map(t => [t.id, t]));
+  const seen = new Set();
+  const samples = Object.entries(s.plans || {})
     .filter(([date]) => date < d)
     .sort(([a], [b]) => b.localeCompare(a))
     .slice(0, 30)
-    .flatMap(([date, p]) =>
-      p.items
-        .filter(
-          (i) =>
-            ids.has(i.taskId) &&
-            i.status === 'done' &&
-            i.actualSteps?.length === 1 &&
-            !i.actualSteps[0].outcome
-        )
-        .map((i) => {
-          let x = i.actualSteps[0];
-          return netSpans(x.start, x.end, i.actualPauses || []).reduce(
-            (sum, [a, b]) => sum + b - a,
-            0
-          );
-        })
-    );
+    .flatMap(([date, plan]) => plan.items.flatMap(item => {
+      const task = tasks.get(item.taskId);
+      if (!task || seen.has(task.id) || item.status !== 'done' || task.doneDate !== date) return [];
+      seen.add(task.id);
+      const minutes = completedActivityMinutes(task, item);
+      return minutes === null ? [] : [minutes];
+    }));
   return learnedStepMinutes(samples, base);
 }
 function activityCatalog(d = day()) {
@@ -67,7 +68,7 @@ function activityCatalog(d = day()) {
         p?.mins == null &&
         x[2] === 'Casa' &&
         x[4] !== 'conditional' &&
-        !/lavadora|tender-la-ropa|recoger-la-ropa-seca|animales|arenero|comederos|^aspirar-el-(salon|dormitorio)$/.test(x[0])
+        !/lavadora|tender-la-ropa|recoger-la-ropa-seca|animales|arenero|comederos/.test(x[0])
           ? learnedActivityMinutes(x[0], base, d)
           : base;
     if(x[0]==='cambiar-las-sabanas' && mattressDue(d)) mins+=10;
@@ -86,6 +87,7 @@ function optionalChoices(d, cat, mins, n = d === day() ? nowMinutes() : 0, ignor
     catalog.filter(
       (x) =>
         !cycleBound(x) &&
+        domesticFirstProposalReady(x, d, catalog) &&
         !(typeof homeCareActivity==='function'&&homeCareActivity(x[0])&&l.context!=='Valladolid') &&
         !(x[0]==='revisar-el-estado-de-las-plantas'&&typeof domesticPendingEquivalent==='function'&&domesticPendingEquivalent(x,d,l.context)) &&
         !(typeof textileStillRemoved==='function'&&textileStillRemoved(x[0],d,l.context)) &&

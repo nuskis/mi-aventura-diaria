@@ -166,3 +166,5 @@ Los eventos importados de Google se consultan como compromisos de calendario.
 - En Valladolid, las tareas domésticas consecutivas de prioridad comparable favorecen la habitación de la actividad inmediatamente anterior. Se deduce del horario, no de sensores ni localización física. Las dependencias y prioridades superiores prevalecen; la agrupación no prolonga huecos ni invade pausas laborales.
 
 - En el relleno de huecos domésticos se puede reservar una limpieza después de su preparación ya programada en el mismo día y ubicación. La ejecución y la finalización siguen exigiendo la preparación completada. Si se aplaza u omite, el reajuste vuelve a comprobar la dependencia.
+
+- El aprendizaje doméstico suma sesiones cronometradas de una misma realización completa, excluyendo pausas y registros sin tiempo real. Las primeras propuestas periódicas no urgentes se distribuyen en ciclos estables de hasta siete días sin modificar el historial; los requisitos vencidos, cuidados esenciales y prioridades altas quedan exentos.

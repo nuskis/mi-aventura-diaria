@@ -1211,6 +1211,19 @@ function opportunityLast(x, d) {
     .sort();
   return all.at(-1);
 }
+// Distribuye las primeras propuestas periódicas por fechas estables, sin inventar historial.
+// Las necesidades frecuentes, los requisitos vencidos y las prioridades altas no esperan.
+function domesticFirstProposalReady(activity, date, catalog) {
+  const [key, , category, , type, frequency] = activity;
+  if (category !== 'Casa' || type !== 'periodic' || frequency <= 3 ||
+      homeCareActivity(key) || s.activityPrefs?.[key]?.priority === 'alta' ||
+      opportunityLast(activity, date) || floorPredecessorDue(key, date, catalog) ||
+      surfacePredecessorDue(key, date, catalog)) return true;
+  const cycle = Math.min(7, Math.max(2, Math.ceil(frequency / 3)));
+  const dayIndex = Math.floor(Date.parse(date + 'T00:00:00Z') / 86400000);
+  const phase = Math.floor(opportunityRandom(key) * cycle);
+  return ((dayIndex % cycle) + cycle) % cycle === phase;
+}
 function opportunityAge(x, d) {
   let last = opportunityLast(x, d);
   return last

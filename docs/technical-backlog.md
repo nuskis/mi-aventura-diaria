@@ -237,3 +237,6 @@ si la plataforma existente permite resolver el cambio.
 
 ### 0.17.78 · Previsión de dependencias domésticas
 - La agrupación existente se conserva. El relleno de huecos admite predecesoras programadas antes del hueco, sin relajar los bloqueos de ejecución. Pendiente comprobar aprendizaje de continuaciones y exclusiones de actividades con pasos variables.
+
+### 0.17.79 · Duraciones y primeras propuestas
+- Reutiliza registros de continuación para aprender una única duración por realización completa. Habilita aprendizaje de aspirado de salón y dormitorio; mantiene exclusiones de fases variables. Distribuye primeras propuestas periódicas por ciclos estables sin crear datos ficticios. Pendiente validación integral de carga doméstica.

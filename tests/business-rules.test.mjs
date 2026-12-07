@@ -242,3 +242,24 @@ test('Room grouping prefers comparable chores and preserves higher priority', ()
   assert.equal(cluster([dependency,kitchen],date,'cocina',['Casa']),null);
   assert.equal(cluster([bedroom,kitchen],date,'',['Casa']),null);
 });
+
+// Las sesiones parciales se suman sin contar pausas ni inventar tiempos sin cronómetro.
+test('Domestic learning includes timed continuations and rejects incomplete timing',()=>{
+  const netSpans=loadFunction('js/execution.js','netSpans');
+  const duration=loadFunction('js/activities.js','completedActivityMinutes',{netSpans});
+  const item={actualSteps:[{start:100,end:115}],actualPauses:[{start:105,end:110}]};
+  assert.equal(duration({continuation:{records:[{elapsed:8},{elapsed:7}]}},item),25);
+  assert.equal(duration({continuation:{records:[{elapsed:null}]}},item),null);
+  assert.equal(duration({},item),10);
+  assert.equal(duration({},{}),null);
+});
+test('First periodic domestic proposals are staggered without changing history',()=>{
+  const ready=loadFunction('js/household-catalog.js','domesticFirstProposalReady',{
+    s:{activityPrefs:{}},homeCareActivity:()=>false,opportunityLast:()=>null,
+    floorPredecessorDue:()=>false,surfacePredecessorDue:()=>false,opportunityRandom:()=>0.5
+  });
+  const activity=['salon-clean-lights','Lámparas','Casa',10,'periodic',90];
+  const dates=Array.from({length:7},(_,i)=>'2026-12-0'+(i+1));
+  assert.equal(dates.filter(date=>ready(activity,date,[])).length,1);
+  assert.equal(dates.filter(date=>ready(['daily','Diaria','Casa',5,'periodic',2],date,[])).length,7);
+});
