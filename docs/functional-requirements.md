@@ -65,3 +65,11 @@ silenciosa en desconexiones, cierres de sesión, restauraciones y conflictos ent
 - Energía baja: imprescindible y alguna tarea pequeña.
 - Dependencias en un bloque o separadas según huecos; conservar orden físico y ubicación.
 - Escalonar primeras propuestas de actividades sin historial, sin inventar fechas de realización.
+
+## Segunda revisión funcional
+- Cesto: seleccionar tipo de ropa que necesita lavado, manteniendo estimación orientativa. Si la ropa no está seca, elegir cuándo volver a comprobarla.
+- Sábanas, toallas, mantas, alfombrillas y textiles de animales: sustituir por recambios al retirar los usados, lavar y guardar; sin reposición posterior. Cortinas sin recambio: misión de reposición independiente. Mantener claves históricas.
+- Limpieza: misiones independientes agrupadas por estancia en horario. Si no hace falta limpiar, registrar revisión y reiniciar frecuencia sin aprender una duración de limpieza ficticia.
+- Regreso de Mataró: distribución automática sin revisión general obligatoria. Energía baja: imprescindibles y adicionales según huecos y ganas. Proteger ocio salvo necesidad imprescindible.
+- Aprender duración tras varias realizaciones. Registrar actividad espontánea, reiniciar frecuencia y reajustar día.
+- Hecho en parte: retomar según prioridad incluso otro día, experiencia RPG íntegra al finalizar.

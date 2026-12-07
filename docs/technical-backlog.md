@@ -223,3 +223,6 @@ si la plataforma existente permite resolver el cambio.
 
 ### Revisión funcional de lavandería
 - La usuaria sustituye la decisión de ciclos simultáneos por un único ciclo activo hasta guardar la ropa. Se conserva el motor actual de fases; se descarta la refactorización de ciclos independientes. Siguen pendientes la revisión del cesto, disponibilidad de secado y comprobaciones de aplazamiento.
+
+### 0.17.74 · Recambios textiles y segunda revisión funcional
+- Mantiene las claves históricas y orígenes de lavado, cambia etiquetas a sustitución de recambios y elimina nuevas propuestas de reposición de mantas, alfombrillas y textiles de animales. Conserva reposición independiente de cortinas. No elimina tareas antiguas ni historial. Pendiente revisar propuestas antiguas de reposición ya generadas, y aplicar las restantes decisiones funcionales.

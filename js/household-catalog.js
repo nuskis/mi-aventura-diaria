@@ -80,7 +80,7 @@ const reviewedRoomActivities = [
   ["salon-clean-under-sofa","Limpiar debajo del sofá · salón","Casa",10,"periodic",30],
   ["salon-clean-radiator","Limpiar los radiadores · salón","Casa",15,"periodic",90],
   ["salon-wash-curtains","Retirar cortinas para lavar · salón","Casa",20,"periodic",180],
-  ["salon-wash-blankets","Retirar mantas del sofá para lavar · salón","Casa",5,"periodic",30],
+  ["salon-wash-blankets","Cambiar mantas del sofá · salón","Casa",5,"periodic",30],
   ["salon-organize-shelves","Organizar las estanterías · salón","Casa",10,"periodic",15],
   ["salon-organize-sideboard","Organizar el interior del aparador · salón","Casa",15,"periodic",30],
   ["salon-organize-tv","Organizar el mueble TV · salón","Casa",10,"periodic",30],
@@ -125,7 +125,7 @@ const reviewedRoomActivities = [
   ["bano-empty-bin","Vaciar la papelera · baño","Casa",5,"periodic",3],
   ["bano-clean-screen","Limpiar la mampara · baño","Casa",10,"periodic",7],
   ["bano-clean-towel-rack","Limpiar el toallero · baño","Casa",5,"periodic",15],
-  ["bano-wash-mat","Retirar alfombrilla para lavar · baño","Casa",5,"periodic",7],
+  ["bano-wash-mat","Cambiar alfombrilla · baño","Casa",5,"periodic",7],
   ["bano-clean-shelves","Limpiar las estanterías abiertas · baño","Casa",10,"periodic",7],
   ["bano-clean-sill","Limpiar el alféizar · baño","Casa",5,"periodic",7],
   ["bano-clean-bin","Limpiar la papelera · baño","Casa",5,"periodic",15],
@@ -338,7 +338,7 @@ const legacyOpportunityCatalog = [
   ['recoger-cables-y-cargadores', 'Recoger cables y cargadores', 'Casa', 15, 'periodic', 30],
   ['ordenar-la-entrada-de-casa', 'Ordenar la entrada de casa', 'Casa', 15, 'periodic', 30],
   ['lavar-mantas-y-textiles', 'Lavar mantas y textiles', 'Casa', 15, 'periodic', 30],
-  ['pet-textiles-for-wash','Retirar camas y mantas de animales para lavar','Casa',5,'periodic',30],
+  ['pet-textiles-for-wash','Cambiar camas y mantas de animales','Casa',5,'periodic',30],
   ['planchar-ropa-pendiente','Planchar ropa pendiente','Casa',15,'conditional',7],
   ['limpiar-la-lavadora', 'Limpiar la lavadora', 'Casa', 15, 'periodic', 30],
   ['ordenar-productos-de-limpieza', 'Ordenar productos de limpieza', 'Casa', 15, 'periodic', 30],
@@ -1675,7 +1675,7 @@ function confirmLaundryCompletion(task,date) {
 }
 
 // Los textiles retirados vuelven a su sitio solo tras terminar la colada que los contiene.
-const textileReturnRules={'salon-wash-curtains':['Volver a colocar cortinas · salón',15],'despacho-wash-curtains':['Volver a colocar cortinas · despacho',15],'salon-wash-blankets':['Colocar mantas limpias · salón',5],'bano-wash-mat':['Colocar alfombrilla limpia · baño',5],'pet-textiles-for-wash':['Colocar camas y mantas limpias de animales',5]};
+const textileReturnRules={'salon-wash-curtains':['Volver a colocar cortinas · salón',15],'despacho-wash-curtains':['Volver a colocar cortinas · despacho',15]};
 function textileReturnNeeds(date,context) {
   const rows=s.tasks.filter(t=>t.done&&t.doneDate<=date&&t.optionalContext===context&&['poner-una-lavadora','guardar-la-colada'].includes(t.optionalKey)).map(t=>({task:t,end:s.plans?.[t.doneDate]?.items.find(i=>i.taskId===t.id&&i.status==='done')?.end??t.manualEnd??0})).sort((a,b)=>a.task.doneDate.localeCompare(b.task.doneDate)||a.end-b.end);
   let wash=null;const ready=new Set();
