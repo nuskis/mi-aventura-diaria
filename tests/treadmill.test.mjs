@@ -5,6 +5,7 @@ import {readFileSync} from 'node:fs';
 const source=readFileSync('js/planning.js','utf8');
 const context=vm.createContext({s:{context:'Valladolid',tasks:[]}, day:()=> '2026-12-07', dayPreferences:()=>({context:'Valladolid',workToday:true,energy:'Media'}),uid:()=> 'session',prompt:()=> '0',Date});
 vm.runInContext(source.slice(source.indexOf('function treadmillGoal(')),context);
+context.googleEvents=()=>[];context.workSpans=()=>[];context.unionWorkMinutes=spans=>spans.reduce((sum,[a,b])=>sum+b-a,0);
 test('Caminadora: objetivo adaptable y ubicación',()=>{assert.equal(vm.runInContext("treadmillGoal({context:'Valladolid',workToday:true,energy:'Media'})",context),90);assert.equal(vm.runInContext("treadmillGoal({context:'Mataró',workToday:true})",context),0);assert.equal(vm.runInContext("treadmillGoal({context:'Valladolid',workToday:false})",context),0);});
 test('Caminadora: ciclo paralelo, sin duplicados',()=>{const run=a=>vm.runInContext("treadmillAction('"+a+"',45)",context);assert.equal(run('treadmill-setup'),true);assert.equal(run('treadmill-setup'),false);assert.equal(run('treadmill-start'),true);assert.equal(run('treadmill-stop'),true);assert.equal(run('treadmill-remove'),true);assert.equal(context.s.tasks[0].done,true);});
 
@@ -45,4 +46,9 @@ context.prompt=()=>{throw new Error('No debe abrir una ventana emergente');};
 assert.equal(vm.runInContext("treadmillClock(125)",context),'02:05');
 assert.equal(vm.runInContext("treadmillAction('treadmill-stop')",context),true);
 assert.equal(context.s.tasks[0].treadmillMinutes,2);assert.ok(context.s.tasks[0].treadmillSeconds>=125);
+});
+
+test('La caminadora integrada cuenta únicamente intersecciones con trabajo efectivo',()=>{
+const base=new Date('2026-12-07T00:00:00').getTime();context.workSpans=()=>[[540,570],[580,600],[620,650]];context.session={treadmillStarted:base+550*60000,treadmillStopped:base+630*60000,treadmillIntegrated:true};
+assert.equal(vm.runInContext("treadmillIntegratedMinutes(session,day())",context),50);
 });

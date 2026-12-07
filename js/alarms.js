@@ -32,7 +32,7 @@ function alarmEvents(p, d, n, previous) {
   // Solo avisa de sesiones que la usuaria ha iniciado realmente.
   const session = typeof treadmillOpen === 'function' ? treadmillOpen() : null;
   if (session?.treadmillPhase === 'walking' && session.date === d &&
-      Date.now() >= session.treadmillStarted + session.treadmillTarget * 60000) {
+      (session.treadmillIntegrated ? treadmillMinutes(d)>=treadmillGoal(dayPreferences(d)) : Date.now() >= session.treadmillStarted + session.treadmillTarget * 60000)) {
     out.push({key:'finish:treadmill:'+session.id+':'+session.treadmillStarted, at:n,
       text:'Tiempo previsto terminado: caminadora', type:'finish'});
   }

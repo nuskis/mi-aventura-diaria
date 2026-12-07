@@ -155,3 +155,7 @@ si la plataforma existente permite resolver el cambio.
 ### 0.17.56 · Temporizador de caminadora
 - Reloj en segundos actualizado desde el intervalo existente; cierre sin diálogo del navegador y registro automático del tiempo transcurrido. No mide movimiento físico real.
 - Pendiente: pausa y ajuste manual de sesiones, sincronización real, sesiones de días anteriores.
+
+### 0.17.57 · Caminadora como estado laboral
+- Integra controles en trabajo efectivo, etiqueta en bloque laboral, intersección de intervalos de trabajo con colocación, conserva registros anteriores. Elimina panel independiente.
+- Pendiente: convertir preparación/retirada en misiones ejecutables completas, comprobar migración de sesiones antiguas y sincronización real.
