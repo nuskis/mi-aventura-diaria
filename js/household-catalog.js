@@ -1692,3 +1692,12 @@ function plantReviewFrequency(date){const month=Number(date.slice(5,7));return [
 // Los cuidados de seres vivos pertenecen a la vivienda habitual, no a otra ubicación.
 function homeCareActivity(key){return /^(pet-|cagadero-)|animales|arenero|comederos|arena-completamente|plantas/.test(key);}
 function domesticPendingEquivalent(activity,date,context){return s.tasks.some(t=>!t.done&&t.optionalContext===context&&equivalentActivity(activity,t)&&Object.values(s.plans||{}).some(p=>p.items.some(i=>i.taskId===t.id&&i.status==='pending'&&(i.run||t.continuation||t.carryContinuation||t.keepDate||i.deferUntil||(!t.autoGap&&t.date>=date)))));}
+
+// Solo mantenimiento periódico cuya necesidad puede comprobarse sin realizar la limpieza.
+function canReviewDomestic(task,item,date){
+  if(!task||!item||task.done||item.status!=='pending'||item.run||item.reservationOnly||item.actualSteps?.length||task.continuation||task.carryContinuation||date!==day()||task.optionalContext!==dayPreferences(date).context)return false;
+  const entry=opportunityCatalog.find(x=>x[0]===task.optionalKey);
+  return !!entry&&entry[2]==='Casa'&&entry[4]==='periodic'&&!homeCareActivity(entry[0])&&!textileLaundryTypes[entry[0]]&&!/lavadora|colada|planchar|revisar|review|organizar|ordenar|donar|suministros/.test(entry[0]);
+}
+function domesticReviewButton(item,date){const task=s.tasks.find(t=>t.id===item.taskId);return canReviewDomestic(task,item,date)?'<button data-action="plan-reviewed" data-id="'+esc(item.id)+'">Revisada · no necesaria</button>':'';}
+function markDomesticReviewed(task,item,date){if(!canReviewDomestic(task,item,date))return false;Object.assign(task,{done:true,doneDate:date,reviewedOnly:true});Object.assign(item,{status:'done',unscheduled:false,resolvedWithoutTime:true,reviewedOnly:true});return true;}

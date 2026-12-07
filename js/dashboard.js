@@ -130,7 +130,7 @@ function currentActivityOptions(i) {
   const move = nextDayActivityButton(i);
   const complete = '<button data-action="plan-done" data-id="' + id + '">✓ Hecho</button>';
   return '<details class="slot-more current-options"><summary>Opciones</summary><div class="actions">' +
-    complete + continuationControls(i) + defer + omit + move + retire + '</div></details>';
+    complete + domesticReviewButton(i,day()) + continuationControls(i) + defer + omit + move + retire + '</div></details>';
 }
 
 function currentActivityCard(item, date) {

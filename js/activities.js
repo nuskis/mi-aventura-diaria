@@ -33,7 +33,7 @@ function learnedActivityMinutes(key, base, d) {
   let ctx = dayPreferences(d).context,
     ids = new Set(
       s.tasks
-        .filter((t) => t.optionalKey === key && t.done && t.optionalContext === ctx)
+        .filter((t) => t.optionalKey === key && t.done && !t.reviewedOnly && t.optionalContext === ctx)
         .map((t) => t.id)
     );
   let samples = Object.entries(s.plans || {})
