@@ -232,3 +232,5 @@ si la plataforma existente permite resolver el cambio.
 
 ### 0.17.76 · Sin revisión del cesto
 - Retira la actividad de revisar el cesto y sus propuestas automáticas sin progreso; conserva historial y limpieza física del cesto. Mantiene selección de tipo al poner lavadora y estimación orientativa. Sustituye la decisión anterior de revisión del cesto.
+
+- Decisión posterior: el aplazamiento general resuelve la ropa húmeda. Se cierra este pendiente funcional sin desarrollo específico; comprobar únicamente que el mecanismo existente conserva la misión.
