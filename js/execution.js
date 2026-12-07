@@ -111,6 +111,7 @@ function executionStart(p, i, n, d) {
     return false;
   }
   if(typeof laundryStartAllowed==='function'&&!laundryStartAllowed(t,d,n)){alert('⚠️ No hay disponibilidad para atender esta lavadora al terminar.');return false;}
+  if(typeof laundryPreparationAllowed==='function'&&!laundryPreparationAllowed(t,d)){alert('⚠️ No hay tendedero disponible.');return false;}
   if (!laundryTaskReady(t, d, n)) {
     alert('⚠️ Antes debe terminar la fase anterior de la colada en esta ubicación.');
     return false;
@@ -171,6 +172,7 @@ function executionAdvance(p, i, n, d) {
   r.index++;
   if (r.index === r.steps.length) {
     const task=s.tasks.find(t=>t.id===i.taskId);
+    if(typeof confirmLaundryCompletion==='function'&&!confirmLaundryCompletion(task,d)){r.index--;r.actual.pop();return false;}
     if(task?.treadmillMission && !completeTreadmillMission(task,d)) {r.index--;r.actual.pop();return false;}
     i.actualSteps = r.actual;
     i.actualPauses = r.pauses || [];

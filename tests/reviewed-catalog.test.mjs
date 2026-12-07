@@ -92,3 +92,12 @@ assert.equal(vm.runInContext("laundryNextPhase({key:'recoger-la-ropa-seca',mode:
 assert.equal(vm.runInContext("laundryNextPhase({key:'recoger-la-ropa-seca'})",context),'guardar-la-colada');
 assert.equal(vm.runInContext("laundryEarliest('recoger-la-ropa-seca','2026-12-08',{key:'vaciar-secadora',mode:'mixed',date:'2026-12-07',end:800,airReady:{date:'2026-12-07',end:600}})",context),600);
 });
+
+test('Los textiles domésticos generan necesidades y la disponibilidad de tendederos es explícita',()=>{
+context.s={tasks:[],laundryRacks:{Valladolid:{inside:false,outside:false}}};context.dayPreferences=()=>({context:'Valladolid'});context.weatherDay=()=>({rain:80,max:8});
+assert.equal(vm.runInContext("laundryRackRecommendation('2026-12-07')",context),null);
+context.s.laundryRacks.Valladolid.inside=true;assert.equal(vm.runInContext("laundryRackRecommendation('2026-12-07')",context),'inside');
+assert.equal(vm.runInContext("laundryDryingDelay('2026-12-07','inside')",context),2880);
+assert.equal(vm.runInContext("opportunityCatalog.some(x=>x[0]==='salon-wash-curtains')",context),true);
+assert.equal(vm.runInContext("textileLaundryTypes['pet-textiles-for-wash']",context),'pets');
+});

@@ -194,3 +194,7 @@ si la plataforma existente permite resolver el cambio.
 
 ### 0.17.66 · Lavadora-secadora integrada
 - Lavado y secado automático en un solo aparato, sin traslado ni filtro de secadora independiente supuesto. Ciclo combinado separa textiles y activa secado. Estimación provisional 60 min lavado y 120 min secado; no son especificaciones del modelo. Ciclo único conserva bloqueo de otra colada. Prueba móvil actualizada para doblado.
+
+### 0.17.67 · Textiles, tendederos y secado confirmado
+- Retirada de mantas, cortinas, alfombrilla y textiles de animales como origen de necesidad de lavado. Disponibilidad manual de dos tendederos, plazo orientativo 24–48 h según clima exterior, confirmación de ropa seca y planchado bajo demanda.
+- Pendiente: reinstalación de textiles retirados, ajuste de disponibilidad por trayectos y ocupación real, controles fuera de misión de lavado, prueba de navegador. Sin sensor de humedad interior.

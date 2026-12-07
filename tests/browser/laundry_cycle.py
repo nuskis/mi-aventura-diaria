@@ -9,6 +9,7 @@ with sync_playwright() as playwright:
     browser = playwright.chromium.launch(executable_path=environ.get('PLAYWRIGHT_CHROMIUM_EXECUTABLE'), args=['--no-sandbox'])
     page = browser.new_page(viewport={'width': 390, 'height': 844}, is_mobile=True, has_touch=True)
     errors = []
+    page.on('dialog', lambda dialog: dialog.accept())
     page.on('pageerror', lambda error: errors.append(str(error)))
     def asset(route):
         url = route.request.url

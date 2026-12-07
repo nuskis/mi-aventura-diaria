@@ -32,8 +32,8 @@ const reviewedRoomActivities = [
   ["salon-clean-window","Limpiar los cristales · salón","Casa",15,"periodic",30],
   ["salon-clean-under-sofa","Limpiar debajo del sofá · salón","Casa",10,"periodic",30],
   ["salon-clean-radiator","Limpiar los radiadores · salón","Casa",15,"periodic",90],
-  ["salon-wash-curtains","Lavar las cortinas · salón","Casa",20,"periodic",180],
-  ["salon-wash-blankets","Lavar las mantas del sofá · salón","Casa",5,"periodic",30],
+  ["salon-wash-curtains","Retirar cortinas para lavar · salón","Casa",20,"periodic",180],
+  ["salon-wash-blankets","Retirar mantas del sofá para lavar · salón","Casa",5,"periodic",30],
   ["salon-organize-shelves","Organizar las estanterías · salón","Casa",10,"periodic",15],
   ["salon-organize-sideboard","Organizar el interior del aparador · salón","Casa",15,"periodic",30],
   ["salon-organize-tv","Organizar el mueble TV · salón","Casa",10,"periodic",30],
@@ -78,7 +78,7 @@ const reviewedRoomActivities = [
   ["bano-empty-bin","Vaciar la papelera · baño","Casa",5,"periodic",3],
   ["bano-clean-screen","Limpiar la mampara · baño","Casa",10,"periodic",7],
   ["bano-clean-towel-rack","Limpiar el toallero · baño","Casa",5,"periodic",15],
-  ["bano-wash-mat","Lavar la alfombrilla del baño · baño","Casa",5,"periodic",7],
+  ["bano-wash-mat","Retirar alfombrilla para lavar · baño","Casa",5,"periodic",7],
   ["bano-clean-shelves","Limpiar las estanterías abiertas · baño","Casa",10,"periodic",7],
   ["bano-clean-sill","Limpiar el alféizar · baño","Casa",5,"periodic",7],
   ["bano-clean-bin","Limpiar la papelera · baño","Casa",5,"periodic",15],
@@ -117,7 +117,7 @@ const reviewedRoomActivities = [
   ["despacho-clean-bin","Limpiar la papelera · despacho","Casa",5,"periodic",30],
   ["despacho-clean-window","Limpiar la ventana · despacho","Casa",10,"periodic",30],
   ["despacho-clean-radiator","Limpiar el radiador · despacho","Casa",10,"periodic",90],
-  ["despacho-wash-curtains","Lavar las cortinas · despacho","Casa",20,"periodic",180],
+  ["despacho-wash-curtains","Retirar cortinas para lavar · despacho","Casa",20,"periodic",180],
   ["despacho-organize-drawer","Organizar un cajón del escritorio · despacho","Casa",10,"periodic",15],
   ["despacho-organize-section","Organizar una sección de un armario · despacho","Casa",15,"periodic",30],
   ["despacho-organize-shelf","Organizar una balda de las estanterías · despacho","Casa",10,"periodic",15],
@@ -134,8 +134,8 @@ const reviewedRoomActivities = [
   ["cagadero-shake-mats","Sacudir las alfombrillas · cagadero","Casa",5,"periodic",2],
 ];
 const integratedRoomActivityKeys = new Set(['salon-vacuum-rug','dormitorio-vacuum-rug','dormitorio-vacuum-mattress']);
-const pendingRoomActivityKeys = new Set(["salon-wash-curtains","salon-wash-blankets","bano-wash-mat","despacho-wash-curtains","cagadero-wash-tray"]);
-const retiredRoomActivityKeys = new Set(["dar-pequenos-paseos-durante-el-teletrabajo","recoger-objetos-cocina","recoger-objetos-salon","recoger-objetos-dormitorio","recoger-objetos-vestidor","recoger-objetos-bano","recoger-objetos-entrada","recoger-objetos-despacho","recoger-objetos-cagadero","ordenar-las-mesillas","organizar-el-armario","organizar-un-cajon","limpiar-pequenos-electrodomesticos","limpiar-los-frentes-de-los-muebles","limpiar-cristales","ordenar-estanterias","recoger-cables-y-cargadores","reponer-productos-de-higiene","ordenar-cosmeticos","limpiar-radiadores","organizar-un-pequeno-espacio-olvidado","ordenar-productos-de-limpieza"]);
+const pendingRoomActivityKeys = new Set(["cagadero-wash-tray"]);
+const retiredRoomActivityKeys = new Set(["lavar-mantas-y-textiles","dar-pequenos-paseos-durante-el-teletrabajo","recoger-objetos-cocina","recoger-objetos-salon","recoger-objetos-dormitorio","recoger-objetos-vestidor","recoger-objetos-bano","recoger-objetos-entrada","recoger-objetos-despacho","recoger-objetos-cagadero","ordenar-las-mesillas","organizar-el-armario","organizar-un-cajon","limpiar-pequenos-electrodomesticos","limpiar-los-frentes-de-los-muebles","limpiar-cristales","ordenar-estanterias","recoger-cables-y-cargadores","reponer-productos-de-higiene","ordenar-cosmeticos","limpiar-radiadores","organizar-un-pequeno-espacio-olvidado","ordenar-productos-de-limpieza"]);
 const legacyOpportunityCatalog = [
   ['guardar-ropa-en-el-armario', 'Guardar ropa en el armario', 'Casa', 5, 'habitual', 1],
   ['vaciar-el-escurridor', 'Vaciar el escurridor', 'Casa', 5, 'habitual', 1],
@@ -289,6 +289,8 @@ const legacyOpportunityCatalog = [
   ['recoger-cables-y-cargadores', 'Recoger cables y cargadores', 'Casa', 15, 'periodic', 30],
   ['ordenar-la-entrada-de-casa', 'Ordenar la entrada de casa', 'Casa', 15, 'periodic', 30],
   ['lavar-mantas-y-textiles', 'Lavar mantas y textiles', 'Casa', 15, 'periodic', 30],
+  ['pet-textiles-for-wash','Retirar camas y mantas de animales para lavar','Casa',5,'periodic',30],
+  ['planchar-ropa-pendiente','Planchar ropa pendiente','Casa',15,'conditional',7],
   ['limpiar-la-lavadora', 'Limpiar la lavadora', 'Casa', 15, 'periodic', 30],
   ['ordenar-productos-de-limpieza', 'Ordenar productos de limpieza', 'Casa', 15, 'periodic', 30],
   [
@@ -1342,13 +1344,13 @@ function laundryState(d) {
       .map((t) => {
         let p = s.plans?.[t.doneDate],
           i = p?.items.find((i) => i.taskId === t.id && i.status === 'done');
-        return { key: t.optionalKey, date: t.doneDate, end: i?.end ?? t.manualEnd ?? 0, mode:t.laundryDryingMode, type:t.laundryType };
+        return { key: t.optionalKey, date: t.doneDate, end: i?.end ?? t.manualEnd ?? 0, mode:t.laundryDryingMode, type:t.laundryType, rack:t.laundryRack, dryDelay:t.laundryDryDelay, id:t.id };
       })
       .sort((a, b) => a.date.localeCompare(b.date) || a.end - b.end);
   const last=rows.at(-1);
   if(!last)return last;
   const wash=rows.findLast(r=>r.key==='poner-una-lavadora');
-  if(wash?.mode){last.mode=wash.mode;last.type=wash.type;const mixed=rows.findLast(r=>r.key==='poner-secadora-y-tender'&&(r.date>wash.date||r.date===wash.date&&r.end>=wash.end));if(mixed)last.airReady={date:mixed.date,end:mixed.end};}
+  if(wash?.mode){last.mode=wash.mode;last.type=wash.type;const mixed=rows.findLast(r=>r.key==='poner-secadora-y-tender'&&(r.date>wash.date||r.date===wash.date&&r.end>=wash.end));if(mixed)last.airReady={date:mixed.date,end:mixed.end,delay:mixed.dryDelay};}
   return last;
 }
 function laundryNextPhase(last) {
@@ -1359,11 +1361,12 @@ function laundryNextPhase(last) {
 function laundryEarliest(key, date, last = laundryState(date)) {
   const rule = Object.hasOwn(laundryDependencies, key) ? laundryDependencies[key] : null;
   if (!rule || !last || laundryNextPhase(last)!==key) return null;
-  if(key==='recoger-la-ropa-seca'&&last.mode==='mixed'&&last.airReady){const elapsed=(Date.parse(date)-Date.parse(last.airReady.date))/86400000;return Math.max(0,last.airReady.end+1440-elapsed*1440,last.end-(Date.parse(date)-Date.parse(last.date))/86400000*1440);}
+  if(key==='recoger-la-ropa-seca'&&last.mode==='mixed'&&last.airReady){const elapsed=(Date.parse(date)-Date.parse(last.airReady.date))/86400000;return Math.max(0,last.airReady.end+(last.airReady.delay||1440)-elapsed*1440,last.end-(Date.parse(date)-Date.parse(last.date))/86400000*1440);}
   const elapsedDays = (Date.parse(date) - Date.parse(last.date)) / 86400000;
-  return Math.max(0, last.end + (key==='vaciar-secadora'&&last.key==='poner-una-lavadora'?180:rule.delay) - elapsedDays * 1440);
+  return Math.max(0, last.end + (key==='vaciar-secadora'&&last.key==='poner-una-lavadora'?180:key==='recoger-la-ropa-seca'?(last.dryDelay||1440):rule.delay) - elapsedDays * 1440);
 }
 function laundryReady(x, d, n) {
+  if(x[0]==='planchar-ropa-pendiente') return !!(s.laundryIroning?.[dayPreferences(d).context]);
   const earliest = laundryEarliest(x[0], d);
   return earliest !== null && n >= earliest;
 }
@@ -1378,6 +1381,7 @@ function laundryCoversWardrobe(date) {
 }
 
 function laundryTaskReady(task, date, minute) {
+  if(task?.optionalKey==='planchar-ropa-pendiente') return !!s.laundryIroning?.[task.optionalContext] && task.optionalContext===dayPreferences(date).context;
   if (!Object.hasOwn(laundryDependencies, task?.optionalKey)) return true;
   return task.optionalContext === dayPreferences(date).context &&
     laundryReady([task.optionalKey], date, minute);
@@ -1523,7 +1527,7 @@ function sheetChangeSteps(duration,includeMattress) {
 }
 
 // Las necesidades de lavado se derivan de textiles retirados y no de otra tarea de lavado duplicada.
-const textileLaundryTypes={'cambiar-las-sabanas':'sheets','cambiar-las-toallas':'towels','salon-wash-blankets':'household','bano-wash-mat':'household','salon-wash-curtains':'household','despacho-wash-curtains':'household'};
+const textileLaundryTypes={'cambiar-las-sabanas':'sheets','cambiar-las-toallas':'towels','salon-wash-blankets':'household','bano-wash-mat':'household','salon-wash-curtains':'household','despacho-wash-curtains':'household','pet-textiles-for-wash':'pets'};
 const laundryTypeNames={dark:'ropa oscura',white:'ropa blanca',color:'ropa de color',delicate:'ropa delicada',towels:'toallas',sheets:'sábanas',household:'textiles de casa',pets:'textiles de animales'};
 function pendingTextileLaundry(date,context) {
   const consumed=new Set(s.tasks.filter(t=>t.done&&t.doneDate<=date&&t.optionalKey==='poner-una-lavadora'&&t.optionalContext===context).flatMap(t=>t.laundrySources||[]));
@@ -1553,7 +1557,7 @@ function laundryAttendanceSlot(plan,date,finish,occupied=[],mode='air') {
 function laundryStartAllowed(task,date,minute) {
   if(task?.optionalKey!=='poner-una-lavadora') return true;
   const last=laundryState(date);
-  return task.optionalContext===dayPreferences(date).context&&(!last||last.key==='guardar-la-colada')&&laundryAttendanceSlot(s.plans?.[date],date,minute+(task.mins||5),[],task.laundryDryingMode);
+  return task.optionalContext===dayPreferences(date).context&&(!last||last.key==='guardar-la-colada')&&(task.laundryDryingMode==='dryer'||!!laundryRackRecommendation(date))&&laundryAttendanceSlot(s.plans?.[date],date,minute+(task.mins||5),[],task.laundryDryingMode);
 }
 function assignLaundryType(task,type,date) {
   if(!task||task.done||task.optionalKey!=='poner-una-lavadora'||!Object.hasOwn(laundryTypeNames,type)) return false;
@@ -1580,5 +1584,40 @@ function setLaundryDryingMode(task,mode,confirmed=false) {
 function laundryDryingControls(item,date) {
   const task=s.tasks.find(t=>t.id===item.taskId);
   if(task?.optionalKey!=='poner-una-lavadora'||item.run||item.status!=='pending'||date!==day())return '';
-  return '<small>'+esc(laundryDryingAdvice(task.laundryType,date))+'</small><div class="actions">'+[['air','Tender'],['dryer','Lavado + secado'],['mixed','Separar y secar']].filter(([key])=>key==='air'||laundryDryingEligible(task.laundryType)).map(([key,label])=>'<button data-action="laundry-drying" data-id="'+esc(task.id)+'" data-mode="'+key+'">'+label+((task.laundryDryingMode||'air')===key?' ✓':'')+'</button>').join('')+'</div>';
+  return laundryRackControls(date)+'<small>'+esc(laundryDryingAdvice(task.laundryType,date))+'</small><div class="actions">'+[['air','Tender'],['dryer','Lavado + secado'],['mixed','Separar y secar']].filter(([key])=>key==='air'||laundryDryingEligible(task.laundryType)).map(([key,label])=>'<button data-action="laundry-drying" data-id="'+esc(task.id)+'" data-mode="'+key+'">'+label+((task.laundryDryingMode||'air')===key?' ✓':'')+'</button>').join('')+'</div>';
+}
+
+// Disponibilidad declarada por la usuaria; la humedad exterior no equivale a humedad interior.
+function laundryRackAvailable(context,rack) {return s.laundryRacks?.[context]?.[rack]!==false;}
+function laundryRackRecommendation(date) {
+  const context=dayPreferences(date).context,w=typeof weatherDay==='function'?weatherDay(date):null;
+  if(laundryRackAvailable(context,'outside')&&w&&w.rain<30&&w.max>=12)return 'outside';
+  if(laundryRackAvailable(context,'inside'))return 'inside';
+  if(laundryRackAvailable(context,'outside'))return 'outside';
+  return null;
+}
+function laundryDryingDelay(date,rack) {
+  const w=typeof weatherDay==='function'?weatherDay(date):null;
+  if(rack==='outside'&&w&&w.rain<30&&w.max>=18)return 1440;
+  if(!w)return 1440;
+  return w.rain>=50||w.max<12?2880:1440;
+}
+function laundryPreparationAllowed(task,date) {
+  if(!['tender-la-ropa','poner-secadora-y-tender'].includes(task?.optionalKey))return true;
+  return !!laundryRackRecommendation(date);
+}
+function laundryRackControls(date) {
+  if(date!==day()||dayPreferences(date).context!=='Valladolid')return '';
+  const ctx=dayPreferences(date).context;
+  return '<details><summary>Disponibilidad de lavandería</summary><div class="actions">'+[['inside','Tendedero interior'],['outside','Tendedero exterior']].map(([key,label])=>'<button data-action="laundry-rack" data-rack="'+key+'">'+label+' · '+(laundryRackAvailable(ctx,key)?'Disponible':'Ocupado')+'</button>').join('')+'<button data-action="laundry-ironing">Planchado '+(s.laundryIroning?.[ctx]?'pendiente':'no necesario')+'</button></div></details>';
+}
+function confirmLaundryCompletion(task,date) {
+  if(!task)return true;
+  if(['recoger-la-ropa-seca','vaciar-secadora'].includes(task.optionalKey)&&!confirm('¿Está seca la ropa que vas a recoger? Si sigue húmeda, cancela y aplaza la misión.'))return false;
+  if(['tender-la-ropa','poner-secadora-y-tender'].includes(task.optionalKey)){
+    const rack=laundryRackRecommendation(date);if(!rack){alert('⚠️ No hay tendedero disponible.');return false;}
+    task.laundryRack=rack;task.laundryDryDelay=laundryDryingDelay(date,rack);
+  }
+  if(task.optionalKey==='planchar-ropa-pendiente')(s.laundryIroning??={})[task.optionalContext]=false;
+  return true;
 }

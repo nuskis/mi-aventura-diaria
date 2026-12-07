@@ -567,6 +567,16 @@ document.addEventListener('click', async (e) => {
     g = s.goals.find((g) => g.id === id),
     r = s.rewards.find((r) => r.id === id);
   switch (a) {
+    case 'laundry-rack': {
+      const ctx=dayPreferences(day()).context,rack=b.dataset.rack;
+      if(!['inside','outside'].includes(rack))return;
+      const available=laundryRackAvailable(ctx,rack);((s.laundryRacks??={})[ctx]??={})[rack]=!available;
+      if(s.plans?.[day()])reschedule(s.plans[day()],nowMinutes(),day());save();return;
+    }
+    case 'laundry-ironing': {
+      const ctx=dayPreferences(day()).context;(s.laundryIroning??={})[ctx]=!s.laundryIroning?.[ctx];
+      if(s.plans?.[day()])reschedule(s.plans[day()],nowMinutes(),day());save();return;
+    }
     case 'laundry-drying': {
       const task=s.tasks.find(t=>t.id===id),mode=b.dataset.mode;
       const confirmed=mode==='air'||confirm('¿Has comprobado que los textiles destinados a secadora son compatibles según sus etiquetas?');
@@ -1168,6 +1178,7 @@ document.addEventListener('click', async (e) => {
           alert('Finaliza los pasos de la actividad en curso.');
           return;
         }
+        if(typeof confirmLaundryCompletion==='function'&&!confirmLaundryCompletion(t0,planDate()))return;
         if(t0?.treadmillMission && !completeTreadmillMission(t0,planDate())) return;
         i.status = 'done';
         i.unscheduled = false;
@@ -1266,6 +1277,7 @@ document.addEventListener('click', async (e) => {
         alert('⚠️ Antes debe terminar la fase anterior de la colada en esta ubicación.');
         return;
       }
+      if(!t.done&&typeof confirmLaundryCompletion==='function'&&!confirmLaundryCompletion(t,day()))return;
       if(t.treadmillMission && (t.done || !completeTreadmillMission(t,day()))) return;
       t.done = !t.done;
       t.doneDate = t.done ? day() : null;

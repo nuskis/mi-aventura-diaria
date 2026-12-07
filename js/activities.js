@@ -95,6 +95,7 @@ function optionalChoices(d, cat, mins, n = d === day() ? nowMinutes() : 0, ignor
         (ignoreTime || (activityFitsTime(x, n) && weatherAllows(x, d, n))) &&
         !s.optionalDisabled?.includes(x[0]) &&
         (x[4] !== 'conditional' || laundryReady(x, d, n)) &&
+        !(x[0]==='planchar-ropa-pendiente' && !s.laundryIroning?.[l.context]) &&
         !(l.context !== 'Valladolid' && x[2] === 'Casa' && x[4] !== 'habitual') &&
         !(l.context === 'De viaje' && x[2] === 'Casa') &&
         (!['Baja', 'Agotada'].includes(l.energy) || x[3] <= 15) &&

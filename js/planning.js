@@ -1074,6 +1074,7 @@ function completedFallbackBreakfast(plan, date) {
 function activityDependencies(p, i, d, gymDeferred = false) {
   if (continuationBlocker(i)) return { blocked: true, earliest: 0 };
   const task = s.tasks.find((task) => task.id === i.taskId);
+  if(typeof laundryPreparationAllowed==='function'&&!laundryPreparationAllowed(task,d))return {blocked:true,earliest:0};
   if (typeof surfaceTaskReady === 'function' && !surfaceTaskReady(task, d)) return { blocked: true, earliest: 0 };
   if (typeof floorTaskReady === 'function' && !floorTaskReady(task, d)) return { blocked: true, earliest: 0 };
   if (Object.hasOwn(laundryDependencies, task?.optionalKey)) {
