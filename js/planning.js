@@ -1018,6 +1018,7 @@ function reschedule(p, start, d = planDate(), includeNeighbors = true) {
   clearAutoGaps(p, d);
   if (d >= day()) syncVentilation(p, d, start);
   syncLaundryFollowup(p, d);
+  syncTextileReturns(p,d);
   syncLaundryStart(p, d);
   replan(p, start, d);
   rebuildWork(p, start, d);
@@ -1074,6 +1075,7 @@ function completedFallbackBreakfast(plan, date) {
 function activityDependencies(p, i, d, gymDeferred = false) {
   if (continuationBlocker(i)) return { blocked: true, earliest: 0 };
   const task = s.tasks.find((task) => task.id === i.taskId);
+  if(typeof textileReturnReady==='function'&&!textileReturnReady(task,d))return {blocked:true,earliest:0};
   if(typeof laundryPreparationAllowed==='function'&&!laundryPreparationAllowed(task,d))return {blocked:true,earliest:0};
   if (typeof surfaceTaskReady === 'function' && !surfaceTaskReady(task, d)) return { blocked: true, earliest: 0 };
   if (typeof floorTaskReady === 'function' && !floorTaskReady(task, d)) return { blocked: true, earliest: 0 };
@@ -1727,4 +1729,20 @@ function completeTreadmillMission(task,date) {
   }
   if(active.treadmillPhase==='walking'&&!treadmillAction('treadmill-stop')) return false;
   return treadmillAction('treadmill-remove');
+}
+
+// Mantiene una única misión de reposición por textil, incluso al cambiar de día.
+function syncTextileReturns(plan,date){
+  if(date<day())return;
+  const ctx=dayPreferences(date).context;
+  for(const source of textileReturnNeeds(date,ctx)){
+    const [name,mins]=textileReturnRules[source.optionalKey];
+    s.tasks.push({id:uid(),name,mins,cat:'Casa',kind:'flex',date,done:false,priority:false,keepDate:true,optionalContext:ctx,textileReturnSource:source.id});
+  }
+  for(const task of s.tasks.filter(t=>!t.done&&t.textileReturnSource&&t.optionalContext===ctx&&t.date<=date)){
+    if(plan.items.some(i=>i.taskId===task.id))continue;
+    if(Object.entries(s.plans||{}).some(([d,p])=>p.items.some(i=>i.taskId===task.id&&(i.run||d>=day()&&i.status==='pending'))))continue;
+    for(const p of Object.values(s.plans||{}))p.items=p.items.filter(i=>i.taskId!==task.id||i.status!=='pending');
+    task.date=date;plan.items.push(planItem(task));
+  }
 }

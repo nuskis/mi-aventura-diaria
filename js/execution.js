@@ -101,6 +101,7 @@ function executionConflict(p, i, n, end, d) {
 function executionStart(p, i, n, d) {
   if (continuationBlocker(i)) return false;
   let t = s.tasks.find((t) => t.id === i.taskId);
+  if(typeof textileReturnReady==='function'&&!textileReturnReady(t,d))return false;
   if(typeof treadmillMissionAllowed==='function'&&!treadmillMissionAllowed(t,d)) return false;
   if (typeof surfaceTaskReady === 'function' && !surfaceTaskReady(t, d)) {
     alert('⚠️ Antes debes preparar la superficie o zona correspondiente.');

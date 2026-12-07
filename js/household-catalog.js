@@ -1621,3 +1621,14 @@ function confirmLaundryCompletion(task,date) {
   if(task.optionalKey==='planchar-ropa-pendiente')(s.laundryIroning??={})[task.optionalContext]=false;
   return true;
 }
+
+// Los textiles retirados vuelven a su sitio solo tras terminar la colada que los contiene.
+const textileReturnRules={'salon-wash-curtains':['Volver a colocar cortinas · salón',15],'despacho-wash-curtains':['Volver a colocar cortinas · despacho',15],'salon-wash-blankets':['Colocar mantas limpias · salón',5],'bano-wash-mat':['Colocar alfombrilla limpia · baño',5],'pet-textiles-for-wash':['Colocar camas y mantas limpias de animales',5]};
+function textileReturnNeeds(date,context) {
+  const rows=s.tasks.filter(t=>t.done&&t.doneDate<=date&&t.optionalContext===context&&['poner-una-lavadora','guardar-la-colada'].includes(t.optionalKey)).map(t=>({task:t,end:s.plans?.[t.doneDate]?.items.find(i=>i.taskId===t.id&&i.status==='done')?.end??t.manualEnd??0})).sort((a,b)=>a.task.doneDate.localeCompare(b.task.doneDate)||a.end-b.end);
+  let wash=null;const ready=new Set();
+  for(const {task} of rows){if(task.optionalKey==='poner-una-lavadora')wash=task;else if(wash){for(const id of wash.laundrySources||[])ready.add(id);wash=null;}}
+  return s.tasks.filter(t=>t.done&&t.optionalContext===context&&ready.has(t.id)&&textileReturnRules[t.optionalKey]&&!s.tasks.some(r=>r.textileReturnSource===t.id));
+}
+function textileReturnReady(task,date){return !task?.textileReturnSource||task.optionalContext===dayPreferences(date).context;}
+function textileStillRemoved(key,date,context){if(!textileReturnRules[key])return false;return s.tasks.some(t=>t.done&&t.doneDate<=date&&t.optionalContext===context&&t.optionalKey===key&&!s.tasks.some(r=>r.textileReturnSource===t.id&&r.done&&r.doneDate<=date));}

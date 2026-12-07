@@ -1178,6 +1178,7 @@ document.addEventListener('click', async (e) => {
           alert('Finaliza los pasos de la actividad en curso.');
           return;
         }
+        if(typeof textileReturnReady==='function'&&!textileReturnReady(t0,planDate()))return;
         if(typeof confirmLaundryCompletion==='function'&&!confirmLaundryCompletion(t0,planDate()))return;
         if(t0?.treadmillMission && !completeTreadmillMission(t0,planDate())) return;
         i.status = 'done';
@@ -1277,6 +1278,7 @@ document.addEventListener('click', async (e) => {
         alert('⚠️ Antes debe terminar la fase anterior de la colada en esta ubicación.');
         return;
       }
+      if(!t.done&&typeof textileReturnReady==='function'&&!textileReturnReady(t,day()))return;
       if(!t.done&&typeof confirmLaundryCompletion==='function'&&!confirmLaundryCompletion(t,day()))return;
       if(t.treadmillMission && (t.done || !completeTreadmillMission(t,day()))) return;
       t.done = !t.done;
