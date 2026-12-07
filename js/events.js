@@ -1123,6 +1123,10 @@ document.addEventListener('click', async (e) => {
       }
       if (a === 'plan-done') {
         let t0 = s.tasks.find((t) => t.id === i.taskId);
+        if (typeof surfaceTaskReady === 'function' && !surfaceTaskReady(t0, planDate())) {
+          alert('⚠️ Antes debes preparar la superficie o zona correspondiente.');
+          return;
+        }
         if (typeof floorTaskReady === 'function' && !floorTaskReady(t0, planDate())) {
           alert('⚠️ Antes debes barrer o aspirar el suelo hoy.');
           return;
@@ -1218,6 +1222,10 @@ document.addEventListener('click', async (e) => {
           ))
       ) {
         alert('Esta misión está programada para otro día.');
+        return;
+      }
+      if (!t.done && typeof surfaceTaskReady === 'function' && !surfaceTaskReady(t, day())) {
+        alert('⚠️ Antes debes preparar la superficie o zona correspondiente.');
         return;
       }
       if (!t.done && typeof floorTaskReady === 'function' && !floorTaskReady(t, day())) {

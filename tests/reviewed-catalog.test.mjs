@@ -25,3 +25,17 @@ for(const [mop,previous] of Object.entries(rules)) {
  assert.equal(vm.runInContext("floorReady(key,date,'Valladolid')",context),true);
 }
 });
+
+test('Las superficies requieren preparación del mismo día, sin duplicar la rutina de cocina',()=>{
+const date='2026-12-07';context.date=date;
+const rules=vm.runInContext('surfacePrerequisites',context);
+for(const [clean,previous] of Object.entries(rules)) {
+ context.key=clean;context.s={tasks:[]};
+ assert.equal(vm.runInContext("surfaceReady(key,date,'Valladolid')",context),false);
+ context.s.tasks=previous.map(optionalKey=>({done:true,doneDate:date,optionalKey,optionalContext:'Valladolid'}));
+ assert.equal(vm.runInContext("surfaceReady(key,date,'Valladolid')",context),true);
+ assert.equal(vm.runInContext("surfaceReady(key,date,'Mataró')",context),false);
+}
+context.key='limpiar-el-fregadero';context.s={tasks:[{done:true,doneDate:date,routineKey:'routine:'+date+':kitchen'}]};
+assert.equal(vm.runInContext("surfaceReady(key,date,'Valladolid')",context),true);
+});

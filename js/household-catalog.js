@@ -1414,3 +1414,64 @@ function floorPredecessorDue(key, date, catalog) {
     return !last || (last !== date && datePlus(last, activity[5]) <= date);
   });
 }
+
+// Las superficies se despejan antes de limpiar. No obliga a reorganizar armarios o cajones.
+const surfacePrerequisites = {
+  "limpiar-encimeras": [
+    "cocina-clear-counter"
+  ],
+  "cocina-clean-table": [
+    "cocina-clear-table"
+  ],
+  "limpiar-el-fregadero": [
+    "fregar-los-platos"
+  ],
+  "salon-clean-table": [
+    "recoger-la-mesa"
+  ],
+  "salon-clean-pet-area": [
+    "salon-clear-pet-area"
+  ],
+  "limpiar-el-lavabo": [
+    "bano-clear-sink"
+  ],
+  "bano-clean-bin": [
+    "bano-empty-bin"
+  ],
+  "entrada-clean-keys": [
+    "entrada-clear-keys"
+  ],
+  "entrada-dust": [
+    "entrada-clear-hall-unit",
+    "entrada-clear-console"
+  ],
+  "despacho-clean-desk": [
+    "despacho-clear-desk"
+  ],
+  "despacho-clean-bin": [
+    "despacho-empty-bin"
+  ],
+  "vestidor-clean-chair": [
+    "vestidor-clear-chair"
+  ],
+  "cagadero-vacuum": [
+    "cagadero-shake-mats"
+  ]
+};
+function surfaceReady(key, date, context) {
+  return (surfacePrerequisites[key] || []).every(previous => s.tasks.some(t =>
+    t.done && t.doneDate === date && (!t.optionalContext || t.optionalContext === context) &&
+    (t.optionalKey === previous || (previous === 'fregar-los-platos' && t.routineKey === 'routine:' + date + ':kitchen'))));
+}
+function surfaceTaskReady(task, date) {
+  return surfaceReady(task?.optionalKey, date, task?.optionalContext || dayPreferences(date).context);
+}
+function surfacePredecessorDue(key, date, catalog) {
+  return Object.entries(surfacePrerequisites).some(([clean, prerequisites]) => {
+    if (!prerequisites.includes(key) || s.optionalDisabled?.includes(clean)) return false;
+    const activity = catalog.find(x => x[0] === clean);
+    if (!activity) return false;
+    const last = opportunityLast(activity, date);
+    return !last || (last !== date && datePlus(last, activity[5]) <= date);
+  });
+}
