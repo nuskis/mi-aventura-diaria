@@ -171,6 +171,7 @@ function planner() {
         ? travelDepartureSummary({ ...e, key: googleOutingKey(e), preferenceKey: googleOutingPreferenceKey(e) }) : ''}<div class="actions"><button data-action="google-toggle-block" data-id="${esc(googleKey(e))}">${e.busy === false ? 'Bloquear horario' : 'Marcar informativo'}</button><button data-action="google-work" data-id="${esc(googleKey(e))}">${googleIsWork(e) ? '✓ Reunión laboral' : 'Contar como trabajo'}</button>${planDate() >= day() && outingEligible(e) && !googleIsWork(e) ? outingButton(googleOutingKey(e), e.name) : ''}</div></div></div>`,
     });
   for (const block of treadmillReservedBlocks(p)) {
+    if(p.items.some(i=>i.status==='pending'&&i.start===block.start&&s.tasks.some(t=>t.id===i.taskId&&t.treadmillMission))) continue;
     if (planDate() === day() && block.end <= n) continue;
     const slot = (p.treadmillSlots || []).find(slot => slot.setup === block.start || slot.remove === block.start);
     const setup = slot?.setup === block.start;

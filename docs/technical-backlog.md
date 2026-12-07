@@ -167,3 +167,7 @@ si la plataforma existente permite resolver el cambio.
 ### 0.17.59 · Reglas funcionales validadas
 - Reuniones excluidas salvo autorización puntual; objetivo viable; continuación libre; consolidación de historial al detener.
 - Pendiente: misiones ordinarias ejecutables de preparación y retirada, prueba de dispositivos y migración de sesiones antiguas.
+
+### 0.17.60 · Misiones de caminadora
+- Materializa reservas como misiones de tres minutos, con inicio y finalización ordinarios, sin duplicados. Completar colocación activa el modo laboral; completar retirada consolida el historial y lo desactiva.
+- Pendiente: verificar aplazamientos y ausencia de hueco, recuperación entre fechas y dispositivos en navegador real.

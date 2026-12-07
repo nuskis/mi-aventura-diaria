@@ -69,3 +69,10 @@ assert.equal(JSON.stringify(vm.runInContext('treadmillFilterMeetings(spans,plan,
 context.session.treadmillMeetings={'g:2026-12-07:570:600:Reunión':585};
 assert.equal(JSON.stringify(vm.runInContext('treadmillFilterMeetings(spans,plan,day(),session,620)',context)),JSON.stringify([[540,570],[600,620],[585,600]]));
 });
+
+test('Las reservas crean una misión de colocación única y la finalización activa la caminadora',()=>{
+context.s={context:'Valladolid',tasks:[]};context.googleEvents=()=>[];context.uid=(()=>{let n=0;return ()=>String(++n)})();context.planItem=t=>({id:'i'+t.id,taskId:t.id,name:t.name,duration:3,status:'pending',kind:'flex'});context.plan={items:[],treadmillSlots:[{setup:537,start:540,remove:605,minutes:60}]};
+vm.runInContext('syncTreadmillMissions(plan,day());syncTreadmillMissions(plan,day())',context);
+assert.equal(context.plan.items.length,1);assert.equal(context.s.tasks[0].treadmillMission,'setup');
+assert.equal(vm.runInContext('completeTreadmillMission(s.tasks[0],day())',context),true);assert.equal(vm.runInContext('treadmillOpen().treadmillPhase',context),'walking');
+});

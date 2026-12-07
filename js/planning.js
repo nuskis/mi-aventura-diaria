@@ -1005,6 +1005,7 @@ function reschedule(p, start, d = planDate(), includeNeighbors = true) {
   }
   for (const item of p.items) releasePriorityGap(s.tasks.find((task) => task.id === item.taskId), item);
   if (d >= day() && typeof retireDomesticProposals === 'function') retireDomesticProposals();
+  clearTreadmillMissions(p,d);
   clearAutoGaps(p, d);
   if (d >= day()) syncVentilation(p, d, start);
   syncLaundryFollowup(p, d);
@@ -1028,6 +1029,7 @@ function reschedule(p, start, d = planDate(), includeNeighbors = true) {
   mergeAdjacentFocus(p);
   validateFocus20(p, d);
   p.treadmillSlots = treadmillSlots(p, d, Math.max(start, d === day() ? nowMinutes() : p.start));
+  syncTreadmillMissions(p,d);
   fillAutoGaps(p, d, start);
   syncBedMaking(p, d);
   overflow(p, d);
@@ -1507,9 +1509,9 @@ function treadmillPanel(date) {
   else if(reservation) body+='<small>Retirada prevista: '+clock(reservation.remove)+'</small>';
   else if(active) body+='<small>Retirada pendiente de encajar</small>';
   if(date===day() && s.context==='Valladolid') {
-    if(!active && total<goal) body+='<button data-action="treadmill-setup" data-mins="'+(reservation?.minutes||goal)+'">Colocar caminadora · 3 min</button>';
+    if(!active && total<goal) body+='<small>Colocación en las misiones del horario</small>';
     else if(active?.treadmillPhase==='setup') body+='<button data-action="treadmill-start">Ya está colocada</button><button data-action="treadmill-cancel">Cancelar</button>';
-    else if(active?.treadmillPhase==='walking') body+='<small data-treadmill-status>'+treadmillStatus(date)+'</small><button data-action="treadmill-stop">Retirar caminadora · 3 min</button>';
+    else if(active?.treadmillPhase==='walking') body+='<small data-treadmill-status>'+treadmillStatus(date)+'</small><button data-action="treadmill-request-remove">Programar retirada ahora</button>';
     else if(active) body+='<small>Pendiente de retirar</small><button data-action="treadmill-remove">Ya está retirada</button>';
   }
   if(active?.treadmillPhase==='walking' && total>=goal && !active.treadmillContinue && goal>0) body+='<button data-action="treadmill-continue">Seguir caminando sin nuevo objetivo</button>';
@@ -1542,7 +1544,8 @@ function treadmillAction(action, target, setupMinute, meetingKey) {
   else if(action==='treadmill-meeting' && active.treadmillPhase==='walking') {
     const n=nowMinutes(); const meeting=treadmillMeetings(s.plans?.[date],date).find(m=>m.key===meetingKey&&m.start<=n&&m.end>n);
     if(!meeting) return false; (active.treadmillMeetings??={})[meeting.key]=n;
-  } else if(action==='treadmill-continue' && active.treadmillPhase==='walking') {active.treadmillContinue=true;}
+  } else if(action==='treadmill-request-remove' && active.treadmillPhase==='walking') {active.treadmillRequestedRemove=true;active.treadmillContinue=false;}
+  else if(action==='treadmill-continue' && active.treadmillPhase==='walking') {active.treadmillContinue=true;active.treadmillRequestedRemove=false;}
   else if (action === 'treadmill-start' && active.treadmillPhase === 'setup') {active.treadmillPhase='walking';active.treadmillIntegrated=true;active.treadmillStarted=Date.now();}
   else if (action === 'treadmill-cancel' && active.treadmillPhase === 'setup') {s.tasks=s.tasks.filter(task=>task.id!==active.id);}
   else if (action === 'treadmill-stop' && active.treadmillPhase === 'walking') {
@@ -1635,7 +1638,7 @@ function treadmillActiveReservation(plan,date,now,session) {
     ...Object.keys(s.restSlots || {}).filter(k=>k.startsWith(date+':') && s.restSlots[k]).map(k=>k.split(':').slice(1).map(Number))];
   const remaining=Math.max(0,treadmillGoal(dayPreferences(date))-treadmillMinutes(date));
   const from=Math.max(now,plan.start)+(session.treadmillPhase==='setup'?3:0);
-  const forecast=session.treadmillPhase==='remove'||workClosed(date)
+  const forecast=session.treadmillPhase==='remove'||session.treadmillRequestedRemove||workClosed(date)
     ? {minutes:0,end:now} : treadmillForecast(plan,date,from,session.treadmillContinue?1440:remaining);
   const remove=treadmillFindRemoval(plan,date,Math.max(now,forecast.end),busy);
   return remove===null?[]:[{remove,sessionId:session.id,minutes:forecast.minutes}];
@@ -1664,4 +1667,42 @@ function refreshTreadmillClock() {
   for(const node of document.querySelectorAll('[data-treadmill-total]')) node.textContent=Math.floor(treadmillMinutes(day()));
   for(const node of document.querySelectorAll('[data-treadmill-remaining]')) node.textContent=Math.max(0,Math.ceil(treadmillDailyTarget(day())-treadmillMinutes(day())))+' min restantes';
   for(const node of document.querySelectorAll('[data-treadmill-status]')) node.textContent=treadmillStatus(day());
+}
+
+// Las reservas se convierten en misiones normales, conservando ejecución e historial.
+function clearTreadmillMissions(plan,date) {
+  if(date<day()) return;
+  const ids=new Set(plan.items.filter(i=>i.status==='pending'&&!i.run&&!i.deferUntil&&s.tasks.some(t=>t.id===i.taskId&&t.treadmillMission)).map(i=>i.taskId));
+  plan.items=plan.items.filter(i=>!ids.has(i.taskId));
+  s.tasks=s.tasks.filter(t=>!ids.has(t.id));
+}
+function syncTreadmillMissions(plan,date) {
+  if(date<day()||dayPreferences(date).context!=='Valladolid') return;
+  const active=treadmillOpen(), slot=plan.treadmillSlots?.[0];
+  const add=(phase,start)=>{
+    if(plan.items.some(i=>i.status==='pending'&&s.tasks.some(t=>t.id===i.taskId&&t.treadmillMission===phase))) return;
+    if(!Number.isFinite(start)) return;
+    const task={id:uid(),name:phase==='setup'?'Colocar caminadora':'Retirar caminadora',cat:'Salud',date,mins:3,kind:'flex',done:false,priority:false,noReward:true,keepDate:true,treadmillMission:phase};
+    s.tasks.push(task);plan.items.push({...planItem(task),start,end:start+3,unscheduled:false});
+  };
+  if(!active&&Number.isFinite(slot?.setup)) add('setup',slot.setup);
+  if(active&&active.treadmillPhase!=='setup') add('remove',slot?.remove);
+  if(active?.treadmillPhase==='setup') add('setup',slot?.setup ?? (date===day()?nowMinutes():plan.start));
+}
+function treadmillMissionAllowed(task,date) {
+  if(!task?.treadmillMission) return true;
+  if(date!==day()||s.context!=='Valladolid') return false;
+  const active=treadmillOpen();
+  return task.treadmillMission==='setup'?(!active||active.treadmillPhase==='setup'):!!active&&['walking','remove'].includes(active.treadmillPhase);
+}
+function completeTreadmillMission(task,date) {
+  if(!task?.treadmillMission) return true;
+  if(!treadmillMissionAllowed(task,date)) return false;
+  const active=treadmillOpen();
+  if(task.treadmillMission==='setup') {
+    if(!active&&!treadmillAction('treadmill-setup',treadmillGoal(dayPreferences(date)))) return false;
+    return treadmillAction('treadmill-start');
+  }
+  if(active.treadmillPhase==='walking'&&!treadmillAction('treadmill-stop')) return false;
+  return treadmillAction('treadmill-remove');
 }

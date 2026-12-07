@@ -567,6 +567,7 @@ document.addEventListener('click', async (e) => {
     g = s.goals.find((g) => g.id === id),
     r = s.rewards.find((r) => r.id === id);
   switch (a) {
+    case 'treadmill-request-remove':
     case 'treadmill-meeting':
     case 'treadmill-continue':
     case 'treadmill-setup':
@@ -1114,6 +1115,7 @@ document.addEventListener('click', async (e) => {
         return;
       if (a === 'plan-restore' && (planDate() < day() ||
           optionalActivityHidden(s.tasks.find((task) => task.id === i.taskId)))) return;
+      if(a==='plan-undo' && s.tasks.some(t=>t.id===i.taskId&&t.treadmillMission)) {alert('El estado físico de la caminadora se modifica mediante sus misiones de colocación y retirada.');return;}
       if (a === 'plan-restore' || a === 'plan-undo') {
         i.status = 'pending';
         delete i.deferUntil;
@@ -1152,6 +1154,7 @@ document.addEventListener('click', async (e) => {
           alert('Finaliza los pasos de la actividad en curso.');
           return;
         }
+        if(t0?.treadmillMission && !completeTreadmillMission(t0,planDate())) return;
         i.status = 'done';
         i.unscheduled = false;
         if (workTask(i) && !i.run && i.kind !== 'fixed') {
