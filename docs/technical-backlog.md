@@ -120,3 +120,7 @@ si la plataforma existente permite resolver el cambio.
 ### 0.17.48 · Catálogo doméstico, primera fase
 - Catálogo revisado por ocho estancias, claves antiguas conservadas cuando procede y nuevas claves con habitación explícita.
 - Pendiente: activar fases dependientes, retirar propuestas antiguas ya materializadas sin borrar historial, reglas de precedencia, carga flexible y ciclos de lavandería. No se considera completada la revisión del motor.
+
+### 0.17.49 · Suelos
+- Ocho dependencias de barrido/aspirado el mismo día. Se adelanta el requisito si vence el fregado. El fregado se ofrece tras registrar el requisito, no se reserva anticipadamente.
+- Pendiente: otras dependencias, propuestas antiguas, carga y lavandería.

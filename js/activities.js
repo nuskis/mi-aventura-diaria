@@ -80,10 +80,12 @@ function cycleBound(x) {
 }
 function optionalChoices(d, cat, mins, n = d === day() ? nowMinutes() : 0, ignoreTime = false) {
   let l = dayPreferences(d);
+  const catalog = activityCatalog(d);
   return rankOpportunities(
-    activityCatalog(d).filter(
+    catalog.filter(
       (x) =>
         !cycleBound(x) &&
+        floorReady(x[0], d, l.context) &&
         !(x[0] === 'guardar-ropa-en-el-armario' && laundryCoversWardrobe(d)) &&
         (!cat || x[2] === cat) &&
         x[3] <= mins &&
@@ -94,7 +96,7 @@ function optionalChoices(d, cat, mins, n = d === day() ? nowMinutes() : 0, ignor
         !(l.context === 'De viaje' && x[2] === 'Casa') &&
         (!['Baja', 'Agotada'].includes(l.energy) || x[3] <= 15) &&
         !s.tasks.some((t) => ((t.date || day()) === d || (!t.done && (t.continuation || t.carryContinuation))) && equivalentActivity(x, t)) &&
-        (!x[5] || !opportunityLast(x, d) || datePlus(opportunityLast(x, d), x[5]) <= d)
+        (!x[5] || !opportunityLast(x, d) || datePlus(opportunityLast(x, d), x[5]) <= d || floorPredecessorDue(x[0], d, catalog))
     ),
     d,
     'general:' + Math.floor(n / 30)

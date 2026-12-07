@@ -133,7 +133,7 @@ const reviewedRoomActivities = [
   ["cagadero-organize-shelves","Organizar las estanterías · cagadero","Casa",10,"periodic",30],
   ["cagadero-shake-mats","Sacudir las alfombrillas · cagadero","Casa",5,"periodic",2],
 ];
-const pendingRoomActivityKeys = new Set(["salon-vacuum-rug","salon-wash-curtains","salon-wash-blankets","dormitorio-mop","dormitorio-vacuum-rug","dormitorio-vacuum-mattress","vestidor-mop","bano-wash-mat","entrada-mop","despacho-mop","despacho-wash-curtains","cagadero-wash-tray"]);
+const pendingRoomActivityKeys = new Set(["salon-vacuum-rug","salon-wash-curtains","salon-wash-blankets","dormitorio-vacuum-rug","dormitorio-vacuum-mattress","bano-wash-mat","despacho-wash-curtains","cagadero-wash-tray"]);
 const retiredRoomActivityKeys = new Set(["recoger-objetos-cocina","recoger-objetos-salon","recoger-objetos-dormitorio","recoger-objetos-vestidor","recoger-objetos-bano","recoger-objetos-entrada","recoger-objetos-despacho","recoger-objetos-cagadero","ordenar-las-mesillas","organizar-el-armario","organizar-un-cajon","limpiar-pequenos-electrodomesticos","limpiar-los-frentes-de-los-muebles","limpiar-cristales","ordenar-estanterias","recoger-cables-y-cargadores","reponer-productos-de-higiene","ordenar-cosmeticos","limpiar-radiadores","organizar-un-pequeno-espacio-olvidado","ordenar-productos-de-limpieza"]);
 const legacyOpportunityCatalog = [
   ['guardar-ropa-en-el-armario', 'Guardar ropa en el armario', 'Casa', 5, 'habitual', 1],
@@ -191,7 +191,7 @@ const legacyOpportunityCatalog = [
   ],
   ['aspirar-despacho', 'Aspirar el despacho', 'Casa', 15, 'periodic', 4],
   ['quitar-polvo-despacho', 'Quitar el polvo del despacho', 'Casa', 10, 'periodic', 7],
-  ['limpiar-suelo-cagadero', 'Limpiar el suelo del cagadero de gatos', 'Casa', 10, 'periodic', 3],
+  ['limpiar-suelo-cagadero', 'Fregar el suelo del cagadero de gatos', 'Casa', 10, 'periodic', 3],
   ['aspirar-entrada', 'Aspirar la entrada', 'Casa', 10, 'periodic', 4],
   ['aspirar-vestidor', 'Aspirar el vestidor', 'Casa', 10, 'periodic', 4],
   [
@@ -235,7 +235,7 @@ const legacyOpportunityCatalog = [
   ],
   ['aspirar-el-dormitorio', 'Aspirar el dormitorio', 'Casa', 15, 'periodic', 4],
   ['fregar-el-suelo-de-la-cocina', 'Fregar el suelo de la cocina', 'Casa', 15, 'periodic', 4],
-  ['limpiar-el-suelo-del-bano', 'Limpiar el suelo del baño', 'Casa', 15, 'periodic', 4],
+  ['limpiar-el-suelo-del-bano', 'Fregar el suelo del baño', 'Casa', 10, 'periodic', 4],
   ['aspirar-el-salon', 'Aspirar el salón', 'Casa', 15, 'periodic', 4],
   ['fregar-el-suelo-del-salon', 'Fregar el suelo del salón', 'Casa', 15, 'periodic', 4],
   ['quitar-el-polvo-del-dormitorio', 'Quitar el polvo del dormitorio', 'Casa', 10, 'periodic', 7],
@@ -1384,4 +1384,33 @@ function equivalentActivity(x, t) {
         'ventilar-las-habitaciones',
       ].includes(x[0]))
   );
+}
+
+// El suelo debe estar aspirado o barrido en la misma ubicación y fecha.
+const floorPrerequisites = {
+  "fregar-el-suelo-de-la-cocina": "barrer-la-cocina",
+  "fregar-el-suelo-del-salon": "aspirar-el-salon",
+  "dormitorio-mop": "aspirar-el-dormitorio",
+  "vestidor-mop": "aspirar-vestidor",
+  "limpiar-el-suelo-del-bano": "bano-vacuum",
+  "entrada-mop": "aspirar-entrada",
+  "despacho-mop": "aspirar-despacho",
+  "limpiar-suelo-cagadero": "cagadero-vacuum"
+};
+function floorReady(key, date, context) {
+  const previous = floorPrerequisites[key];
+  return !previous || s.tasks.some(t => t.done && t.doneDate === date && t.optionalKey === previous && t.optionalContext === context);
+}
+function floorTaskReady(task, date) {
+  return floorReady(task?.optionalKey, date, task?.optionalContext || dayPreferences(date).context);
+}
+// Adelanta el aspirado cuando vence el fregado, aunque su frecuencia aún no se haya cumplido.
+function floorPredecessorDue(key, date, catalog) {
+  return Object.entries(floorPrerequisites).some(([mop, previous]) => {
+    if (previous !== key || s.optionalDisabled?.includes(mop)) return false;
+    const activity = catalog.find(x => x[0] === mop);
+    if (!activity) return false;
+    const last = opportunityLast(activity, date);
+    return !last || (last !== date && datePlus(last, activity[5]) <= date);
+  });
 }

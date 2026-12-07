@@ -96,6 +96,10 @@ function executionConflict(p, i, n, end, d) {
 function executionStart(p, i, n, d) {
   if (continuationBlocker(i)) return false;
   let t = s.tasks.find((t) => t.id === i.taskId);
+  if (typeof floorTaskReady === 'function' && !floorTaskReady(t, d)) {
+    alert('⚠️ Antes debes barrer o aspirar el suelo hoy.');
+    return false;
+  }
   if (!laundryTaskReady(t, d, n)) {
     alert('⚠️ Antes debe terminar la fase anterior de la colada en esta ubicación.');
     return false;

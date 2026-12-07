@@ -1123,6 +1123,10 @@ document.addEventListener('click', async (e) => {
       }
       if (a === 'plan-done') {
         let t0 = s.tasks.find((t) => t.id === i.taskId);
+        if (typeof floorTaskReady === 'function' && !floorTaskReady(t0, planDate())) {
+          alert('⚠️ Antes debes barrer o aspirar el suelo hoy.');
+          return;
+        }
         if (!laundryTaskReady(t0, planDate(), nowMinutes())) {
           alert('⚠️ Antes debe terminar la fase anterior de la colada en esta ubicación.');
           return;
@@ -1214,6 +1218,10 @@ document.addEventListener('click', async (e) => {
           ))
       ) {
         alert('Esta misión está programada para otro día.');
+        return;
+      }
+      if (!t.done && typeof floorTaskReady === 'function' && !floorTaskReady(t, day())) {
+        alert('⚠️ Antes debes barrer o aspirar el suelo hoy.');
         return;
       }
       if (!t.done && !laundryTaskReady(t, day(), nowMinutes())) {

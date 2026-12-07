@@ -1049,6 +1049,7 @@ function completedFallbackBreakfast(plan, date) {
 function activityDependencies(p, i, d, gymDeferred = false) {
   if (continuationBlocker(i)) return { blocked: true, earliest: 0 };
   const task = s.tasks.find((task) => task.id === i.taskId);
+  if (typeof floorTaskReady === 'function' && !floorTaskReady(task, d)) return { blocked: true, earliest: 0 };
   if (Object.hasOwn(laundryDependencies, task?.optionalKey)) {
     const earliest = task.optionalContext === dayPreferences(d).context
       ? laundryEarliest(task.optionalKey, d)
