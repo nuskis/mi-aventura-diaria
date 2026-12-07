@@ -119,3 +119,28 @@ test('Los textiles con recambio se lavan sin generar una reposición posterior',
 test('No se recomienda tender fuera con lluvia ni sin previsión cuando el interior está ocupado',()=>{context.s={tasks:[],laundryRacks:{Valladolid:{inside:false,outside:true}}};context.dayPreferences=()=>({context:'Valladolid'});context.weatherDay=()=>({rain:80,max:17});assert.equal(vm.runInContext("laundryRackRecommendation('2026-12-07')",context),null);context.weatherDay=()=>({rain:0,max:17});assert.equal(vm.runInContext("laundryRackRecommendation('2026-12-07')",context),'outside');context.weatherDay=()=>null;assert.equal(vm.runInContext("laundryRackRecommendation('2026-12-07')",context),null);});
 
 test('No se propone revisar el cesto de ropa como misión independiente',()=>{const rows=vm.runInContext('opportunityCatalog',context);assert.ok(!rows.some(x=>x[0]==='vestidor-check-hamper'));assert.ok(rows.some(x=>x[0]==='vestidor-clean-hamper'));});
+
+// Una reserva habilita la planificación, no la ejecución anticipada.
+test('Domestic dependencies may be reserved before a later slot but must finish before execution',()=>{
+  const date='2026-12-07';
+  context.s={tasks:[{id:'vacuum',optionalKey:'aspirar-el-salon',optionalContext:'Valladolid',done:false}]};
+  context.plan={items:[{taskId:'vacuum',status:'pending',start:600,end:610}]};
+  context.date=date;
+  const ready=(minute,location='Valladolid')=>vm.runInContext("domesticReadyForSlot('fregar-el-suelo-del-salon',date,"+JSON.stringify(location)+",plan,"+minute+")",context);
+  assert.equal(ready(609),false);
+  assert.equal(ready(610),true);
+  assert.equal(ready(630),true);
+  assert.equal(ready(630,'Mataró'),false);
+  assert.equal(vm.runInContext("floorReady('fregar-el-suelo-del-salon',date,'Valladolid')",context),false);
+  for(const flag of ['unscheduled','reservationOnly']) {
+    context.plan.items[0][flag]=true;
+    assert.equal(ready(630),false);
+    delete context.plan.items[0][flag];
+  }
+  context.plan.items[0].status='skipped';
+  assert.equal(ready(630),false);
+  context.s.tasks[0].done=true;
+  context.s.tasks[0].doneDate=date;
+  assert.equal(ready(630),true);
+  assert.equal(vm.runInContext("floorReady('fregar-el-suelo-del-salon',date,'Valladolid')",context),true);
+});

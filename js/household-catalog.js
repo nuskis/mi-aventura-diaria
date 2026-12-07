@@ -1539,6 +1539,23 @@ function surfaceReady(key, date, context) {
     t.done && t.doneDate === date && (!t.optionalContext || t.optionalContext === context) &&
     (t.optionalKey === previous || (previous === 'fregar-los-platos' && t.routineKey === 'routine:' + date + ':kitchen'))));
 }
+// Solo el planificador puede anticipar una dependencia ya reservada antes del hueco.
+// La ejecución sigue exigiendo que se haya completado realmente.
+function domesticReadyForSlot(key, date, context, plan, minute) {
+  if (floorReady(key, date, context) && surfaceReady(key, date, context)) return true;
+  if (!plan || !Number.isFinite(minute)) return false;
+  const keys = [floorPrerequisites[key], ...(surfacePrerequisites[key] || [])].filter(Boolean);
+  return keys.every(previous => s.tasks.some(t => {
+    const floor = floorPrerequisites[key] === previous;
+    const matches = t.optionalKey === previous ||
+      (!floor && previous === 'fregar-los-platos' && t.routineKey === 'routine:' + date + ':kitchen');
+    if (!matches || (floor ? t.optionalContext !== context : t.optionalContext && t.optionalContext !== context)) return false;
+    if (t.done) return t.doneDate === date;
+    return plan.items.some(i => i.taskId === t.id && i.status === 'pending' &&
+      !i.reservationOnly && !i.unscheduled && Number.isFinite(i.start) &&
+      Number.isFinite(i.end) && i.end > i.start && i.end <= minute);
+  }));
+}
 function surfaceTaskReady(task, date) {
   return surfaceReady(task?.optionalKey, date, task?.optionalContext || dayPreferences(date).context);
 }

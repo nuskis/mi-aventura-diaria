@@ -234,3 +234,6 @@ si la plataforma existente permite resolver el cambio.
 - Retira la actividad de revisar el cesto y sus propuestas automáticas sin progreso; conserva historial y limpieza física del cesto. Mantiene selección de tipo al poner lavadora y estimación orientativa. Sustituye la decisión anterior de revisión del cesto.
 
 - Decisión posterior: el aplazamiento general resuelve la ropa húmeda. Se cierra este pendiente funcional sin desarrollo específico; comprobar únicamente que el mecanismo existente conserva la misión.
+
+### 0.17.78 · Previsión de dependencias domésticas
+- La agrupación existente se conserva. El relleno de huecos admite predecesoras programadas antes del hueco, sin relajar los bloqueos de ejecución. Pendiente comprobar aprendizaje de continuaciones y exclusiones de actividades con pasos variables.

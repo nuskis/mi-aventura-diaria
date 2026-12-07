@@ -79,7 +79,7 @@ function cycleBound(x) {
     x[0]
   );
 }
-function optionalChoices(d, cat, mins, n = d === day() ? nowMinutes() : 0, ignoreTime = false) {
+function optionalChoices(d, cat, mins, n = d === day() ? nowMinutes() : 0, ignoreTime = false, planningSlot = null) {
   let l = dayPreferences(d);
   const catalog = activityCatalog(d);
   return rankOpportunities(
@@ -90,8 +90,9 @@ function optionalChoices(d, cat, mins, n = d === day() ? nowMinutes() : 0, ignor
         !(x[0]==='revisar-el-estado-de-las-plantas'&&typeof domesticPendingEquivalent==='function'&&domesticPendingEquivalent(x,d,l.context)) &&
         !(typeof textileStillRemoved==='function'&&textileStillRemoved(x[0],d,l.context)) &&
         !(x[0]==='poner-una-lavadora' && typeof laundryStartAllowed==='function' && !laundryStartAllowed({optionalKey:x[0],optionalContext:l.context,mins:x[3]},d,n)) &&
-        floorReady(x[0], d, l.context) &&
-        surfaceReady(x[0], d, l.context) &&
+        (planningSlot
+          ? domesticReadyForSlot(x[0], d, l.context, planningSlot, n)
+          : floorReady(x[0], d, l.context) && surfaceReady(x[0], d, l.context)) &&
         !(x[0] === 'guardar-ropa-en-el-armario' && laundryCoversWardrobe(d)) &&
         (!cat || x[2] === cat) &&
         x[3] <= mins &&

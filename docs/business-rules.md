@@ -164,3 +164,5 @@ Los eventos importados de Google se consultan como compromisos de calendario.
 - Los huecos breves entre bloques laborales conservan el descanso. El relleno automático y las propuestas de Hoy y Agenda comparten la misma protección; los huecos largos siguen admitiendo tareas domésticas tras la pausa. No cambia el objetivo laboral ni se interrumpen actividades en curso.
 
 - En Valladolid, las tareas domésticas consecutivas de prioridad comparable favorecen la habitación de la actividad inmediatamente anterior. Se deduce del horario, no de sensores ni localización física. Las dependencias y prioridades superiores prevalecen; la agrupación no prolonga huecos ni invade pausas laborales.
+
+- En el relleno de huecos domésticos se puede reservar una limpieza después de su preparación ya programada en el mismo día y ubicación. La ejecución y la finalización siguen exigiendo la preparación completada. Si se aplaza u omite, el reajuste vuelve a comprobar la dependencia.

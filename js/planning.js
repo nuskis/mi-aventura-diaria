@@ -411,7 +411,7 @@ function fillAutoGaps(p, d, start) {
             (i.kind !== 'window' || Math.max(n, i.from) + i.duration <= Math.min(b, i.to))
         )
         .filter((item) => {
-          const dependency = activityDependencies(p, item, d);
+          const dependency = activityDependencies(p, item, d, false, n);
           return !dependency.blocked && dependency.earliest <= n;
         })
         .sort((a, b) => comparePlanningPriority(a, b, d));
@@ -426,7 +426,7 @@ function fillAutoGaps(p, d, start) {
         roomStreak = 0;
         continue;
       }
-      let candidates = optionalChoices(d, null, b - n, n).filter(
+      let candidates = optionalChoices(d, null, b - n, n, false, p).filter(
           (x) => !used.has(x[0]) && !s.autoGapDismissed?.[d]?.includes(x[0])
         ),
         choices = candidates.filter(
@@ -1072,13 +1072,18 @@ function completedFallbackBreakfast(plan, date) {
     s.tasks.some((task) => task.id === item.taskId && task.routineKey === 'routine:' + date + ':postbreakfast'));
 }
 // Devuelve las restricciones temporales y bloqueos derivados de otras actividades.
-function activityDependencies(p, i, d, gymDeferred = false) {
+function activityDependencies(p, i, d, gymDeferred = false, planningMinute = null) {
   if (continuationBlocker(i)) return { blocked: true, earliest: 0 };
   const task = s.tasks.find((task) => task.id === i.taskId);
   if(typeof textileReturnReady==='function'&&!textileReturnReady(task,d))return {blocked:true,earliest:0};
   if(typeof laundryPreparationAllowed==='function'&&!laundryPreparationAllowed(task,d))return {blocked:true,earliest:0};
-  if (typeof surfaceTaskReady === 'function' && !surfaceTaskReady(task, d)) return { blocked: true, earliest: 0 };
-  if (typeof floorTaskReady === 'function' && !floorTaskReady(task, d)) return { blocked: true, earliest: 0 };
+  if (planningMinute !== null && typeof domesticReadyForSlot === 'function') {
+    if (!domesticReadyForSlot(task?.optionalKey, d, task?.optionalContext || dayPreferences(d).context, p, planningMinute))
+      return { blocked: true, earliest: 0 };
+  } else {
+    if (typeof surfaceTaskReady === 'function' && !surfaceTaskReady(task, d)) return { blocked: true, earliest: 0 };
+    if (typeof floorTaskReady === 'function' && !floorTaskReady(task, d)) return { blocked: true, earliest: 0 };
+  }
   if (Object.hasOwn(laundryDependencies, task?.optionalKey)) {
     const earliest = task.optionalContext === dayPreferences(d).context
       ? laundryEarliest(task.optionalKey, d)
