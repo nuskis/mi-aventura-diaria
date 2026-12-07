@@ -226,3 +226,6 @@ si la plataforma existente permite resolver el cambio.
 
 ### 0.17.74 · Recambios textiles y segunda revisión funcional
 - Mantiene las claves históricas y orígenes de lavado, cambia etiquetas a sustitución de recambios y elimina nuevas propuestas de reposición de mantas, alfombrillas y textiles de animales. Conserva reposición independiente de cortinas. No elimina tareas antiguas ni historial. Pendiente revisar propuestas antiguas de reposición ya generadas, y aplicar las restantes decisiones funcionales.
+
+### 0.17.75 · Disponibilidad real de secado
+- No recomienda tendedero exterior si la previsión es desfavorable o desconocida y el interior no está disponible. Reserva 15 minutos de atención para una colada mixta en lugar de 10. Mantiene un único ciclo activo. Pendiente selección de tipo al revisar el cesto y aplazamiento explícito por humedad.

@@ -841,7 +841,7 @@ function syncLaundryFollowup(p, d) {
   const [, name, , mins] = activityCatalog(d).find((entry) => entry[0] === key);
   const ctx = dayPreferences(d).context;
   const ready = laundryEarliest(key, d, last);
-  if (ready + mins > p.end) return;
+  if (ready === null || ready + mins > p.end) return;
   let existing = s.tasks.find((t) => !t.done && t.optionalKey === key && t.optionalContext === ctx);
   if (existing) {
     if (existing.date > d || p.items.some((i) => i.taskId === existing.id)) return;

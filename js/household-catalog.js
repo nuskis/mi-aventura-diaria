@@ -1599,11 +1599,11 @@ function laundryClothingEstimate(date,context) {
   return count;
 }
 function laundryAttendanceSlot(plan,date,finish,occupied=[],mode='air') {
-  const delay=mode==='dryer'?180:60;
-  if(!plan||finish+delay+10>plan.end) return false;
+  const delay=mode==='dryer'?180:60, attendance=mode==='mixed'?15:10;
+  if(!plan||finish+delay+attendance>plan.end) return false;
   const blocks=[...occupied,...googleBlocks(date).map(e=>[e.start,e.end]),...(plan.items||[]).filter(i=>i.kind==='fixed'&&!i.unscheduled&&i.status!=='skipped').map(i=>[i.start,i.end])];
   const ready=finish+delay;
-  for(let at=ready;at+10<=Math.min(plan.end,ready+60);at++) if(!blocks.some(([a,b])=>a<at+10&&b>at)) return true;
+  for(let at=ready;at+attendance<=Math.min(plan.end,ready+60);at++) if(!blocks.some(([a,b])=>a<at+attendance&&b>at)) return true;
   return false;
 }
 function laundryStartAllowed(task,date,minute) {
@@ -1645,7 +1645,6 @@ function laundryRackRecommendation(date) {
   const context=dayPreferences(date).context,w=typeof weatherDay==='function'?weatherDay(date):null;
   if(laundryRackAvailable(context,'outside')&&w&&w.rain<30&&w.max>=12)return 'outside';
   if(laundryRackAvailable(context,'inside'))return 'inside';
-  if(laundryRackAvailable(context,'outside'))return 'outside';
   return null;
 }
 function laundryDryingDelay(date,rack) {
