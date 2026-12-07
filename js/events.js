@@ -1121,11 +1121,6 @@ document.addEventListener('click', async (e) => {
       reschedule(p, n, d);
       break;
     }
-    case 'plan-reviewed': {
-      const p=getPlan(),i=p?.items.find(i=>i.id===id),task=s.tasks.find(t=>t.id===i?.taskId);
-      if(!markDomesticReviewed(task,i,planDate()))return;
-      reschedule(p,planNow());break;
-    }
     case 'plan-adjust':
     case 'plan-done':
     case 'plan-more':
@@ -1158,7 +1153,6 @@ document.addEventListener('click', async (e) => {
           delete i.resolvedWithoutTime;
           task.done = false;
           task.doneDate = null;
-          delete task.reviewedOnly;delete i.reviewedOnly;
         }
       }
       if (a === 'plan-done' && continuationBlocker(i)) return;

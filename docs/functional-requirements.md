@@ -69,7 +69,7 @@ silenciosa en desconexiones, cierres de sesión, restauraciones y conflictos ent
 ## Segunda revisión funcional
 - Elegir tipo de ropa al poner la lavadora, sin revisar ni registrar el cesto previamente. Si la ropa no está seca, usar el aplazamiento general existente, sin controles adicionales.
 - Sábanas, toallas, mantas, alfombrillas y textiles de animales: sustituir por recambios al retirar los usados, lavar y guardar; sin reposición posterior. Cortinas sin recambio: misión de reposición independiente. Mantener claves históricas.
-- Limpieza: misiones independientes agrupadas por estancia en horario. Si no hace falta limpiar, registrar revisión y reiniciar frecuencia sin aprender una duración de limpieza ficticia.
+- Limpieza: misiones independientes agrupadas por estancia en horario. No añadir una acción específica para indicar que la limpieza no es necesaria.
 - Regreso de Mataró: distribución automática sin revisión general obligatoria. Energía baja: imprescindibles y adicionales según huecos y ganas. Proteger ocio salvo necesidad imprescindible.
 - Aprender duración tras varias realizaciones. Registrar actividad espontánea, reiniciar frecuencia y reajustar día.
 - Hecho en parte: retomar según prioridad incluso otro día, experiencia RPG íntegra al finalizar.

@@ -234,6 +234,3 @@ si la plataforma existente permite resolver el cambio.
 - Retira la actividad de revisar el cesto y sus propuestas automáticas sin progreso; conserva historial y limpieza física del cesto. Mantiene selección de tipo al poner lavadora y estimación orientativa. Sustituye la decisión anterior de revisión del cesto.
 
 - Decisión posterior: el aplazamiento general resuelve la ropa húmeda. Se cierra este pendiente funcional sin desarrollo específico; comprobar únicamente que el mecanismo existente conserva la misión.
-
-### 0.17.77 · Revisada, no necesaria
-- Usa el estado completado y registro sin tiempo existentes, con marca reviewedOnly para distinguir revisión de ejecución. Reinicia frecuencia, excluye aprendizaje, permite deshacer en agenda. Disponible para mantenimiento periódico revisable, no fases de lavado ni cuidados esenciales. Pendiente comprobar recompensas y visualización completa.
