@@ -86,6 +86,8 @@ function optionalChoices(d, cat, mins, n = d === day() ? nowMinutes() : 0, ignor
     catalog.filter(
       (x) =>
         !cycleBound(x) &&
+        !(typeof homeCareActivity==='function'&&homeCareActivity(x[0])&&l.context!=='Valladolid') &&
+        !(x[0]==='revisar-el-estado-de-las-plantas'&&typeof domesticPendingEquivalent==='function'&&domesticPendingEquivalent(x,d,l.context)) &&
         !(typeof textileStillRemoved==='function'&&textileStillRemoved(x[0],d,l.context)) &&
         !(x[0]==='poner-una-lavadora' && typeof laundryStartAllowed==='function' && !laundryStartAllowed({optionalKey:x[0],optionalContext:l.context,mins:x[3]},d,n)) &&
         floorReady(x[0], d, l.context) &&

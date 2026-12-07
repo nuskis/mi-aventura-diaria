@@ -1633,6 +1633,7 @@ function treadmillForecast(plan,date,from,target) {
   return treadmillForecastSpans(treadmillFilterMeetings(spans,plan,date,treadmillOpen()||{},1440,true),from,target);
 }
 function treadmillForecastSpans(spans,from,target) {
+  if(target<=0)return {minutes:0,end:from};
   let minutes=0,end=from;
   for(const [a,b] of spans.sort((x,y)=>x[0]-y[0])) {
     const start=Math.max(a,end,from);

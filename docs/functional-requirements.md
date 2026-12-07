@@ -56,3 +56,12 @@ El cifrado de datos activos requiere el procedimiento de [recuperación](data-re
 Conservar la revisión más reciente, los cambios pendientes y el historial de cada cuenta.
 Permitir recuperación, exportación independiente e importación con validación. Evitar la pérdida
 silenciosa en desconexiones, cierres de sesión, restauraciones y conflictos entre dispositivos.
+
+## Consolidación del motor doméstico · 7 de diciembre de 2026
+- Permitir nueva colada cuando la lavadora-secadora esté libre y exista espacio de secado; no exigir guardar la anterior. Identificar cada ciclo de forma independiente.
+- Combinar estimación de ropa sucia con revisión del cesto.
+- Distribuir progresivamente el mantenimiento vencido al volver de Mataró.
+- Limpieza profunda solo con energía y tiempo suficientes, cualquier día de la semana.
+- Energía baja: imprescindible y alguna tarea pequeña.
+- Dependencias en un bloque o separadas según huecos; conservar orden físico y ubicación.
+- Escalonar primeras propuestas de actividades sin historial, sin inventar fechas de realización.

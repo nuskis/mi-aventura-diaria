@@ -1690,3 +1690,7 @@ function litterChangeSteps(duration=25){const total=Math.max(4,duration),empty=M
 
 // Frecuencia estacional de revisión, nunca una orden automática de riego.
 function plantReviewFrequency(date){const month=Number(date.slice(5,7));return [12,1,2].includes(month)?10:[6,7,8].includes(month)?5:7;}
+
+// Los cuidados de seres vivos pertenecen a la vivienda habitual, no a otra ubicación.
+function homeCareActivity(key){return /^(pet-|cagadero-)|animales|arenero|comederos|arena-completamente|plantas/.test(key);}
+function domesticPendingEquivalent(activity,date,context){return s.tasks.some(t=>!t.done&&t.optionalContext===context&&equivalentActivity(activity,t)&&Object.values(s.plans||{}).some(p=>p.items.some(i=>i.taskId===t.id&&i.status==='pending'&&(i.run||t.continuation||t.carryContinuation||t.keepDate||i.deferUntil||(!t.autoGap&&t.date>=date)))));}

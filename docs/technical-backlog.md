@@ -216,3 +216,7 @@ si la plataforma existente permite resolver el cambio.
 ### 0.17.72 · Mantenimiento general por estancia
 - Rodapiés, telarañas, lámparas, puertas, ventanas y persianas con claves por estancia; detrás de un mueble por misión, aspirador, utensilios y suministros. Conserva limpieza específica de pomo/interruptores de entrada. Retira propuestas globales automáticas sin borrar historial.
 - Suposiciones de ventanas y persianas revisables en biblioteca; pendiente rotación escalonada de primeras fechas y motor de regreso gradual.
+
+### 0.17.73 · Consolidación: correcciones iniciales
+- Cuidados de animales y plantas solo en vivienda habitual; protege revisión de plantas pendiente con progreso, fecha conservada o aplazamiento frente a nuevas propuestas. Corrige previsión de caminadora cuando quedan cero minutos.
+- Decisiones aceptadas: nueva colada cuando aparato libre y espacio de secado; estimación más revisión de cesto; regreso gradual; limpieza profunda según energía y tiempo; energía baja solo imprescindible y alguna tarea pequeña; dependencias juntas o separadas según huecos; primeras fechas escalonadas. Pendiente implementación integral de estas reglas y ciclos de colada independientes.
