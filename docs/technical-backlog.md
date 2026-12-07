@@ -159,3 +159,7 @@ si la plataforma existente permite resolver el cambio.
 ### 0.17.57 · Caminadora como estado laboral
 - Integra controles en trabajo efectivo, etiqueta en bloque laboral, intersección de intervalos de trabajo con colocación, conserva registros anteriores. Elimina panel independiente.
 - Pendiente: convertir preparación/retirada en misiones ejecutables completas, comprobar migración de sesiones antiguas y sincronización real.
+
+### 0.17.58 · Objetivo de caminata y retirada anticipada
+- Previsión a través de varios bloques laborales, unión de intervalos y reserva de retirada sin invadir descansos. Indicador de minutos restantes y hora de retirada. Aviso al alcanzar objetivo efectivo.
+- Pendiente: convertir las reservas en misiones normales completas; objetivo diario reducido explícitamente cuando hay poca disponibilidad; validación real de sincronización y migración.

@@ -1469,12 +1469,15 @@ function treadmillPanel(date) {
   const active=treadmillOpen(), goal=treadmillGoal(dayPreferences(date));
   if(!active && (!goal || workClosed(date))) return '';
   const total=treadmillMinutes(date);
-  let body='<div class="treadmill-inline"><small>🚶 Caminadora · <strong data-treadmill-total>'+Math.round(total)+'</strong> / '+(goal||90)+' min hoy</small>';
+  const reservation=s.plans?.[date]?.treadmillSlots?.[0];
+  let body='<div class="treadmill-inline"><small>🚶 Caminadora · <strong data-treadmill-total>'+Math.floor(total)+'</strong> / '+goal+' min hoy</small><small data-treadmill-remaining>'+Math.max(0,Math.ceil(goal-total))+' min restantes</small>';
+  if(reservation) body+='<small>Retirada prevista: '+clock(reservation.remove)+'</small>';
+  else if(active) body+='<small>Retirada pendiente de encajar</small>';
   if(date===day() && s.context==='Valladolid') {
-    if(!active) body+='<button data-action="treadmill-setup" data-mins="90">Colocar caminadora · 3 min</button>';
+    if(!active && total<goal) body+='<button data-action="treadmill-setup" data-mins="'+(reservation?.minutes||goal)+'">Colocar caminadora · 3 min</button>';
     else if(active.treadmillPhase==='setup') body+='<button data-action="treadmill-start">Ya está colocada</button><button data-action="treadmill-cancel">Cancelar</button>';
     else if(active.treadmillPhase==='walking') body+='<small data-treadmill-status>'+treadmillStatus(date)+'</small><button data-action="treadmill-stop">Retirar caminadora · 3 min</button>';
-    else body+='<small>Pendiente de retirar</small><button data-action="treadmill-remove">Ya está retirada</button>';
+    else if(active) body+='<small>Pendiente de retirar</small><button data-action="treadmill-remove">Ya está retirada</button>';
   }
   return body+'</div>';
 }
@@ -1497,7 +1500,7 @@ function treadmillAction(action, target, setupMinute) {
   if (action === 'treadmill-setup') {
     if (active || !treadmillGoal(dayPreferences(date))) return false;
     const reservation = (s.plans?.[date]?.treadmillSlots || []).find(slot => slot.setup === Number(setupMinute) && !slot.sessionId);
-    s.tasks.push({treadmillReservation:reservation ? {...reservation} : null,id:uid(),name:'Sesión de caminadora',cat:'Salud',date,mins:6,kind:'flex',done:false,priority:false,noReward:true,treadmillSession:true,treadmillIntegrated:true,treadmillPhase:'setup',treadmillTarget:Math.max(15,Math.min(60,Number(target)||30))});
+    s.tasks.push({treadmillReservation:reservation ? {...reservation} : null,id:uid(),name:'Sesión de caminadora',cat:'Salud',date,mins:6,kind:'flex',done:false,priority:false,noReward:true,treadmillSession:true,treadmillIntegrated:true,treadmillPhase:'setup',treadmillTarget:Math.max(15,Math.min(120,Number(target)||90))});
   } else if (!active) return false;
   else if (action === 'treadmill-start' && active.treadmillPhase === 'setup') {active.treadmillPhase='walking';active.treadmillIntegrated=true;active.treadmillStarted=Date.now();}
   else if (action === 'treadmill-cancel' && active.treadmillPhase === 'setup') {s.tasks=s.tasks.filter(task=>task.id!==active.id);}
@@ -1516,7 +1519,7 @@ function treadmillSlots(plan, date, now) {
   const goal = treadmillGoal(dayPreferences(date));
   if (!plan || date < day()) return [];
   const active = treadmillOpen();
-  if (active) return dayPreferences(date).context === 'Valladolid' && (!active.treadmillIntegrated || active.treadmillPhase==='remove' || treadmillMinutes(date)>=goal) ? treadmillActiveReservation(plan,date,now,active) : [];
+  if (active) return dayPreferences(date).context === 'Valladolid' ? treadmillActiveReservation(plan,date,now,active) : [];
   if (!goal) return [];
   let remaining = goal - treadmillMinutes(date);
   if (remaining < 30) return [];
@@ -1531,15 +1534,16 @@ function treadmillSlots(plan, date, now) {
     if(remaining<30 || slots.length>=1) break;
     const start=item.start, end=item.end;
     const duration=end-start;
-    if(duration<30 || duration>60 || duration>remaining+15) continue;
+    if(duration<15) continue;
     const setup=start-3;
     const previousEnd=busy.filter(([a,b])=>b<=setup).reduce((last,[a,b])=>Math.max(last,b),plan.start);
     if(!free(setup,start) || protectedWorkGap(plan,date,previousEnd,start)>setup) continue;
-    const nextStart=busy.filter(([a,b])=>a>=end).reduce((first,[a,b])=>Math.min(first,a),plan.end);
-    const remove=protectedWorkGap(plan,date,end,nextStart);
-    if(!free(remove,remove+3) || slots.some(slot=>slot.remove+3>setup)) continue;
-    slots.push({setup,start,end,remove,minutes:duration});
-    remaining-=duration;
+    const forecast=treadmillForecast(plan,date,start,remaining);
+    if(forecast.minutes<15) continue;
+    const removal=treadmillFindRemoval(plan,date,forecast.end,busy);
+    if(removal===null) continue;
+    slots.push({setup,start,end:forecast.end,remove:removal,minutes:forecast.minutes});
+    break;
   }
   return slots;
 }
@@ -1553,20 +1557,45 @@ function treadmillAgenda(plan,date) {
 
 // Conserva la retirada de una sesión iniciada aunque cambie la jornada.
 // Si el hueco original deja de ser viable, busca otro sin invadir trabajo o descanso.
-function treadmillActiveReservation(plan,date,now,session) {
-  const busy = [...plan.items.filter(i=>!i.unscheduled && i.status !== 'skipped').map(i=>[i.start,i.end]),
-    ...googleBlocks(date).map(e=>[e.start,e.end]),
-    ...Object.keys(s.restSlots || {}).filter(k=>k.startsWith(date+':') && s.restSlots[k]).map(k=>k.split(':').slice(1).map(Number))];
-  const elapsed = session.treadmillIntegrated ? treadmillMinutes(date) : session.treadmillStarted ? Math.max(0,Math.floor((Date.now()-session.treadmillStarted)/60000)) : 0;
-  const earliest = Math.max(now,plan.start, session.treadmillPhase === 'remove' || session.treadmillIntegrated ? now : now + Math.max(0,session.treadmillTarget-elapsed) + (session.treadmillPhase === 'setup'?3:0));
-  for(let minute=earliest;minute+3<=plan.end;minute++) {
+// Une los bloques de trabajo futuros antes de calcular la retirada; los huecos no suman.
+function treadmillForecast(plan,date,from,target) {
+  const spans=(plan?.items || []).filter(i=>i.status==='pending' && !i.unscheduled && workTask(i))
+    .map(i=>[Math.max(from,i.start),i.end]);
+  for(const event of googleEvents(date)) if(googleIsWork(event) && event.busy!==false)
+    spans.push([Math.max(from,event.start),event.end]);
+  return treadmillForecastSpans(spans,from,target);
+}
+function treadmillForecastSpans(spans,from,target) {
+  let minutes=0,end=from;
+  for(const [a,b] of spans.sort((x,y)=>x[0]-y[0])) {
+    const start=Math.max(a,end,from);
+    if(b<=start) continue;
+    const take=Math.min(b-start,Math.max(0,target-minutes));
+    minutes+=take;end=start+take;
+    if(minutes>=target) break;
+  }
+  return {minutes,end};
+}
+function treadmillFindRemoval(plan,date,earliest,busy) {
+  for(let minute=Math.ceil(Math.max(earliest,plan.start));minute+3<=plan.end;minute++) {
     if(busy.some(([a,b])=>a<minute+3 && b>minute)) continue;
     const previous=busy.filter(([a,b])=>b<=minute).reduce((last,[a,b])=>Math.max(last,b),plan.start);
     const next=busy.filter(([a,b])=>a>=minute+3).reduce((first,[a,b])=>Math.min(first,a),plan.end);
     if(protectedWorkGap(plan,date,previous,next)>minute) continue;
-    return [{remove:minute,sessionId:session.id,minutes:session.treadmillTarget}];
+    return minute;
   }
-  return [];
+  return null;
+}
+function treadmillActiveReservation(plan,date,now,session) {
+  const busy = [...plan.items.filter(i=>!i.unscheduled && i.status !== 'skipped').map(i=>[i.start,i.end]),
+    ...googleBlocks(date).map(e=>[e.start,e.end]),
+    ...Object.keys(s.restSlots || {}).filter(k=>k.startsWith(date+':') && s.restSlots[k]).map(k=>k.split(':').slice(1).map(Number))];
+  const remaining=Math.max(0,treadmillGoal(dayPreferences(date))-treadmillMinutes(date));
+  const from=Math.max(now,plan.start)+(session.treadmillPhase==='setup'?3:0);
+  const forecast=session.treadmillPhase==='remove'||workClosed(date)||!remaining
+    ? {minutes:0,end:now} : treadmillForecast(plan,date,from,remaining);
+  const remove=treadmillFindRemoval(plan,date,Math.max(now,forecast.end),busy);
+  return remove===null?[]:[{remove,sessionId:session.id,minutes:forecast.minutes}];
 }
 function treadmillAgendaControl(slot, setup, date) {
   if(date!==day() || s.context!=='Valladolid') return '';
@@ -1589,6 +1618,7 @@ function treadmillClock(seconds) {
 function refreshTreadmillClock() {
   const session=treadmillOpen();
   if(typeof ready!=='undefined' && !ready) return;
-  for(const node of document.querySelectorAll('[data-treadmill-total]')) node.textContent=Math.round(treadmillMinutes(day()));
+  for(const node of document.querySelectorAll('[data-treadmill-total]')) node.textContent=Math.floor(treadmillMinutes(day()));
+  for(const node of document.querySelectorAll('[data-treadmill-remaining]')) node.textContent=Math.max(0,Math.ceil(treadmillGoal(dayPreferences(day()))-treadmillMinutes(day())))+' min restantes';
   for(const node of document.querySelectorAll('[data-treadmill-status]')) node.textContent=treadmillStatus(day());
 }
