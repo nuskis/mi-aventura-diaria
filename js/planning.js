@@ -1505,7 +1505,8 @@ function treadmillPanel(date) {
   const total=treadmillMinutes(date);
   const reservation=s.plans?.[date]?.treadmillSlots?.[0];
   let body='<div class="treadmill-inline"><small>🚶 Caminadora · <strong data-treadmill-total>'+Math.floor(total)+'</strong> / '+goal+' min hoy</small><small data-treadmill-remaining>'+Math.max(0,Math.ceil(goal-total))+' min restantes</small>';
-  if(active?.treadmillContinue && !workClosed(date)) body+='<small>Continuación libre · retirada al terminar la jornada</small>';
+  if(active && active.date<date) body+='<small>⚠️ Caminadora pendiente del día anterior. Retírala antes de iniciar una nueva sesión.</small>';
+  else if(active?.treadmillContinue && !workClosed(date)) body+='<small>Continuación libre · retirada al terminar la jornada</small>';
   else if(reservation) body+='<small>Retirada prevista: '+clock(reservation.remove)+'</small>';
   else if(active) body+='<small>Retirada pendiente de encajar</small>';
   if(date===day() && s.context==='Valladolid') {
@@ -1530,7 +1531,7 @@ function treadmillIntegratedMinutes(task,date,now=Date.now()) {
   const midnight=new Date(date+'T00:00:00').getTime(), next=new Date(date+'T00:00:00'); next.setDate(next.getDate()+1);
   const from=Math.max(0,(task.treadmillStarted-midnight)/60000);
   const to=Math.min((next.getTime()-midnight)/60000,((task.treadmillStopped ?? now)-midnight)/60000);
-  if(to<=from || dayPreferences(date).context!=='Valladolid') return 0;
+  if(to<=from || date!==task.date || (task.treadmillLocation || dayPreferences(date).context)!=='Valladolid') return 0;
   return unionWorkMinutes(workSpans(s.plans?.[date],date,to,false,task).map(([a,b])=>[Math.max(a,from),Math.min(b,to)]).filter(([a,b])=>b>a));
 }
 function treadmillAction(action, target, setupMinute, meetingKey) {
@@ -1539,7 +1540,7 @@ function treadmillAction(action, target, setupMinute, meetingKey) {
   if (action === 'treadmill-setup') {
     if (active || !treadmillGoal(dayPreferences(date))) return false;
     const reservation = (s.plans?.[date]?.treadmillSlots || []).find(slot => slot.setup === Number(setupMinute) && !slot.sessionId);
-    s.tasks.push({treadmillReservation:reservation ? {...reservation} : null,id:uid(),name:'Sesión de caminadora',cat:'Salud',date,mins:6,kind:'flex',done:false,priority:false,noReward:true,treadmillSession:true,treadmillIntegrated:true,treadmillPhase:'setup',treadmillTarget:Math.max(15,Math.min(120,Number(target)||90))});
+    s.tasks.push({treadmillReservation:reservation ? {...reservation} : null,id:uid(),name:'Sesión de caminadora',cat:'Salud',date,mins:6,kind:'flex',done:false,priority:false,noReward:true,treadmillSession:true,treadmillIntegrated:true,treadmillLocation:'Valladolid',treadmillPhase:'setup',treadmillTarget:Math.max(15,Math.min(120,Number(target)||90))});
   } else if (!active) return false;
   else if(action==='treadmill-meeting' && active.treadmillPhase==='walking') {
     const n=nowMinutes(); const meeting=treadmillMeetings(s.plans?.[date],date).find(m=>m.key===meetingKey&&m.start<=n&&m.end>n);
@@ -1567,7 +1568,7 @@ function treadmillSlots(plan, date, now) {
   const goal = treadmillGoal(dayPreferences(date));
   if (!plan || date < day()) return [];
   const active = treadmillOpen();
-  if (active) return dayPreferences(date).context === 'Valladolid' ? treadmillActiveReservation(plan,date,now,active) : [];
+  if (active) return date===day() && dayPreferences(date).context === 'Valladolid' ? treadmillActiveReservation(plan,date,now,active) : [];
   if (!goal) return [];
   let remaining = goal - treadmillMinutes(date);
   if (remaining < 30) return [];
@@ -1638,9 +1639,10 @@ function treadmillActiveReservation(plan,date,now,session) {
     ...Object.keys(s.restSlots || {}).filter(k=>k.startsWith(date+':') && s.restSlots[k]).map(k=>k.split(':').slice(1).map(Number))];
   const remaining=Math.max(0,treadmillGoal(dayPreferences(date))-treadmillMinutes(date));
   const from=Math.max(now,plan.start)+(session.treadmillPhase==='setup'?3:0);
-  const forecast=session.treadmillPhase==='remove'||session.treadmillRequestedRemove||workClosed(date)
+  const forecast=session.date<date||session.treadmillPhase==='remove'||session.treadmillRequestedRemove||workClosed(date)
     ? {minutes:0,end:now} : treadmillForecast(plan,date,from,session.treadmillContinue?1440:remaining);
-  const remove=treadmillFindRemoval(plan,date,Math.max(now,forecast.end),busy);
+  const deferred=plan.items.filter(i=>i.status==='pending'&&s.tasks.some(t=>t.id===i.taskId&&t.treadmillMission==='remove')).reduce((n,i)=>Math.max(n,i.deferUntil||0),0);
+  const remove=treadmillFindRemoval(plan,date,Math.max(now,forecast.end,deferred),busy);
   return remove===null?[]:[{remove,sessionId:session.id,minutes:forecast.minutes}];
 }
 function treadmillAgendaControl(slot, setup, date) {
@@ -1681,13 +1683,15 @@ function syncTreadmillMissions(plan,date) {
   const active=treadmillOpen(), slot=plan.treadmillSlots?.[0];
   const add=(phase,start)=>{
     if(plan.items.some(i=>i.status==='pending'&&s.tasks.some(t=>t.id===i.taskId&&t.treadmillMission===phase))) return;
-    if(!Number.isFinite(start)) return;
+    const unscheduled=!Number.isFinite(start);
+    if(unscheduled&&phase!=='remove') return;
+    if(unscheduled) start=Math.min(1437,Math.max(plan.start||0,date===day()?nowMinutes():0));
     const task={id:uid(),name:phase==='setup'?'Colocar caminadora':'Retirar caminadora',cat:'Salud',date,mins:3,kind:'flex',done:false,priority:false,noReward:true,keepDate:true,treadmillMission:phase};
-    s.tasks.push(task);plan.items.push({...planItem(task),start,end:start+3,unscheduled:false});
+    s.tasks.push(task);plan.items.push({...planItem(task),start,end:start+3,unscheduled});
   };
-  if(!active&&Number.isFinite(slot?.setup)) add('setup',slot.setup);
-  if(active&&active.treadmillPhase!=='setup') add('remove',slot?.remove);
-  if(active?.treadmillPhase==='setup') add('setup',slot?.setup ?? (date===day()?nowMinutes():plan.start));
+  if(!active&&Number.isFinite(slot?.setup)&&!plan.items.some(i=>i.status==='skipped'&&s.tasks.some(t=>t.id===i.taskId&&t.treadmillMission==='setup'))) add('setup',slot.setup);
+  if(active&&date===day()&&active.treadmillPhase!=='setup') add('remove',slot?.remove);
+  if(active?.treadmillPhase==='setup'&&date===day()) add('setup',slot?.setup ?? nowMinutes());
 }
 function treadmillMissionAllowed(task,date) {
   if(!task?.treadmillMission) return true;

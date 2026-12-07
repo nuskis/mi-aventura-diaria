@@ -49,7 +49,7 @@ assert.equal(context.s.tasks[0].treadmillMinutes,2);assert.ok(context.s.tasks[0]
 });
 
 test('La caminadora integrada cuenta únicamente intersecciones con trabajo efectivo',()=>{
-const base=new Date('2026-12-07T00:00:00').getTime();context.workSpans=()=>[[540,570],[580,600],[620,650]];context.session={treadmillStarted:base+550*60000,treadmillStopped:base+630*60000,treadmillIntegrated:true};
+const base=new Date('2026-12-07T00:00:00').getTime();context.workSpans=()=>[[540,570],[580,600],[620,650]];context.session={date:'2026-12-07',treadmillStarted:base+550*60000,treadmillStopped:base+630*60000,treadmillIntegrated:true};
 assert.equal(vm.runInContext("treadmillIntegratedMinutes(session,day())",context),50);
 });
 
@@ -75,4 +75,16 @@ context.s={context:'Valladolid',tasks:[]};context.googleEvents=()=>[];context.ui
 vm.runInContext('syncTreadmillMissions(plan,day());syncTreadmillMissions(plan,day())',context);
 assert.equal(context.plan.items.length,1);assert.equal(context.s.tasks[0].treadmillMission,'setup');
 assert.equal(vm.runInContext('completeTreadmillMission(s.tasks[0],day())',context),true);assert.equal(vm.runInContext('treadmillOpen().treadmillPhase',context),'walking');
+});
+
+test('Una retirada sin hueco permanece pendiente y no se duplica',()=>{
+context.s={context:'Valladolid',tasks:[{id:'active',date:'2026-12-06',treadmillSession:true,treadmillPhase:'walking'}]};context.nowMinutes=()=>700;context.plan={start:500,end:700,items:[],treadmillSlots:[]};
+vm.runInContext('syncTreadmillMissions(plan,day());syncTreadmillMissions(plan,day())',context);
+assert.equal(context.plan.items.length,1);assert.equal(context.plan.items[0].unscheduled,true);assert.equal(context.s.tasks[1].treadmillMission,'remove');
+});
+test('Una sesión antigua no suma trabajo del día siguiente y su historial cerrado se conserva',()=>{
+context.session={date:'2026-12-06',treadmillStarted:Date.parse('2026-12-06T10:00:00'),treadmillIntegrated:true,treadmillLocation:'Valladolid'};
+assert.equal(vm.runInContext('treadmillIntegratedMinutes(session,day())',context),0);
+context.session.treadmillHistory={'2026-12-06':42};context.session.done=true;
+assert.equal(vm.runInContext("treadmillIntegratedMinutes(session,'2026-12-06')",context),42);
 });

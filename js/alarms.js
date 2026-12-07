@@ -31,7 +31,7 @@ function alarmEvents(p, d, n, previous) {
   }
   // Solo avisa de sesiones que la usuaria ha iniciado realmente.
   const session = typeof treadmillOpen === 'function' ? treadmillOpen() : null;
-  if (session?.treadmillPhase === 'walking' && (session.treadmillIntegrated || session.date === d) &&
+  if (session?.treadmillPhase === 'walking' && session.date === d && s.context==='Valladolid' &&
       (session.treadmillIntegrated ? !session.treadmillContinue && treadmillDailyTarget(d)>0 && treadmillMinutes(d)>=treadmillDailyTarget(d) : Date.now() >= session.treadmillStarted + session.treadmillTarget * 60000)) {
     out.push({key:'finish:treadmill:'+session.id+':'+session.treadmillStarted, at:n,
       text:'Objetivo de caminata alcanzado. Retira la caminadora cuando puedas.', type:'finish'});

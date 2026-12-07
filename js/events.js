@@ -879,6 +879,7 @@ document.addEventListener('click', async (e) => {
       const task = s.tasks.find((task) => task.id === item?.taskId);
       if (!item || !task || item.run || item.status !== 'pending' ||
           item.kind === 'fixed' || planDate() < day() || task.ventilationSource) return;
+      if(task.treadmillMission==='remove') {alert('Retira la caminadora o aplaza la misión; no se puede omitir mientras esté colocada.');return;}
       if (mandatoryActivity(item)) {
         alert('La alimentación es obligatoria. Elige otra hora para hoy.');
         return;
@@ -1252,6 +1253,7 @@ document.addEventListener('click', async (e) => {
         alert('⚠️ Antes debe terminar la fase anterior de la colada en esta ubicación.');
         return;
       }
+      if(t.treadmillMission && (t.done || !completeTreadmillMission(t,day()))) return;
       t.done = !t.done;
       t.doneDate = t.done ? day() : null;
       let entry = Object.entries(s.plans || {}).find(([d, p]) =>

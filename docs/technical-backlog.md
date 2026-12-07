@@ -171,3 +171,7 @@ si la plataforma existente permite resolver el cambio.
 ### 0.17.60 · Misiones de caminadora
 - Materializa reservas como misiones de tres minutos, con inicio y finalización ordinarios, sin duplicados. Completar colocación activa el modo laboral; completar retirada consolida el historial y lo desactiva.
 - Pendiente: verificar aplazamientos y ausencia de hueco, recuperación entre fechas y dispositivos en navegador real.
+
+### 0.17.61 · Recuperación y retirada pendiente
+- Retirada sin hueco visible como misión pendiente, conservación de aplazamientos, protección contra omisión de retirada, sesión antigua no suma trabajo de otro día, ubicación persistida, cierre de caminata al iniciar retirada.
+- Pendiente de comprobación real: sincronización con dos dispositivos autenticados, despliegue y navegador. No se han utilizado datos personales en pruebas.

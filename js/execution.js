@@ -116,6 +116,7 @@ function executionStart(p, i, n, d) {
   if (i.run || p.items.some((x) => x.run && x.status === 'pending')) return false;
   let steps = executionSteps(i, d);
   if (!steps.length) return false;
+  if(t?.treadmillMission==='remove' && treadmillOpen()?.treadmillPhase==='walking' && !treadmillAction('treadmill-stop')) return false;
   i.run = { started: n, stepStart: n, index: 0, steps, actual: [] };
   i.start = n;
   i.end = executionEnd(i, n);
