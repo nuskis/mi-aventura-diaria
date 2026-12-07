@@ -212,3 +212,7 @@ si la plataforma existente permite resolver el cambio.
 
 ### 0.17.71 · Frecuencia estacional de plantas
 - Invierno 10 días, primavera y otoño 7, verano 5. Respeta frecuencia personalizada existente. Una única misión; riego solo si hace falta.
+
+### 0.17.72 · Mantenimiento general por estancia
+- Rodapiés, telarañas, lámparas, puertas, ventanas y persianas con claves por estancia; detrás de un mueble por misión, aspirador, utensilios y suministros. Conserva limpieza específica de pomo/interruptores de entrada. Retira propuestas globales automáticas sin borrar historial.
+- Suposiciones de ventanas y persianas revisables en biblioteca; pendiente rotación escalonada de primeras fechas y motor de regreso gradual.
