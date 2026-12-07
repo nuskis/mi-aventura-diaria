@@ -143,3 +143,7 @@ si la plataforma existente permite resolver el cambio.
 ### 0.17.53 · Propuestas de caminadora en agenda
 - Calcula propuestas derivadas en bloques laborales de 30–60 minutos con huecos reales de tres minutos, preservando descansos. Visibles en Hoy y Agenda.
 - No reserva todavía huecos ni altera trabajo; las propuestas no son compromisos. Pendiente reserva efectiva y validación de sincronización.
+
+### 0.17.54 · Reservas de caminadora
+- Reserva derivada de seis minutos por sesión antes del relleno automático de huecos; representación en agenda y exclusión de propuestas inmediatas. No modifica el cómputo laboral.
+- Pendiente: reserva vinculada a sesión iniciada, controles directos en agenda y prueba de sincronización real.

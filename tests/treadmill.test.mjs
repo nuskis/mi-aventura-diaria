@@ -23,3 +23,9 @@ const slots=()=>vm.runInContext("treadmillSlots(plan,day(),500)",context);
 assert.equal(slots().length,1);assert.equal(slots()[0].setup,537);assert.equal(slots()[0].remove,605);
 context.s.restSlots={'2026-12-07:530:540':true};assert.equal(slots().length,0);
 });
+
+test('Las reservas ocupan solo los seis minutos de preparación y recogida',()=>{
+context.plan={treadmillSlots:[{setup:537,start:540,end:600,remove:605}]};
+const blocks=vm.runInContext('treadmillReservedBlocks(plan)',context);
+assert.equal(JSON.stringify(blocks),JSON.stringify([{start:537,end:540},{start:605,end:608}]));
+});

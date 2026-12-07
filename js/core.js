@@ -170,6 +170,11 @@ function planner() {
       html: `<div class="slot external"><time>${clock(e.start)}<br>${clock(e.end)}</time><div class="quest"><strong>${esc(e.name)}</strong><br><small>${e.busy === false ? 'Informativo' : '🔒 Google Calendar'}</small>${outingEligible(e) && !googleIsWork(e) && travelType(e.name)
         ? travelDepartureSummary({ ...e, key: googleOutingKey(e), preferenceKey: googleOutingPreferenceKey(e) }) : ''}<div class="actions"><button data-action="google-toggle-block" data-id="${esc(googleKey(e))}">${e.busy === false ? 'Bloquear horario' : 'Marcar informativo'}</button><button data-action="google-work" data-id="${esc(googleKey(e))}">${googleIsWork(e) ? '✓ Reunión laboral' : 'Contar como trabajo'}</button>${planDate() >= day() && outingEligible(e) && !googleIsWork(e) ? outingButton(googleOutingKey(e), e.name) : ''}</div></div></div>`,
     });
+  for (const block of treadmillReservedBlocks(p)) {
+    if (planDate() === day() && block.end <= n) continue;
+    const setup = (p.treadmillSlots || []).some(slot => slot.setup === block.start);
+    rows.push({start:block.start,end:block.end,block:true,html:'<div class="slot health"><time>'+clock(block.start)+'<br>'+clock(block.end)+'</time><div class="quest"><strong>'+(setup?'Colocar caminadora':'Retirar caminadora')+'</strong><br><small>Reserva flexible · 3 min · '+(setup?'iniciar desde Hoy':'retirar si se ha utilizado')+'</small></div></div>'});
+  }
   let cursor = p.start,
     usedSuggestions = new Set();
   for (const e of rows
@@ -266,6 +271,7 @@ let assistantCategory = '',
 function currentGap(p, d, n) {
   let blocks = [
     ...googleBlocks(d),
+    ...treadmillReservedBlocks(p),
     ...p.items
       .filter((i) => !i.unscheduled && !i.run && i.status !== 'skipped')
       .map((i) => ({ start: i.start, end: i.end })),

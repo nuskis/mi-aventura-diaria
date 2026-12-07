@@ -361,6 +361,7 @@ function fillAutoGaps(p, d, start) {
     used = new Set(),
     blocks = [
       ...googleBlocks(d),
+      ...treadmillReservedBlocks(p),
       ...p.items
         .filter((i) => !i.unscheduled && i.status !== 'skipped')
         .map((i) => ({ start: i.start, end: i.end })),
@@ -1019,6 +1020,7 @@ function reschedule(p, start, d = planDate(), includeNeighbors = true) {
   if (workMinutes(p, d, 1440, true) < plannedWorkTarget(p, d)) recoverWorkPriority(p, d, start);
   mergeAdjacentFocus(p);
   validateFocus20(p, d);
+  p.treadmillSlots = treadmillSlots(p, d, Math.max(start, d === day() ? nowMinutes() : p.start));
   fillAutoGaps(p, d, start);
   syncBedMaking(p, d);
   overflow(p, d);
@@ -1525,7 +1527,10 @@ function treadmillSlots(plan, date, now) {
   }
   return slots;
 }
+function treadmillReservedBlocks(plan) {
+  return (plan?.treadmillSlots || []).flatMap(slot => [{start:slot.setup,end:slot.start},{start:slot.remove,end:slot.remove+3}]);
+}
 function treadmillAgenda(plan,date) {
-  const slots=treadmillSlots(plan,date,date===day()?nowMinutes():plan.start);
-  return slots.map(slot=>'<div class="notice"><strong>Caminadora · propuesta de '+slot.minutes+' min</strong><br><small>'+clock(slot.setup)+'–'+clock(slot.start)+' · Colocar (3 min)<br>'+clock(slot.start)+'–'+clock(slot.end)+' · Caminar durante el trabajo<br>'+clock(slot.remove)+'–'+clock(slot.remove+3)+' · Retirar (3 min)</small></div>').join('');
+  const slots=(plan?.treadmillSlots || []).filter(slot=>date!==day() || slot.setup>=nowMinutes());
+  return slots.map(slot=>'<div class="notice"><strong>Caminadora · reserva de '+slot.minutes+' min</strong><br><small>'+clock(slot.setup)+'–'+clock(slot.start)+' · Colocar (3 min)<br>'+clock(slot.start)+'–'+clock(slot.end)+' · Caminar durante el trabajo<br>'+clock(slot.remove)+'–'+clock(slot.remove+3)+' · Retirar (3 min)</small></div>').join('');
 }
