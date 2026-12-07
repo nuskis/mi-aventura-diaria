@@ -179,3 +179,7 @@ si la plataforma existente permite resolver el cambio.
 ### 0.17.62 · Cambio de sábanas y colchón
 - Integra el aspirado trimestral dentro del cambio semanal, con pasos ordenados y registro al ejecutar. El catálogo añade diez minutos cuando vence el aspirado. No marca el colchón como hecho por una finalización manual sin pasos.
 - Pendiente: enlazar textiles retirados con necesidades de lavandería, probar reajuste de duraciones existentes y navegador.
+
+### 0.17.63 · Necesidades de lavandería por textiles
+- Deriva necesidades de sábanas y toallas retiradas, conserva origen por ID y propone lavado por tipo sin consumir la necesidad hasta completar el inicio de lavado. Mantiene ciclo existente y ubicación.
+- Pendiente: selección manual de tipo, otras actividades de textiles, secadora, cargas mixtas, estimación de ropa y validación de interfaz.

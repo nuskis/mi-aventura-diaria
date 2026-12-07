@@ -784,7 +784,8 @@ function syncLaundryStart(p, d) {
       .sort()
       .at(-1),
     age = washed ? Math.round((Date.parse(d) - Date.parse(washed)) / 86400000) : 3;
-  if (age < 2) return;
+  const textile=typeof textileLaundryProposal==='function'?textileLaundryProposal(d,ctx):null;
+  if (age < 2 && !textile) return;
   let t = s.tasks.find(
     (t) => !t.done && t.optionalKey === 'poner-una-lavadora' && t.optionalContext === ctx
   );
@@ -800,14 +801,19 @@ function syncLaundryStart(p, d) {
       Object.assign(t, { date: d, from: 480, to: Math.min(p.end, 1200) });
     }
     if (t.date === d) {
-      t.priority = age >= 3;
+      t.priority = age >= 3 || !!textile;
+      if(textile&&!t.laundryType&&!Object.values(s.plans||{}).some(plan=>plan.items.some(i=>i.taskId===t.id&&i.run))) {
+        t.laundryType=textile.type;t.laundrySources=textile.sources;t.name='Poner lavadora · '+laundryTypeNames[textile.type];
+        for(const plan of Object.values(s.plans||{})) for(const item of plan.items) if(item.taskId===t.id&&item.status==='pending') item.name=t.name;
+      }
       if (!p.items.some((i) => i.taskId === t.id)) p.items.push(planItem(t));
     }
     return;
   }
   t = {
     id: uid(),
-    name: 'Poner una lavadora',
+    name: textile?'Poner lavadora · '+laundryTypeNames[textile.type]:'Poner una lavadora',
+    ...(textile?{laundryType:textile.type,laundrySources:textile.sources}:{}),
     cat: 'Casa',
     mins: 5,
     date: d,
@@ -817,7 +823,7 @@ function syncLaundryStart(p, d) {
     optionalKey: 'poner-una-lavadora',
     optionalContext: ctx,
     done: false,
-    priority: age >= 3,
+    priority: age >= 3 || !!textile,
     laundryStart: true,
   };
   s.tasks.push(t);

@@ -1501,3 +1501,15 @@ function sheetChangeSteps(duration,includeMattress) {
   const extra=includeMattress?10:0,base=Math.max(2,duration-extra),remove=Math.max(1,Math.floor(base/2));
   return [{name:'Retirar las sábanas sucias',mins:remove},...(includeMattress?[{name:'Aspirar el colchón sin sábanas',mins:10}]:[]),{name:'Poner las sábanas limpias',mins:Math.max(1,base-remove)}];
 }
+
+// Las necesidades de lavado se derivan de textiles retirados y no de otra tarea de lavado duplicada.
+const textileLaundryTypes={'cambiar-las-sabanas':'sheets','cambiar-las-toallas':'towels','salon-wash-blankets':'household','bano-wash-mat':'household','salon-wash-curtains':'household','despacho-wash-curtains':'household'};
+const laundryTypeNames={dark:'ropa oscura',white:'ropa blanca',color:'ropa de color',delicate:'ropa delicada',towels:'toallas',sheets:'sábanas',household:'textiles de casa',pets:'textiles de animales'};
+function pendingTextileLaundry(date,context) {
+  const consumed=new Set(s.tasks.filter(t=>t.done&&t.doneDate<=date&&t.optionalKey==='poner-una-lavadora'&&t.optionalContext===context).flatMap(t=>t.laundrySources||[]));
+  return s.tasks.filter(t=>t.done&&t.doneDate<=date&&t.optionalContext===context&&textileLaundryTypes[t.optionalKey]&&!consumed.has(t.id)).sort((a,b)=>a.doneDate.localeCompare(b.doneDate));
+}
+function textileLaundryProposal(date,context) {
+  const pending=pendingTextileLaundry(date,context),type=textileLaundryTypes[pending[0]?.optionalKey];
+  return type?{type,sources:pending.filter(t=>textileLaundryTypes[t.optionalKey]===type).map(t=>t.id)}:null;
+}

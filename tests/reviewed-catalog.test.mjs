@@ -67,3 +67,11 @@ assert.equal(vm.runInContext("opportunityCatalog.some(x=>x[0]==='dormitorio-vacu
 const steps=vm.runInContext('sheetChangeSteps(30,true)',context);assert.equal(steps.length,3);assert.equal(steps[1].name,'Aspirar el colchón sin sábanas');assert.equal(steps.reduce((n,x)=>n+x.mins,0),30);
 context.s.tasks=[{done:true,doneDate:'2026-12-07',optionalContext:'Valladolid',optionalKey:'cambiar-las-sabanas',mattressVacuumed:true}];assert.equal(vm.runInContext("mattressDue('2026-12-08')",context),false);
 });
+
+test('Los textiles retirados generan necesidades por tipo y no se duplican al lavar',()=>{
+context.s={tasks:[{id:'s',done:true,doneDate:'2026-12-07',optionalKey:'cambiar-las-sabanas',optionalContext:'Valladolid'},{id:'t',done:true,doneDate:'2026-12-07',optionalKey:'cambiar-las-toallas',optionalContext:'Valladolid'}]};
+assert.equal(vm.runInContext("textileLaundryProposal('2026-12-07','Valladolid').type",context),'sheets');
+context.s.tasks.push({done:true,doneDate:'2026-12-07',optionalKey:'poner-una-lavadora',optionalContext:'Valladolid',laundrySources:['s']});
+assert.equal(vm.runInContext("textileLaundryProposal('2026-12-07','Valladolid').type",context),'towels');
+assert.equal(vm.runInContext("textileLaundryProposal('2026-12-07','Mataró')",context),null);
+});
