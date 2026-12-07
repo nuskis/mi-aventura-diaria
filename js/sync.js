@@ -382,6 +382,7 @@ setInterval(() => {
   updateRunClocks();
   updateWorkProgress();
   alarmTick();
+  if (typeof refreshTreadmillClock === 'function') refreshTreadmillClock();
 }, 1000);
 document.addEventListener('visibilitychange', alarmTick);
 setInterval(() => {

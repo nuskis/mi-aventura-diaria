@@ -38,3 +38,11 @@ assert.equal(slots.length,1);assert.equal(slots[0].sessionId,'active');assert.eq
 context.plan.treadmillSlots=slots;
 assert.equal(JSON.stringify(vm.runInContext('treadmillReservedBlocks(plan)',context)),JSON.stringify([{start:605,end:608}]));
 });
+
+test('El contador usa segundos reales y finalizar no requiere introducir minutos',()=>{
+const now=Date.now();context.s={context:'Valladolid',tasks:[{id:'live',date:'2026-12-07',treadmillSession:true,treadmillPhase:'walking',treadmillStarted:now-125000}]};
+context.prompt=()=>{throw new Error('No debe abrir una ventana emergente');};
+assert.equal(vm.runInContext("treadmillClock(125)",context),'02:05');
+assert.equal(vm.runInContext("treadmillAction('treadmill-stop')",context),true);
+assert.equal(context.s.tasks[0].treadmillMinutes,2);assert.ok(context.s.tasks[0].treadmillSeconds>=125);
+});

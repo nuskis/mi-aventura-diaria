@@ -1468,10 +1468,10 @@ function treadmillPanel(date) {
   let body = '<p><strong>'+total+' / '+goal+' min</strong> hoy · '+weekly+' min en los últimos 7 días</p>';
   if (active) {
     if (s.context !== 'Valladolid') return panel('Caminadora',body+'<p>Hay una sesión pendiente en Valladolid.</p>');
-    const elapsed = active.treadmillStarted ? Math.max(0,Math.floor((Date.now()-active.treadmillStarted)/60000)) : 0;
+    const elapsed = treadmillElapsedSeconds(active);
     if (active.treadmillPhase === 'setup') body += '<p>Colocar caminadora · 3 min. Confirma cuando esté lista.</p><button data-action="treadmill-start">Lista, empezar a caminar</button><button data-action="treadmill-cancel">Cancelar preparación</button>';
-    else if (active.treadmillPhase === 'walking') body += '<p>En uso · '+elapsed+' min transcurridos · objetivo de sesión '+active.treadmillTarget+' min. Puedes seguir trabajando.</p><button data-action="treadmill-stop">Terminar caminata</button>';
-    else body += '<p>Retirar caminadora · 3 min.</p><button data-action="treadmill-remove">Ya está retirada</button>';
+    else if (active.treadmillPhase === 'walking') body += '<p>En uso · <strong data-treadmill-clock>'+treadmillClock(elapsed)+'</strong> transcurridos · objetivo de sesión '+active.treadmillTarget+' min. Puedes seguir trabajando.</p><button data-action="treadmill-stop">Terminar caminata</button>';
+    else body += '<p>Caminata registrada: '+(active.treadmillMinutes || 0)+' min. Retirar caminadora · 3 min.</p><button data-action="treadmill-remove">Ya está retirada</button>';
   } else {
     body += suggestion >= 15 ? '<p>Bloque laboral compatible: sugerencia de '+suggestion+' min.</p>' : '<p>Sin bloque largo disponible ahora; puedes iniciar cuando te convenga.</p>';
     body += '<button data-action="treadmill-setup" data-mins="'+(suggestion>=15?suggestion:Math.min(60,Math.max(30,goal-total)))+'">Colocar caminadora · 3 min</button>';
@@ -1489,10 +1489,9 @@ function treadmillAction(action, target, setupMinute) {
   else if (action === 'treadmill-start' && active.treadmillPhase === 'setup') {active.treadmillPhase='walking';active.treadmillStarted=Date.now();}
   else if (action === 'treadmill-cancel' && active.treadmillPhase === 'setup') {s.tasks=s.tasks.filter(task=>task.id!==active.id);}
   else if (action === 'treadmill-stop' && active.treadmillPhase === 'walking') {
-    const elapsed=Math.max(0,Math.floor((Date.now()-active.treadmillStarted)/60000));
-    const input=prompt('¿Cuántos minutos has caminado realmente?',String(Math.min(elapsed,120)));
-    if (input===null || !/^\d+$/.test(input.trim()) || Number(input)>elapsed) return false;
-    active.treadmillMinutes=Number(input);active.treadmillPhase='remove';
+    active.treadmillSeconds=treadmillElapsedSeconds(active);
+    active.treadmillMinutes=Math.round(active.treadmillSeconds/60);
+    active.treadmillPhase='remove';
   } else if (action === 'treadmill-remove' && active.treadmillPhase === 'remove') {active.done=true;active.doneDate=date;active.treadmillPhase='closed';}
   else return false;
   return true;
@@ -1565,4 +1564,17 @@ function treadmillAgendaControl(slot, setup, date) {
     if(session.treadmillPhase==='walking') return '<button data-action="treadmill-stop">Terminar caminata</button>';
   }
   return '';
+}
+
+// El reloj se deriva de la marca temporal persistida, no de intervalos acumulados.
+function treadmillElapsedSeconds(session, now = Date.now()) {
+  return Number.isFinite(session?.treadmillStarted) ? Math.max(0, Math.floor((now-session.treadmillStarted)/1000)) : 0;
+}
+function treadmillClock(seconds) {
+  return String(Math.floor(seconds/60)).padStart(2,'0')+':'+String(seconds%60).padStart(2,'0');
+}
+function refreshTreadmillClock() {
+  const session=treadmillOpen();
+  if(session?.treadmillPhase!=='walking') return;
+  for(const node of document.querySelectorAll('[data-treadmill-clock]')) node.textContent=treadmillClock(treadmillElapsedSeconds(session));
 }

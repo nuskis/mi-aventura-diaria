@@ -151,3 +151,7 @@ si la plataforma existente permite resolver el cambio.
 ### 0.17.55 · Sesiones y reservas vinculadas
 - Controles en agenda para colocar y terminar/retirar; reajuste tras cambios de fase. Reserva de retirada recalculada sin ocupar trabajo ni descansos.
 - Pendiente: verificar pruebas, sincronización entre dispositivos y comportamiento con sesiones abiertas de días anteriores.
+
+### 0.17.56 · Temporizador de caminadora
+- Reloj en segundos actualizado desde el intervalo existente; cierre sin diálogo del navegador y registro automático del tiempo transcurrido. No mide movimiento físico real.
+- Pendiente: pausa y ajuste manual de sesiones, sincronización real, sesiones de días anteriores.
