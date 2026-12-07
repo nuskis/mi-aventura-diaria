@@ -311,10 +311,11 @@ async function resolveWithCloud() {
     revision = row.updated_at;
     conflictedLocal = null;
     dirty = false;
-    conflict = false;
-    $('app').inert = false;
+    // Durante la resolución no se generan actividades ni escrituras automáticas.
     document.getElementById('sync-conflict')?.close();
     render();
+    conflict = false;
+    $('app').inert = false;
     status('Sincronizado ✓ · Ambas versiones se guardaron en el historial');
   } catch (error) {
     if (generation === sessionGeneration) status('⚠️ Se mantiene el conflicto: ' + error.message);
