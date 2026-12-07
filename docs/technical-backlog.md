@@ -191,3 +191,6 @@ si la plataforma existente permite resolver el cambio.
 ### 0.17.65 · Rutas de secado
 - Tendido, secadora o combinación según elección confirmada; recomendación básica de clima exterior, secadora solo para tipos compatibles y confirmación de etiqueta. Nuevas fases de vaciado, filtro y doblado; compatibilidad con ciclo anterior sin modo.
 - Pendiente: comprobar disponibilidad real de tendedero y secadora, humedad interior, tiempos reales, recogida anticipada y planchado; validación en navegador.
+
+### 0.17.66 · Lavadora-secadora integrada
+- Lavado y secado automático en un solo aparato, sin traslado ni filtro de secadora independiente supuesto. Ciclo combinado separa textiles y activa secado. Estimación provisional 60 min lavado y 120 min secado; no son especificaciones del modelo. Ciclo único conserva bloqueo de otra colada. Prueba móvil actualizada para doblado.

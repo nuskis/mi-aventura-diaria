@@ -1391,7 +1391,7 @@ function allocateDay(p, start, d, gymDeferred) {
       let found=false;
       for(let q=Math.max(c,i.deferUntil||0);q+totalDuration<=limit;q++) {
         if(occupied.some(([a,b])=>q<b&&q+totalDuration>a)) continue;
-        if(laundryAttendanceSlot(p,d,q+totalDuration,occupied)){c=q;found=true;break;}
+        if(laundryAttendanceSlot(p,d,q+totalDuration,occupied,task.laundryDryingMode)){c=q;found=true;break;}
       }
       if(!found)c=limit;
     }

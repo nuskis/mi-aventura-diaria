@@ -323,10 +323,10 @@ const legacyOpportunityCatalog = [
   ['revisar-suministros-de-casa', 'Revisar suministros de casa', 'Casa', 10, 'optional', 0],
   ['tender-la-ropa', 'Tender la ropa', 'Casa', 10, 'conditional', 0],
   ['recoger-la-ropa-seca', 'Recoger la ropa seca', 'Casa', 10, 'conditional', 0],
-  ['poner-secadora','Poner la secadora','Casa',5,'conditional',0],
-  ['poner-secadora-y-tender','Poner la secadora y tender el resto','Casa',15,'conditional',0],
-  ['vaciar-secadora','Vaciar la secadora','Casa',5,'conditional',0],
-  ['limpiar-filtro-secadora','Limpiar el filtro de la secadora','Casa',2,'conditional',0],
+  
+  ['poner-secadora-y-tender','Separar y tender ropa · activar secado del resto','Casa',15,'conditional',0],
+  ['vaciar-secadora','Vaciar la lavadora-secadora','Casa',5,'conditional',0],
+
   ['doblar-la-colada','Doblar la ropa seca','Casa',10,'conditional',0],
   ['guardar-la-colada', 'Guardar la ropa de la colada', 'Casa', 5, 'conditional', 0],
   [
@@ -1322,10 +1322,10 @@ const laundryDependencies = {
   'tender-la-ropa': { previous: 'poner-una-lavadora', delay: 60 },
   'recoger-la-ropa-seca': { previous: 'tender-la-ropa', delay: 1440 },
   'guardar-la-colada': { previous: 'recoger-la-ropa-seca', delay: 0 },
-  'poner-secadora': {previous:'poner-una-lavadora',delay:60},
+
   'poner-secadora-y-tender': {previous:'poner-una-lavadora',delay:60},
   'vaciar-secadora': {previous:'poner-secadora',delay:120},
-  'limpiar-filtro-secadora': {previous:'vaciar-secadora',delay:0},
+
   'doblar-la-colada': {previous:'recoger-la-ropa-seca',delay:0},
 };
 function laundryState(d) {
@@ -1354,14 +1354,14 @@ function laundryState(d) {
 function laundryNextPhase(last) {
   if(!last)return null;
   if(!last.mode)return ({'poner-una-lavadora':'tender-la-ropa','tender-la-ropa':'recoger-la-ropa-seca','recoger-la-ropa-seca':'guardar-la-colada'})[last.key]||null;
-  return ({'poner-una-lavadora':last.mode==='dryer'?'poner-secadora':last.mode==='mixed'?'poner-secadora-y-tender':'tender-la-ropa','tender-la-ropa':'recoger-la-ropa-seca','poner-secadora':'vaciar-secadora','poner-secadora-y-tender':'vaciar-secadora','vaciar-secadora':'limpiar-filtro-secadora','limpiar-filtro-secadora':last.mode==='mixed'?'recoger-la-ropa-seca':'doblar-la-colada','recoger-la-ropa-seca':'doblar-la-colada','doblar-la-colada':'guardar-la-colada'})[last.key]||null;
+  return ({'poner-una-lavadora':last.mode==='dryer'?'vaciar-secadora':last.mode==='mixed'?'poner-secadora-y-tender':'tender-la-ropa','tender-la-ropa':'recoger-la-ropa-seca','poner-secadora':'vaciar-secadora','poner-secadora-y-tender':'vaciar-secadora','vaciar-secadora':last.mode==='mixed'?'recoger-la-ropa-seca':'doblar-la-colada','recoger-la-ropa-seca':'doblar-la-colada','doblar-la-colada':'guardar-la-colada'})[last.key]||null;
 }
 function laundryEarliest(key, date, last = laundryState(date)) {
   const rule = Object.hasOwn(laundryDependencies, key) ? laundryDependencies[key] : null;
   if (!rule || !last || laundryNextPhase(last)!==key) return null;
   if(key==='recoger-la-ropa-seca'&&last.mode==='mixed'&&last.airReady){const elapsed=(Date.parse(date)-Date.parse(last.airReady.date))/86400000;return Math.max(0,last.airReady.end+1440-elapsed*1440,last.end-(Date.parse(date)-Date.parse(last.date))/86400000*1440);}
   const elapsedDays = (Date.parse(date) - Date.parse(last.date)) / 86400000;
-  return Math.max(0, last.end + rule.delay - elapsedDays * 1440);
+  return Math.max(0, last.end + (key==='vaciar-secadora'&&last.key==='poner-una-lavadora'?180:rule.delay) - elapsedDays * 1440);
 }
 function laundryReady(x, d, n) {
   const earliest = laundryEarliest(x[0], d);
@@ -1542,17 +1542,18 @@ function laundryClothingEstimate(date,context) {
   for(let d=date;d>last&&count<7;d=datePlus(d,-1)) if(dayPreferences(d).context===context) count++;
   return count;
 }
-function laundryAttendanceSlot(plan,date,finish,occupied=[]) {
-  if(!plan||finish+60+10>plan.end) return false;
+function laundryAttendanceSlot(plan,date,finish,occupied=[],mode='air') {
+  const delay=mode==='dryer'?180:60;
+  if(!plan||finish+delay+10>plan.end) return false;
   const blocks=[...occupied,...googleBlocks(date).map(e=>[e.start,e.end]),...(plan.items||[]).filter(i=>i.kind==='fixed'&&!i.unscheduled&&i.status!=='skipped').map(i=>[i.start,i.end])];
-  const ready=finish+60;
+  const ready=finish+delay;
   for(let at=ready;at+10<=Math.min(plan.end,ready+60);at++) if(!blocks.some(([a,b])=>a<at+10&&b>at)) return true;
   return false;
 }
 function laundryStartAllowed(task,date,minute) {
   if(task?.optionalKey!=='poner-una-lavadora') return true;
   const last=laundryState(date);
-  return task.optionalContext===dayPreferences(date).context&&(!last||last.key==='guardar-la-colada')&&laundryAttendanceSlot(s.plans?.[date],date,minute+(task.mins||5));
+  return task.optionalContext===dayPreferences(date).context&&(!last||last.key==='guardar-la-colada')&&laundryAttendanceSlot(s.plans?.[date],date,minute+(task.mins||5),[],task.laundryDryingMode);
 }
 function assignLaundryType(task,type,date) {
   if(!task||task.done||task.optionalKey!=='poner-una-lavadora'||!Object.hasOwn(laundryTypeNames,type)) return false;
@@ -1579,5 +1580,5 @@ function setLaundryDryingMode(task,mode,confirmed=false) {
 function laundryDryingControls(item,date) {
   const task=s.tasks.find(t=>t.id===item.taskId);
   if(task?.optionalKey!=='poner-una-lavadora'||item.run||item.status!=='pending'||date!==day())return '';
-  return '<small>'+esc(laundryDryingAdvice(task.laundryType,date))+'</small><div class="actions">'+[['air','Tender'],['dryer','Secadora'],['mixed','Combinado']].filter(([key])=>key==='air'||laundryDryingEligible(task.laundryType)).map(([key,label])=>'<button data-action="laundry-drying" data-id="'+esc(task.id)+'" data-mode="'+key+'">'+label+((task.laundryDryingMode||'air')===key?' ✓':'')+'</button>').join('')+'</div>';
+  return '<small>'+esc(laundryDryingAdvice(task.laundryType,date))+'</small><div class="actions">'+[['air','Tender'],['dryer','Lavado + secado'],['mixed','Separar y secar']].filter(([key])=>key==='air'||laundryDryingEligible(task.laundryType)).map(([key,label])=>'<button data-action="laundry-drying" data-id="'+esc(task.id)+'" data-mode="'+key+'">'+label+((task.laundryDryingMode||'air')===key?' ✓':'')+'</button>').join('')+'</div>';
 }

@@ -86,9 +86,9 @@ assert.equal(vm.runInContext("setLaundryDryingMode(task,'dryer',false)",context)
 assert.equal(vm.runInContext("setLaundryDryingMode(task,'mixed',true)",context),true);
 assert.equal(vm.runInContext("laundryNextPhase({key:'poner-una-lavadora',mode:'mixed'})",context),'poner-secadora-y-tender');
 assert.equal(vm.runInContext("laundryNextPhase({key:'poner-secadora-y-tender',mode:'mixed'})",context),'vaciar-secadora');
-assert.equal(vm.runInContext("laundryNextPhase({key:'vaciar-secadora',mode:'mixed'})",context),'limpiar-filtro-secadora');
-assert.equal(vm.runInContext("laundryNextPhase({key:'limpiar-filtro-secadora',mode:'mixed'})",context),'recoger-la-ropa-seca');
+assert.equal(vm.runInContext("laundryNextPhase({key:'vaciar-secadora',mode:'mixed'})",context) ,'recoger-la-ropa-seca');
+assert.equal(vm.runInContext("laundryNextPhase({key:'poner-una-lavadora',mode:'dryer'})",context),'vaciar-secadora');
 assert.equal(vm.runInContext("laundryNextPhase({key:'recoger-la-ropa-seca',mode:'mixed'})",context),'doblar-la-colada');
 assert.equal(vm.runInContext("laundryNextPhase({key:'recoger-la-ropa-seca'})",context),'guardar-la-colada');
-assert.equal(vm.runInContext("laundryEarliest('recoger-la-ropa-seca','2026-12-08',{key:'limpiar-filtro-secadora',mode:'mixed',date:'2026-12-07',end:800,airReady:{date:'2026-12-07',end:600}})",context),600);
+assert.equal(vm.runInContext("laundryEarliest('recoger-la-ropa-seca','2026-12-08',{key:'vaciar-secadora',mode:'mixed',date:'2026-12-07',end:800,airReady:{date:'2026-12-07',end:600}})",context),600);
 });

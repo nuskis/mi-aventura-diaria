@@ -68,6 +68,7 @@ with sync_playwright() as playwright:
     page.clock.set_fixed_time(datetime(2026, 12, 6, 12, 30, tzinfo=timezone.utc))
     page.get_by_role('button', name='Hoy', exact=True).last.click()
     complete('recoger-la-ropa-seca')
+    complete('doblar-la-colada')
     assert page.evaluate("""() => {
       const store = s.tasks.filter(t => t.optionalKey === 'guardar-la-colada');
       const plan = s.plans[day()];
@@ -127,4 +128,4 @@ with sync_playwright() as playwright:
     assert page.evaluate("laundryState(day()).key") == 'guardar-la-colada'
     assert page.evaluate("opportunityLast(activityCatalog().find(x => x[0] === 'guardar-ropa-en-el-armario'), day())") == '2026-12-07'
     assert not errors, errors
-    print('Colada: cuatro fases por orden, plazos reales y cita protegida al día siguiente')
+    print('Colada: fases por orden, plazos reales y cita protegida al día siguiente')
