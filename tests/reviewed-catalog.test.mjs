@@ -39,3 +39,23 @@ for(const [clean,previous] of Object.entries(rules)) {
 context.key='limpiar-el-fregadero';context.s={tasks:[{done:true,doneDate:date,routineKey:'routine:'+date+':kitchen'}]};
 assert.equal(vm.runInContext("surfaceReady(key,date,'Valladolid')",context),true);
 });
+
+test('Las alfombras se incluyen en el aspirado de la habitación sin una misión duplicada',()=>{
+const rows=vm.runInContext('opportunityCatalog',context);
+for(const room of ['salon','dormitorio']) {
+ const task=rows.find(x=>x[0]==='aspirar-el-'+room);
+ assert.match(task[1],/alfombra/);assert.equal(task[3],20);
+ assert.ok(!rows.some(x=>x[0]===room+'-vacuum-rug'));
+}
+});
+test('Retirada conservadora de propuestas antiguas sin borrar el historial ni avances',()=>{
+const task={id:'old',autoGap:true,optionalKey:'recoger-objetos-dormitorio'};
+const item={taskId:'old',status:'pending'};
+context.task=task;context.plans={date:{items:[item]}};context.tasks=[task];
+const check=()=>vm.runInContext('removableDomesticProposal(task,plans,tasks)',context);
+assert.equal(check(),true);
+for(const patch of [{done:true},{priority:true},{continuation:{steps:[]}},{carryContinuation:true},{manualMinutes:5}]) {context.task={...task,...patch};assert.equal(check(),false);}
+context.task=task;context.tasks=[task,{continuation:{after:'old'}}];assert.equal(check(),false);
+context.tasks=[task];context.plans.date.items=[{...item,run:{}}];assert.equal(check(),false);
+context.plans.date.items=[{...item,status:'done'}];assert.equal(check(),false);
+});

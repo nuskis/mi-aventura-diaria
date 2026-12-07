@@ -330,6 +330,10 @@ function clearAutoGaps(p, d) {
           i.status === 'pending' &&
           !i.run &&
           s.tasks.find((t) => t.id === i.taskId)?.autoGap &&
+          !s.tasks.find((t) => t.id === i.taskId)?.continuation &&
+          !s.tasks.find((t) => t.id === i.taskId)?.carryContinuation &&
+          !s.tasks.some((t) => t.continuation?.after === i.taskId) &&
+          !i.actualSteps?.length && !i.actualPauses?.length && !i.deferUntil &&
           !s.tasks.find((t) => t.id === i.taskId)?.priority
       )
       .map((i) => i.taskId)
@@ -992,6 +996,7 @@ function reschedule(p, start, d = planDate(), includeNeighbors = true) {
     syncOutings(p, d, start);
   }
   for (const item of p.items) releasePriorityGap(s.tasks.find((task) => task.id === item.taskId), item);
+  if (d >= day() && typeof retireDomesticProposals === 'function') retireDomesticProposals();
   clearAutoGaps(p, d);
   if (d >= day()) syncVentilation(p, d, start);
   syncLaundryFollowup(p, d);

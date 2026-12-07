@@ -133,7 +133,8 @@ const reviewedRoomActivities = [
   ["cagadero-organize-shelves","Organizar las estanterías · cagadero","Casa",10,"periodic",30],
   ["cagadero-shake-mats","Sacudir las alfombrillas · cagadero","Casa",5,"periodic",2],
 ];
-const pendingRoomActivityKeys = new Set(["salon-vacuum-rug","salon-wash-curtains","salon-wash-blankets","dormitorio-vacuum-rug","dormitorio-vacuum-mattress","bano-wash-mat","despacho-wash-curtains","cagadero-wash-tray"]);
+const integratedRoomActivityKeys = new Set(['salon-vacuum-rug','dormitorio-vacuum-rug']);
+const pendingRoomActivityKeys = new Set(["salon-wash-curtains","salon-wash-blankets","dormitorio-vacuum-mattress","bano-wash-mat","despacho-wash-curtains","cagadero-wash-tray"]);
 const retiredRoomActivityKeys = new Set(["recoger-objetos-cocina","recoger-objetos-salon","recoger-objetos-dormitorio","recoger-objetos-vestidor","recoger-objetos-bano","recoger-objetos-entrada","recoger-objetos-despacho","recoger-objetos-cagadero","ordenar-las-mesillas","organizar-el-armario","organizar-un-cajon","limpiar-pequenos-electrodomesticos","limpiar-los-frentes-de-los-muebles","limpiar-cristales","ordenar-estanterias","recoger-cables-y-cargadores","reponer-productos-de-higiene","ordenar-cosmeticos","limpiar-radiadores","organizar-un-pequeno-espacio-olvidado","ordenar-productos-de-limpieza"]);
 const legacyOpportunityCatalog = [
   ['guardar-ropa-en-el-armario', 'Guardar ropa en el armario', 'Casa', 5, 'habitual', 1],
@@ -233,10 +234,10 @@ const legacyOpportunityCatalog = [
     'periodic',
     3,
   ],
-  ['aspirar-el-dormitorio', 'Aspirar el dormitorio', 'Casa', 15, 'periodic', 4],
+  ['aspirar-el-dormitorio', 'Aspirar el dormitorio y su alfombra', 'Casa', 20, 'periodic', 4],
   ['fregar-el-suelo-de-la-cocina', 'Fregar el suelo de la cocina', 'Casa', 15, 'periodic', 4],
   ['limpiar-el-suelo-del-bano', 'Fregar el suelo del baño', 'Casa', 10, 'periodic', 4],
-  ['aspirar-el-salon', 'Aspirar el salón', 'Casa', 15, 'periodic', 4],
+  ['aspirar-el-salon', 'Aspirar el salón y su alfombra', 'Casa', 20, 'periodic', 4],
   ['fregar-el-suelo-del-salon', 'Fregar el suelo del salón', 'Casa', 15, 'periodic', 4],
   ['quitar-el-polvo-del-dormitorio', 'Quitar el polvo del dormitorio', 'Casa', 10, 'periodic', 7],
   [
@@ -1120,7 +1121,7 @@ const legacyOpportunityCatalog = [
     0,
   ],
 ];
-const opportunityCatalog = [...legacyOpportunityCatalog.filter(x => !retiredRoomActivityKeys.has(x[0])), ...reviewedRoomActivities.filter(x => !pendingRoomActivityKeys.has(x[0]))];
+const opportunityCatalog = [...legacyOpportunityCatalog.filter(x => !retiredRoomActivityKeys.has(x[0])), ...reviewedRoomActivities.filter(x => !pendingRoomActivityKeys.has(x[0]) && !integratedRoomActivityKeys.has(x[0]))];
 function availableGap(p, d, n) {
   let blocks = [
     ...googleBlocks(d),
@@ -1474,4 +1475,18 @@ function surfacePredecessorDue(key, date, catalog) {
     const last = opportunityLast(activity, date);
     return !last || (last !== date && datePlus(last, activity[5]) <= date);
   });
+}
+
+// Solo se retiran propuestas automáticas sin ejecución, avance, prioridad ni referencias activas.
+function removableDomesticProposal(task, plans, tasks) {
+  if (!task || !task.autoGap || task.done || task.priority || task.continuation || task.carryContinuation || task.manualMinutes || task.doneDate || !retiredRoomActivityKeys.has(task.optionalKey)) return false;
+  if (tasks.some(other => other.continuation?.after === task.id)) return false;
+  const items = Object.values(plans || {}).flatMap(plan => plan.items || []).filter(item => item.taskId === task.id);
+  return items.length > 0 && items.every(item => item.status === 'pending' && !item.run && !item.actualSteps?.length && !item.actualPauses?.length && !item.deferUntil);
+}
+function retireDomesticProposals() {
+  const ids = new Set(s.tasks.filter(task => removableDomesticProposal(task, s.plans, s.tasks)).map(task => task.id));
+  if (!ids.size) return;
+  for (const plan of Object.values(s.plans || {})) plan.items = plan.items.filter(item => !ids.has(item.taskId));
+  s.tasks = s.tasks.filter(task => !ids.has(task.id));
 }

@@ -67,7 +67,7 @@ function activityCatalog(d = day()) {
         p?.mins == null &&
         x[2] === 'Casa' &&
         x[4] !== 'conditional' &&
-        !/lavadora|tender-la-ropa|recoger-la-ropa-seca|animales|arenero|comederos/.test(x[0])
+        !/lavadora|tender-la-ropa|recoger-la-ropa-seca|animales|arenero|comederos|^aspirar-el-(salon|dormitorio)$/.test(x[0])
           ? learnedActivityMinutes(x[0], base, d)
           : base;
     return [x[0], x[1], x[2], mins, x[4], p?.freq ?? x[5]];

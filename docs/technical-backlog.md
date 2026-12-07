@@ -128,3 +128,8 @@ si la plataforma existente permite resolver el cambio.
 ### 0.17.50 · Preparación de superficies
 - Dependencias de preparación del mismo día para trece actividades. La rutina de cocina cubre el requisito de platos.
 - Pendiente: agrupaciones no obligatorias, alfombras, retirada de propuestas antiguas, lavandería y motor flexible.
+
+### 0.17.51 · Alfombras y propuestas antiguas
+- Aspirado de salón y dormitorio incluye alfombra (20 minutos por defecto, conserva preferencias explícitas y clave histórica). No genera una misión independiente.
+- Retirada conservadora de propuestas automáticas antiguas al reajustar, con protección de registros realizados, avances y referencias. Las misiones manuales se conservan.
+- Pendiente: otras equivalencias, colchón, lavandería, animales, plantas, carga flexible y navegación.
