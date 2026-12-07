@@ -137,3 +137,5 @@ si la plataforma existente permite resolver el cambio.
 ### 0.17.52 · Caminadora (primer bloque)
 - Estado paralelo y panel Hoy, objetivo 90 min adaptable, preparación/retirada de 3 min, confirmación manual de tiempo real, registro semanal móvil. Retira paseos laborales del catálogo.
 - Pendiente: reservas automáticas de preparación/retirada en agenda y avisos, integración de persistencia y exclusión de misiones (verificar), controles durante trabajo.
+
+- Corrección de validación: campo priority, expresión de minutos y exclusión de misiones. Aviso de finalización integrado en el sistema existente. Pendiente agenda automática y prueba de sincronización real.

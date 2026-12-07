@@ -163,7 +163,7 @@ function missionSearchResults(query) {
   const words = libraryNormalize(query).split(/\s+/).filter(Boolean);
   if (!words.length) return '';
   const found = s.tasks.filter((task) => {
-    if (isAutoWork(task) || task.routineKey) return false;
+    if (isAutoWork(task) || task.routineKey || task.treadmillSession) return false;
     const name = libraryNormalize(task.name);
     return words.every((word) => name.includes(word));
   }).reverse();

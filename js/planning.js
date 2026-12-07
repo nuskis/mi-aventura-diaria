@@ -1481,14 +1481,14 @@ function treadmillAction(action, target) {
   if (s.context !== 'Valladolid') return false;
   if (action === 'treadmill-setup') {
     if (active || !treadmillGoal(dayPreferences(date))) return false;
-    s.tasks.push({id:uid(),name:'Sesión de caminadora',cat:'Salud',date,mins:6,kind:'flex',done:false,noReward:true,treadmillSession:true,treadmillPhase:'setup',treadmillTarget:Math.max(15,Math.min(60,Number(target)||30))});
+    s.tasks.push({id:uid(),name:'Sesión de caminadora',cat:'Salud',date,mins:6,kind:'flex',done:false,priority:false,noReward:true,treadmillSession:true,treadmillPhase:'setup',treadmillTarget:Math.max(15,Math.min(60,Number(target)||30))});
   } else if (!active) return false;
   else if (action === 'treadmill-start' && active.treadmillPhase === 'setup') {active.treadmillPhase='walking';active.treadmillStarted=Date.now();}
   else if (action === 'treadmill-cancel' && active.treadmillPhase === 'setup') {s.tasks=s.tasks.filter(task=>task.id!==active.id);}
   else if (action === 'treadmill-stop' && active.treadmillPhase === 'walking') {
     const elapsed=Math.max(0,Math.floor((Date.now()-active.treadmillStarted)/60000));
     const input=prompt('¿Cuántos minutos has caminado realmente?',String(Math.min(elapsed,120)));
-    if (input===null || !/^\\d+$/.test(input.trim()) || Number(input)>elapsed) return false;
+    if (input===null || !/^\d+$/.test(input.trim()) || Number(input)>elapsed) return false;
     active.treadmillMinutes=Number(input);active.treadmillPhase='remove';
   } else if (action === 'treadmill-remove' && active.treadmillPhase === 'remove') {active.done=true;active.doneDate=date;active.treadmillPhase='closed';}
   else return false;

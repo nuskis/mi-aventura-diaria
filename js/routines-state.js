@@ -675,6 +675,7 @@ function habitRewardDays(h) {
 function eligibleTask(t, d) {
   return (
     !t.done &&
+    !t.treadmillSession &&
     !optionalActivityHidden(t) &&
     (!t.ventilationSource || t.optionalContext === (d === day() ? s.context : dayPreferences(d).context)) &&
     !t.outing &&
