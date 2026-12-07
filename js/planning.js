@@ -1160,8 +1160,18 @@ function replan(p, start, d = planDate()) {
   const gym = p.items.find((item) => item.status === 'pending' && !item.run &&
     s.tasks.some((task) => task.id === item.taskId && task.routineKey === 'routine:' + d + ':gym'));
   allocateDay(p, start, d, false);
+  // Recalcula el menú tras conocer la disponibilidad real del gimnasio.
+  // Una segunda asignación incorpora las duraciones de las nuevas recetas.
+  if (d >= day() && p.mealSignature !== mealScheduleSignature(scheduledMealProposal(d))) {
+    syncMealSchedule(p, d);
+    if (!gym?.unscheduled) allocateDay(p, start, d, false);
+  }
   // Si el gimnasio no cabe, conserva una ducha y un desayuno sin depender del entrenamiento.
-  if (gym?.unscheduled) allocateDay(p, start, d, true);
+  if (gym?.unscheduled) {
+    if (d >= day() && p.mealSignature !== mealScheduleSignature(scheduledMealProposal(d)))
+      syncMealSchedule(p, d);
+    allocateDay(p, start, d, true);
+  }
 }
 
 function allocateDay(p, start, d, gymDeferred) {

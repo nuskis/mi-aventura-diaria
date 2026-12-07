@@ -66,6 +66,8 @@ with sync_playwright() as playwright:
         ['prebreakfast','gym','shower','postbreakfast','teeth'].map(find);
       return gym.unscheduled && light.gymMealDeferred && !shower.unscheduled &&
         meal.name.startsWith('Desayuno') && !meal.unscheduled && !teeth.unscheduled &&
+        recipesByMoment.breakfast.some(r => r[0] === meal.mealRecipe && r[1] !== 'training') &&
+        !mealPlanTraining(d) &&
         meal.end + 30 <= teeth.start && items.find(i => i.taskId === 'meeting').start === 480;
     }""")
     expect(warning.get_by_role('button', name='Aceptar nueva franja')).to_be_visible()
@@ -75,7 +77,9 @@ with sync_playwright() as playwright:
       const items = s.plans[day()].items;
       const gym = items.find(i => i.name === 'Ir al gimnasio');
       const meeting = items.find(i => i.taskId === 'meeting');
-      return !gym.unscheduled && gym.start >= meeting.end && meeting.start === 480;
+      const meal = items.find(i => s.tasks.some(t => t.id === i.taskId && t.routineKey === 'routine:' + day() + ':postbreakfast'));
+      return !gym.unscheduled && gym.start >= meeting.end && meeting.start === 480 &&
+        mealPlanTraining(day()) && recipesByMoment.after.some(r => r[0] === meal.mealRecipe);
     }""")
     page.evaluate("""() => {
       queueSync = () => {};

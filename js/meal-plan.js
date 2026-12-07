@@ -23,6 +23,7 @@ function mealPlanTraining(date) {
     s.tasks.some((task) => task.id === item.taskId && task.routineKey === 'routine:' + date + ':gym'));
   if (gym?.status === 'done' || gym?.run) return true;
   if (gym?.status === 'skipped' || s.routineOmissions?.includes('routine:' + date + ':gym')) return false;
+  if (gym) return !gym.unscheduled && gym.status === 'pending';
   return trainingExpected(date, dayPreferences(date));
 }
 

@@ -73,7 +73,7 @@ function syncMealSchedule(plan, date) {
     const lockedPrep = prepItem && (prepItem.run || prepItem.status === 'done' || prep.continuation);
     if (item.run || task.continuation || lockedPrep) {
       if (prep) keep.add(prep.id);
-      if (item.mealRecipe) item.name = task.name + ' · ' + item.mealRecipe;
+      if (item.mealRecipe && !item.name?.startsWith('Desayuno · ')) item.name = task.name + ' · ' + item.mealRecipe;
       continue;
     }
     const recipe = wanted.get(moment);

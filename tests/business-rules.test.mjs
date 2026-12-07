@@ -143,3 +143,23 @@ test('Las áreas elegidas en el ritual favorecen las propuestas automáticas', (
   assert.ok(score(['laundry', 'Tender', 'Casa', 5, 'conditional', 0], date) >
     score(['wardrobe', 'Vestidor', 'Casa', 5, 'habitual', 1], date));
 });
+
+// El menú automático sigue el resultado del planificador, no solo el ritual.
+test('Automatic meals follow actual gym availability', () => {
+  const date = '2026-12-07';
+  const state = {plans:{}, tasks:[{id:'gym', routineKey:'routine:' + date + ':gym'}]};
+  const training = loadFunction('js/meal-plan.js', 'mealPlanTraining', {
+    s:state, trainingExpected:()=>true, dayPreferences:()=>({}),
+  });
+  assert.equal(training(date), true);
+  const gym = {taskId:'gym',status:'pending',unscheduled:true};
+  state.plans[date] = {items:[gym]};
+  assert.equal(training(date), false);
+  gym.unscheduled = false;
+  assert.equal(training(date), true);
+  gym.status = 'skipped';
+  assert.equal(training(date), false);
+  gym.status = 'done';
+  gym.unscheduled = true;
+  assert.equal(training(date), true);
+});
