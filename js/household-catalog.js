@@ -1008,7 +1008,8 @@ function opportunityLast(x, d) {
     .filter(
       (t) =>
         t.done &&
-        (t.optionalKey === x[0] || t.name.toLowerCase() === x[1].toLowerCase()) &&
+        (t.optionalKey === x[0] || t.name.toLowerCase() === x[1].toLowerCase() ||
+          (x[0] === 'guardar-ropa-en-el-armario' && t.optionalKey === 'guardar-la-colada')) &&
         (x[2] !== 'Casa' || !t.optionalContext || t.optionalContext === l.context)
     )
     .map((t) => t.doneDate)
@@ -1184,6 +1185,16 @@ function laundryReady(x, d, n) {
   const earliest = laundryEarliest(x[0], d);
   return earliest !== null && n >= earliest;
 }
+// Guardar una colada recogida cubre también el mantenimiento diario del armario.
+// No bloquea el orden habitual mientras la ropa todavía está lavándose o secándose.
+function laundryCoversWardrobe(date) {
+  const context = dayPreferences(date).context;
+  if (s.optionalDisabled?.includes('guardar-la-colada')) return false;
+  return laundryState(date)?.key === 'recoger-la-ropa-seca' ||
+    s.tasks.some((task) => !task.done && task.optionalKey === 'guardar-la-colada' &&
+      task.optionalContext === context && (task.date || date) <= date);
+}
+
 function laundryTaskReady(task, date, minute) {
   if (!Object.hasOwn(laundryDependencies, task?.optionalKey)) return true;
   return task.optionalContext === dayPreferences(date).context &&

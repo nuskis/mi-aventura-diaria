@@ -105,3 +105,5 @@ cuando haya duplicidad real y mejorar accesibilidad. Auditar que el panel financ
 históricos y cumple las [reglas de conciliación](business-rules.md#dinero). Mantener JavaScript
 y las comprobaciones de GitHub Actions. Conservar el acceso gratuito y evitar nuevas dependencias
 si la plataforma existente permite resolver el cambio.
+
+- 0.17.43: evita duplicar la propuesta diaria de guardar ropa cuando hay una colada recogida pendiente, y comparte el registro de frecuencia al completar la colada.

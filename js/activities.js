@@ -84,6 +84,7 @@ function optionalChoices(d, cat, mins, n = d === day() ? nowMinutes() : 0, ignor
     activityCatalog(d).filter(
       (x) =>
         !cycleBound(x) &&
+        !(x[0] === 'guardar-ropa-en-el-armario' && laundryCoversWardrobe(d)) &&
         (!cat || x[2] === cat) &&
         x[3] <= mins &&
         (ignoreTime || (activityFitsTime(x, n) && weatherAllows(x, d, n))) &&

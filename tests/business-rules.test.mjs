@@ -163,3 +163,23 @@ test('Automatic meals follow actual gym availability', () => {
   gym.unscheduled = true;
   assert.equal(training(date), true);
 });
+
+// La colada recogida sustituye la propuesta habitual, sin mezclar viviendas.
+test('Laundry covers wardrobe maintenance only when collected or pending in the same home', () => {
+  const date = '2026-12-07';
+  const state = {tasks:[]};
+  let phase = 'tender-la-ropa';
+  const covers = loadFunction('js/household-catalog.js', 'laundryCoversWardrobe', {
+    s:state, dayPreferences:()=>({context:'Valladolid'}), laundryState:()=>({key:phase}),
+  });
+  assert.equal(covers(date), false);
+  phase = 'recoger-la-ropa-seca';
+  assert.equal(covers(date), true);
+  phase = 'tender-la-ropa';
+  state.tasks.push({optionalKey:'guardar-la-colada',optionalContext:'Mataró',date,done:false});
+  assert.equal(covers(date), false);
+  state.tasks[0].optionalContext = 'Valladolid';
+  assert.equal(covers(date), true);
+  state.tasks[0].done = true;
+  assert.equal(covers(date), false);
+});
