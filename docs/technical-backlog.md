@@ -113,3 +113,5 @@ si la plataforma existente permite resolver el cambio.
 - 0.17.45: separa esperas recuperables de conflictos de horario en Hoy, Agenda y cambios del planning, con pruebas de lavandería y prioridades.
 
 - 0.17.46: protección uniforme de pausas laborales y huecos residuales breves; mantiene oportunidades domésticas en huecos amplios.
+
+- 0.17.47: agrupación doméstica por habitación inferida del horario, con margen de prioridad limitado y preferencia compartida por planificación y sugerencias.

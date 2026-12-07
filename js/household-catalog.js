@@ -1085,6 +1085,29 @@ function domesticRoom(x) {
   if (/salon|cojines/.test(k)) return 'salon';
   return '';
 }
+// La habitación se deduce de la actividad inmediata, nunca de una ubicación física medida.
+function recentDomesticRoom(plan, date, minute) {
+  if (!plan || dayPreferences(date).context !== 'Valladolid') return '';
+  const previous = plan.items.filter((item) => !item.unscheduled && item.status !== 'skipped' &&
+    Number.isFinite(item.end) && item.end <= minute && minute - item.end <= 5)
+    .sort((a,b) => b.end - a.end)[0];
+  if (!previous) return '';
+  const task = s.tasks.find((entry) => entry.id === previous.taskId);
+  if (!task || (task.optionalContext && task.optionalContext !== dayPreferences(date).context)) return '';
+  if (task.routineKey?.endsWith(':kitchen')) return 'cocina';
+  return domesticRoom([task.optionalKey || '', task.name, task.cat]);
+}
+
+// Agrupa únicamente tareas de prioridad comparable; no desplaza dependencias ni urgencias.
+function clusteredOpportunity(choices, date, room, priorities) {
+  const preferred = choices[0];
+  if (!preferred || !room || preferred[4] === 'conditional') return null;
+  const tier = opportunityTier(preferred, priorities);
+  const score = opportunityScore(preferred, date);
+  return choices.find((candidate) => candidate[4] !== 'conditional' &&
+    domesticRoom(candidate) === room && opportunityTier(candidate, priorities) === tier &&
+    opportunityScore(candidate, date) >= score - 75) || null;
+}
 function domesticFocus(d) {
   if (dayPreferences(d).context !== 'Valladolid') return '';
   let rooms = [

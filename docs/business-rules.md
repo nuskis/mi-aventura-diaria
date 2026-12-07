@@ -162,3 +162,5 @@ Los eventos importados de Google se consultan como compromisos de calendario.
 - Las actividades sin hueco que esperan una dependencia conocida, el secado o la vuelta a su vivienda se muestran en Actividades en espera. Las prioridades sin hueco real, los bloqueos sin explicación y los avisos obligatorios siguen visibles. La espera no altera la ejecución ni el historial.
 
 - Los huecos breves entre bloques laborales conservan el descanso. El relleno automático y las propuestas de Hoy y Agenda comparten la misma protección; los huecos largos siguen admitiendo tareas domésticas tras la pausa. No cambia el objetivo laboral ni se interrumpen actividades en curso.
+
+- En Valladolid, las tareas domésticas consecutivas de prioridad comparable favorecen la habitación de la actividad inmediatamente anterior. Se deduce del horario, no de sensores ni localización física. Las dependencias y prioridades superiores prevalecen; la agrupación no prolonga huecos ni invade pausas laborales.

@@ -122,6 +122,9 @@ function gapSuggestion(d, a, b, used) {
     x = eligible.find((y) => opportunityTier(y, priorities) === tier &&
       opportunityScore(y, d) === top && !groups.has(y[2])) || x;
   }
+  // La misma preferencia se aplica a las propuestas, sin eliminar las alternativas elegidas.
+  const room = recentDomesticRoom(s.plans?.[d], d, n);
+  x = clusteredOpportunity(eligible, d, room, dayPreferences(d).priorities) || x;
   if (x) used.add(x[0]);
   return x;
 }

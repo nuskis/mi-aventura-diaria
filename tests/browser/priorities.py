@@ -128,3 +128,17 @@ with sync_playwright() as playwright:
     }""")
     assert not errors, errors
     print('Trabajo: pausa corta protegida y mantenimiento doméstico en hueco largo')
+
+    assert page.evaluate("""() => {
+      const d=day(), n=nowMinutes();
+      s=fresh(); s.routineConfig={enabled:false,microbreaks:false};
+      s.optionalDisabled=opportunityCatalog.map(x=>x[0]);
+      s.customActivities=[['fixture-cocina','Ordenar cocina','Casa',5,'habitual',1],['fixture-dormitorio','Ordenar dormitorio','Casa',5,'habitual',1]];
+      const t={id:'fixture-previous',name:'Fregar platos',cat:'Casa',date:d,optionalKey:'fregar-los-platos',optionalContext:'Valladolid',mins:5,done:true,doneDate:d};
+      s.tasks=[t];
+      const p={start:n-5,end:n+10,items:[{...planItem(t),status:'done',start:n-5,end:n}]};
+      s.plans={[d]:p};
+      fillAutoGaps(p,d,n);
+      return p.items.find(i=>i.start===n)?.name==='Ordenar cocina' && p.items.some(i=>i.name==='Ordenar dormitorio');
+    }""")
+    print('Casa: continuidad de habitación en huecos comparables sin eliminar otras tareas')

@@ -227,3 +227,18 @@ test('Work breaks protect short gaps and preserve longer domestic opportunities'
   enabled = false;
   assert.equal(protect(plan,date,530,540),530);
 });
+
+// Agrupación por habitación sin cambiar la jerarquía de necesidades.
+test('Room grouping prefers comparable chores and preserves higher priority', () => {
+  const cluster = loadFunction('js/household-catalog.js','clusteredOpportunity',{
+    domesticRoom:x=>x[0].split('-')[0], opportunityTier:(x,p)=>x[4]==='conditional'?2:Number(p.includes(x[2])),
+    opportunityScore:x=>x[5],
+  });
+  const date='2026-12-07', kitchen=['cocina-platos','Platos','Casa',5,'habitual',480],
+    bedroom=['dormitorio-orden','Orden','Casa',5,'habitual',510], urgent=['dormitorio-urgente','Urgente','Casa',5,'habitual',700],
+    dependency=['cocina-lavado','Lavado','Casa',5,'conditional',100000];
+  assert.deepEqual(cluster([bedroom,kitchen],date,'cocina',['Casa']),kitchen);
+  assert.equal(cluster([urgent,kitchen],date,'cocina',['Casa']),null);
+  assert.equal(cluster([dependency,kitchen],date,'cocina',['Casa']),null);
+  assert.equal(cluster([bedroom,kitchen],date,'',['Casa']),null);
+});

@@ -375,6 +375,8 @@ function fillAutoGaps(p, d, start) {
   for (let [a, b] of gaps) {
     let n = protectedWorkGap(p, d, a, b),
       lastCat = '',
+      room = recentDomesticRoom(p, d, n),
+      roomStreak = 0,
       count = 0;
     while (b - n >= 5 && count++ < 30) {
       if (s.gapRest?.[d] >= b) break;
@@ -408,6 +410,8 @@ function fillAutoGaps(p, d, start) {
         i.end = q + i.duration;
         i.unscheduled = false;
         n = i.end;
+        room = recentDomesticRoom(p, d, n);
+        roomStreak = 0;
         continue;
       }
       let candidates = optionalChoices(d, null, b - n, n).filter(
@@ -429,7 +433,8 @@ function fillAutoGaps(p, d, start) {
         candidate[2] !== lastCat &&
         opportunityScore(candidate, d) >= opportunityScore(preferred, d) - 100
       );
-      const x = ready || alternate || preferred;
+      const cluster = roomStreak < 2 ? clusteredOpportunity(choices, d, room, priorities) : null;
+      const x = ready || cluster || alternate || preferred;
       if (!x) break;
       let t = {
         id: uid(),
@@ -452,6 +457,9 @@ function fillAutoGaps(p, d, start) {
       p.items.push(i);
       used.add(x[0]);
       lastCat = x[2];
+      const nextRoom = domesticRoom(x);
+      roomStreak = nextRoom && nextRoom === room ? roomStreak + 1 : 0;
+      room = nextRoom;
       n += x[3];
     }
   }
