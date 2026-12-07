@@ -135,7 +135,7 @@ const reviewedRoomActivities = [
 ];
 const integratedRoomActivityKeys = new Set(['salon-vacuum-rug','dormitorio-vacuum-rug','dormitorio-vacuum-mattress','cagadero-wash-tray']);
 const pendingRoomActivityKeys = new Set();
-const retiredRoomActivityKeys = new Set(["limpiar-el-arenero","lavar-mantas-y-textiles","dar-pequenos-paseos-durante-el-teletrabajo","recoger-objetos-cocina","recoger-objetos-salon","recoger-objetos-dormitorio","recoger-objetos-vestidor","recoger-objetos-bano","recoger-objetos-entrada","recoger-objetos-despacho","recoger-objetos-cagadero","ordenar-las-mesillas","organizar-el-armario","organizar-un-cajon","limpiar-pequenos-electrodomesticos","limpiar-los-frentes-de-los-muebles","limpiar-cristales","ordenar-estanterias","recoger-cables-y-cargadores","reponer-productos-de-higiene","ordenar-cosmeticos","limpiar-radiadores","organizar-un-pequeno-espacio-olvidado","ordenar-productos-de-limpieza"]);
+const retiredRoomActivityKeys = new Set(["revisar-la-humedad-de-la-tierra-de-las-plantas","regar-las-plantas-que-lo-necesiten","limpiar-las-hojas-de-las-plantas","limpiar-el-arenero","lavar-mantas-y-textiles","dar-pequenos-paseos-durante-el-teletrabajo","recoger-objetos-cocina","recoger-objetos-salon","recoger-objetos-dormitorio","recoger-objetos-vestidor","recoger-objetos-bano","recoger-objetos-entrada","recoger-objetos-despacho","recoger-objetos-cagadero","ordenar-las-mesillas","organizar-el-armario","organizar-un-cajon","limpiar-pequenos-electrodomesticos","limpiar-los-frentes-de-los-muebles","limpiar-cristales","ordenar-estanterias","recoger-cables-y-cargadores","reponer-productos-de-higiene","ordenar-cosmeticos","limpiar-radiadores","organizar-un-pequeno-espacio-olvidado","ordenar-productos-de-limpieza"]);
 const legacyOpportunityCatalog = [
   ['guardar-ropa-en-el-armario', 'Guardar ropa en el armario', 'Casa', 5, 'habitual', 1],
   ['vaciar-el-escurridor', 'Vaciar el escurridor', 'Casa', 5, 'habitual', 1],
@@ -230,7 +230,7 @@ const legacyOpportunityCatalog = [
   ],
   [
     'revisar-el-estado-de-las-plantas',
-    'Revisar el estado de las plantas',
+    'Revisar y cuidar las plantas',
     'Casa',
     10,
     'periodic',
@@ -1389,6 +1389,7 @@ function laundryTaskReady(task, date, minute) {
     laundryReady([task.optionalKey], date, minute);
 }
 function equivalentActivity(x, t) {
+  if(x[0]==='revisar-el-estado-de-las-plantas'&&['revisar-la-humedad-de-la-tierra-de-las-plantas','regar-las-plantas-que-lo-necesiten','limpiar-las-hojas-de-las-plantas'].includes(t.optionalKey)&&!t.done&&(t.continuation||t.carryContinuation))return true;
   if (t.optionalKey === x[0] || t.name.toLowerCase() === x[1].toLowerCase()) return true;
   let k = t.routineKey?.split(':').at(-1);
   return (

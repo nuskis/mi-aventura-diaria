@@ -206,3 +206,6 @@ si la plataforma existente permite resolver el cambio.
 ### 0.17.69 · Cuidado de animales
 - Cambio de arena cada tres días con lavado y secado integrado, renovación de agua en rutina matinal, limpieza de cuencos dentro de comida húmeda, compañía y revisión semanal de existencias. Horarios de alimentación existentes conservados. Historial intacto.
 - Pendiente: enlace explícito a lista de compra desde revisión de existencias, revisar equivalencias del cuidado diario y validar pruebas.
+
+### 0.17.70 · Cuidado unificado de plantas
+- Una misión cada tres días con clave histórica, incluye revisión, riego según necesidad y limpieza de hojas cuando proceda. Usa el flujo existente Hecho en parte; no cambia temporizadores. Retira propuestas automáticas duplicadas sin eliminar historial. Ajusta prueba de rutina matinal por reducción de un minuto en renovación de agua.

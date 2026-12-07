@@ -45,7 +45,7 @@ with sync_playwright() as playwright:
     }""")
     upcoming = page.locator('.next-preview')
     expect(upcoming.locator('.next-activities > li:visible')).to_have_count(6)
-    expect(upcoming.locator('time:visible').first).to_have_text('08:43–09:03')
+    expect(upcoming.locator('time:visible').first).to_have_text('08:42–09:02')
     row = upcoming.locator('li').filter(has_text='Cambiar las sábanas')
     expect(row.get_by_role('button', name='Empezar', exact=True)).to_be_hidden()
     row.get_by_text('Cambiar las sábanas', exact=True).click()
