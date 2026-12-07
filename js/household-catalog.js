@@ -133,8 +133,8 @@ const reviewedRoomActivities = [
   ["cagadero-organize-shelves","Organizar las estanterías · cagadero","Casa",10,"periodic",30],
   ["cagadero-shake-mats","Sacudir las alfombrillas · cagadero","Casa",5,"periodic",2],
 ];
-const integratedRoomActivityKeys = new Set(['salon-vacuum-rug','dormitorio-vacuum-rug']);
-const pendingRoomActivityKeys = new Set(["salon-wash-curtains","salon-wash-blankets","dormitorio-vacuum-mattress","bano-wash-mat","despacho-wash-curtains","cagadero-wash-tray"]);
+const integratedRoomActivityKeys = new Set(['salon-vacuum-rug','dormitorio-vacuum-rug','dormitorio-vacuum-mattress']);
+const pendingRoomActivityKeys = new Set(["salon-wash-curtains","salon-wash-blankets","bano-wash-mat","despacho-wash-curtains","cagadero-wash-tray"]);
 const retiredRoomActivityKeys = new Set(["dar-pequenos-paseos-durante-el-teletrabajo","recoger-objetos-cocina","recoger-objetos-salon","recoger-objetos-dormitorio","recoger-objetos-vestidor","recoger-objetos-bano","recoger-objetos-entrada","recoger-objetos-despacho","recoger-objetos-cagadero","ordenar-las-mesillas","organizar-el-armario","organizar-un-cajon","limpiar-pequenos-electrodomesticos","limpiar-los-frentes-de-los-muebles","limpiar-cristales","ordenar-estanterias","recoger-cables-y-cargadores","reponer-productos-de-higiene","ordenar-cosmeticos","limpiar-radiadores","organizar-un-pequeno-espacio-olvidado","ordenar-productos-de-limpieza"]);
 const legacyOpportunityCatalog = [
   ['guardar-ropa-en-el-armario', 'Guardar ropa en el armario', 'Casa', 5, 'habitual', 1],
@@ -1489,4 +1489,15 @@ function retireDomesticProposals() {
   if (!ids.size) return;
   for (const plan of Object.values(s.plans || {})) plan.items = plan.items.filter(item => !ids.has(item.taskId));
   s.tasks = s.tasks.filter(task => !ids.has(task.id));
+}
+
+// El colchón se aspira únicamente dentro del cambio de sábanas; nunca como misión aislada.
+function mattressDue(date) {
+  if(dayPreferences(date).context!=='Valladolid'||s.optionalDisabled?.includes('dormitorio-vacuum-mattress')) return false;
+  const last=s.tasks.filter(t=>t.done&&t.doneDate<=date&&t.optionalContext==='Valladolid'&&(t.optionalKey==='dormitorio-vacuum-mattress'||t.mattressVacuumed===true)).map(t=>t.doneDate).sort().at(-1);
+  return !last||datePlus(last,s.activityPrefs?.['dormitorio-vacuum-mattress']?.freq??90)<=date;
+}
+function sheetChangeSteps(duration,includeMattress) {
+  const extra=includeMattress?10:0,base=Math.max(2,duration-extra),remove=Math.max(1,Math.floor(base/2));
+  return [{name:'Retirar las sábanas sucias',mins:remove},...(includeMattress?[{name:'Aspirar el colchón sin sábanas',mins:10}]:[]),{name:'Poner las sábanas limpias',mins:Math.max(1,base-remove)}];
 }

@@ -175,3 +175,7 @@ si la plataforma existente permite resolver el cambio.
 ### 0.17.61 · Recuperación y retirada pendiente
 - Retirada sin hueco visible como misión pendiente, conservación de aplazamientos, protección contra omisión de retirada, sesión antigua no suma trabajo de otro día, ubicación persistida, cierre de caminata al iniciar retirada.
 - Pendiente de comprobación real: sincronización con dos dispositivos autenticados, despliegue y navegador. No se han utilizado datos personales en pruebas.
+
+### 0.17.62 · Cambio de sábanas y colchón
+- Integra el aspirado trimestral dentro del cambio semanal, con pasos ordenados y registro al ejecutar. El catálogo añade diez minutos cuando vence el aspirado. No marca el colchón como hecho por una finalización manual sin pasos.
+- Pendiente: enlazar textiles retirados con necesidades de lavandería, probar reajuste de duraciones existentes y navegador.

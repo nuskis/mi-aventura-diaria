@@ -59,3 +59,11 @@ context.task=task;context.tasks=[task,{continuation:{after:'old'}}];assert.equal
 context.tasks=[task];context.plans.date.items=[{...item,run:{}}];assert.equal(check(),false);
 context.plans.date.items=[{...item,status:'done'}];assert.equal(check(),false);
 });
+
+test('El colchón se integra en el cambio de sábanas y respeta frecuencia y orden',()=>{
+context.dayPreferences=()=>({context:'Valladolid'});context.datePlus=(d,n)=>{const a=new Date(d+'T12:00:00Z');a.setUTCDate(a.getUTCDate()+n);return a.toISOString().slice(0,10)};context.s={tasks:[]};
+assert.equal(vm.runInContext("mattressDue('2026-12-07')",context),true);
+assert.equal(vm.runInContext("opportunityCatalog.some(x=>x[0]==='dormitorio-vacuum-mattress')",context),false);
+const steps=vm.runInContext('sheetChangeSteps(30,true)',context);assert.equal(steps.length,3);assert.equal(steps[1].name,'Aspirar el colchón sin sábanas');assert.equal(steps.reduce((n,x)=>n+x.mins,0),30);
+context.s.tasks=[{done:true,doneDate:'2026-12-07',optionalContext:'Valladolid',optionalKey:'cambiar-las-sabanas',mattressVacuumed:true}];assert.equal(vm.runInContext("mattressDue('2026-12-08')",context),false);
+});

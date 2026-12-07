@@ -70,6 +70,7 @@ function activityCatalog(d = day()) {
         !/lavadora|tender-la-ropa|recoger-la-ropa-seca|animales|arenero|comederos|^aspirar-el-(salon|dormitorio)$/.test(x[0])
           ? learnedActivityMinutes(x[0], base, d)
           : base;
+    if(x[0]==='cambiar-las-sabanas' && mattressDue(d)) mins+=10;
     return [x[0], x[1], x[2], mins, x[4], p?.freq ?? x[5]];
   });
 }

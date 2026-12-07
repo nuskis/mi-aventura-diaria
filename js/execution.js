@@ -8,6 +8,11 @@ function executionSteps(i, d) {
     ? steps.filter((step) => step.name !== 'Ducharme')
     : steps;
   if (t?.continuation?.steps) return filterShower(t.continuation.steps);
+  if(t?.optionalKey==='cambiar-las-sabanas' && typeof sheetChangeSteps==='function') {
+    const include=mattressDue(d);
+    const base=s.activityPrefs?.['cambiar-las-sabanas']?.mins??20;
+    return sheetChangeSteps(include?Math.max(i.duration,base+10):i.duration,include);
+  }
   if (t?.shoppingMinutes) {
     const { review = 0, out, shop, back } = t.shoppingMinutes;
     if (review + out + shop + back === i.duration) return [
@@ -176,6 +181,7 @@ function executionAdvance(p, i, n, d) {
     if (t) {
       t.done = true;
       t.doneDate = d;
+      if(t.optionalKey==='cambiar-las-sabanas'&&i.actualSteps.some(step=>step.name==='Aspirar el colchón sin sábanas'&&!step.outcome)) t.mattressVacuumed=true;
     }
     return true;
   }
