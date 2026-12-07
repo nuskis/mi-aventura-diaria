@@ -157,7 +157,7 @@ function planner() {
       done: i.status === 'done',
       deferred: i.status === 'skipped',
       unscheduled: i.unscheduled && i.status === 'pending',
-      html: `<div data-mission-id="${esc(i.taskId)}" class="slot ${taskColor(i)} ${i.status === 'done' ? 'finished' : i.status === 'skipped' ? 'skipped' : ''}"><time>${i.status === 'skipped' ? 'Omitida' : i.resolvedWithoutTime ? 'Sin hora' : i.unscheduled ? 'Sin hueco' : clock(i.start) + '<br>' + clock(i.end)}</time><div class="quest">${tab === 'Hoy' && i.status === 'pending' && !i.unscheduled && !i.run
+      html: `<div data-mission-id="${esc(i.taskId)}" class="slot ${taskColor(i)} ${i.status === 'done' ? 'finished' : i.status === 'skipped' ? 'skipped' : ''}"><time>${i.status === 'skipped' ? 'Omitida' : i.resolvedWithoutTime ? 'Sin hora' : i.unscheduled ? (activityWaitingReason(p, i, planDate()) ? 'En espera' : 'Sin hueco') : clock(i.start) + '<br>' + clock(i.end)}</time><div class="quest">${tab === 'Hoy' && i.status === 'pending' && !i.unscheduled && !i.run
         ? '<details class="today-slot"><summary><strong>' + esc(i.name) + '</strong></summary>' : '<strong>' + esc(i.name) + '</strong><br>'}<small>${s.tasks.some((task) => task.id === i.taskId && task.priority) ? '★ Prioritaria · ' : ''}${i.status === 'done' && !i.resolvedWithoutTime && Number.isFinite(i.start) && Number.isFinite(i.end) ? durationText(Math.max(0, i.end - i.start - pauseMinutes(i.actualPauses, i.start, i.end))) + ' reales · ' + durationText(i.duration) + ' previstos' : durationText(i.duration)} · ${isWorkMeeting(s.tasks.find((t) => t.id === i.taskId)) ? 'Reunión laboral · ' : ''}${timingName(i)}${i.movedFrom ? ' · Reprogramada desde ' + esc(i.movedFrom) : ''} · ${i.run ? 'En curso' : i.status === 'done' ? 'Completada' : i.status === 'skipped' ? 'Omitida' : 'Pendiente'}</small>${i.kind === 'fixed' && !i.outing && travelType(i.name)
         ? travelDepartureSummary({key:'manual:' + i.taskId, name:i.name, start:i.at}) : ''}${gymDetails(i, planDate())}${scheduledMealIngredients(i)}${i.run && tab === 'Hoy' ? '<small class="timeline-running">⏱ En curso · controles arriba</small>' : p.items.some((x) => x.run) && !i.run ? '' : executionButtons(i, planDate())}${i.reservationOnly ? '<small>Horario original reservado</small>' : i.run ? '' : i.status === 'pending' ? `<div class="actions">${planDate() <= day() && !continuationBlocker(i) ? `<button data-action="plan-done" data-id="${esc(i.id)}">✓ Hecho</button>` : ''}${planDate() === day() ? continuationControls(i) : ''}${i.outing ? outingButton(i.outing) : i.kind === 'fixed' ? `<button data-action="task-edit" data-id="${esc(i.taskId)}">Editar compromiso</button>${!workTask(i) && planDate() >= day() ? outingButton('manual:' + i.taskId, i.name) : ''}${retirementButton(s.tasks.find((task) => task.id === i.taskId))}` : `<details class="slot-more"><summary>Opciones</summary><div class="actions"><button data-action="task-edit" data-id="${esc(i.taskId)}">Editar misión</button><button data-action="plan-less" data-id="${esc(i.id)}" ${i.duration <= 5 ? 'disabled' : ''}>−00:05</button><button data-action="plan-more" data-id="${esc(i.id)}">+00:05</button>${isAutoWork(s.tasks.find((t) => t.id === i.taskId)) ? '<details><summary>Aplazar trabajo</summary><div class="actions">' + [10, 15, 20, 30].map((m) => '<button data-action="plan-defer" data-id="' + esc(i.id) + '" data-defer="' + m + '">' + durationText(m) + '</button>').join('') + '</div></details>' : '<button data-action="plan-defer" data-id="' + esc(i.id) + '">Aplazar</button>'}${mandatoryActivity(i) || s.tasks.some((task) => task.id === i.taskId && task.ventilationSource) ? '' : `${canMoveActivityTomorrow(i) ? nextDayActivityButton(i) : ''}<button data-action="plan-omit" data-id="${esc(i.id)}">Omitir hoy</button>`}${retirementButton(s.tasks.find((task) => task.id === i.taskId))}</div></details>`}</div>` : i.status === 'skipped' ? (planDate() >= day() && !optionalActivityHidden(s.tasks.find((task) => task.id === i.taskId)) ? `<div class="actions"><button data-action="plan-restore" data-id="${esc(i.id)}">Recuperar actividad</button>${retirementButton(s.tasks.find((task) => task.id === i.taskId))}</div>` : '') : `<button data-action="plan-undo" data-id="${esc(i.id)}">Deshacer</button>`}${tab === 'Hoy' && i.status === 'pending' && !i.unscheduled && !i.run ? '</details>' : ''}</div></div>`,
     }));
@@ -604,6 +604,7 @@ function dayLoad(p, d) {
     unscheduled = pending.filter(
       (i) =>
         i.unscheduled &&
+        !activityWaitingReason(p, i, d) &&
         !mandatoryActivity(i) &&
         !isAutoWork(s.tasks.find((t) => t.id === i.taskId))
     ),
@@ -655,7 +656,39 @@ function overdueCommitmentNotice(plan, date) {
     '</ul></div>';
 }
 
+// Las dependencias conocidas y recuperables no equivalen a falta de tiempo.
+function activityWaitingReason(plan, item, date) {
+  if (item.status !== 'pending' || !item.unscheduled || item.gymMealDeferred ||
+      item.kind === 'fixed' || item.outing || mandatoryActivity(item)) return '';
+  const task = s.tasks.find((entry) => entry.id === item.taskId);
+  if (!task || task.ventilationSource || isAutoWork(task)) return '';
+  const prerequisite = continuationBlocker(item);
+  if (prerequisite?.id && s.tasks.some((entry) => entry.id === prerequisite.id && !entry.done))
+    return 'Después de terminar «' + prerequisite.name + '».';
+  if (!Object.hasOwn(laundryDependencies, task.optionalKey)) return '';
+  if (task.optionalContext && task.optionalContext !== dayPreferences(date).context)
+    return 'Cuando vuelvas a ' + task.optionalContext + '.';
+  const last = laundryState(date);
+  const rule = laundryDependencies[task.optionalKey];
+  const earliest = laundryEarliest(task.optionalKey, date, last);
+  if (earliest !== null && earliest + item.duration > plan.end &&
+      earliest > (date === day() ? nowMinutes() : plan.start))
+    return task.optionalKey === 'recoger-la-ropa-seca'
+      ? 'La ropa aún se está secando.' : 'El ciclo de lavado aún no ha terminado.';
+  const phases = ['poner-una-lavadora', ...Object.keys(laundryDependencies)];
+  const previous = phases.indexOf(rule.previous);
+  const current = phases.indexOf(last?.key);
+  if (current >= 0 && current < previous)
+    return 'Después de «' + (activityCatalog(date).find((entry) => entry[0] === rule.previous)?.[1] || rule.previous) + '».';
+  if (s.tasks.some((entry) => !entry.done && entry.optionalKey === rule.previous &&
+      entry.optionalContext === task.optionalContext))
+    return 'Después de «' + (activityCatalog(date).find((entry) => entry[0] === rule.previous)?.[1] || rule.previous) + '».';
+  return '';
+}
+
 function unscheduledReason(p, i, d) {
+  const waiting = activityWaitingReason(p, i, d);
+  if (waiting) return waiting;
   const prerequisite = continuationBlocker(i);
   if (prerequisite) return 'Pendiente de terminar «' + prerequisite.name + '».';
   if (i.kind === 'fixed') return 'La actividad queda pendiente en el horario fijado.';
@@ -699,17 +732,20 @@ function isPetFeeding(t) {
 function planChangesPanel(plan, date) {
   const changes = recentPlanChanges.get(plan);
   if (!changes?.length || date < day()) return '';
+  const classified = changes.map((change) => ({...change, kind:
+    change.kind === 'lost' && activityWaitingReason(plan, change.item, date) ? 'waiting' : change.kind}));
   const groups = [
-    ['lost', 'sin hueco'], ['found', 'recuperadas'], ['moved', 'reajustadas'],
+    ['lost', 'sin hueco'], ['waiting', 'en espera'], ['found', 'recuperadas'], ['moved', 'reajustadas'],
   ];
   const counts = groups.map(([kind, label]) => {
-    const count = changes.filter((change) => change.kind === kind).length;
+    const count = classified.filter((change) => change.kind === kind).length;
     return count ? count + ' ' + label : '';
   }).filter(Boolean).join(' · ');
-  const rows = [...changes].sort((a, b) => Number(b.kind === 'lost') - Number(a.kind === 'lost'))
+  const rows = [...classified].sort((a, b) => Number(b.kind === 'lost') - Number(a.kind === 'lost'))
     .map(({ item, kind, start, end }) => {
       const current = clock(item.start) + '–' + clock(item.end);
       const detail = kind === 'lost' ? '⚠️ ' + unscheduledReason(plan, item, date)
+        : kind === 'waiting' ? activityWaitingReason(plan, item, date)
         : kind === 'found' ? 'Ahora tiene hueco de ' + current
           : clock(start) + '–' + clock(end) + ' → ' + current;
       return '<li><strong>' + esc(item.name) + '</strong> · ' + esc(detail) + '</li>';
@@ -729,8 +765,13 @@ function dayLoadPanel(p, d) {
   let l = dayLoad(p, d);
   const changes = planChangesPanel(p, d);
   if (!l && (tab !== 'Hoy' || !p || d !== day())) return changes;
+  const waiting = p.items.filter((item) => activityWaitingReason(p, item, d));
+  const waitingPanel = waiting.length ? fold('Actividades en espera (' + waiting.length + ')',
+    '<ul>' + waiting.map((item) => '<li>' + esc(item.name) + ' · ' +
+      esc(activityWaitingReason(p, item, d)) + ' <button data-action="task-edit" data-id="' +
+      esc(item.taskId) + '">Editar</button></li>').join('') + '</ul>') : '';
   const prioritiesWithoutSlot = p.items.filter((item) => item.status === 'pending' &&
-    item.unscheduled && !item.outing && !mandatoryActivity(item) &&
+    item.unscheduled && !waiting.includes(item) && !item.outing && !mandatoryActivity(item) &&
     s.tasks.some((task) => task.id === item.taskId && task.priority && !task.ventilationSource));
   let pets = p.items.filter((i) => i.status === 'pending' && i.unscheduled && mandatoryActivity(i));
   let petAlert = pets
@@ -764,9 +805,9 @@ function dayLoadPanel(p, d) {
       : '';
     const optional = p.items.filter((item) => item.status === 'pending' && item.unscheduled &&
       !item.gymMealDeferred && !item.outing && item !== ventilation &&
-      !mandatoryActivity(item) && !prioritiesWithoutSlot.includes(item) &&
+      !mandatoryActivity(item) && !waiting.includes(item) && !prioritiesWithoutSlot.includes(item) &&
       !isAutoWork(s.tasks.find((task) => task.id === item.taskId)));
-    return ventilationNotice + petAlert + priorities + changes +
+    return ventilationNotice + petAlert + priorities + waitingPanel + changes +
       (movedMealsNotice ? fold('Alimentación en horario alternativo', movedMealsNotice) : '') +
       (optional.length ? fold('Otras tareas sin hueco (' + optional.length + ')',
         '<ul>' + optional.map((item) => '<li>' + esc(item.name) + ' · ' +
@@ -781,7 +822,7 @@ function dayLoadPanel(p, d) {
       ? 'Jornada con poco margen'
       : 'Margen disponible';
   return (
-    ventilationNotice + petAlert + movedMealsNotice + changes +
+    ventilationNotice + petAlert + movedMealsNotice + waitingPanel + changes +
     (prioritiesWithoutSlot.length
       ? '<div class="notice load-warning"><strong>⚠️ Prioridad sin hueco</strong><p>' +
         prioritiesWithoutSlot.map((item) => esc(item.name)).join(' · ') + '</p></div>'
@@ -812,7 +853,7 @@ function dayLoadPanel(p, d) {
           .filter(
             (i) =>
               i.status === 'pending' &&
-              i.unscheduled && !i.gymMealDeferred && !expiredOutingItem(i, d) &&
+              i.unscheduled && !waiting.includes(i) && !i.gymMealDeferred && !expiredOutingItem(i, d) &&
               !mandatoryActivity(i) &&
               !isAutoWork(s.tasks.find((t) => t.id === i.taskId))
           )

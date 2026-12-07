@@ -77,6 +77,23 @@ with sync_playwright() as playwright:
         !plan.items.some(i => i.status === 'pending' && s.tasks.some(t =>
           t.id === i.taskId && t.optionalKey === 'guardar-ropa-en-el-armario' && t.autoGap));
     }""")
+    # Una tarea bloqueada por ubicación permanece visible, sin ser una alarma de tiempo.
+    page.evaluate("""() => {
+      const t = s.tasks.find(t => t.optionalKey === 'guardar-la-colada');
+      const p = s.plans[day()];
+      t.optionalContext = 'Mataró';
+      p.items.find(i => i.taskId === t.id).unscheduled = true;
+      tab = 'Hoy';
+      render();
+    }""")
+    waiting = page.locator('details.fold').filter(has=page.get_by_text('Actividades en espera', exact=False))
+    expect(waiting).to_be_visible()
+    waiting.locator('summary').click()
+    expect(waiting).to_contain_text('Cuando vuelvas a Mataró')
+    expect(page.locator('.notice.load-warning').filter(has_text='Prioridad sin hueco').get_by_text('Guardar la ropa de la colada', exact=False)).to_have_count(0)
+    page.evaluate("""() => {
+      s.tasks.find(t => t.optionalKey === 'guardar-la-colada').optionalContext = 'Valladolid';
+    }""")
     page.clock.set_fixed_time(datetime(2026, 12, 6, 22, 21, tzinfo=timezone.utc))
     task_id = page.evaluate("""() => {
       const t = s.tasks.find(t => t.optionalKey === 'guardar-la-colada');

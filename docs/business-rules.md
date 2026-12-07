@@ -158,3 +158,5 @@ Los eventos importados de Google se consultan como compromisos de calendario.
 - Guardar la colada recogida sustituye la propuesta automática diaria de guardar ropa en el armario en la misma vivienda. Su finalización cuenta para la frecuencia del mantenimiento habitual; organizar el armario sigue siendo independiente. No se eliminan misiones manuales ni avances guardados.
 
 - El resumen de Dinero muestra saldo operativo, ingresos y recibos pendientes, presupuesto variable restante y desglose del margen realista. No anticipa ingresos ni incluye Monzo protegido en el margen. Conserva el cálculo existente.
+
+- Las actividades sin hueco que esperan una dependencia conocida, el secado o la vuelta a su vivienda se muestran en Actividades en espera. Las prioridades sin hueco real, los bloqueos sin explicación y los avisos obligatorios siguen visibles. La espera no altera la ejecución ni el historial.

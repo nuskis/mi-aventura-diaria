@@ -183,3 +183,29 @@ test('Laundry covers wardrobe maintenance only when collected or pending in the 
   state.tasks[0].done = true;
   assert.equal(covers(date), false);
 });
+
+// Solo una dependencia recuperable se presenta como espera, no una prioridad imposible.
+test('Waiting distinguishes laundry context, drying, and genuine lack of time', () => {
+  const date = '2026-12-07';
+  const task = {id:'laundry', optionalKey:'guardar-la-colada', optionalContext:'Valladolid'};
+  const state = {tasks:[task]};
+  const item = {taskId:task.id,status:'pending',unscheduled:true,kind:'window',duration:5};
+  let phase = 'recoger-la-ropa-seca', earliest = 500;
+  const waiting = loadFunction('js/core.js', 'activityWaitingReason', {
+    s:state, day:()=>date, nowMinutes:()=>600, dayPreferences:()=>({context:'Valladolid'}),
+    mandatoryActivity:()=>false, isAutoWork:()=>false, continuationBlocker:()=>null,
+    laundryDependencies:{'tender-la-ropa':{previous:'poner-una-lavadora'},'recoger-la-ropa-seca':{previous:'tender-la-ropa'},'guardar-la-colada':{previous:'recoger-la-ropa-seca'}},
+    laundryState:()=>({key:phase}), laundryEarliest:()=>earliest,
+    activityCatalog:()=>[['recoger-la-ropa-seca','Recoger la ropa seca']],
+  });
+  const plan = {start:420,end:1320};
+  assert.equal(waiting(plan,item,date),'');
+  task.optionalContext = 'Mataró';
+  assert.match(waiting(plan,item,date), /Mataró/);
+  task.optionalContext = 'Valladolid'; phase = 'tender-la-ropa'; earliest = null;
+  assert.match(waiting(plan,item,date), /Recoger la ropa seca/);
+  task.optionalKey = 'recoger-la-ropa-seca'; earliest = 1400;
+  assert.match(waiting(plan,item,date), /secando/);
+  item.unscheduled = false;
+  assert.equal(waiting(plan,item,date),'');
+});
