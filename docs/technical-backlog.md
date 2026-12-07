@@ -107,3 +107,5 @@ y las comprobaciones de GitHub Actions. Conservar el acceso gratuito y evitar nu
 si la plataforma existente permite resolver el cambio.
 
 - 0.17.43: evita duplicar la propuesta diaria de guardar ropa cuando hay una colada recogida pendiente, y comparte el registro de frecuencia al completar la colada.
+
+- 0.17.44: indicadores financieros visibles y explicación del margen realista en Resumen, sin modificar los cálculos ni la persistencia.

@@ -47,6 +47,16 @@ with sync_playwright() as playwright:
       render();
     }""")
     expect(page.get_by_role('heading', name='Margen realista del mes')).to_be_visible()
+    summary = page.locator('.money-summary-grid')
+    expect(summary.locator('.money-summary-kpi')).to_have_count(4)
+    for label, field in [('Saldo operativo actual', 'operating'), ('Ingresos pendientes', 'pendingIncome'),
+                         ('Gastos fijos pendientes', 'pendingBills'), ('Presupuesto variable restante', 'remaining')]:
+        card = summary.locator('.money-summary-kpi').filter(has_text=label)
+        expect(card).to_be_visible()
+        expect(card.locator('strong')).to_have_text(page.evaluate("(field) => euros(finCalc()[field])", field))
+    page.get_by_text('¿Cómo se calcula el margen?', exact=True).click()
+    expect(page.locator('.money-margin-breakdown dd').last).to_have_text(page.evaluate("euros(finCalc().scenarios.real)"))
+    assert page.evaluate('document.documentElement.scrollWidth <= innerWidth')
     register = page.get_by_role('button', name='Registrar movimiento')
     expect(register).to_be_visible()
     assert register.bounding_box()['y'] < page.locator('.money-pending').bounding_box()['y']

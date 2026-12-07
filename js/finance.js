@@ -428,6 +428,26 @@ function finGoalsDebt(c) {
       ''
     )}<p><strong>Propuesta actual:</strong> primero Japón, después completar el colchón y, si sobra margen, valorar hasta ${euros(proposal)} para ${choice}.</p><button data-fin="debt-edit">Actualizar deudas y TAE</button></section></div>`;
 }
+// Explica el margen sin alterar el cálculo financiero ni los saldos registrados.
+function finMarginBreakdown(c) {
+  const rows = [
+    ['Saldo operativo actual', c.operating, 'Incluye las huchas operativas; excluye Monzo protegido.'],
+    ['Ingresos pendientes', c.pendingIncome, 'Previstos, todavía no disponibles para gastar.'],
+    ['Gastos fijos pendientes', c.pendingBills, 'Reservados para los recibos del mes.'],
+    ['Presupuesto variable restante', c.remaining, 'Límite mensual menos gasto variable registrado.'],
+  ];
+  return '<div class="money-summary-grid" aria-label="Resumen de disponibilidad">' +
+    rows.map(([label, amount, hint]) => '<div class="money-summary-kpi"><small>' + esc(label) +
+      '</small><strong>' + euros(amount) + '</strong><small>' + esc(hint) + '</small></div>').join('') +
+    '</div><details class="slot-more money-margin-breakdown"><summary>¿Cómo se calcula el margen?</summary>' +
+    '<dl><div><dt>Saldo operativo actual</dt><dd>' + euros(c.operating) + '</dd></div>' +
+    '<div><dt>Menos recibos pendientes</dt><dd>' + euros(c.pendingBills) + '</dd></div>' +
+    '<div><dt>Menos colchón realista</dt><dd>' + euros(c.cushions.real) + '</dd></div>' +
+    '<div><dt>Disponible tras reservas</dt><dd>' + euros(Math.max(0, c.operating - c.pendingBills - c.cushions.real)) + '</dd></div>' +
+    '<div><dt>Límite: presupuesto variable restante</dt><dd>' + euros(c.remaining) + '</dd></div>' +
+    '<div><dt>Margen realista del mes</dt><dd>' + euros(c.scenarios.real) + '</dd></div></dl>' +
+    '<small>El margen es el menor entre el disponible tras reservas y el presupuesto restante, nunca inferior a cero. No anticipa ingresos pendientes. La cifra semanal reparte el margen entre los días restantes del mes.</small></details>';
+}
 function finDashboard(c) {
   const alerts = finAlerts(c);
   const commitment = c.f.lastReconcile !== day() ? 'Conciliar hoy' : 'Actualizar saldos';
@@ -442,6 +462,7 @@ function finDashboard(c) {
       <button class="primary" data-fin="view" data-view="moves" data-fin-new-movement>Registrar movimiento</button>
     </div>
     <small>Margen para esta semana · ${euros(c.weekly)}</small>
+    ${finMarginBreakdown(c)}
     </section>` +
     finPendingReceipts(c) +
     '<div class="money-toolbar"><button data-fin="show-reconcile">' + commitment + '</button></div>' +

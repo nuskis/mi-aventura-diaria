@@ -25,3 +25,11 @@
 @media (max-width: 650px) {
   .money-form { grid-template-columns: minmax(0, 1fr); }
 }
+
+/* Indicadores visibles y desglose del margen, sin competir con la acción principal. */
+.money-summary-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-top:16px}
+.money-summary-kpi{min-width:0;padding:12px;border:1px solid var(--line);border-radius:10px;background:rgba(127,151,204,.06);overflow-wrap:anywhere}
+.money-summary-kpi small,.money-summary-kpi strong{display:block}
+.money-summary-kpi strong{font-size:clamp(16px,2.1vw,22px);font-variant-numeric:tabular-nums;margin:5px 0;color:#a8caff}
+.money-margin-breakdown{margin-top:14px}.money-margin-breakdown dl{margin:10px 0}.money-margin-breakdown dl>div{display:flex;justify-content:space-between;align-items:baseline;gap:12px;padding:7px 0;border-bottom:1px solid var(--line)}.money-margin-breakdown dd{margin:0;text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}.money-margin-breakdown dl>div:last-child{font-weight:700}
+@media(max-width:650px){.money-summary-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.money-summary-kpi{padding:10px}}

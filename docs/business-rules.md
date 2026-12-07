@@ -156,3 +156,5 @@ Los eventos importados de Google se consultan como compromisos de calendario.
 - La lista guarda productos y su estado. Si quedan productos, Hoy puede sugerir dos compras básicas y una en el otro comercio habitual por semana. La persona confirma el hueco, revisa el horario y puede ajustar ida, compra y vuelta en formato HH:MM.
 
 - Guardar la colada recogida sustituye la propuesta automática diaria de guardar ropa en el armario en la misma vivienda. Su finalización cuenta para la frecuencia del mantenimiento habitual; organizar el armario sigue siendo independiente. No se eliminan misiones manuales ni avances guardados.
+
+- El resumen de Dinero muestra saldo operativo, ingresos y recibos pendientes, presupuesto variable restante y desglose del margen realista. No anticipa ingresos ni incluye Monzo protegido en el margen. Conserva el cálculo existente.
