@@ -147,3 +147,7 @@ si la plataforma existente permite resolver el cambio.
 ### 0.17.54 · Reservas de caminadora
 - Reserva derivada de seis minutos por sesión antes del relleno automático de huecos; representación en agenda y exclusión de propuestas inmediatas. No modifica el cómputo laboral.
 - Pendiente: reserva vinculada a sesión iniciada, controles directos en agenda y prueba de sincronización real.
+
+### 0.17.55 · Sesiones y reservas vinculadas
+- Controles en agenda para colocar y terminar/retirar; reajuste tras cambios de fase. Reserva de retirada recalculada sin ocupar trabajo ni descansos.
+- Pendiente: verificar pruebas, sincronización entre dispositivos y comportamiento con sesiones abiertas de días anteriores.

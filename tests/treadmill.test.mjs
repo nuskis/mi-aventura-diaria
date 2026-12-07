@@ -29,3 +29,12 @@ context.plan={treadmillSlots:[{setup:537,start:540,end:600,remove:605}]};
 const blocks=vm.runInContext('treadmillReservedBlocks(plan)',context);
 assert.equal(JSON.stringify(blocks),JSON.stringify([{start:537,end:540},{start:605,end:608}]));
 });
+
+test('Una sesión iniciada mantiene una reserva de retirada sin reservar otra colocación',()=>{
+context.s={tasks:[{id:'active',date:'2026-12-07',treadmillSession:true,treadmillPhase:'remove',treadmillTarget:45}],restSlots:{}};
+context.plan={start:500,end:700,items:[{taskId:'work',status:'pending',start:540,end:600}]};
+const slots=vm.runInContext("treadmillSlots(plan,day(),600)",context);
+assert.equal(slots.length,1);assert.equal(slots[0].sessionId,'active');assert.equal(slots[0].remove,605);
+context.plan.treadmillSlots=slots;
+assert.equal(JSON.stringify(vm.runInContext('treadmillReservedBlocks(plan)',context)),JSON.stringify([{start:605,end:608}]));
+});

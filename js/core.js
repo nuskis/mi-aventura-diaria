@@ -172,8 +172,9 @@ function planner() {
     });
   for (const block of treadmillReservedBlocks(p)) {
     if (planDate() === day() && block.end <= n) continue;
-    const setup = (p.treadmillSlots || []).some(slot => slot.setup === block.start);
-    rows.push({start:block.start,end:block.end,block:true,html:'<div class="slot health"><time>'+clock(block.start)+'<br>'+clock(block.end)+'</time><div class="quest"><strong>'+(setup?'Colocar caminadora':'Retirar caminadora')+'</strong><br><small>Reserva flexible · 3 min · '+(setup?'iniciar desde Hoy':'retirar si se ha utilizado')+'</small></div></div>'});
+    const slot = (p.treadmillSlots || []).find(slot => slot.setup === block.start || slot.remove === block.start);
+    const setup = slot?.setup === block.start;
+    rows.push({start:block.start,end:block.end,block:true,html:'<div class="slot health"><time>'+clock(block.start)+'<br>'+clock(block.end)+'</time><div class="quest"><strong>'+(setup?'Colocar caminadora':'Retirar caminadora')+'</strong><br><small>Reserva flexible · 3 min · '+(setup?'iniciar cuando esté disponible':'retirar si se ha utilizado')+'</small>'+treadmillAgendaControl(slot,setup,planDate())+'</div></div>'});
   }
   let cursor = p.start,
     usedSuggestions = new Set();

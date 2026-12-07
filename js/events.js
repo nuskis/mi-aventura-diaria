@@ -572,7 +572,11 @@ document.addEventListener('click', async (e) => {
     case 'treadmill-cancel':
     case 'treadmill-stop':
     case 'treadmill-remove':
-      if (treadmillAction(a,b.dataset.mins)) save();
+      if (treadmillAction(a,b.dataset.mins,b.dataset.setup)) {
+        const plan=s.plans?.[day()];
+        if(plan) reschedule(plan,nowMinutes(),day());
+        save();
+      }
       return;
     case 'mission-preview':
       if (t) openMissionPreview(t);
