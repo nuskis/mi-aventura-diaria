@@ -139,7 +139,7 @@ function currentActivityCard(item, date) {
   const priority = s.tasks.some((task) => task.id === item.taskId && task.priority);
   return '<div class="mission"><div class="current-activity"><small>' + label +
     (priority ? ' · ★ PRIORITARIA' : '') + (item.unscheduled ? '' : ' · ' + clock(item.start)) + '</small><h3>' + esc(item.name) +
-    '</h3>' + (s.tasks.find(t=>t.id===item.taskId)?.optionalKey==='poner-una-lavadora' && !item.run ? '<button data-action="laundry-type" data-id="'+esc(item.taskId)+'">Elegir tipo de colada</button>' : '') + (workTask(item) && !isWorkMeeting(s.tasks.find(t=>t.id===item.taskId)) && treadmillOpen()?.treadmillPhase==='walking' ? '<small class="tag">🚶 Caminadora activa</small>' : '') + scheduledMealIngredients(item) + executionButtons(item, date, true) +
+    '</h3>' + (s.tasks.find(t=>t.id===item.taskId)?.optionalKey==='poner-una-lavadora' && !item.run ? '<button data-action="laundry-type" data-id="'+esc(item.taskId)+'">Elegir tipo de colada</button>' : '') + (workTask(item) && !isWorkMeeting(s.tasks.find(t=>t.id===item.taskId)) && treadmillOpen()?.treadmillPhase==='walking' ? '<small class="tag">🚶 Caminadora activa</small>' : '') + laundryDryingControls(item,date) + scheduledMealIngredients(item) + executionButtons(item, date, true) +
     (item.run ? '' : chooseActivityButton()) +
     currentActivityOptions(item) + '</div></div>';
 }

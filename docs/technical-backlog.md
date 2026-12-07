@@ -187,3 +187,7 @@ si la plataforma existente permite resolver el cambio.
 ### 0.17.64 · Estimación y disponibilidad de lavado
 - Estimación por días en vivienda desde lavado de ropa (no peso real), selección manual del tipo, verificación de hueco posterior para atender lavado. Mantiene ciclo único.
 - Pendiente: sustituir diálogo de selección por interfaz propia, verificar disponibilidad tras reconstruir trabajo, clima/secadora, y prueba de navegador.
+
+### 0.17.65 · Rutas de secado
+- Tendido, secadora o combinación según elección confirmada; recomendación básica de clima exterior, secadora solo para tipos compatibles y confirmación de etiqueta. Nuevas fases de vaciado, filtro y doblado; compatibilidad con ciclo anterior sin modo.
+- Pendiente: comprobar disponibilidad real de tendedero y secadora, humedad interior, tiempos reales, recogida anticipada y planchado; validación en navegador.

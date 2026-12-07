@@ -567,6 +567,12 @@ document.addEventListener('click', async (e) => {
     g = s.goals.find((g) => g.id === id),
     r = s.rewards.find((r) => r.id === id);
   switch (a) {
+    case 'laundry-drying': {
+      const task=s.tasks.find(t=>t.id===id),mode=b.dataset.mode;
+      const confirmed=mode==='air'||confirm('¿Has comprobado que los textiles destinados a secadora son compatibles según sus etiquetas?');
+      if(!setLaundryDryingMode(task,mode,confirmed))return;
+      save();return;
+    }
     case 'laundry-type': {
       const task=s.tasks.find(t=>t.id===id);
       const types=Object.keys(laundryTypeNames);

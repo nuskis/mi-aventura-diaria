@@ -77,3 +77,18 @@ assert.equal(vm.runInContext("textileLaundryProposal('2026-12-07','Mataró')",co
 });
 
 test('La lavadora requiere hueco posterior y no ocupa el tiempo pasivo',()=>{context.googleBlocks=()=>[];context.plan={end:800,items:[]};context.blocks=[[600,660]];assert.equal(vm.runInContext("laundryAttendanceSlot(plan,'2026-12-07',550,blocks)",context),true);context.blocks=[[610,800]];assert.equal(vm.runInContext("laundryAttendanceSlot(plan,'2026-12-07',550,blocks)",context),false);});
+
+test('Secado: exige compatibilidad confirmada y conserva la ruta de cargas combinadas',()=>{
+context.s={tasks:[],plans:{}};context.task={id:'wash',optionalKey:'poner-una-lavadora',laundryType:'dark'};
+assert.equal(vm.runInContext("setLaundryDryingMode(task,'dryer',true)",context),false);
+context.task.laundryType='towels';
+assert.equal(vm.runInContext("setLaundryDryingMode(task,'dryer',false)",context),false);
+assert.equal(vm.runInContext("setLaundryDryingMode(task,'mixed',true)",context),true);
+assert.equal(vm.runInContext("laundryNextPhase({key:'poner-una-lavadora',mode:'mixed'})",context),'poner-secadora-y-tender');
+assert.equal(vm.runInContext("laundryNextPhase({key:'poner-secadora-y-tender',mode:'mixed'})",context),'vaciar-secadora');
+assert.equal(vm.runInContext("laundryNextPhase({key:'vaciar-secadora',mode:'mixed'})",context),'limpiar-filtro-secadora');
+assert.equal(vm.runInContext("laundryNextPhase({key:'limpiar-filtro-secadora',mode:'mixed'})",context),'recoger-la-ropa-seca');
+assert.equal(vm.runInContext("laundryNextPhase({key:'recoger-la-ropa-seca',mode:'mixed'})",context),'doblar-la-colada');
+assert.equal(vm.runInContext("laundryNextPhase({key:'recoger-la-ropa-seca'})",context),'guardar-la-colada');
+assert.equal(vm.runInContext("laundryEarliest('recoger-la-ropa-seca','2026-12-08',{key:'limpiar-filtro-secadora',mode:'mixed',date:'2026-12-07',end:800,airReady:{date:'2026-12-07',end:600}})",context),600);
+});

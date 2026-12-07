@@ -803,6 +803,7 @@ function syncLaundryStart(p, d) {
     }
     if (t.date === d) {
       t.priority = age >= 3 || !!textile;
+      if(!t.laundryDryingMode)t.laundryDryingMode='air';
       if(textile&&!t.laundryType&&!Object.values(s.plans||{}).some(plan=>plan.items.some(i=>i.taskId===t.id&&i.run))) {
         t.laundryType=textile.type;t.laundrySources=textile.sources;t.name='Poner lavadora · '+laundryTypeNames[textile.type];
         for(const plan of Object.values(s.plans||{})) for(const item of plan.items) if(item.taskId===t.id&&item.status==='pending') item.name=t.name;
@@ -826,6 +827,7 @@ function syncLaundryStart(p, d) {
     done: false,
     priority: age >= 3 || !!textile,
     laundryStart: true,
+    laundryDryingMode:'air',
   };
   s.tasks.push(t);
   p.items.push(planItem(t));
@@ -834,7 +836,7 @@ function syncLaundryStart(p, d) {
 function syncLaundryFollowup(p, d) {
   let last = laundryState(d);
   if (!last || !last.date) return;
-  const key = Object.keys(laundryDependencies).find((key) => laundryDependencies[key].previous === last.key);
+  const key = laundryNextPhase(last);
   if (!key) return;
   const [, name, , mins] = activityCatalog(d).find((entry) => entry[0] === key);
   const ctx = dayPreferences(d).context;
