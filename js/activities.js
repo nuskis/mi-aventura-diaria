@@ -112,13 +112,47 @@ function optionalChoices(d, cat, mins, n = d === day() ? nowMinutes() : 0, ignor
     'general:' + Math.floor(n / 30)
   );
 }
+// Limita solo el mantenimiento adicional; no interrumpe misiones elegidas ni cuidados necesarios.
+function discretionaryDomestic(activity) {
+  const [key, , category, , type] = activity;
+  return category === 'Casa' && type !== 'conditional' &&
+    !/^(limpiar-el-arenero|cambiar-la-arena-completamente|revisar-el-estado-de-las-plantas|sacar-la-basura|fregar-los-platos|pet-companionship|poner-una-lavadora|guardar-la-colada)$/.test(key);
+}
+function domesticDailyAllowance(date) {
+  const preferences = dayPreferences(date);
+  let allowance = ({Agotada:0,Baja:15,Media:45,Alta:90})[preferences.energy] ?? 45;
+  if (preferences.context !== 'Valladolid') return allowance;
+  // Solo usamos ubicaciones registradas explícitamente, nunca el valor global de hoy para ayer.
+  const recordedContext = offset => {
+    const previous = datePlus(date, offset);
+    return s.logs?.[previous]?.morning?.context || s.dayPreferences?.[previous]?.context;
+  };
+  if (recordedContext(-1) === 'Mataró') allowance = Math.min(allowance,30);
+  else if (recordedContext(-1) === 'Valladolid' && recordedContext(-2) === 'Mataró')
+    allowance = Math.min(allowance,45);
+  return allowance;
+}
+function domesticExtraFits(activity, date, plan) {
+  if (!discretionaryDomestic(activity)) return true;
+  const catalog = baseActivityCatalog();
+  const used = (plan?.items || []).reduce((total, item) => {
+    if (item.status === 'skipped' || (item.unscheduled && item.status !== 'done')) return total;
+    const task = s.tasks.find(t => t.id === item.taskId);
+    const entry = catalog.find(x => x[0] === task?.optionalKey);
+    if (!entry || !discretionaryDomestic(entry)) return total;
+    const actual = item.status === 'done' && Number.isFinite(item.start) && Number.isFinite(item.end) &&
+      !item.resolvedWithoutTime ? Math.max(0,item.end-item.start-pauseMinutes(item.actualPauses,item.start,item.end)) : item.duration;
+    return total + Math.max(0,Number(actual) || 0);
+  },0);
+  return used + activity[3] <= domesticDailyAllowance(date);
+}
 function gapSuggestion(d, a, b, used) {
   let n = d === day() ? Math.max(a, nowMinutes()) : a;
   // Las propuestas de Hoy y Agenda respetan la misma reserva que el planificador.
   n = protectedWorkGap(s.plans?.[d], d, n, b);
   let mins = b - n;
   if (mins < 5 || d < day() || s.gapRest?.[d] >= b) return null;
-  let choices = optionalChoices(d, null, mins, n).filter((x) => !used.has(x[0]));
+  let choices = optionalChoices(d, null, mins, n).filter((x) => !used.has(x[0]) && domesticExtraFits(x, d, s.plans?.[d]));
   let groups = new Set([...used].map((k) => baseActivityCatalog().find((x) => x[0] === k)?.[2]));
   let key = d + ':' + a + ':' + b,
     skip = s.gapAlternatives?.[key] || [];

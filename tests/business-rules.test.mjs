@@ -263,3 +263,33 @@ test('First periodic domestic proposals are staggered without changing history',
   assert.equal(dates.filter(date=>ready(activity,date,[])).length,1);
   assert.equal(dates.filter(date=>ready(['daily','Diaria','Casa',5,'periodic',2],date,[])).length,7);
 });
+
+// El límite es acumulado y las ubicaciones desconocidas no simulan una vuelta.
+test('Domestic allowance adapts to energy and recorded return from Mataró',()=>{
+  let preferences={context:'Valladolid',energy:'Alta'};
+  const state={logs:{},dayPreferences:{}};
+  const datePlus=(date,offset)=>new Date(Date.parse(date)+offset*86400000).toISOString().slice(0,10);
+  const allowance=loadFunction('js/activities.js','domesticDailyAllowance',{s:state,dayPreferences:()=>preferences,datePlus});
+  assert.equal(allowance('2026-12-07'),90);
+  state.logs['2026-12-06']={morning:{context:'Mataró'}};
+  assert.equal(allowance('2026-12-07'),30);
+  state.logs['2026-12-07']={morning:{context:'Valladolid'}};
+  assert.equal(allowance('2026-12-08'),45);
+  preferences.energy='Baja';
+  assert.equal(allowance('2026-12-07'),15);
+  preferences.energy='Agotada';
+  assert.equal(allowance('2026-12-07'),0);
+});
+test('Domestic extras count scheduled and completed chores but not essential care',()=>{
+  const discretionary=loadFunction('js/activities.js','discretionaryDomestic');
+  const chore=['salon-clean-lights','Lámparas','Casa',10,'periodic',90];
+  const litter=['cambiar-la-arena-completamente','Arena','Casa',25,'periodic',3];
+  const state={tasks:[{id:'one',optionalKey:chore[0]},{id:'pet',optionalKey:litter[0]}]};
+  const fits=loadFunction('js/activities.js','domesticExtraFits',{s:state,discretionaryDomestic:discretionary,
+    baseActivityCatalog:()=>[chore,litter],domesticDailyAllowance:()=>15,pauseMinutes:()=>0});
+  const plan={items:[{taskId:'one',status:'done',duration:10,start:100,end:110},{taskId:'pet',status:'pending',duration:25}]};
+  assert.equal(fits(chore,'2026-12-07',plan),false);
+  assert.equal(fits(litter,'2026-12-07',plan),true);
+  plan.items[0].status='skipped';
+  assert.equal(fits(chore,'2026-12-07',plan),true);
+});

@@ -240,3 +240,6 @@ si la plataforma existente permite resolver el cambio.
 
 ### 0.17.79 · Duraciones y primeras propuestas
 - Reutiliza registros de continuación para aprender una única duración por realización completa. Habilita aprendizaje de aspirado de salón y dormitorio; mantiene exclusiones de fases variables. Distribuye primeras propuestas periódicas por ciclos estables sin crear datos ficticios. Pendiente validación integral de carga doméstica.
+
+### 0.17.80 · Carga doméstica acumulada
+- Límite compartido por relleno automático y sugerencias de huecos. Regreso gradual según ubicación registrada, sin inferir ausencias desde el contexto global. Conserva misiones existentes y rutinas de lectura y tiempo personal. Los límites son valores iniciales internos, sujetos a validación funcional.

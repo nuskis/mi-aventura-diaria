@@ -427,7 +427,7 @@ function fillAutoGaps(p, d, start) {
         continue;
       }
       let candidates = optionalChoices(d, null, b - n, n, false, p).filter(
-          (x) => !used.has(x[0]) && !s.autoGapDismissed?.[d]?.includes(x[0])
+          (x) => !used.has(x[0]) && !s.autoGapDismissed?.[d]?.includes(x[0]) && domesticExtraFits(x, d, p)
         ),
         choices = candidates.filter(
           (x) =>
