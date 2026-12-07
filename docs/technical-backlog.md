@@ -220,3 +220,6 @@ si la plataforma existente permite resolver el cambio.
 ### 0.17.73 · Consolidación: correcciones iniciales
 - Cuidados de animales y plantas solo en vivienda habitual; protege revisión de plantas pendiente con progreso, fecha conservada o aplazamiento frente a nuevas propuestas. Corrige previsión de caminadora cuando quedan cero minutos.
 - Decisiones aceptadas: nueva colada cuando aparato libre y espacio de secado; estimación más revisión de cesto; regreso gradual; limpieza profunda según energía y tiempo; energía baja solo imprescindible y alguna tarea pequeña; dependencias juntas o separadas según huecos; primeras fechas escalonadas. Pendiente implementación integral de estas reglas y ciclos de colada independientes.
+
+### Revisión funcional de lavandería
+- La usuaria sustituye la decisión de ciclos simultáneos por un único ciclo activo hasta guardar la ropa. Se conserva el motor actual de fases; se descarta la refactorización de ciclos independientes. Siguen pendientes la revisión del cesto, disponibilidad de secado y comprobaciones de aplazamiento.

@@ -58,7 +58,7 @@ Permitir recuperación, exportación independiente e importación con validació
 silenciosa en desconexiones, cierres de sesión, restauraciones y conflictos entre dispositivos.
 
 ## Consolidación del motor doméstico · 7 de diciembre de 2026
-- Permitir nueva colada cuando la lavadora-secadora esté libre y exista espacio de secado; no exigir guardar la anterior. Identificar cada ciclo de forma independiente.
+- Una única colada activa por vivienda: iniciar la siguiente solo al terminar de guardar la anterior. Se permiten otras actividades durante las esperas y aplazar fases. No se requieren ciclos simultáneos.
 - Combinar estimación de ropa sucia con revisión del cesto.
 - Distribuir progresivamente el mantenimiento vencido al volver de Mataró.
 - Limpieza profunda solo con energía y tiempo suficientes, cualquier día de la semana.
