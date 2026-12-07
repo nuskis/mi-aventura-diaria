@@ -41,7 +41,7 @@ function scenario(kind = 'flex', taskFields = {}, itemFields = {}) {
     },
     googleEvents: () => [],
     optionalChoices: () => [],
-    activityCatalog: () => [['recoger-objetos-vestidor', 'Recoger el vestidor', 'Casa', 5]],
+    activityCatalog: () => [['guardar-ropa-en-el-armario', 'Guardar ropa en el armario', 'Casa', 5]],
 
     routineSteps: () => [['Primer paso', 5], ['Segundo paso', 10]],
     executionEnd: (activity) => activity.end,
@@ -111,7 +111,7 @@ test('El dormitorio queda pendiente y el vestidor desbloquea su continuación', 
   }, { from: 540, to: 570, run: { started: 536, index: 0, steps: [{ name: 'Dormitorio', mins: 30 }], pauses: [{ start: 537, end: 538 }] } });
   assert.equal(quest.saveProgress(7, 'dressing-room'), true);
   quest.replan();
-  const prerequisite = quest.plan.items.find((item) => item.name === 'Recoger el vestidor');
+  const prerequisite = quest.plan.items.find((item) => item.name === 'Guardar ropa en el armario');
   assert.equal(quest.item.run, undefined);
   assert.equal(quest.task.continuation.records[0].elapsed, 3);
   assert.equal(quest.item.duration, 7);
