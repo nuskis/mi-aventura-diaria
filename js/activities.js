@@ -101,6 +101,7 @@ function selectOptionalChoices(d, cat, mins, n, ignoreTime, planningSlot) {
     catalog.filter(
       (x) =>
         !cycleBound(x) &&
+        (typeof poleTaskBounds !== 'function' || (poleTaskBounds({optionalKey:x[0]},d).earliest || 0) <= n) &&
         domesticFirstProposalReady(x, d, catalog) &&
         !(typeof homeCareActivity==='function'&&homeCareActivity(x[0])&&l.context!=='Valladolid') &&
         !(x[0]==='revisar-el-estado-de-las-plantas'&&typeof domesticPendingEquivalent==='function'&&domesticPendingEquivalent(x,d,l.context)) &&
