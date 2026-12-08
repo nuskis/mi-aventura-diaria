@@ -34,8 +34,9 @@ function refreshVisibleMealSchedule(date) {
   queueSync();
 }
 
-function syncMealSchedule(plan, date) {
-  const proposal = scheduledMealProposal(date);
+function syncMealSchedule(plan, date, proposal) {
+  // Una propuesta ausente también es un resultado válido de la consulta.
+  if (arguments.length < 3) proposal = scheduledMealProposal(date);
   plan.mealSignature = mealScheduleSignature(proposal);
   const wanted = new Map((proposal?.meals || []).map(({ moment, selected }) => [moment, selected?.recipe]));
   const targets = new Map();
