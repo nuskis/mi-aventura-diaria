@@ -293,3 +293,8 @@ si la plataforma existente permite resolver el cambio.
 - Google Calendar identifica eventos ocupados de pole dance no laborales. Preparación básica, ida y vuelta por contexto (30 min Valladolid, 15 Mataró), cinco minutos de antelación. Reutiliza el sistema de salidas y las reservas fijas; no se añade una frecuencia propia.
 - Ducha habitual con límite antes de salir; se trasladan los productos de la rutina de ducha a un cuidado nocturno independiente, conservando el progreso y el marcador de traslado tras cancelar. No se altera una ducha terminada ni una ejecución activa. La comida tras gimnasio no queda bloqueada si la ducha necesita otro hueco. Los productos pendientes se acotan tras el regreso y el lavado de pelo pendiente antes de la salida.
 - No se añaden comidas, duchas compensatorias ni tiempos de trayecto para otros contextos. La versión 0.17.88 de almacenamiento permanece independiente y sin integrar.
+
+## Historial principal (0.17.90)
+
+- Escritura transaccional del historial en una base IndexedDB independiente de la réplica anterior; retención sin cambios, control de sesión y copia previa obligatoria para restaurar. La copia pendiente sigue en localStorage.
+- Archivo original intacto hasta la liberación explícita desde Ajustes, con verificación exacta y copia consultable. No retirar originales desde clientes antiguos ni borrar el almacenamiento de la web. Pendiente comprobar la liberación en el navegador real de la usuaria y el caso de pestañas antiguas que recrean la clave.
