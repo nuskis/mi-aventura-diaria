@@ -356,6 +356,7 @@ async function restoreVersion(data) {
     throw Error('Esta copia cambia el estado cifrado de Dinero. Conserva la versión actual.');
   const owner = account, generation = sessionGeneration, changes = changeGeneration, base = revision;
   const original = JSON.stringify(s);
+  let applied = false;
   busy = true;
   try {
     await storeVersions(owner, [{ kind: 'previous', data: s, revision: base }]);
@@ -364,10 +365,10 @@ async function restoreVersion(data) {
       throw Error('Los datos cambiaron durante la recuperación. Vuelve a seleccionar la copia.');
     s = data;
     busy = false;
+    applied = true;
     save();
   } finally {
-    if (owner === account && generation === sessionGeneration && !dirty) busy = false;
-    else if (owner === account && generation === sessionGeneration && changes !== changeGeneration) {
+    if (!applied && owner === account && generation === sessionGeneration) {
       busy = false;
       if (dirty) flush();
     }
