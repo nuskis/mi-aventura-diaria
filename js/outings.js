@@ -34,8 +34,68 @@ function outingEligible(event) {
   return regular && (event.outingEnd ?? event.end) - event.start < 720;
 }
 
+function outingArrivalMargin(settings) {
+  return settings.travel?.arrivalMargin ?? settings.arrivalMargin ?? 0;
+}
 function outingLeadMinutes(settings) {
-  return (settings.outbound || 0) + (settings.travel?.arrivalMargin || 0);
+  return (settings.outbound || 0) + outingArrivalMargin(settings);
+}
+
+function isPoleDance(name) {
+  return /\bpole[\s-]*dance\b/i.test(String(name || ''));
+}
+
+function poleOutingDefaults(date) {
+  const context = typeof dayPreferences === 'function' ? dayPreferences(date).context : '';
+  const minutes = { Valladolid: 30, Mataró: 15 }[context] ?? 0;
+  return { type: 'basic', outbound: minutes, return: minutes, arrivalMargin: 5 };
+}
+
+// Solo los compromisos de calendario ocupados y no laborales activan estas reglas.
+function poleSchedule(date) {
+  if (typeof googleEvents !== 'function') return null;
+  const classes = googleEvents(date).filter(event => isPoleDance(event.name) &&
+    outingEligible(event) && !googleIsWork(event));
+  if (!classes.length) return null;
+  const timings = classes.map(event => {
+    const settings = outingPreferences({...event, sourceDate: date, key: googleOutingKey(event),
+      preferenceKey: googleOutingPreferenceKey(event)});
+    return { leave: event.start - outingLeadMinutes(settings),
+      back: (event.outingEnd ?? event.end) + (settings.return || 0) };
+  });
+  return { leave: Math.min(...timings.map(t => t.leave)), back: Math.max(...timings.map(t => t.back)) };
+}
+
+const poleCareSteps = [['Crema corporal y desodorante', 3], ['Cuidado facial', 3]];
+const poleSkinActivities = /^(hidratar-el-cuerpo|hidratar-los-pies|aplicar-crema-hidratante|aplicar-serum|aplicar-proteccion-solar|cuidar-los-labios|ponerme-perfume|maquillarme-ligeramente|rutina-facial-de-manana)$/;
+
+function poleRoutineTask(date, key) {
+  return s.tasks.find(task => task.routineKey === 'routine:' + date + ':' + key);
+}
+
+// El marcador conserva los cuidados trasladados aunque se cancele la clase después de ducharse.
+function poleCareNeeded(date, schedule = poleSchedule(date)) {
+  const shower = poleRoutineTask(date, 'shower');
+  const care = poleRoutineTask(date, 'polecare');
+  if (care?.done) return false;
+  const item = s.plans?.[date]?.items.find(i => i.taskId === shower?.id);
+  if (shower?.done || item?.status === 'done' || item?.run)
+    return Boolean(shower?.poleCareDeferred);
+  return Boolean(schedule);
+}
+
+function poleShowerSteps(date, steps) {
+  if (!poleSchedule(date) && !poleRoutineTask(date, 'polecare')?.done) return steps;
+  return steps.filter(([name]) => !poleCareSteps.some(([care]) => care === name));
+}
+
+function poleTaskBounds(task, date, schedule = poleSchedule(date)) {
+  if (!schedule) return {};
+  const key = task?.routineKey?.split(':').at(-1);
+  if (key === 'shower' || task?.optionalKey === 'lavarme-el-pelo') return { latest: schedule.leave };
+  if (key === 'polecare' || key === 'night' || poleSkinActivities.test(task?.optionalKey || ''))
+    return { earliest: Math.max(1200, schedule.back) };
+  return {};
 }
 
 function outingSources(p, d) {
@@ -57,8 +117,11 @@ function outingSources(p, d) {
 }
 
 function outingPreferences(event) {
-  return s.outingPreferences?.[event.preferenceKey || event.key] ??
-    s.outingPreferences?.[event.key] ?? { type: outingType(event.name) };
+  const saved = s.outingPreferences?.[event.preferenceKey || event.key] ??
+    s.outingPreferences?.[event.key];
+  if (isPoleDance(event.name) && event.key?.startsWith('google:'))
+    return { ...poleOutingDefaults(event.sourceDate), ...saved, shower: 0, arrivalMargin: 5 };
+  return saved ?? { type: outingType(event.name) };
 }
 
 function insertOutingShower(steps, minutes, event, date) {
@@ -114,8 +177,8 @@ function outingPlanSegments(p, d) {
     if (settings.outbound) steps.push(['outbound', settings.travel
       ? 'Trayecto desde ' + settings.travel.origin + ' hasta ' + settings.travel.terminal
       : 'Desplazamiento de ida', settings.outbound]);
-    if (settings.travel?.arrivalMargin) steps.push(['travel-buffer',
-      'Margen en ' + settings.travel.terminal, settings.travel.arrivalMargin]);
+    if (outingArrivalMargin(settings)) steps.push(['travel-buffer',
+      settings.travel ? 'Margen en ' + settings.travel.terminal : 'Llegar con antelación', outingArrivalMargin(settings)]);
     if (settings.return) steps.push(['return', 'Desplazamiento de vuelta', settings.return]);
     let cursor = event.start - steps.filter(([key]) => key !== 'return').reduce((total, step) => total + step[2], 0);
     for (const [key, name, duration] of steps) {
@@ -237,7 +300,9 @@ function fitPetFeedingAroundPreparation(plan, segments, reserved, existing, date
 // La ducha reservada para una salida sustituye el paso de ducharse, y el resto
 // de la rutina sigue disponible. El ajuste desaparece si se retira esa reserva.
 function syncDailyShower(plan, date) {
+  const pole = poleSchedule(date);
   const hasOutingShower = plan.items.some((item) =>
+    (!pole || item.end <= pole.leave) &&
     item.outing && item.status !== 'skipped' && !item.unscheduled &&
     (item.outingStep === 'shower' || (!item.outingStep && item.name === 'Ducharme antes de salir'))
   );
