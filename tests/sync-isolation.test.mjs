@@ -244,3 +244,35 @@ test('Una modificación local durante la consulta de revisión impide descargar 
   assert.equal(harness.context.s.tasks.at(-1),'local');
   assert.equal(harness.writes.length,1);
 });
+
+
+test('La misma revisión diaria no reescribe el historial y una anterior no lo reemplaza', async () => {
+  const harness = createHarness({data:{tasks:['original']},updated_at:'2026-01-02T08:00:00.000Z'});
+  await harness.enter();
+  let writes = 0;
+  const set = harness.context.localStorage.setItem;
+  harness.context.localStorage.setItem = (key,value) => { if(key.includes('-versions-')) writes++; set(key,value); };
+  vm.runInContext("recordConfirmedVersion(s, '2026-01-02T08:00:00.000Z')",harness.context);
+  vm.runInContext("recordConfirmedVersion({tasks:['older']}, '2026-01-02T07:00:00.000Z')",harness.context);
+  assert.equal(writes,0);
+  assert.equal(JSON.parse(harness.storage.get('test-versions-user'))[0].data.tasks[0],'original');
+  vm.runInContext("recordConfirmedVersion({tasks:['newer']}, '2026-01-02T09:00:00.000Z')",harness.context);
+  assert.equal(writes,1);
+  assert.equal(JSON.parse(harness.storage.get('test-versions-user'))[0].data.tasks[0],'newer');
+});
+
+test('El aviso de copia pendiente permanece si la nube confirma pero falla el almacenamiento local', async () => {
+  const harness = createHarness({data:{tasks:['initial']},updated_at:'2026-01-01T00:00:00.000Z'});
+  await harness.enter();
+  const set=harness.context.localStorage.setItem;
+  harness.context.localStorage.setItem=(key,value)=>{if(key.includes('-pending-'))throw Error('Cuota');set(key,value);};
+  vm.runInContext("s.tasks.push('new');queueSync()",harness.context);
+  await new Promise(resolve=>setImmediate(resolve));
+  assert.equal(harness.writes.length,1);
+  assert.match(harness.elements.get('syncstatus').textContent,/Sincronizado/);
+  assert.match(harness.elements.get('syncstatus').textContent,/No se pudo guardar la copia local pendiente/);
+  harness.context.localStorage.setItem=set;
+  vm.runInContext("s.tasks.push('next');queueSync()",harness.context);
+  await new Promise(resolve=>setImmediate(resolve));
+  assert.doesNotMatch(harness.elements.get('syncstatus').textContent,/No se pudo guardar la copia local pendiente/);
+});
