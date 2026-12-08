@@ -30,11 +30,14 @@ test('Restaurar hacer la cama antes de asignar evita invadir una cita',()=>{
   assert.equal(morning.unscheduled,false);
 });
 test('Si se cambian las sábanas se conserva la reducción sin ampliar el bloque asignado',()=>{
-  const {box,morning}=scenario('done');
+  const {box,plan,morning}=scenario('done');
+  Object.assign(plan.items[1],{start:720,end:740});
   vm.runInContext('restoreBedMakingDuration(plan,date);allocateDay(plan,650,date,false);syncBedMaking(plan,date)',box);
   assert.equal(morning.bedMakingCovered,true);
   assert.equal(morning.duration,10);
-  assert.equal(morning.unscheduled,true);
+  assert.equal(morning.unscheduled,false);
+  assert.equal(morning.start,690);
+  assert.equal(morning.end,700);
 });
 test('No modifica la duración ni los pasos de una rutina en ejecución',()=>{
   const {box,morning}=scenario('skipped',true);
