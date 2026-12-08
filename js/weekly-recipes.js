@@ -290,6 +290,8 @@ for (const entry of weeklyRecipes) {
   entry.index = recipesByMoment[entry.moment].push(entry.recipe) - 1;
 }
 
+appendReferenceRecipes();
+
 function savedWeeklyRecipe(entry) {
   return Array.isArray(s.savedWeeklyRecipes) && s.savedWeeklyRecipes.includes(entry.id);
 }
