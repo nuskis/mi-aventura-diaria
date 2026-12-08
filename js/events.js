@@ -1094,7 +1094,8 @@ document.addEventListener('click', async (e) => {
           alert('Este compromiso tiene una hora fija.');
           return;
         }
-        let end = n + executionSteps(i, d).reduce((a, x) => a + x.mins, 0),
+        const steps = executionSteps(i,d);
+        let end = n + steps.reduce((a, x) => a + x.mins, 0),
           conflict = executionConflict(p, i, n, end, d);
         if (
           conflict &&
@@ -1103,7 +1104,7 @@ document.addEventListener('click', async (e) => {
           )
         )
           return;
-        if (!executionStart(p, i, n, d)) return;
+        if (!executionStart(p, i, n, d, steps)) return;
       } else if (a === 'run-pause') {
         if (!i.run) return;
         if (i.run.pausedAt != null) resumeRun(i, n);
