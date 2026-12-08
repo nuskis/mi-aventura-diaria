@@ -228,7 +228,7 @@ with sync_playwright() as playwright:
     expect(ingredients.get_by_text('Lubina · 1 unidad', exact=True)).to_be_visible()
     expect(ingredients.get_by_text('Preparación', exact=True)).to_be_visible()
     expect(ingredients.get_by_text('Patatas · 300 g', exact=True)).to_be_visible()
-    meal = page.locator('.slot').get_by_text('Comida · Lubina con patatas y tomate', exact=True)
+    meal = page.locator('.slot').get_by_text('Comer y desconectar del trabajo · Lubina con patatas y tomate', exact=True)
     expect(meal).to_be_visible()
     meal_details = meal.locator('..').locator('.meal-ingredients')
     meal_details.get_by_text('Ingredientes', exact=True).click()
