@@ -74,16 +74,11 @@ function recoveryPanel() {
     typeof recoveryMirrorMessage === 'function' ? recoveryMirrorMessage(account) : '⚠️ Copia adicional no disponible.';
   let canRetire = false;
   try { canRetire = mode === 'primary' && localStorage.getItem(KEY + '-versions-' + account) !== null; } catch {}
-  return '<details class="fold"><summary>Historial y recuperación</summary><div class="fold-body">' +
+  return '<details class="fold" id="recovery-history"><summary>Historial y recuperación</summary><div class="fold-body">' +
     '<p>Se guardan hasta siete días con sincronización confirmada y cuatro copias de seguridad en este navegador. Las copias locales incluyen tus datos privados sin cifrar.</p>' +
     '<small id="recovery-mirror-status">' + esc(notice) + '</small>' + recoveryMirrorButton() +
     (canRetire ? '<div class="actions"><button data-action="retire-history">Liberar espacio del historial antiguo</button></div>' : '') +
-    (records.length ? records.map((entry) =>
-      '<div class="row"><div class="grow">' + esc(recoveryLabels[entry.kind] || 'Copia anterior') +
-      (entry.date ? '<br><small>' + esc(dateTimeText(entry.date)) + '</small>' : '') +
-      '</div><div class="actions"><button data-action="version-export" data-id="' + esc(entry.id) +
-      '">Exportar cifrada</button><button data-action="version-restore" data-id="' + esc(entry.id) +
-      '">Restaurar</button></div></div>').join('') : '<p>Todavía no hay versiones guardadas.</p>') +
+    '<div id="recovery-history-rows">' + recoveryHistoryRows(records) + '</div>' +
     '</div></details>';
 }
 
@@ -199,3 +194,33 @@ function selectedVisibleRecoveryVersion(id) {
   if (!entry || !valid(entry.data)) throw Error('Copia incompatible');
   return entry.data;
 }
+
+// Actualiza las filas al abrir el historial, sin reconstruir el resto de Ajustes.
+function recoveryHistoryRows(records) {
+  return (records.length ? records.map((entry) =>
+      '<div class="row"><div class="grow">' + esc(recoveryLabels[entry.kind] || 'Copia anterior') +
+      (entry.date ? '<br><small>' + esc(dateTimeText(entry.date)) + '</small>' : '') +
+      '</div><div class="actions"><button data-action="version-export" data-id="' + esc(entry.id) +
+      '">Exportar cifrada</button><button data-action="version-restore" data-id="' + esc(entry.id) +
+      '">Restaurar</button></div></div>').join('') : '<p>Todavía no hay versiones guardadas.</p>');
+}
+
+document.addEventListener('toggle', async event => {
+  const panel = event.target;
+  if (panel.id !== 'recovery-history' || !panel.open ||
+      typeof primaryRecoveryMode !== 'function' || primaryRecoveryMode(account) !== 'primary') return;
+  const owner = account, generation = sessionGeneration;
+  try {
+    const records = await refreshPrimaryRecoveryVersions(owner);
+    if (!ready || owner !== account || generation !== sessionGeneration ||
+        document.getElementById('recovery-history') !== panel || !panel.open) return;
+    const rows = document.getElementById('recovery-history-rows');
+    if (!rows) return;
+    visibleRecoverySelection = {owner, records};
+    rows.innerHTML = recoveryHistoryRows(records);
+  } catch {
+    const notice = document.getElementById('recovery-mirror-status');
+    if (owner === account && generation === sessionGeneration && notice)
+      notice.textContent = '⚠️ No se ha podido actualizar el historial. Se conservan las copias.';
+  }
+}, true);
