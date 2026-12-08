@@ -90,4 +90,4 @@ silenciosa en desconexiones, cierres de sesión, restauraciones y conflictos ent
 
 Criterios de validación: clase a las 18:30 en Valladolid implica salir a las 17:55 y llegar a las 18:25; en Mataró, salir a las 18:10 y llegar a las 18:25. La vuelta comienza al finalizar la clase. La ducha pendiente queda antes de salir, incluso con lavado del pelo; los productos pendientes, después de la última clase de ese día. Probar también alta tardía, cancelación, dos entrenamientos, dos clases, conflictos de horario y días sin clase. Si no cabe una dependencia, no situarla en una franja incompatible. Para otros contextos no se han definido tiempos de trayecto y no deben inventarse.
 
-Estado: requisitos funcionales acordados; implementación pendiente de validar. Reutilizar el sistema de salidas, las ventanas de las rutinas y las dependencias existentes.
+Estado: implementación en 0.17.89, pendiente de validación de entrega. Reutilizar el sistema de salidas, las ventanas de las rutinas y las dependencias existentes.
