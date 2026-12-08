@@ -1661,12 +1661,17 @@ function laundryClothingEstimate(date,context) {
   return count;
 }
 function laundryAttendanceSlot(plan,date,finish,occupied=[],mode='air') {
+  return laundryAttendanceWindow(plan,date,finish,occupied,mode)!==null;
+}
+// Hueco provisional, sin crear una misión de secado antes del fin real del lavado.
+function laundryAttendanceWindow(plan,date,finish,occupied=[],mode='air') {
   const delay=mode==='dryer'?180:60, attendance=mode==='mixed'?15:10;
-  if(!plan||finish+delay+attendance>plan.end) return false;
+  if(!plan||!Number.isFinite(finish)||finish+delay+attendance>plan.end) return null;
   const blocks=[...occupied,...googleBlocks(date).map(e=>[e.start,e.end]),...(plan.items||[]).filter(i=>i.kind==='fixed'&&!i.unscheduled&&i.status!=='skipped').map(i=>[i.start,i.end])];
   const ready=finish+delay;
-  for(let at=ready;at+attendance<=Math.min(plan.end,ready+60);at++) if(!blocks.some(([a,b])=>a<at+attendance&&b>at)) return true;
-  return false;
+  for(let at=ready;at+attendance<=Math.min(plan.end,ready+60);at++)
+    if(!blocks.some(([a,b])=>a<at+attendance&&b>at)) return [at,at+attendance];
+  return null;
 }
 function laundryStartAllowed(task,date,minute) {
   if(task?.optionalKey!=='poner-una-lavadora') return true;
