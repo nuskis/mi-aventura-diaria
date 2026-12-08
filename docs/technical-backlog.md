@@ -364,3 +364,9 @@ si la plataforma existente permite resolver el cambio.
 - Al iniciar una misión se reutilizan los pasos y duraciones calculados para comprobar el conflicto horario; se evita repetir la consulta al historial de la rutina. Al completarla se reutiliza la referencia de la tarea. Las llamadas directas siguen obteniendo los pasos si no se han calculado previamente.
 - Se conserva el reajuste tras cada paso intermedio: incluso si la duración prevista coincide, el tiempo transcurrido puede afectar a otras dependencias y oportunidades. Cuatro pruebas específicas de inicio, avance, finalización y cancelación de confirmación. Pendiente CI completo y medición real.
 - Siguiente: guardado, renderizado y simulaciones largas.
+
+## Auditoría de rendimiento: serialización de la revisión sincronizada (0.17.103)
+
+- Se conserva el JSON de la revisión enviada para compararlo con el estado actual al recibir la confirmación. Se evita serializar otra vez la copia inmutable; se sigue comparando el estado completo para detectar incluso cambios que no hayan incrementado el contador de generación.
+- Se protege la serialización inicial dentro del manejo de errores, de modo que un dato no serializable no deje bloqueado el guardado. Se conservan las copias pendientes, las versiones confirmadas, la validación y el control de conflictos entre dispositivos. No cambia el esquema ni la política de retención.
+- Cuatro pruebas específicas de confirmación, edición simultánea, conflicto y error de serialización. Pendiente CI completo y medición real; no se ha modificado el almacenamiento de recuperación ni se han eliminado copias.
