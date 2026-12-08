@@ -379,7 +379,30 @@ function laundryFitsPlanningSlot(plan, date, task, finish, occupied) {
     typeof laundryAttendanceSlot !== 'function' ||
     laundryAttendanceSlot(plan, date, finish, occupied, task.laundryDryingMode);
 }
+// El hueco para atender la colada debe seguir disponible tras añadir otras misiones.
+function laundryAttendanceGuard(plan, date) {
+  const tasks = indexTasksById(s.tasks);
+  const isWash = item => tasks.get(item.taskId)?.optionalKey === 'poner-una-lavadora';
+  let wash = plan.items.find(item => isWash(item) && item.status === 'pending' &&
+    !item.run && !item.unscheduled && item.kind !== 'fixed');
+  const occupied = () => [
+    ...plan.items.filter(item => !item.unscheduled && item.status !== 'skipped')
+      .map(item => [item.start,item.end]),
+    ...treadmillReservedBlocks(plan).map(block => [block.start,block.end]),
+    ...Object.keys(s.restSlots || {}).filter(key => key.startsWith(date+':') && s.restSlots[key])
+      .map(key => [+key.split(':')[1],+key.split(':')[2]]),
+  ];
+  const fits = candidate => !wash || laundryFitsPlanningSlot(plan,date,tasks.get(wash.taskId),
+    wash.end, candidate ? [...occupied(),candidate] : occupied());
+  // El trabajo y las citas tienen prioridad: si ya han ocupado el margen, no forzar el lavado.
+  if (!fits()) { wash.unscheduled = true; wash = null; }
+  return {
+    allows: (start,end) => fits([start,end]),
+    scheduled: item => { if (!wash && isWash(item)) wash = item; },
+  };
+}
 function fillIndexedAutoGaps(p, d, start) {
+  const attendance = laundryAttendanceGuard(p,d);
   let cursor = Math.max(p.start, start, d === day() ? nowMinutes() : 0),
     priorities = dayPreferences(d).priorities,
     used = new Set(),
@@ -433,6 +456,7 @@ function fillIndexedAutoGaps(p, d, start) {
           const limit = typeof poleTaskBounds === 'function' ? poleTaskBounds(task,d).latest ?? Infinity : Infinity;
           const finish = Math.max(n,item.kind === 'window' ? item.from : 0) + item.duration;
           return !dependency.blocked && dependency.earliest <= n && finish <= limit &&
+            attendance.allows(finish-item.duration,finish) &&
             (task?.optionalKey !== 'poner-una-lavadora' || laundryFitsPlanningSlot(p,d,task,finish,p.items
               .filter(i => !i.unscheduled && i.status !== 'skipped')
               .map(i => [i.start,i.end]).concat(blocks.map(e => [e.start,e.end]))));
@@ -444,13 +468,15 @@ function fillIndexedAutoGaps(p, d, start) {
         i.start = q;
         i.end = q + i.duration;
         i.unscheduled = false;
+        attendance.scheduled(i);
         n = i.end;
         room = recentDomesticRoom(p, d, n);
         roomStreak = 0;
         continue;
       }
       let candidates = optionalChoices(d, null, b - n, n, false, p).filter(
-          (x) => !used.has(x[0]) && !s.autoGapDismissed?.[d]?.includes(x[0])
+          (x) => !used.has(x[0]) && !s.autoGapDismissed?.[d]?.includes(x[0]) &&
+            attendance.allows(n,n+x[3])
         ).filter(domesticAllowanceFilter(d, p)),
         choices = candidates.filter(
           (x) =>
