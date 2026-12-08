@@ -316,3 +316,9 @@ si la plataforma existente permite resolver el cambio.
 - Reproducido: la asignación de una lavadora podía comprobar correctamente su atención posterior y después perder ese hueco al colocar otras misiones. Ahora se reserva provisionalmente un intervalo de atención mediante el mismo cálculo existente, sin crear otra misión ni persistir la reserva. Se protege en asignación, recuperación laboral y relleno de huecos, incluso al recuperar una lavadora pendiente dentro del relleno.
 - La validación final deja sin hueco la lavadora pendiente si los compromisos o reservas posteriores hacen imposible atenderla. No modifica una lavadora ya iniciada, completada o aplazada ni los ciclos de secado. Se conserva la prioridad existente y la siguiente fase se genera a partir del final real del lavado.
 - Limitación: la reserva es interna y provisional; no es una cita fija ni garantiza los tiempos físicos de la máquina. No se altera la comprobación manual al iniciar el lavado. Pendiente verificar simulaciones y comportamiento ante retrasos y cambios de disponibilidad.
+
+## Auditoría del motor: prioridades y dependencias de rutina (0.17.94)
+
+- Reproducido con datos ficticios: una rutina de mañana que era predecesora de una continuación pasaba de prioridad 100 a 92, por debajo de un desayuno y una misión manual prioritaria; podía quedar sin hueco. La elevación de una predecesora ordinaria ahora conserva como mínimo su prioridad base.
+- Se mantiene la secuencia de entrenamiento, ducha, desayuno posterior y cepillado aunque se marque una fase como prioritaria o se utilice como condición de una continuación. Estas fases ya preceden al trabajo automático; no se cambia su orden funcional.
+- Tres pruebas de regresión específicas. Pendiente completar revisión de solapamientos, recálculos redundantes y simulaciones.
