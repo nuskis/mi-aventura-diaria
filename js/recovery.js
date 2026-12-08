@@ -205,7 +205,7 @@ function recoveryHistoryRows(records) {
       '">Restaurar</button></div></div>').join('') : '<p>Todavía no hay versiones guardadas.</p>');
 }
 
-document.addEventListener('toggle', async event => {
+if (typeof document !== 'undefined') document.addEventListener('toggle', async event => {
   const panel = event.target;
   if (panel.id !== 'recovery-history' || !panel.open ||
       typeof primaryRecoveryMode !== 'function' || primaryRecoveryMode(account) !== 'primary') return;
