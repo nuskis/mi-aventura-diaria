@@ -243,3 +243,10 @@ si la plataforma existente permite resolver el cambio.
 
 ### 0.17.80 · Carga doméstica acumulada
 - Límite compartido por relleno automático y sugerencias de huecos. Regreso gradual según ubicación registrada, sin inferir ausencias desde el contexto global. Conserva misiones existentes y rutinas de lectura y tiempo personal. Los límites son valores iniciales internos, sujetos a validación funcional.
+
+## Rendimiento de finalización (0.17.81, propuesta)
+
+- Se agrupan las muestras de duración doméstica en una sola lectura de los últimos treinta días.
+- Se indexa temporalmente el histórico de actividades durante la selección de propuestas; no se conserva entre cambios de estado.
+- Se calcula una sola vez el margen doméstico por tanda de candidatos y se elimina una recomendación no utilizada en Hoy.
+- Se mantienen el recálculo de dependencias, las reglas de selección y la sincronización. Pendiente medir el tiempo real de finalización en móvil y aislar renderizado, planificación y almacenamiento si continúa la latencia.
