@@ -135,6 +135,7 @@ async function enter(session) {
       dirty = true;
     }
     ready = true;
+    if (typeof scheduleRecoveryMirror === 'function') scheduleRecoveryMirror(account);
     auth.hidden = true;
     main.hidden = false;
     render();
