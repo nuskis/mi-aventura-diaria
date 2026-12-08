@@ -1347,6 +1347,8 @@ function allocateDay(p, start, d, gymDeferred) {
         task?.routineKey?.endsWith(':teeth') ? p.end : i.kind === 'window' ? i.to : p.end,
         typeof poleTaskBounds === 'function' ? poleTaskBounds(task, d, pole).latest ?? p.end : p.end
       );
+    // Conservar los límites de la misión al buscar otro hueco por aplazamiento.
+    const earliestStart = c;
     for (const [a, b] of occupied.slice().sort((x, y) => x[0] - y[0])) {
       if (c < b + margin && c + totalDuration + margin > a) c = b + margin;
     }
@@ -1389,10 +1391,10 @@ function allocateDay(p, start, d, gymDeferred) {
       for (let pet of pets) {
         let old = [pet.start, pet.end],
           other = occupied.filter(([a, b]) => a !== old[0] || b !== old[1]);
-        let q = Math.max(earliest, i.from);
+        let q = Math.max(earliestStart, i.deferUntil || 0);
         for (let [a, b] of other.slice().sort((x, y) => x[0] - y[0]))
           if (q < b && q + i.duration > a) q = b;
-        let z = Math.max(cursor, pet.from, q + i.duration);
+        let z = Math.max(cursor, pet.from, pet.deferUntil || 0, q + i.duration);
         for (let [a, b] of other.slice().sort((x, y) => x[0] - y[0]))
           if (z < b && z + pet.duration > a) z = b;
         if (q + i.duration <= limit && z + pet.duration <= pet.to && z + pet.duration <= p.end) {
@@ -1406,12 +1408,12 @@ function allocateDay(p, start, d, gymDeferred) {
       }
     }
     if ((i.deferUntil || (prepDuration && prep.deferUntil)) && !(mandatoryActivity(i) && i.kind === 'window')) {
-      let lo = Math.max(earliest, i.kind === 'window' ? i.from : 0),
-        slots = [];
-      for (let q = lo; q + totalDuration <= limit; q++)
-        if (!occupied.some(([a, b]) => q < b && q + totalDuration > a)) slots.push(q);
-      let later = slots.find((q) => q + prepDuration >= (i.deferUntil || 0));
-      c = later ?? limit;
+      // Cocinar y comer ocupan un bloque contiguo, pero cada fase tiene su propio aplazamiento.
+      const lower = Math.max(earliestStart, (i.deferUntil || 0) - prepDuration,
+        prepDuration ? prep.deferUntil || 0 : 0);
+      c = lower;
+      for (const [a,b] of occupied.slice().sort((x,y) => x[0]-y[0]))
+        if (c < b && c + totalDuration > a) c = b;
     }
     if(task?.optionalKey==='poner-una-lavadora' && typeof laundryAttendanceSlot==='function') {
       let found=false;

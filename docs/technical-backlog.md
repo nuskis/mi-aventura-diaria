@@ -298,3 +298,9 @@ si la plataforma existente permite resolver el cambio.
 
 - Escritura transaccional del historial en una base IndexedDB independiente de la réplica anterior; retención sin cambios, control de sesión y copia previa obligatoria para restaurar. La copia pendiente sigue en localStorage.
 - Archivo original intacto hasta la liberación explícita desde Ajustes, con verificación exacta y copia consultable. No retirar originales desde clientes antiguos ni borrar el almacenamiento de la web. Pendiente comprobar la liberación en el navegador real de la usuaria y el caso de pestañas antiguas que recrean la clave.
+
+## Auditoría del motor: aplazamientos (0.17.91)
+
+- Reproducido con datos ficticios: aplazar la preparación de una comida no retrasaba el bloque porque solo se comprobaba el aplazamiento de la comida. La segunda búsqueda también podía perder el límite de inicio del trabajo y retrasar innecesariamente la preparación respecto a la franja de la comida.
+- La asignación conserva el límite original de inicio y los aplazamientos de ambas fases, busca un hueco contiguo sin solapar reservas y deja ambas fases pendientes si no caben. La recolocación de gimnasio y alimentación conserva los aplazamientos. Sin cambios en prioridades base ni datos existentes.
+- Pendiente ampliar la auditoría a las fases de recuperación de huecos, conflictos entre compromisos, dependencias de mantenimiento y comportamiento con varias jornadas simuladas.
