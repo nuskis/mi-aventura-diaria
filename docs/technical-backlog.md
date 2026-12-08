@@ -259,3 +259,11 @@ si la plataforma existente permite resolver el cambio.
 - Las escrituras siguen siendo instantáneas completas con control de revisión. No se cambia el modelo de almacenamiento, RLS ni el sobre financiero.
 - Riesgo de cuota local: una copia pendiente más hasta siete diarias y cuatro de seguridad completas. Diseñar migración reversible a IndexedDB con verificación de todas las copias antes de retirar ninguna; no reducir la retención ni borrar datos como solución rápida.
 - Pendiente: simulación de 30/90/365 días con datos ficticios, medición de tamaño del estado y copias, análisis de propuestas antiguas sin uso y renderizado de historial de larga duración. No se ha inspeccionado el contenido de la cuenta real.
+
+## Crecimiento de datos y conservación (0.17.83)
+
+- El estado vigente conserva las misiones y sus entradas de agenda, hábitos, objetivos y registros de ejecución. La experiencia, recompensas, frecuencias, dependencias y aprendizaje utilizan ese historial: no aplicar borrados por antigüedad.
+- Las propuestas automáticas omitidas siguen siendo registros explícitos en la agenda. Las pendientes antiguas y huérfanas deben clasificarse y comprobar referencias, avances, continuaciones y posibilidad de recuperación antes de definir una política de compactación. No se elimina ninguna en esta entrega.
+- La recuperación de misiones históricas, el cálculo de intervalos laborales y el diario se consultan mediante índices temporales, sin cambiar el estado persistido ni el orden. Se evita reconstruir arrays de todas las jornadas cuando no hay rutinas que retirar.
+- Riesgo de capacidad: cada sincronización envía el estado completo y las copias diarias locales contienen estados completos; la cuota del navegador puede agotarse antes que la del servidor. Diseñar y ensayar almacenamiento local transaccional con IndexedDB, migración reversible y exportaciones independientes antes de cambiarlo. Después evaluar separación de histórico y estado activo, sin perder datos, con pruebas de restauración y clientes antiguos.
+- Pendiente: simulación integral de 30, 90 y 365 días, medición de cuota en móvil y protocolo de retención sin pérdida. No se publican datos reales ni copias de usuario en el repositorio.
