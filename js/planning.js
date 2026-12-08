@@ -1320,18 +1320,24 @@ function replan(p, start, d = planDate()) {
   const gym = p.items.find((item) => item.status === 'pending' && !item.run &&
     s.tasks.some((task) => task.id === item.taskId && task.routineKey === 'routine:' + d + ':gym'));
   allocateDay(p, start, d, false);
-  // Recalcula el menú tras conocer la disponibilidad real del gimnasio.
-  // Una segunda asignación incorpora las duraciones de las nuevas recetas.
-  if (d >= day() && typeof mealScheduleSignature === 'function' &&
-      p.mealSignature !== mealScheduleSignature(scheduledMealProposal(d))) {
-    syncMealSchedule(p, d);
-    if (!gym?.unscheduled) allocateDay(p, start, d, false);
+  // El menú solo se vuelve a consultar si cambia la asignación del gimnasio.
+  const canSyncMeals = d >= day() && typeof mealScheduleSignature === 'function';
+  let proposal = canSyncMeals ? scheduledMealProposal(d) : undefined;
+  let signature = canSyncMeals ? mealScheduleSignature(proposal) : undefined;
+  if (canSyncMeals && p.mealSignature !== signature) {
+    syncMealSchedule(p, d, proposal);
+    if (!gym?.unscheduled) {
+      allocateDay(p, start, d, false);
+      if (gym?.unscheduled) {
+        proposal = scheduledMealProposal(d);
+        signature = mealScheduleSignature(proposal);
+      }
+    }
   }
   // Si el gimnasio no cabe, conserva una ducha y un desayuno sin depender del entrenamiento.
   if (gym?.unscheduled) {
-    if (d >= day() && typeof mealScheduleSignature === 'function' &&
-      p.mealSignature !== mealScheduleSignature(scheduledMealProposal(d)))
-      syncMealSchedule(p, d);
+    if (canSyncMeals && p.mealSignature !== signature)
+      syncMealSchedule(p, d, proposal);
     allocateDay(p, start, d, true);
   }
 }
