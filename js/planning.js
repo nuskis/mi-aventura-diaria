@@ -1222,9 +1222,18 @@ function alternativePetFeedingSlot(plan, item, earliest, isBusy) {
 }
 
 function planningPriority(i) {
+  const base = basePlanningPriority(i);
+  if (base >= 92) return base;
+  const key = s.tasks.find(task=>task.id===i.taskId)?.routineKey?.split(':').at(-1);
+  // Elevar una predecesora nunca debe reducir una prioridad crítica ni invertir
+  // la secuencia del gimnasio, aseo, desayuno y cepillado.
+  if (['shower','postbreakfast','teeth'].includes(key)) return base;
+  return s.tasks.some(task => !task.done && task.continuation?.after === i.taskId)
+    ? Math.max(base,92) : base;
+}
+function basePlanningPriority(i) {
   if (mandatoryActivity(i)) return 120;
   if (s.tasks.find((task) => task.id === i.taskId)?.ventilationSource) return 119;
-  if (s.tasks.some((task) => !task.done && task.continuation?.after === i.taskId)) return 92;
   let t = s.tasks.find((t) => t.id === i.taskId) || {},
     k = t.routineKey?.split(':').at(-1);
   if (k === 'polecare') return 101;
@@ -1233,7 +1242,7 @@ function planningPriority(i) {
   if (t.laundryStart) return t.priority ? 91 : 77;
   if (t.laundryFollowup) return 93;
   // Conserva las necesidades básicas por delante de las prioridades manuales.
-  if (t.priority && !isAutoWork(t) && !['lunch', 'breakfast', 'dinner', 'morning', 'night', 'teeth', 'prebreakfast'].includes(k))
+  if (t.priority && !isAutoWork(t) && !['lunch', 'breakfast', 'dinner', 'morning', 'night', 'teeth', 'prebreakfast', 'shower', 'postbreakfast'].includes(k))
     return 96;
   let training = s.tasks.some(
     (x) => x.routineKey === 'routine:' + (t.date || day()) + ':gym' && !x.done
