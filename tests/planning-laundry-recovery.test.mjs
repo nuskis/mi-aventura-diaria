@@ -82,7 +82,7 @@ test('El margen también queda protegido si el lavado se recupera durante el rel
   item.to=905;
   box.s.tasks[0].priority=true;
   const other={id:'other',taskId:'other',status:'pending',kind:'window',from:965,to:1030,duration:65,unscheduled:true};
-  box.s.tasks.push({id:'other',name:'Misión flexible',cat:'Casa',date});
+  box.s.tasks.push({id:'other',name:'Misión flexible',cat:'Casa',date,optionalKey:'test-long-task'});
   plan.items.push(other);
   vm.runInContext('fillIndexedAutoGaps(plan,date,plan.start)',box);
   assert.equal(item.unscheduled,false);
