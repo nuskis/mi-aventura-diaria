@@ -75,3 +75,19 @@ silenciosa en desconexiones, cierres de sesión, restauraciones y conflictos ent
 - Hecho en parte: retomar según prioridad incluso otro día, experiencia RPG íntegra al finalizar.
 
 - Principio de diseño: reutilizar los mecanismos generales de aplazamiento, progreso y ejecución; no crear excepciones ni controles específicos cuando el comportamiento existente sea suficiente.
+
+
+## Pole dance · requisitos acordados el 8 de diciembre de 2026
+
+- Fuente: Google Calendar. La usuaria decide cuándo asistir añadiendo un evento de pole dance con hora de inicio y fin; no se genera una recurrencia propia ni se obliga a introducir la clase dos veces. Respetar las cancelaciones y cambios de horario al actualizar el calendario.
+- Actividad deportiva independiente de powerlifting. Mantener ambos entrenamientos si caben; no sustituir automáticamente el gimnasio ni alterar su lógica de comidas.
+- Trayectos según el contexto de la fecha: Valladolid, 30 minutos de ida y 30 de vuelta; Mataró, 15 de ida y 15 de vuelta. Llegar cinco minutos antes del inicio. Reutilizar la preparación básica de salida (cambiarse de ropa y, si procede, coger la bolsa); no añadir un checklist especial.
+- La ducha habitual debe quedar antes de la salida hacia pole dance, en cualquier hueco compatible, sin exigir que sea inmediatamente anterior. Si coincide con powerlifting, mantener una sola ducha. Si ya se ha completado, no duplicarla. Conservar los cuidados de pelo que correspondan (lavado, secado) y los tiempos necesarios.
+- No programar aplicaciones de productos que queden sobre la piel antes de la clase (crema corporal, de manos, aceites, hidratantes, etc.). Separar los pasos correspondientes de la ducha y trasladarlos a la rutina de noche después de la clase. El gel de ducha no está restringido. No eliminar los cuidados ni generar duplicados.
+- Si se añade una clase después de haberse duchado o aplicado productos, conservar lo completado: no generar otra ducha, avisos especiales ni pasos compensatorios. La usuaria se encarga de ese caso.
+- Mantener la planificación habitual de las comidas: únicamente reajustar si coinciden con la clase, preparación o trayectos. No añadir meriendas ni restricciones nutricionales.
+- Si se cancela una clase, recuperar la planificación habitual de los cuidados pendientes sin alterar el progreso registrado. No cambiar las rutinas en curso ni su historial.
+
+Criterios de validación: clase a las 18:30 en Valladolid implica salir a las 17:55 y llegar a las 18:25; en Mataró, salir a las 18:10 y llegar a las 18:25. La vuelta comienza al finalizar la clase. La ducha pendiente queda antes de salir, incluso con lavado del pelo; los productos pendientes, después de la última clase de ese día. Probar también alta tardía, cancelación, dos entrenamientos, dos clases, conflictos de horario y días sin clase. Si no cabe una dependencia, no situarla en una franja incompatible. Para otros contextos no se han definido tiempos de trayecto y no deben inventarse.
+
+Estado: requisitos funcionales acordados; implementación pendiente de validar. Reutilizar el sistema de salidas, las ventanas de las rutinas y las dependencias existentes.
