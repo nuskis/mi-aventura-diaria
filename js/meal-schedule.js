@@ -112,7 +112,7 @@ function scheduledMealIngredients(item) {
     s.tasks.some((task) => task.id === item.taskId && task.mealPreparationFor);
   const title = item.mealRecipe || (preparing ? item.name.slice('Preparar · '.length) : '');
   if (!title) return '';
-  const recipe = Object.values(recipesByMoment).flat().find(([name]) => name === title);
+  const recipe = findRecipeByTitle(title);
   if (!recipe) return '';
   return recipeDetails(recipe, 'meal-ingredients', 'Ingredientes');
 }
