@@ -57,6 +57,7 @@ function validatePrimaryArchive(archive) {
     throw Error('Historial principal incompatible');
   if (archive.legacy !== null && !valid(JSON.parse(archive.legacy)?.data))
     throw Error('Copia anterior incompatible');
+  if (archive.retiredSource !== null) decodeRecoveryMirror({versions:archive.retiredSource,legacy:null});
   return archive;
 }
 
@@ -199,4 +200,22 @@ function primaryRecoveryNotice(owner) {
   if (primaryRecoveryMode(owner) === 'blocked')
     return '⚠️ No se ha podido abrir el historial de IndexedDB. No se sobrescribirán las copias.';
   return 'Historial guardado en IndexedDB. La copia pendiente de sincronización conserva su sistema actual.';
+}
+
+// El archivo retirado sigue siendo consultable aunque sus copias ya hayan caducado
+// en el historial principal. No se mezcla ni sustituye automáticamente el estado.
+async function previousPrimaryRecoveryVersions(owner) {
+  const db = await openPrimaryRecovery();
+  try {
+    const archive = validatePrimaryArchive(await readPrimaryArchive(db,owner));
+    if (archive.retiredSource !== null)
+      return decodeRecoveryMirror({versions:archive.retiredSource,legacy:archive.legacy});
+    try {
+      const source = readLegacyRecoveryArchive(owner);
+      if (source.versions !== null || source.legacy !== null)
+        return decodeRecoveryMirror(source);
+    } catch { /* El original dañado se conserva y se intenta leer la réplica anterior. */ }
+    const previous = await mirrorRecoveryVersions(owner);
+    return previous.length ? previous : decodeRecoveryMirror({versions:null,legacy:archive.legacy});
+  } finally { db.close(); }
 }
