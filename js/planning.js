@@ -1804,14 +1804,26 @@ function syncTreadmillMissions(plan,date) {
   const add=(phase,start)=>{
     if(plan.items.some(i=>i.status==='pending'&&s.tasks.some(t=>t.id===i.taskId&&t.treadmillMission===phase))) return;
     const unscheduled=!Number.isFinite(start);
-    if(unscheduled&&phase!=='remove') return;
+    if(unscheduled&&phase!=='remove'&&active?.treadmillPhase!=='setup') return;
     if(unscheduled) start=Math.min(1437,Math.max(plan.start||0,date===day()?nowMinutes():0));
     const task={id:uid(),name:phase==='setup'?'Colocar caminadora':'Retirar caminadora',cat:'Salud',date,mins:3,kind:'flex',done:false,priority:false,noReward:true,keepDate:true,treadmillMission:phase};
     s.tasks.push(task);plan.items.push({...planItem(task),start,end:start+3,unscheduled});
   };
   if(!active&&Number.isFinite(slot?.setup)&&!plan.items.some(i=>i.status==='skipped'&&s.tasks.some(t=>t.id===i.taskId&&t.treadmillMission==='setup'))) add('setup',slot.setup);
   if(active&&date===day()&&active.treadmillPhase!=='setup') add('remove',slot?.remove);
-  if(active?.treadmillPhase==='setup'&&date===day()) add('setup',slot?.setup ?? nowMinutes());
+  if(active?.treadmillPhase==='setup'&&date===day()) {
+    // Una colocación pendiente no puede invadir una cita, descanso ni otra misión.
+    const busy = [
+      ...plan.items.filter(i=>!i.unscheduled&&i.status!=='skipped').map(i=>[i.start,i.end]),
+      ...googleBlocks(date).map(e=>[e.start,e.end]),
+      ...treadmillReservedBlocks(plan).map(e=>[e.start,e.end]),
+      ...laundryAttentionBlocks(plan,date).map(e=>[e.start,e.end]),
+      ...Object.keys(s.restSlots||{}).filter(k=>k.startsWith(date+':')&&s.restSlots[k])
+        .map(k=>k.split(':').slice(1).map(Number)),
+    ];
+    const setup = treadmillFindRemoval(plan,date,nowMinutes(),busy);
+    add('setup',setup===null?undefined:setup);
+  }
 }
 function treadmillMissionAllowed(task,date) {
   if(!task?.treadmillMission) return true;
