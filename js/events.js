@@ -1402,6 +1402,23 @@ document.addEventListener('click', async (e) => {
     case 'conflict-cloud':
       await resolveWithCloud();
       return;
+    case 'retire-history': {
+      if (!confirm('Cierra primero las demás pestañas de Mi aventura diaria. Se conservará una copia exacta del archivo antiguo en IndexedDB. ¿Liberar espacio?')) return;
+      try {
+        if (!ready || busy || dirty || conflict) throw Error('Espera a que termine la sincronización');
+        const owner = account, generation = sessionGeneration;
+        busy = true;
+        try { await retirePrimaryRecoveryOriginal(owner); }
+        finally {
+          if (owner === account && generation === sessionGeneration) {
+            busy = false;
+            if (dirty) flush();
+          }
+        }
+        if (owner === account && generation === sessionGeneration) render();
+      } catch (error) { alert('⚠️ ' + error.message); }
+      return;
+    }
     case 'mirror-history':
       try { await openMirrorRecoveryHistory(); }
       catch (error) { alert('⚠️ ' + error.message); }
@@ -1412,7 +1429,7 @@ document.addEventListener('click', async (e) => {
         const version = selectedMirrorRecoveryVersion(id);
         if (a === 'mirror-restore') {
           if (confirm('¿Restaurar esta copia adicional? El estado actual se conservará en el historial.')) {
-            restoreVersion(version);
+            await restoreVersion(version);
             document.getElementById('mirror-recovery-dialog')?.close();
           }
         } else await exportEncryptedVersion(version);
@@ -1426,11 +1443,11 @@ document.addEventListener('click', async (e) => {
       try {
         const version = a === 'export-encrypted' ? s :
           a === 'conflict-export' ? conflictedLocal?.data :
-            recoveryVersions(account).find((entry) => entry.id === id)?.data;
+            selectedVisibleRecoveryVersion(id);
         if (!version) return;
         if (a === 'version-restore') {
           if (confirm('¿Restaurar esta versión? El estado actual se conservará en el historial.')) {
-            restoreVersion(version);
+            await restoreVersion(version);
           }
         } else await exportEncryptedVersion(version);
       } catch (error) {
@@ -1542,7 +1559,7 @@ document.addEventListener('change', async (e) => {
     if (!valid(v)) throw Error('Formato incompatible');
     if (confirm('¿Sustituir los datos actuales por la copia?')) {
       if (generation !== sessionGeneration) throw Error('La sesión ha cambiado');
-      restoreVersion(v);
+      await restoreVersion(v);
     }
   } catch (err) {
     alert('No se pudo importar: ' + err.message);
