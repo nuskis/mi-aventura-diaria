@@ -220,11 +220,13 @@ async function flush() {
   if (!ready || busy || conflict || !dirty) return;
   busy = true;
   status('Guardando…');
-  let snapshot = JSON.parse(JSON.stringify(s)),
-    base = revision;
+  const base = revision;
   const owner = account;
   const generation = sessionGeneration;
   try {
+    // Serializar una vez la revisión enviada; comparar el estado actual al confirmar.
+    const snapshotText = JSON.stringify(s);
+    const snapshot = JSON.parse(snapshotText);
     if (!valid(snapshot))
       throw Error('Datos locales incompatibles: se conserva la copia y no se sobrescribe la nube');
     const { data, error } = await writeCloudSnapshot(snapshot, owner, base);
@@ -238,7 +240,7 @@ async function flush() {
       throw Error('Otro dispositivo ha modificado los datos');
     }
     revision = data.updated_at;
-    dirty = JSON.stringify(s) !== JSON.stringify(snapshot);
+    dirty = JSON.stringify(s) !== snapshotText;
     backup();
     status(dirty ? 'Guardando…' : 'Sincronizado ✓');
     recordConfirmedVersion(snapshot, revision);
