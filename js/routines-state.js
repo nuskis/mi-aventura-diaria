@@ -699,7 +699,8 @@ function eligibleTask(t, d) {
     (!t.ventilationSource || t.optionalContext === (d === day() ? s.context : dayPreferences(d).context)) &&
     !t.outing &&
     (!t.autoGap || t.date === d) &&
-    (!t.optionalKey || t.date === d || t.laundryStart || t.laundryFollowup ||
+    // La colada pendiente de fechas anteriores se recupera exclusivamente desde su ciclo activo.
+    (!t.optionalKey || t.date === d ||
       ((t.continuation || t.carryContinuation) && (!t.optionalContext || t.optionalContext === dayPreferences(d).context))) &&
     (!(t.routineKey || t.mealMoment || t.mealPreparationFor) || t.date === d) &&
     (!t.date || t.date <= d) &&
