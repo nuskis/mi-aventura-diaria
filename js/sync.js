@@ -134,6 +134,8 @@ async function enter(session) {
         s = old;
       dirty = true;
     }
+    if (typeof prepareRecoveryOriginal === 'function') await prepareRecoveryOriginal(account);
+    if (generation !== sessionGeneration) return;
     ready = true;
     if (typeof scheduleRecoveryMirror === 'function') scheduleRecoveryMirror(account);
     auth.hidden = true;
