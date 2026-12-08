@@ -282,3 +282,8 @@ si la plataforma existente permite resolver el cambio.
 
 - Se incorpora la réplica transaccional del historial por cuenta en IndexedDB, con comprobación posterior de lectura, aviso en Historial y recuperación y preservación de la fuente original.
 - Se mantiene localStorage como fuente operativa y para cambios pendientes. Sin borrados, reducción de retención ni cambios remotos. Todavía no libera cuota. Próxima fase: restauración desde la réplica, fallos de cuota y compatibilidad con clientes anteriores antes de cambiar la fuente operativa.
+
+## Recuperación desde IndexedDB (0.17.87)
+
+- Lectura, exportación cifrada y restauración explícita desde la réplica con las protecciones existentes; copia previa obligatoria y selección ligada a la sesión. Si el original falta, se repone desde la réplica antes de registrar nuevas versiones, sin sobrescribir claves existentes. Si el original está corrupto o no se puede conservar el estado actual, se bloquea la restauración y se permite exportar.
+- Se mantiene localStorage como fuente operativa. Pendiente: ensayar migración de escritura, recuperación con cuota agotada y convivencia con clientes antiguos antes de liberar espacio.
