@@ -100,7 +100,7 @@ function executionConflict(p, i, n, end, d) {
       .map((x) => ({ start: x.at, end: x.at + x.duration })),
   ].find((x) => x.start < end && x.end > n);
 }
-function executionStart(p, i, n, d) {
+function executionStart(p, i, n, d, preparedSteps) {
   if (continuationBlocker(i)) return false;
   let t = s.tasks.find((t) => t.id === i.taskId);
   if(typeof textileReturnReady==='function'&&!textileReturnReady(t,d))return false;
@@ -124,7 +124,8 @@ function executionStart(p, i, n, d) {
     return false;
   }
   if (i.run || p.items.some((x) => x.run && x.status === 'pending')) return false;
-  let steps = executionSteps(i, d);
+  // Reutilizar los mismos pasos con los que se comprobó el conflicto horario.
+  const steps = preparedSteps ?? executionSteps(i,d);
   if (!steps.length) return false;
   if(t?.treadmillMission==='remove' && treadmillOpen()?.treadmillPhase==='walking' && !treadmillAction('treadmill-stop')) return false;
   i.run = { started: n, stepStart: n, index: 0, steps, actual: [] };
@@ -183,11 +184,10 @@ function executionAdvance(p, i, n, d) {
     i.end = n;
     i.start = r.started;
     delete i.run;
-    let t = s.tasks.find((t) => t.id === i.taskId);
-    if (t) {
-      t.done = true;
-      t.doneDate = d;
-      if(t.optionalKey==='cambiar-las-sabanas'&&i.actualSteps.some(step=>step.name==='Aspirar el colchón sin sábanas'&&!step.outcome)) t.mattressVacuumed=true;
+    if (task) {
+      task.done = true;
+      task.doneDate = d;
+      if(task.optionalKey==='cambiar-las-sabanas'&&i.actualSteps.some(step=>step.name==='Aspirar el colchón sin sábanas'&&!step.outcome)) task.mattressVacuumed=true;
     }
     return true;
   }
