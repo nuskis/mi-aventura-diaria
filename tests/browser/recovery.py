@@ -111,5 +111,8 @@ with sync_playwright() as playwright:
     open_history()
     expect(page.locator('.row').filter(has_text='Copia diaria')).to_be_visible()
     expect(page.locator('.row').filter(has_text='Cambios locales en conflicto')).to_have_count(0)
+    # Ensayo aislado: no se conecta al almacenamiento real de la aplicación.
+    pilot = (root / 'tests/browser/indexeddb-recovery-pilot.js').read_text()
+    assert page.evaluate(pilot) == {'copies': 11, 'isolated': True, 'rollback': True, 'legacyPreserved': True}
     assert not errors, errors
     print('Dos cuentas ficticias: conflicto, contraseña protegida, restauración y separación de historiales')
