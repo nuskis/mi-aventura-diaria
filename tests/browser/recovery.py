@@ -87,6 +87,9 @@ with sync_playwright() as playwright:
     page.evaluate("""() => localStorage.setItem(KEY + '-pending-ana@example.test', JSON.stringify({
       data: { ...fresh(), context: 'Valladolid' }, revision: '2026-01-01T00:00:00.000Z', dirty: true
     }))""")
+    page.evaluate("""() => localStorage.setItem(KEY + '-recovery-ana@example.test', JSON.stringify({
+      data: { ...fresh(), context: 'Copia anterior ficticia' }, revision: '2025-12-01T00:00:00.000Z'
+    }))""")
     assert page.evaluate("typeof googleBlocks") == 'undefined'
     login('ana@example.test')
     assert len(calendar_retries) == 1
@@ -105,12 +108,47 @@ with sync_playwright() as playwright:
     expect(page.locator('#location')).to_contain_text('Valladolid')
     expect(page.locator('#syncstatus')).to_contain_text('Sincronizado')
     assert page.evaluate('window.fixtureWrites') == 1
+    assert page.evaluate("scheduleRecoveryMirror('ana@example.test')") is True
+    assert page.evaluate("""async () => {
+      const db = await openRecoveryMirror();
+      try {
+        const copy = await readRecoveryMirror(db, 'ana@example.test');
+        return copy.versions === localStorage.getItem(KEY + '-versions-ana@example.test') &&
+          copy.legacy === localStorage.getItem(KEY + '-recovery-ana@example.test') &&
+          JSON.parse(copy.versions).some(entry => entry.kind === 'previous');
+      } finally { db.close(); }
+    }""")
+    expect(page.locator('#recovery-mirror-status')).to_contain_text('verificada')
 
     page.locator('[data-action=logout-proxy]').click()
     login('bea@example.test')
     open_history()
     expect(page.locator('.row').filter(has_text='Copia diaria')).to_be_visible()
     expect(page.locator('.row').filter(has_text='Cambios locales en conflicto')).to_have_count(0)
+    assert page.evaluate("scheduleRecoveryMirror('bea@example.test')") is True
+    assert page.evaluate("""async () => {
+      const db = await openRecoveryMirror();
+      try {
+        const ana = await readRecoveryMirror(db, 'ana@example.test');
+        const bea = await readRecoveryMirror(db, 'bea@example.test');
+        return !!ana.legacy && bea.legacy === null &&
+          !JSON.parse(bea.versions).some(entry => entry.kind === 'local') &&
+          (await readRecoveryMirror(db, 'unknown')) === undefined;
+      } finally { db.close(); }
+    }""")
+    assert page.evaluate("""async () => {
+      const owner = 'mirror-test', key = KEY + '-versions-' + owner;
+      const original = JSON.stringify([{id:'test',kind:'daily',data:fresh()}]);
+      localStorage.setItem(key, original);
+      if (!await scheduleRecoveryMirror(owner)) return false;
+      localStorage.setItem(key, '{invalid');
+      if (await scheduleRecoveryMirror(owner)) return false;
+      localStorage.removeItem(key);
+      if (await scheduleRecoveryMirror(owner)) return false;
+      const db = await openRecoveryMirror();
+      try { return (await readRecoveryMirror(db, owner)).versions === original; }
+      finally { db.close(); }
+    }""")
     # Ensayo aislado: no se conecta al almacenamiento real de la aplicación.
     pilot = (root / 'tests/browser/indexeddb-recovery-pilot.js').read_text()
     assert page.evaluate(pilot) == {'copies': 11, 'isolated': True, 'rollback': True, 'legacyPreserved': True}
