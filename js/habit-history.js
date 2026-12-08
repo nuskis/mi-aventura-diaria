@@ -120,39 +120,55 @@ function weeklyOverview() {
       ' de registros manuales. Las actividades sin duración registrada no se estiman.</small>'
   );
 }
+// Agrupa el diario en una pasada sin recortar el historial ni cambiar su orden.
+function activityHistoryIndex(tasks, habits, goals, logs) {
+  const dates = new Map();
+  const entry = date => {
+    if (!dates.has(date)) dates.set(date, { tasks: [], habits: [], goals: [] });
+    return dates.get(date);
+  };
+  for (const date of Object.keys(logs)) entry(date);
+  let completed = 0, habitCount = 0, goalCount = 0;
+  for (const task of tasks) if (task.done) {
+    completed++;
+    if (task.doneDate) entry(task.doneDate).tasks.push(task);
+  }
+  for (const habit of habits) {
+    const days = habitDays(habit);
+    habitCount += days.length;
+    for (const date of new Set(days)) if (date) entry(date).habits.push(habit);
+  }
+  for (const goal of goals) if (goal.done) {
+    goalCount++;
+    if (goal.doneDate) entry(goal.doneDate).goals.push(goal);
+  }
+  return { dates, completed, habitCount, goalCount };
+}
 function history() {
-  let dates = new Set([
-    ...Object.keys(s.logs),
-    ...s.tasks.filter((t) => t.done).map((t) => t.doneDate),
-    ...s.habits.flatMap((h) => habitDays(h)),
-    ...s.goals.filter((g) => g.done).map((g) => g.doneDate),
-  ]);
+  const { dates, completed, habitCount, goalCount } = activityHistoryIndex(s.tasks, s.habits, s.goals, s.logs);
   return (
     lunarEvolution() +
     weeklyOverview() +
     panel(
       'Tu progreso',
-      `<div class="stats"><div class="stat"><small>Misiones</small><div class="big">${s.tasks.filter((t) => t.done).length}</div></div><div class="stat"><small>Hábitos registrados</small><div class="big">${s.habits.reduce((a, h) => a + habitDays(h).length, 0)}</div></div><div class="stat"><small>Objetivos logrados</small><div class="big">${s.goals.filter((g) => g.done).length}</div></div></div>`
+      `<div class="stats"><div class="stat"><small>Misiones</small><div class="big">${completed}</div></div><div class="stat"><small>Hábitos registrados</small><div class="big">${habitCount}</div></div><div class="stat"><small>Objetivos logrados</small><div class="big">${goalCount}</div></div></div>`
     ) +
     panel(
       'Diario de actividad',
-      [...dates]
+      [...dates.keys()]
         .filter(Boolean)
         .sort()
         .reverse()
         .map(
           (d) =>
-            `<h3>${esc(spanishDate(d))}</h3><div class="row"><div class="grow">${s.tasks
-              .filter((t) => t.done && t.doneDate === d)
+            `<h3>${esc(spanishDate(d))}</h3><div class="row"><div class="grow">${dates.get(d).tasks
               .map(
                 (t) =>
                   `✓ ${esc(t.name)}${Number.isFinite(t.manualMinutes) ? ' · ' + durationText(t.manualMinutes) + ' (registro manual)' : ''}<br>`
               )
-              .join('')}${s.habits
-              .filter((h) => habitDays(h).includes(d))
+              .join('')}${dates.get(d).habits
               .map((h) => `✓ ${esc(h.name)}<br>`)
-              .join('')}${s.goals
-              .filter((g) => g.done && g.doneDate === d)
+              .join('')}${dates.get(d).goals
               .map((g) => `★ ${esc(g.name)}<br>`)
               .join('')}${['morning', 'night']
               .map((k) => {
