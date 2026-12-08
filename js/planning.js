@@ -537,8 +537,7 @@ function fillIndexedAutoGaps(p, d, start) {
     }
   }
 }
-function recoverWorkGaps(p, d, start) {
-  let missing = plannedWorkTarget(p, d) - workMinutes(p, d, 1440, true);
+function recoverWorkGaps(p, d, start, missing = plannedWorkTarget(p, d) - workMinutes(p, d, 1440, true)) {
   if (missing <= 0) return;
   let l = dayPreferences(d),
     cfg = routineConfig(),
@@ -1060,6 +1059,22 @@ function rememberPlanChanges(plan, previous) {
   else recentPlanChanges.delete(plan);
 }
 
+// Conserva las seis opciones de ajuste; reutiliza el total de la última asignación.
+function adjustWorkPauses(p,d,start) {
+  const tasksById = indexTasksById(s.tasks);
+  const work = p.items.filter(i=>i.status==='pending'&&!i.run)
+    .map(i=>tasksById.get(i.taskId)).filter(t=>isAutoWork(t));
+  const min = routineConfig().microbreaks === false ? 0 : 5;
+  const original = work.map(t=>t.workPause);
+  let missing;
+  for (let cut=0;cut<=25;cut+=5) {
+    work.forEach((task,j)=>{task.workPause=Math.max(min,original[j]-cut);});
+    replan(p,start,d);
+    missing=plannedWorkTarget(p,d)-workMinutes(p,d,1440,true);
+    if(missing<=0||!work.length) break;
+  }
+  return missing;
+}
 function reschedule(p, start, d = planDate(), includeNeighbors = true) {
   const previous = new Map(p.items.filter((item) => item.status === 'pending' && !item.run &&
     Number.isFinite(item.start) && Number.isFinite(item.end))
@@ -1107,20 +1122,11 @@ function reschedule(p, start, d = planDate(), includeNeighbors = true) {
   restoreBedMakingDuration(p,d);
   replan(p, start, d);
   rebuildWork(p, start, d);
-  let work = p.items.filter(
-      (i) => i.status === 'pending' && !i.run && isAutoWork(s.tasks.find((t) => t.id === i.taskId))
-    ),
-    min = routineConfig().microbreaks === false ? 0 : 5;
-  let original = work.map((i) => s.tasks.find((t) => t.id === i.taskId).workPause);
-  for (let cut = 0; cut <= 25; cut += 5) {
-    work.forEach((i, j) => {
-      s.tasks.find((t) => t.id === i.taskId).workPause = Math.max(min, original[j] - cut);
-    });
-    replan(p, start, d);
-    if (workMinutes(p, d, 1440, true) >= plannedWorkTarget(p, d) || !work.length) break;
+  const missingWork = adjustWorkPauses(p,d,start);
+  if (missingWork > 0) {
+    recoverWorkGaps(p,d,start,missingWork);
+    if (workMinutes(p,d,1440,true) < plannedWorkTarget(p,d)) recoverWorkPriority(p,d,start);
   }
-  recoverWorkGaps(p, d, start);
-  if (workMinutes(p, d, 1440, true) < plannedWorkTarget(p, d)) recoverWorkPriority(p, d, start);
   mergeAdjacentFocus(p);
   validateFocus20(p, d);
   p.treadmillSlots = treadmillSlots(p, d, Math.max(start, d === day() ? nowMinutes() : p.start));
