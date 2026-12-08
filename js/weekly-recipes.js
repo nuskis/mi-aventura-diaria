@@ -2,43 +2,287 @@
 
 // Adaptaciones propias de una ración. Los enlaces llevan a las ideas originales.
 const weeklyRecipes = [
-  { id: 'chickpea-tacos', moment: 'dinner', source: 'https://www.directoalpaladar.com/recetario/tacos-veganos-de-garbanzos-y-soja-la-receta-que-convencera-a-todos-en-casa',
-    recipe: ['Tacos crujientes de garbanzos y limón', 'both', 25,
-      [['Garbanzos', '½ bote cocido'], ['Tortillas de trigo', '2 unidades'], ['Limón', '½ unidad'],
-        ['Pimentón', '½ cucharadita'], ['Yogur natural desnatado', '2 cucharadas']],
-      ['Seca los garbanzos y dóralos en una sartén con pimentón.', 'Calienta las tortillas y rellénalas con los garbanzos, yogur y limón.']] },
-  { id: 'apple-blinis', moment: 'brunch', source: 'https://www.recetasdeescandalo.com/cocina/',
-    recipe: ['Tostaditas de manzana y queso de cabra', 'both', 15,
-      [['Pan blanco', '2 rebanadas'], ['Manzana', '½ unidad'], ['Queso de cabra', 'Un trozo']],
-      ['Dora en la sartén unas láminas finas de manzana.', 'Tuesta el pan y añade el queso y la manzana templada.']] },
-  { id: 'chickpea-pot', moment: 'lunch', source: 'https://www.recetasdeescandalo.com/potaje-de-garbanzos-con-verduras-facil-y-rico/',
-    recipe: ['Garbanzos melosos con tomate y espinacas', 'both', 35,
-      [['Garbanzos', '½ bote cocido'], ['Tomate triturado', '½ vaso'], ['Espinacas', '1 puñado'],
-        ['Cebolla', '½ unidad'], ['Pimentón', '½ cucharadita']],
-      ['Pocha la cebolla y añade el tomate, el pimentón y un chorrito de agua.', 'Incorpora los garbanzos, deja espesar y termina con las espinacas.']] },
-  { id: 'oat-pancakes', moment: 'breakfast',
-    recipe: ['Tortitas de avena y plátano', 'both', 20,
-      [['Copos de avena', '4 cucharadas'], ['Plátano', '1 unidad'], ['Huevos', '1 unidad'], ['Canela', 'Una pizca']],
-      ['Tritura los ingredientes hasta tener una masa y déjala reposar unos minutos.', 'Haz tortitas pequeñas en una sartén y cocínalas por ambos lados hasta que cuajen.']] },
-  { id: 'baked-apple', moment: 'snack',
-    recipe: ['Manzana asada con avena crujiente', 'both', 30,
-      [['Manzana', '1 unidad'], ['Copos de avena', '2 cucharadas'], ['Canela', 'Una pizca'], ['Yogur natural desnatado', '1 unidad']],
-      ['Parte la manzana, retira el corazón y reparte la avena y la canela por encima.', 'Hornea a 180 °C hasta que esté tierna y sirve con yogur.']] },
-  { id: 'lemon-chicken', moment: 'lunch', source: 'https://www.directoalpaladar.com/recetario/recetas-rapidas-para-comer-cenar-bien-poco-tiempo-menu-semanal-9-junio',
-    recipe: ['Pollo al limón con patatas doradas', 'both', 55,
-      [['Pechuga de pollo', '1 filete'], ['Limón', '1 unidad'], ['Ajo', '1 diente'], ['Patatas', '1 ración'],
-        ['Aceite de oliva virgen extra', 'Al gusto']],
-      ['Hornea las patatas cortadas con un poco de aceite a 200 °C.', 'Cuando empiecen a ablandarse, añade el pollo aliñado con ajo y limón y hornea hasta que esté hecho.']] },
-  { id: 'paprika-eggs', moment: 'dinner',
-    recipe: ['Huevos al plato con tomate y pimentón', 'both', 25,
-      [['Huevos', '2 unidades'], ['Tomate triturado', '½ vaso'], ['Pimentón', 'Una pizca'],
-        ['Cebolla', '½ unidad'], ['Pan blanco', '1 rebanada']],
-      ['Pocha la cebolla, añade el tomate y reduce la salsa con pimentón.', 'Abre dos huecos, casca los huevos y tapa la sartén hasta que cuajen. Sirve con pan.']] },
-  { id: 'pineapple-yogurt', moment: 'after',
-    recipe: ['Yogur con piña dorada y avena tostada', 'both', 15,
-      [['Piña', '1 rodaja'], ['Copos de avena', '3 cucharadas'], ['Yogur natural desnatado', '1 unidad'],
-        ['Canela', 'Una pizca']],
-      ['Tuesta la avena en una sartén y resérvala.', 'Dora la piña troceada, añade canela y sirve sobre el yogur con la avena.']] },
+  {
+    "id": "chickpea-tacos",
+    "moment": "dinner",
+    "source": "https://www.directoalpaladar.com/recetario/tacos-veganos-de-garbanzos-y-soja-la-receta-que-convencera-a-todos-en-casa",
+    "recipe": [
+      "Tacos crujientes de garbanzos y limón",
+      "both",
+      25,
+      [
+        [
+          "Garbanzos",
+          "150 g cocidos escurridos"
+        ],
+        [
+          "Tortillas de trigo",
+          "60 g (2 pequeñas aprox.)"
+        ],
+        [
+          "Limón",
+          "½ unidad"
+        ],
+        [
+          "Pimentón",
+          "½ cucharadita"
+        ],
+        [
+          "Yogur natural desnatado",
+          "30 g"
+        ]
+      ],
+      [
+        "Enjuaga, escurre y seca los garbanzos. Pésalos.",
+        "Dóralos en sartén con pimentón durante 8–10 minutos.",
+        "Calienta las tortillas, rellena con garbanzos y añade yogur y limón."
+      ],
+      "Receta adicional: cantidades orientativas por ración, no pertenecen al plan nutricional de referencia."
+    ]
+  },
+  {
+    "id": "apple-blinis",
+    "moment": "brunch",
+    "source": "https://www.recetasdeescandalo.com/cocina/",
+    "recipe": [
+      "Tostaditas de manzana y queso de cabra",
+      "both",
+      15,
+      [
+        [
+          "Pan blanco",
+          "60 g"
+        ],
+        [
+          "Manzana",
+          "½ unidad"
+        ],
+        [
+          "Queso de cabra",
+          "40 g"
+        ]
+      ],
+      [
+        "Pesa el pan y el queso; corta la manzana fina.",
+        "Dora la manzana en sartén 3–4 minutos por lado.",
+        "Tuesta el pan y monta con el queso y la manzana."
+      ],
+      "Receta adicional: cantidades orientativas por ración, no pertenecen al plan nutricional de referencia."
+    ]
+  },
+  {
+    "id": "chickpea-pot",
+    "moment": "lunch",
+    "source": "https://www.recetasdeescandalo.com/potaje-de-garbanzos-con-verduras-facil-y-rico/",
+    "recipe": [
+      "Garbanzos melosos con tomate y espinacas",
+      "both",
+      35,
+      [
+        [
+          "Garbanzos",
+          "180 g cocidos escurridos"
+        ],
+        [
+          "Tomate triturado",
+          "150 g"
+        ],
+        [
+          "Espinacas",
+          "80 g"
+        ],
+        [
+          "Cebolla",
+          "½ unidad"
+        ],
+        [
+          "Pimentón",
+          "½ cucharadita"
+        ]
+      ],
+      [
+        "Pica la cebolla y póchala en sartén antiadherente con un poco de agua.",
+        "Añade tomate y pimentón, cocina 8 minutos.",
+        "Incorpora los garbanzos enjuagados y escurridos; cocina 10 minutos y añade espinacas al final."
+      ],
+      "Receta adicional: cantidades orientativas por ración, no pertenecen al plan nutricional de referencia."
+    ]
+  },
+  {
+    "id": "oat-pancakes",
+    "moment": "breakfast",
+    "recipe": [
+      "Tortitas de avena y plátano",
+      "both",
+      20,
+      [
+        [
+          "Copos de avena",
+          "40 g"
+        ],
+        [
+          "Plátano",
+          "1 unidad"
+        ],
+        [
+          "Huevos",
+          "1 unidad"
+        ],
+        [
+          "Canela",
+          "1 pizca"
+        ]
+      ],
+      [
+        "Tritura la avena, el plátano, el huevo y la canela.",
+        "Deja reposar 3 minutos.",
+        "Vierte porciones pequeñas en una sartén antiadherente a fuego medio; voltea cuando cuajen y cocina por ambos lados."
+      ],
+      "Receta adicional: cantidades orientativas por ración, no pertenecen al plan nutricional de referencia."
+    ]
+  },
+  {
+    "id": "baked-apple",
+    "moment": "snack",
+    "recipe": [
+      "Manzana asada con avena crujiente",
+      "both",
+      30,
+      [
+        [
+          "Manzana",
+          "1 unidad"
+        ],
+        [
+          "Copos de avena",
+          "20 g"
+        ],
+        [
+          "Canela",
+          "1 pizca"
+        ],
+        [
+          "Yogur natural desnatado",
+          "1 unidad (125 g aprox.)"
+        ]
+      ],
+      [
+        "Precalienta el horno a 180 °C.",
+        "Lava y parte la manzana, retira el corazón y reparte la avena y canela.",
+        "Hornea 20–25 minutos hasta que esté tierna; sirve templada con yogur."
+      ],
+      "Receta adicional: cantidades orientativas por ración, no pertenecen al plan nutricional de referencia."
+    ]
+  },
+  {
+    "id": "lemon-chicken",
+    "moment": "lunch",
+    "source": "https://www.directoalpaladar.com/recetario/recetas-rapidas-para-comer-cenar-bien-poco-tiempo-menu-semanal-9-junio",
+    "recipe": [
+      "Pollo al limón con patatas doradas",
+      "both",
+      55,
+      [
+        [
+          "Pechuga de pollo",
+          "150 g"
+        ],
+        [
+          "Limón",
+          "1 unidad"
+        ],
+        [
+          "Ajo",
+          "1 diente"
+        ],
+        [
+          "Patatas",
+          "250 g"
+        ],
+        [
+          "Aceite de oliva virgen extra",
+          "10 g"
+        ]
+      ],
+      [
+        "Precalienta el horno a 200 °C. Corta la patata y mezcla con parte del aceite.",
+        "Hornea 20 minutos; mientras, aliña el pollo con ajo, limón y el aceite restante.",
+        "Añade el pollo a la bandeja y hornea hasta que esté completamente cocinado y la patata tierna (15–25 minutos, según grosor)."
+      ],
+      "Receta adicional: cantidades orientativas por ración, no pertenecen al plan nutricional de referencia."
+    ]
+  },
+  {
+    "id": "paprika-eggs",
+    "moment": "dinner",
+    "recipe": [
+      "Huevos al plato con tomate y pimentón",
+      "both",
+      25,
+      [
+        [
+          "Huevos",
+          "2 unidades"
+        ],
+        [
+          "Tomate triturado",
+          "150 g"
+        ],
+        [
+          "Pimentón",
+          "1 pizca"
+        ],
+        [
+          "Cebolla",
+          "½ unidad"
+        ],
+        [
+          "Pan blanco",
+          "40 g"
+        ]
+      ],
+      [
+        "Pica la cebolla y póchala en sartén antiadherente.",
+        "Agrega tomate y pimentón, cocina 8–10 minutos hasta reducir.",
+        "Abre dos huecos, casca los huevos, tapa y cocina hasta cuajar.",
+        "Tuesta el pan y sirve."
+      ],
+      "Receta adicional: cantidades orientativas por ración, no pertenecen al plan nutricional de referencia."
+    ]
+  },
+  {
+    "id": "pineapple-yogurt",
+    "moment": "after",
+    "recipe": [
+      "Yogur con piña dorada y avena tostada",
+      "both",
+      15,
+      [
+        [
+          "Piña",
+          "100 g limpios"
+        ],
+        [
+          "Copos de avena",
+          "30 g"
+        ],
+        [
+          "Yogur natural desnatado",
+          "1 unidad (125 g aprox.)"
+        ],
+        [
+          "Canela",
+          "1 pizca"
+        ]
+      ],
+      [
+        "Pesa y tuesta la avena en sartén seca 3–4 minutos.",
+        "Corta y dora la piña 3–5 minutos, añade canela.",
+        "Sirve sobre el yogur y termina con la avena."
+      ],
+      "Receta adicional: cantidades orientativas por ración, no pertenecen al plan nutricional de referencia."
+    ]
+  }
 ];
 
 for (const entry of weeklyRecipes) {
@@ -84,7 +328,7 @@ function shoppingWeeklyRecipes() {
         ' · ' + clock(entry.recipe[2]) + '</p><details><summary>Ingredientes y preparación</summary><ul>' +
         entry.recipe[3].map(([name, amount]) => '<li>' + esc(name + ' · ' + amount) + '</li>').join('') +
         '</ul><ol>' + entry.recipe[4].map((step) => '<li>' + esc(step) + '</li>').join('') + '</ol>' +
-        recipeSourceLink(entry.source) + '</details>' +
+        '<p class="muted">' + esc(entry.recipe[5] || '') + '</p>' + recipeSourceLink(entry.source) + '</details>' +
         '<button type="button" data-action="weekly-recipe-save" data-recipe-id="' + entry.id + '"' +
         (saved ? ' disabled' : '') + '>' + (saved ? 'Guardada en Recetario' : 'Guardar en Recetario') + '</button>' +
         (dates.length ? '<form data-form="weekly-recipe-plan" data-recipe-id="' + entry.id +
