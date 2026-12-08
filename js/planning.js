@@ -423,7 +423,9 @@ function fillIndexedAutoGaps(p, d, start) {
         )
         .filter((item) => {
           const dependency = activityDependencies(p, item, d, false, n);
-          return !dependency.blocked && dependency.earliest <= n;
+          const task = s.tasks.find(t => t.id === item.taskId);
+          const limit = typeof poleTaskBounds === 'function' ? poleTaskBounds(task,d).latest ?? Infinity : Infinity;
+          return !dependency.blocked && dependency.earliest <= n && Math.max(n,item.from || 0) + item.duration <= limit;
         })
         .sort((a, b) => comparePlanningPriority(a, b, d));
       if (pending.length) {
@@ -670,7 +672,8 @@ function recoverWorkPriority(p, d, start) {
         dep.earliest,
         i.kind === 'window' ? i.from : 0
       ),
-      limit = Math.min(p.end, i.kind === 'window' ? i.to : p.end);
+      limit = Math.min(p.end, i.kind === 'window' ? i.to : p.end,
+        typeof poleTaskBounds === 'function' ? poleTaskBounds(s.tasks.find(t=>t.id===i.taskId),d).latest ?? p.end : p.end);
     for (let [a, b] of occupied.slice().sort((x, y) => x[0] - y[0]))
       if (c < b && c + i.duration > a) c = b;
     i.start = c;
@@ -1104,9 +1107,10 @@ function activityDependencies(p, i, d, gymDeferred = false, planningMinute = nul
   const key = task?.routineKey?.split(':').at(-1);
   const breakfast = key === 'gym' ? completedFallbackBreakfast(p, d) : null;
   if (breakfast) return { blocked: false, earliest: breakfast.end };
-  let earliest = 0;
+  const pole = typeof poleSchedule === 'function' ? poleSchedule(d) : null;
+  let earliest = typeof poleTaskBounds === 'function' ? poleTaskBounds(task, d, pole).earliest || 0 : 0;
   const rules = gymDeferred && key === 'postbreakfast' ? routineDependencyRules.breakfast
-    : gymDeferred && key === 'shower' ? [] : routineDependencyRules[key] || [];
+    : gymDeferred && key === 'shower' ? [] : pole && key === 'postbreakfast' ? [{keys:['gym']}] : routineDependencyRules[key] || [];
   for (let rule of rules) {
     let predecessor = rule.keys
       .map((k) =>
@@ -1162,6 +1166,7 @@ function planningPriority(i) {
   if (s.tasks.some((task) => !task.done && task.continuation?.after === i.taskId)) return 92;
   let t = s.tasks.find((t) => t.id === i.taskId) || {},
     k = t.routineKey?.split(':').at(-1);
+  if (k === 'polecare') return 101;
   if (t.mealMoment) return 91;
   if (t.mealPreparationFor) return 94;
   if (t.laundryStart) return t.priority ? 91 : 77;
@@ -1240,6 +1245,7 @@ function replan(p, start, d = planDate()) {
 
 function allocateDay(p, start, d, gymDeferred) {
   const breakfastEaten = !!completedFallbackBreakfast(p, d);
+  const pole = typeof poleSchedule === 'function' ? poleSchedule(d) : null;
   let cursor = Math.max(start, p.start, d === day() ? nowMinutes() : 0),
     occupied = [
       ...googleBlocks(d).map((e) => [e.start, e.end]),
@@ -1338,7 +1344,8 @@ function allocateDay(p, start, d, gymDeferred) {
       ),
       limit = Math.min(
         p.end,
-        task?.routineKey?.endsWith(':teeth') ? p.end : i.kind === 'window' ? i.to : p.end
+        task?.routineKey?.endsWith(':teeth') ? p.end : i.kind === 'window' ? i.to : p.end,
+        typeof poleTaskBounds === 'function' ? poleTaskBounds(task, d, pole).latest ?? p.end : p.end
       );
     for (const [a, b] of occupied.slice().sort((x, y) => x[0] - y[0])) {
       if (c < b + margin && c + totalDuration + margin > a) c = b + margin;

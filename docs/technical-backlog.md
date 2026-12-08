@@ -287,3 +287,9 @@ si la plataforma existente permite resolver el cambio.
 
 - Lectura, exportación cifrada y restauración explícita desde la réplica con las protecciones existentes; copia previa obligatoria y selección ligada a la sesión. Si el original falta, se repone desde la réplica antes de registrar nuevas versiones, sin sobrescribir claves existentes. Si el original está corrupto o no se puede conservar el estado actual, se bloquea la restauración y se permite exportar.
 - Se mantiene localStorage como fuente operativa. Pendiente: ensayar migración de escritura, recuperación con cuota agotada y convivencia con clientes antiguos antes de liberar espacio.
+
+## Pole dance (0.17.89)
+
+- Google Calendar identifica eventos ocupados de pole dance no laborales. Preparación básica, ida y vuelta por contexto (30 min Valladolid, 15 Mataró), cinco minutos de antelación. Reutiliza el sistema de salidas y las reservas fijas; no se añade una frecuencia propia.
+- Ducha habitual con límite antes de salir; se trasladan los productos de la rutina de ducha a un cuidado nocturno independiente, conservando el progreso y el marcador de traslado tras cancelar. No se altera una ducha terminada ni una ejecución activa. La comida tras gimnasio no queda bloqueada si la ducha necesita otro hueco. Los productos pendientes se acotan tras el regreso y el lavado de pelo pendiente antes de la salida.
+- No se añaden comidas, duchas compensatorias ni tiempos de trayecto para otros contextos. La versión 0.17.88 de almacenamiento permanece independiente y sin integrar.

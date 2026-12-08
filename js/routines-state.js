@@ -264,14 +264,17 @@ function baseRoutineSteps(key, d) {
   let l = dayPreferences(d),
     home = l.context === 'Valladolid',
     travel = ['Viaje', 'De viaje', 'Otro'].includes(l.context);
-  if (key === 'shower')
-    return [
+  if (key === 'polecare') return typeof poleCareSteps === 'undefined' ? [] : poleCareSteps;
+  if (key === 'shower') {
+    const steps = [
       ['Ducharme', 8],
       ['Crema corporal y desodorante', 3],
       ['Cuidado facial', 3],
       ['Peinarme', 3],
       ['Vestirme', 3],
     ];
+    return typeof poleShowerSteps === 'function' ? poleShowerSteps(d, steps) : steps;
+  }
   if (key === 'morning')
     return [
       ['Abrir persianas', 1],
@@ -398,8 +401,11 @@ function routineTemplates(d, l) {
       Math.min(1440, parseClock(l.gymTo || '09:00') + (l.gymBack ?? 20)),
       'Gimnasio',
     ]);
-  if ((l.gymAfter ?? 15) > 0)
+  const pole = typeof poleSchedule === 'function' ? poleSchedule(d) : null;
+  if ((l.gymAfter ?? 15) > 0 || pole)
     a.push(['shower', 'Ducha y arreglo personal', 'Salud', routineDuration('shower', d), 0, 1440]);
+  if (typeof poleCareNeeded === 'function' && poleCareNeeded(d, pole))
+    a.push(['polecare', 'Cuidado de la piel antes de dormir', 'Salud', routineDuration('polecare', d), 1200, 1440]);
   if (!travel) a.push(['finance', 'Revisar saldos y movimientos', 'Finanzas', 5, 300, 1260]);
   if (travel)
     a = a.filter((x) =>
@@ -414,6 +420,7 @@ function routineTemplates(d, l) {
         'personal',
         'gym',
         'shower',
+        'polecare',
       ].includes(x[0])
     );
   if (trainingMealCondition(d, l, a)) {
@@ -500,9 +507,11 @@ function splitWork(f, t, focus = 45, pause = 20, events = [], continuous = false
 }
 function ensureRoutine(d, l, work) {
   let c = routineConfig();
+  const pole = typeof poleSchedule === 'function' ? poleSchedule(d) : null;
+  const pendingPoleCare = typeof poleCareNeeded === 'function' && poleCareNeeded(d, pole);
   if (
     d < day() ||
-    (!c.enabled &&
+    (!c.enabled && !pole && !pendingPoleCare &&
       l.training !== 'Sí' &&
       !(l.context === 'Valladolid' && s.routineConfig?.petMeals === true))
   )
@@ -513,13 +522,15 @@ function ensureRoutine(d, l, work) {
   let templates = routineTemplates(d, l);
   if (!c.enabled)
     templates = templates.filter(
-      (x) => x[0].startsWith('pet') || (l.training === 'Sí' && ['gym', 'shower'].includes(x[0]))
+      (x) => x[0].startsWith('pet') || (l.training === 'Sí' && ['gym', 'shower'].includes(x[0])) ||
+        (pole && x[0] === 'shower') || (pendingPoleCare && x[0] === 'polecare')
     );
   if (d === day())
     templates = templates.filter(
       (x) =>
         x[0].startsWith('pet') ||
         (x[0] === 'gym' && l.training === 'Sí') ||
+        (pole && x[0] === 'shower') || x[0] === 'polecare' ||
         Math.max(nowMinutes(), x[4]) + x[3] <= x[5] ||
         s.plans?.[d]?.items.some(
           (i) =>
@@ -591,6 +602,7 @@ function ensureRoutine(d, l, work) {
         ([
           'gym',
           'shower',
+          'polecare',
           'morning',
           'night',
           'read',
@@ -608,6 +620,10 @@ function ensureRoutine(d, l, work) {
         !s.plans?.[d]?.items.some((i) => i.taskId === old.id && i.run)
       ) {
         Object.assign(old, { name, mins, from, to, kind: 'window' });
+        if (key === 'shower') {
+          if (pendingPoleCare) old.poleCareDeferred = true;
+          else delete old.poleCareDeferred;
+        }
         for (let p of Object.values(s.plans || {}))
           for (let i of p.items)
             if (i.taskId === old.id && i.status === 'pending')
@@ -634,6 +650,7 @@ function ensureRoutine(d, l, work) {
       from,
       to,
       routineKey: rid,
+      ...(key === 'shower' && pendingPoleCare ? {poleCareDeferred: true} : {}),
       ...(h ? { habitId: h.id } : {}),
     };
     s.tasks.push(t);
