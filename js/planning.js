@@ -373,6 +373,12 @@ function fillAutoGaps(p, d, start) {
   if (d < day()) return;
   return withOpportunityHistory(d, () => fillIndexedAutoGaps(p, d, start));
 }
+// Las fases de recuperación también deben respetar la disponibilidad posterior de la colada.
+function laundryFitsPlanningSlot(plan, date, task, finish, occupied) {
+  return task?.optionalKey !== 'poner-una-lavadora' ||
+    typeof laundryAttendanceSlot !== 'function' ||
+    laundryAttendanceSlot(plan, date, finish, occupied, task.laundryDryingMode);
+}
 function fillIndexedAutoGaps(p, d, start) {
   let cursor = Math.max(p.start, start, d === day() ? nowMinutes() : 0),
     priorities = dayPreferences(d).priorities,
@@ -425,7 +431,11 @@ function fillIndexedAutoGaps(p, d, start) {
           const dependency = activityDependencies(p, item, d, false, n);
           const task = s.tasks.find(t => t.id === item.taskId);
           const limit = typeof poleTaskBounds === 'function' ? poleTaskBounds(task,d).latest ?? Infinity : Infinity;
-          return !dependency.blocked && dependency.earliest <= n && Math.max(n,item.from || 0) + item.duration <= limit;
+          const finish = Math.max(n,item.kind === 'window' ? item.from : 0) + item.duration;
+          return !dependency.blocked && dependency.earliest <= n && finish <= limit &&
+            (task?.optionalKey !== 'poner-una-lavadora' || laundryFitsPlanningSlot(p,d,task,finish,p.items
+              .filter(i => !i.unscheduled && i.status !== 'skipped')
+              .map(i => [i.start,i.end]).concat(blocks.map(e => [e.start,e.end]))));
         })
         .sort((a, b) => comparePlanningPriority(a, b, d));
       if (pending.length) {
@@ -678,7 +688,8 @@ function recoverWorkPriority(p, d, start) {
       if (c < b && c + i.duration > a) c = b;
     i.start = c;
     i.end = c + i.duration;
-    i.unscheduled = dep.blocked || i.end > limit;
+    i.unscheduled = dep.blocked || i.end > limit ||
+      !laundryFitsPlanningSlot(p,d,s.tasks.find(t=>t.id===i.taskId),i.end,occupied);
     if (!i.unscheduled) occupied.push([c, i.end]);
     p.items.push(i);
   }
@@ -1419,7 +1430,7 @@ function allocateDay(p, start, d, gymDeferred) {
       let found=false;
       for(let q=Math.max(c,i.deferUntil||0);q+totalDuration<=limit;q++) {
         if(occupied.some(([a,b])=>q<b&&q+totalDuration>a)) continue;
-        if(laundryAttendanceSlot(p,d,q+totalDuration,occupied,task.laundryDryingMode)){c=q;found=true;break;}
+        if(laundryFitsPlanningSlot(p,d,task,q+totalDuration,occupied)){c=q;found=true;break;}
       }
       if(!found)c=limit;
     }
