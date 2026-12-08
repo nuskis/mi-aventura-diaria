@@ -382,6 +382,10 @@ function laundryFitsPlanningSlot(plan, date, task, finish, occupied) {
 // Se calcula desde el plan, no se guarda una misión ni una fase ficticia de la colada.
 function plannedLaundryAttendance(plan, date, occupied = []) {
   if (typeof laundryAttendanceWindow !== 'function') return [];
+  const washes = plan.items.filter(i => i.status === 'pending' && !i.run && !i.unscheduled)
+    .map(item => ({item,task:s.tasks.find(t=>t.id===item.taskId)}))
+    .filter(({task})=>task?.optionalKey==='poner-una-lavadora');
+  if (!washes.length) return [];
   const blocks = occupied.concat(plan.items
     .filter(i => !i.unscheduled && i.status !== 'skipped')
     .map(i => [i.start,i.end]),
@@ -389,12 +393,9 @@ function plannedLaundryAttendance(plan, date, occupied = []) {
     Object.keys(s.restSlots || {})
       .filter(k => k.startsWith(date + ':') && s.restSlots[k])
       .map(k => [+k.split(':')[1],+k.split(':')[2]]));
-  return plan.items.filter(i => i.status === 'pending' && !i.run && !i.unscheduled)
-    .flatMap(item => {
-      const task = s.tasks.find(t => t.id === item.taskId);
-      if (task?.optionalKey !== 'poner-una-lavadora') return [];
-      return [{item, window: laundryAttendanceWindow(plan,date,item.end,blocks,task.laundryDryingMode)}];
-    });
+  return washes.map(({item,task})=>({
+    item, window:laundryAttendanceWindow(plan,date,item.end,blocks,task.laundryDryingMode)
+  }));
 }
 function laundryAttentionBlocks(plan,date,occupied=[]) {
   return plannedLaundryAttendance(plan,date,occupied).flatMap(({window}) => window ? [{start:window[0],end:window[1]}] : []);
