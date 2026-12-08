@@ -267,3 +267,8 @@ si la plataforma existente permite resolver el cambio.
 - La recuperación de misiones históricas, el cálculo de intervalos laborales y el diario se consultan mediante índices temporales, sin cambiar el estado persistido ni el orden. Se evita reconstruir arrays de todas las jornadas cuando no hay rutinas que retirar.
 - Riesgo de capacidad: cada sincronización envía el estado completo y las copias diarias locales contienen estados completos; la cuota del navegador puede agotarse antes que la del servidor. Diseñar y ensayar almacenamiento local transaccional con IndexedDB, migración reversible y exportaciones independientes antes de cambiarlo. Después evaluar separación de histórico y estado activo, sin perder datos, con pruebas de restauración y clientes antiguos.
 - Pendiente: simulación integral de 30, 90 y 365 días, medición de cuota en móvil y protocolo de retención sin pérdida. No se publican datos reales ni copias de usuario en el repositorio.
+
+## Preparación de citas importadas (0.17.84)
+
+- Las reservas de Gmail con horario, no informativas, de duración inferior a doce horas y no continuadas desde otro día pueden configurar preparación y trayecto como los eventos ordinarios. Vuelos y trenes mantienen su tratamiento específico. Los eventos laborales, de día completo y los tipos especiales siguen sin generar salidas automáticamente.
+- Se conserva el editor existente: la usuaria confirma preparación, ducha y minutos de ida/vuelta. No se presupone que una reserva importada sea presencial ni se inventa una duración de viaje.
