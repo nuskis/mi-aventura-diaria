@@ -469,8 +469,8 @@ function fillIndexedAutoGaps(p, d, start) {
             (task?.optionalKey !== 'poner-una-lavadora' || laundryFitsPlanningSlot(p,d,task,finish,p.items
               .filter(i => !i.unscheduled && i.status !== 'skipped')
               .map(i => [i.start,i.end]).concat(blocks.map(e => [e.start,e.end]))));
-        })
-        .sort((a, b) => comparePlanningPriority(a, b, d));
+        });
+      pending = sortPlanningItems(pending,d);
       if (pending.length) {
         const i = pending[0];
         const q = Math.max(n, i.kind === 'window' ? i.from : 0);
@@ -714,7 +714,7 @@ function recoverWorkPriority(p, d, start) {
       .map((k) => [+k.split(':')[1], +k.split(':')[2]]),
   ];
   occupied.push(...laundryAttentionBlocks(p,d,occupied).map(e=>[e.start,e.end]));
-  for (let i of lower.sort((a, b) => comparePlanningPriority(a, b, d))) {
+  for (let i of sortPlanningItems(lower,d)) {
     let dep = activityDependencies(p, i, d);
     let c = Math.max(
         start,
@@ -1304,6 +1304,17 @@ function comparePlanningPriority(a, b, date) {
   const category = (item) => s.tasks.find((task) => task.id === item.taskId)?.cat;
   return Number(priorities.includes(category(b))) - Number(priorities.includes(category(a)));
 }
+// Las prioridades son constantes durante una ordenación, no durante toda la jornada.
+function sortPlanningItems(items, date, tasksById = indexTasksById(s.tasks)) {
+  if (items.length < 2) return items;
+  const priorities = dayPreferences(date).priorities;
+  return items.map(item => ({
+    item,
+    priority: planningPriority(item),
+    preferredCategory: Number(priorities.includes(tasksById.get(item.taskId)?.cat)),
+  })).sort((a,b) => b.priority-a.priority || b.preferredCategory-a.preferredCategory)
+    .map(entry => entry.item);
+}
 function replan(p, start, d = planDate()) {
   const gym = p.items.find((item) => item.status === 'pending' && !item.run &&
     s.tasks.some((task) => task.id === item.taskId && task.routineKey === 'routine:' + d + ':gym'));
@@ -1325,6 +1336,8 @@ function replan(p, start, d = planDate()) {
 }
 
 function allocateDay(p, start, d, gymDeferred) {
+  const tasksById = indexTasksById(s.tasks);
+  const preparationIds = new Set(s.tasks.filter(task=>task.mealPreparationFor).map(task=>task.id));
   const breakfastEaten = !!completedFallbackBreakfast(p, d);
   const pole = typeof poleSchedule === 'function' ? poleSchedule(d) : null;
   let cursor = Math.max(start, p.start, d === day() ? nowMinutes() : 0),
@@ -1351,7 +1364,7 @@ function allocateDay(p, start, d, gymDeferred) {
       i.unscheduled = false;
       if (
         active &&
-        isAutoWork(s.tasks.find((t) => t.id === i.taskId)) &&
+        isAutoWork(tasksById.get(i.taskId)) &&
         i.start < active.end &&
         i.end > active.start
       ) {
@@ -1366,7 +1379,7 @@ function allocateDay(p, start, d, gymDeferred) {
   }
   const preparationByMeal = new Map();
   for (const item of p.items) {
-    const task = s.tasks.find((entry) => entry.id === item.taskId);
+    const task = tasksById.get(item.taskId);
     if (task?.mealPreparationFor) preparationByMeal.set(task.mealPreparationFor, item);
   }
   for (const item of preparationByMeal.values()) {
@@ -1376,14 +1389,14 @@ function allocateDay(p, start, d, gymDeferred) {
       item.unscheduled = true;
     }
   }
-  for (const i of p.items
-    .filter((i) => !s.tasks.some((task) => task.id === i.taskId && task.mealPreparationFor) && i.status === 'pending' && i.kind !== 'fixed' && !i.run)
-    .sort((a, b) => comparePlanningPriority(a, b, d))) {
-    let task = s.tasks.find((t) => t.id === i.taskId),
+  const pending = p.items.filter(i => !preparationIds.has(i.taskId) &&
+    i.status === 'pending' && i.kind !== 'fixed' && !i.run);
+  for (const i of sortPlanningItems(pending,d,tasksById)) {
+    let task = tasksById.get(i.taskId),
       shower = task?.routineKey?.endsWith(':shower'),
       gym = shower
         ? p.items.find(
-            (x) => s.tasks.find((t) => t.id === x.taskId)?.routineKey === 'routine:' + d + ':gym'
+            (x) => tasksById.get(x.taskId)?.routineKey === 'routine:' + d + ':gym'
           )
         : null;
     const key = task?.routineKey?.split(':').at(-1);
@@ -1405,7 +1418,7 @@ function allocateDay(p, start, d, gymDeferred) {
       morning = auto
         ? p.items.find(
             (x) =>
-              s.tasks.find((t) => t.id === x.taskId)?.routineKey === 'routine:' + d + ':morning'
+              tasksById.get(x.taskId)?.routineKey === 'routine:' + d + ':morning'
           )
         : null;
     if (mandatoryActivity(i)) delete i.outsideMealWindow;
@@ -1467,7 +1480,7 @@ function allocateDay(p, start, d, gymDeferred) {
           x.status === 'pending' &&
           !x.run &&
           !x.unscheduled &&
-          s.tasks.find((t) => t.id === x.taskId)?.routineKey?.endsWith(':pet0')
+          tasksById.get(x.taskId)?.routineKey?.endsWith(':pet0')
       );
       for (let pet of pets) {
         let old = [pet.start, pet.end],
