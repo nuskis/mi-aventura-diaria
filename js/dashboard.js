@@ -182,17 +182,7 @@ function today() {
           s.tasks.find((t) => t.id === x.taskId)?.routineKey?.endsWith(':gym')
       ),
     done = p?.items.filter((i) => i.status === 'done').length || 0,
-    hab = s.habits.filter((h) => habitDays(h).includes(d)).length,
-    rec = s.tasks
-      .filter(
-        (t) =>
-          eligibleTask(t, d) &&
-          !t.noReward &&
-          t.mins <= available &&
-          (l?.energy !== 'Baja' || t.mins <= 15) &&
-          !Object.values(s.plans || {}).some((p) => p.items.some((i) => i.taskId === t.id))
-      )
-      .sort((a, b) => Number(b.priority) - Number(a.priority) || a.mins - b.mins)[0];
+    hab = s.habits.filter((h) => habitDays(h).includes(d)).length;
   const brief = morningBrief(p, d, i);
   return (
     `<div class="today-focus">
