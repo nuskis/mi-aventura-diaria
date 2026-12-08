@@ -277,3 +277,8 @@ si la plataforma existente permite resolver el cambio.
 
 - Evita reescrituras de revisiones diarias idénticas o anteriores y mantiene visible el fallo de la copia pendiente tras una confirmación remota.
 - Ensayo aislado de IndexedDB con copias ficticias, aislamiento por cuenta y aborto transaccional. Sin migración, eliminación o cambio de formato de datos reales. Pendiente completar estrategia de clientes antiguos, fallback, cuota y recuperación antes de activar la migración.
+
+## Réplica adicional IndexedDB (0.17.86)
+
+- Primera fase reversible: duplica las copias de recuperación por cuenta, con comprobación transaccional, sin modificar la fuente principal ni retirar datos. Estado de réplica en el panel existente.
+- Pruebas de navegador: igualdad de copias originales, persistencia tras recargar, separación por cuenta, original ausente e incompatible. Pendiente activar recuperación desde IndexedDB y migración del almacenamiento principal con compatibilidad de clientes antiguos.
