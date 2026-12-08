@@ -1305,8 +1305,9 @@ function comparePlanningPriority(a, b, date) {
   return Number(priorities.includes(category(b))) - Number(priorities.includes(category(a)));
 }
 // Las prioridades son constantes durante una ordenación, no durante toda la jornada.
-function sortPlanningItems(items, date, tasksById = indexTasksById(s.tasks)) {
+function sortPlanningItems(items, date, tasksById = null) {
   if (items.length < 2) return items;
+  tasksById ??= indexTasksById(s.tasks);
   const priorities = dayPreferences(date).priorities;
   return items.map(item => ({
     item,
