@@ -346,3 +346,9 @@ si la plataforma existente permite resolver el cambio.
 - Se calcula una prioridad por misión en cada ordenación y se reutiliza el índice temporal por ID dentro de cada asignación. Se mantienen los desempates por categoría y el orden estable; los índices no se guardan ni se reutilizan entre replanificaciones.
 - Tres pruebas de regresión específicas: igualdad de orden, una consulta por misión y actualización de prioridades entre ordenaciones. Comparación sintética aislada de 20 asignaciones con 1.800 misiones históricas y 80 actividades: 8.836 ms antes y 883 ms después, con entradas de horario idénticas. No representa una medición de extremo a extremo en un móvil.
 - Pendiente auditar las asignaciones repetidas del ajuste de pausas laborales y la sincronización/renderizado tras completar acciones. No se eliminan recálculos que puedan cambiar dependencias o recetas.
+
+## Auditoría de rendimiento: reutilización del menú (0.17.100)
+
+- Se reutiliza la propuesta de menú calculada tras asignar horarios en lugar de volver a generarla inmediatamente para sincronizar las recetas o resolver la falta de hueco del gimnasio. Si la segunda asignación cambia la disponibilidad del gimnasio, se genera la nueva propuesta. No se guarda caché entre asignaciones ni se cambia el menú nutricional.
+- Cinco pruebas específicas de consultas, transición de entreno a descanso, ausencia de gimnasio y propuesta ausente. Se conservan las asignaciones necesarias para dependencias. Pendiente CI completo y medición en dispositivo real.
+- Queda pendiente evaluar el ajuste repetido de pausas laborales y la interacción entre renderizado, guardado y replanificación de pasos intermedios; no se omiten asignaciones sin comprobar su equivalencia.
