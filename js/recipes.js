@@ -758,6 +758,17 @@ const recipesByMoment = {
   ]
 };
 
+// La misma ficha se consulta desde Hoy, Agenda y el menú, sin duplicar datos.
+function recipeDetails(recipe, className = 'meal-ingredients', summary = 'Ingredientes y preparación') {
+  const [, , minutes, ingredients, steps, note, source] = recipe;
+  return '<details class="' + esc(className) + '"><summary>' + esc(summary) + '</summary>' +
+    '<p class="muted">1 ración · ' + minutes + ' min aprox.</p>' +
+    (note ? '<p class="muted">' + esc(note) + '</p>' : '') +
+    '<ul>' + ingredients.map(([name, amount]) => '<li>' + esc(name) + ' · ' + esc(amount) + '</li>').join('') +
+    '</ul><strong>Preparación</strong><ol>' + steps.map(step => '<li>' + esc(step) + '</li>').join('') +
+    '</ol>' + recipeSourceLink(source) + '</details>';
+}
+
 function recipeSourceLink(url) {
   return url ? '<p><a href="' + esc(url) + '" target="_blank" rel="noopener noreferrer">Ver receta que sirvió de inspiración</a></p>' : '';
 }
