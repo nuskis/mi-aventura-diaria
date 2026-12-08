@@ -370,3 +370,9 @@ si la plataforma existente permite resolver el cambio.
 - Se conserva el JSON de la revisión enviada para compararlo con el estado actual al recibir la confirmación. Se evita serializar otra vez la copia inmutable; se sigue comparando el estado completo para detectar incluso cambios que no hayan incrementado el contador de generación.
 - Se protege la serialización inicial dentro del manejo de errores, de modo que un dato no serializable no deje bloqueado el guardado. Se conservan las copias pendientes, las versiones confirmadas, la validación y el control de conflictos entre dispositivos. No cambia el esquema ni la política de retención.
 - Cuatro pruebas específicas de confirmación, edición simultánea, conflicto y error de serialización. Pendiente CI completo y medición real; no se ha modificado el almacenamiento de recuperación ni se han eliminado copias.
+
+## Auditoría de rendimiento: navegación estable (0.17.104)
+
+- Se conserva el menú principal cuando su marcado no cambia. La comparación se limita al elemento actual de navegación; un nuevo elemento se inicializa de nuevo y los cambios de sección actualizan la clase activa y aria-current. No se modifican la estructura, el aspecto, el menú secundario, los temporizadores ni los desplegables del contenido principal.
+- Cuatro pruebas específicas de conservación de nodos, cambio de sección, apartados de un mismo grupo y sustitución del elemento. La prueba de navegador comprueba que el botón de Hoy conserva su identidad al volver a renderizar y al iniciar una misión. Pendiente CI completo y medición real en móvil.
+- El contenido principal sigue actualizándose normalmente. No se elimina el reajuste al completar una misión ni el guardado. Pendiente simulación de uso prolongado.
