@@ -40,6 +40,20 @@ function prepareVisibleMorning() {
   queueSync();
 }
 
+// Mantener los nodos del menú mientras su contenido no cambie.
+const renderedNavigation = new WeakMap();
+function renderNavigation(nav, activeTab, group) {
+  const markup = tabs
+    .map(
+      (t) =>
+        `<button data-tab="${t}" class="${activeTab === t || group === t ? 'active' : ''}" ${activeTab === t || group === t ? 'aria-current="page"' : ''}><span aria-hidden="true">${navIcons[t]}</span>${t}</button>`
+    )
+    .join('');
+  if (renderedNavigation.get(nav) === markup) return;
+  nav.innerHTML = markup;
+  renderedNavigation.set(nav,markup);
+}
+
 function render() {
   if (tab === 'Hoy') prepareVisibleMorning();
   if (!conflict && (tab === 'Hoy' || tab === 'Agenda')) refreshVisibleMealSchedule(planDate());
@@ -59,12 +73,7 @@ function render() {
   );
   $('location').textContent = '⌖ ' + s.context;
   let group = Object.keys(navGroups).find((k) => navGroups[k].includes(tab));
-  $('nav').innerHTML = tabs
-    .map(
-      (t) =>
-        `<button data-tab="${t}" class="${tab === t || group === t ? 'active' : ''}" ${tab === t || group === t ? 'aria-current="page"' : ''}><span aria-hidden="true">${navIcons[t]}</span>${t}</button>`
-    )
-    .join('');
+  renderNavigation($('nav'),tab,group);
   $('app').innerHTML =
     alarmBanner() +
     (group

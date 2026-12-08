@@ -45,6 +45,11 @@ with sync_playwright() as playwright:
       tab = 'Hoy';
       render();
     }""")
+    # El menú principal conserva sus nodos al actualizar la misión.
+    page.evaluate("""() => { window.originalTodayNavigation = document.querySelector('#nav button[data-tab="Hoy"]'); }""")
+    assert page.evaluate("Boolean(window.originalTodayNavigation)")
+    page.evaluate("render()")
+    assert page.evaluate("""() => window.originalTodayNavigation === document.querySelector('#nav button[data-tab="Hoy"]')""")
     upcoming = page.locator('.next-preview')
     expect(upcoming.locator('.next-activities > li:visible')).to_have_count(6)
     expect(upcoming.locator('time:visible').first).to_have_text('08:42–09:02')
@@ -75,6 +80,7 @@ with sync_playwright() as playwright:
     assert card.bounding_box()['y'] < page.locator('.lunar-banner').bounding_box()['y']
     card.locator('.current-activity').get_by_role('button', name='Empezar ahora', exact=True).click()
     expect(upcoming.get_by_text('Hay una actividad en curso.', exact=True)).to_be_visible()
+    assert page.evaluate("""() => window.originalTodayNavigation === document.querySelector('#nav button[data-tab="Hoy"]')""")
     row.get_by_text('Cambiar las sábanas', exact=True).click()
     expect(row.get_by_role('button', name='Empezar', exact=True)).to_be_disabled()
     expect(row.get_by_role('button', name='Hecho', exact=True)).to_be_enabled()
