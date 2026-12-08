@@ -119,6 +119,14 @@ with sync_playwright() as playwright:
       } finally { db.close(); }
     }""")
     expect(page.locator('#recovery-mirror-status')).to_contain_text('verificada')
+    # Restauración a través de la interfaz real, leyendo la copia adicional.
+    page.get_by_role('button', name='Ver copia adicional').click()
+    mirror = page.locator('#mirror-recovery-dialog')
+    expect(mirror).to_be_visible()
+    mirror.locator('.row').filter(has_text='Antes de importar').get_by_role('button', name='Restaurar', exact=True).click()
+    expect(page.locator('#location')).to_contain_text('Copia anterior ficticia')
+    expect(page.locator('#syncstatus')).to_contain_text('Sincronizado')
+    assert page.evaluate('window.fixtureWrites') == 2
 
     page.locator('[data-action=logout-proxy]').click()
     login('bea@example.test')
@@ -148,6 +156,24 @@ with sync_playwright() as playwright:
       const db = await openRecoveryMirror();
       try { return (await readRecoveryMirror(db, owner)).versions === original; }
       finally { db.close(); }
+    }""")
+    # Reponer un original ausente sin sobrescribir uno existente.
+    assert page.evaluate("""async () => {
+      const owner = 'bea@example.test', key = KEY + '-versions-' + owner;
+      const original = localStorage.getItem(key);
+      localStorage.removeItem(key);
+      let blocked = false;
+      try { assertRecoveryOriginalWritable(owner); } catch { blocked = true; }
+      await prepareRecoveryOriginal(owner);
+      if (!blocked || localStorage.getItem(key) !== original) return false;
+      localStorage.setItem(key, '{corrupt');
+      await prepareRecoveryOriginal(owner);
+      let preserved = false;
+      try { storeVersions(owner, [{kind:'daily',data:fresh(),revision:'new'}]); }
+      catch { preserved = localStorage.getItem(key) === '{corrupt'; }
+      const copies = await mirrorRecoveryVersions(owner);
+      localStorage.setItem(key, original);
+      return preserved && copies.length > 0;
     }""")
     # Ensayo aislado: no se conecta al almacenamiento real de la aplicación.
     pilot = (root / 'tests/browser/indexeddb-recovery-pilot.js').read_text()

@@ -14,13 +14,15 @@ function listVersions(owner) {
   if (!owner) return [];
   const records = JSON.parse(localStorage.getItem(KEY + '-versions-' + owner) || '[]');
   if (!Array.isArray(records)) throw Error('Historial incompatible');
-  return records.filter((entry) => entry && valid(entry.data));
+  if (records.some(entry => !entry || !valid(entry.data))) throw Error('Historial incompatible');
+  return records;
 }
 
 // Conserva la última revisión confirmada de cada día y las copias de seguridad
 // creadas al importar, restaurar o resolver un conflicto.
 function storeVersions(owner, entries) {
   if (!owner || entries.some(({ data }) => !valid(data))) throw Error('Copia incompatible');
+  if (typeof assertRecoveryOriginalWritable === 'function') assertRecoveryOriginalWritable(owner);
   const current = listVersions(owner);
   let changed = false;
   for (const entry of entries) {
@@ -56,11 +58,11 @@ function recoveryPanel() {
   try {
     records = recoveryVersions(account);
   } catch {
-    return '<p>⚠️ No se pudo leer el historial local.</p>';
+    return '<p>⚠️ No se pudo leer el historial local.</p>' + recoveryMirrorButton();
   }
   return '<details class="fold"><summary>Historial y recuperación</summary><div class="fold-body">' +
     '<p>Se guardan hasta siete días con sincronización confirmada y cuatro copias de seguridad en este navegador. Las copias locales incluyen tus datos privados sin cifrar.</p>' +
-    '<small id="recovery-mirror-status">' + esc(typeof recoveryMirrorMessage === 'function' ? recoveryMirrorMessage(account) : '⚠️ Copia adicional no disponible. Se conserva el sistema original.') + '</small>' +
+    '<small id="recovery-mirror-status">' + esc(typeof recoveryMirrorMessage === 'function' ? recoveryMirrorMessage(account) : '⚠️ Copia adicional no disponible. Se conserva el sistema original.') + '</small>' + recoveryMirrorButton() +
     (records.length ? records.map((entry) =>
       '<div class="row"><div class="grow">' + esc(recoveryLabels[entry.kind] || 'Copia anterior') +
       (entry.date ? '<br><small>' + esc(dateTimeText(entry.date)) + '</small>' : '') +
@@ -135,4 +137,41 @@ function downloadRecoveryFile(envelope, filename) {
   link.download = filename;
   link.click();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+
+let mirrorRecoverySelection = null;
+
+function recoveryMirrorButton() {
+  return typeof mirrorRecoveryVersions === 'function'
+    ? '<div class="actions"><button data-action="mirror-history">Ver copia adicional</button></div>' : '';
+}
+
+async function openMirrorRecoveryHistory() {
+  const owner = account;
+  const generation = sessionGeneration;
+  if (!ready || !owner) return;
+  const records = await mirrorRecoveryVersions(owner);
+  if (!ready || account !== owner || generation !== sessionGeneration) return;
+  mirrorRecoverySelection = { owner, generation, records };
+  recoveryDialog('mirror-recovery-dialog', '<h2>Copia adicional del navegador</h2>' +
+    '<p>Se lee desde IndexedDB. Restaurar conserva primero el estado actual y requiere una sincronización sin conflictos.</p>' +
+    (records.length ? records.map((entry, index) =>
+      '<div class="row"><div class="grow">' + esc(recoveryLabels[entry.kind] || 'Copia anterior') +
+      (entry.date ? '<br><small>' + esc(dateTimeText(entry.date)) + '</small>' : '') +
+      '</div><div class="actions"><button data-action="mirror-export" data-id="' + index +
+      '">Exportar cifrada</button><button data-action="mirror-restore" data-id="' + index +
+      '">Restaurar</button></div></div>').join('') : '<p>Todavía no hay copias adicionales.</p>') +
+    '<form method="dialog"><button>Cerrar</button></form>')
+    .addEventListener('close', () => { mirrorRecoverySelection = null; }, { once: true });
+}
+
+function selectedMirrorRecoveryVersion(id) {
+  const selected = mirrorRecoverySelection;
+  if (!ready || !selected || selected.owner !== account || selected.generation !== sessionGeneration ||
+      !document.getElementById('mirror-recovery-dialog')?.open)
+    throw Error('La selección ya no está disponible');
+  const entry = selected.records[Number(id)];
+  if (!entry || !valid(entry.data)) throw Error('Copia incompatible');
+  return entry.data;
 }

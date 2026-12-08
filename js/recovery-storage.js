@@ -5,6 +5,8 @@
 const recoveryMirrorDatabase = 'mi-aventura-recovery-v1';
 const recoveryMirrorStatus = new Map();
 const recoveryMirrorJobs = new Map();
+const recoveryMirrorKnownVersions = new Set();
+const recoveryOriginalBlocked = new Set();
 
 function openRecoveryMirror() {
   return new Promise((resolve, reject) => {
@@ -65,6 +67,8 @@ function copyRecoveryArchive(db, owner) {
       try {
         // Leer dentro de la transacción evita utilizar capturas antiguas de otra pestaña.
         const source = readLegacyRecoveryArchive(owner);
+        if (recoveryMirrorKnownVersions.has(owner) && source.versions === null)
+          throw Error('Original ausente; se conserva la réplica');
         if (source.versions === null && source.legacy === null) {
           if (req.result) throw Error('Original ausente; se conserva la réplica');
           expected = undefined;
@@ -87,10 +91,12 @@ function copyRecoveryArchive(db, owner) {
 async function verifyRecoveryMirror(owner) {
   const db = await openRecoveryMirror();
   try {
+    if (recoveryOriginalBlocked.has(owner)) throw Error('Original pendiente de recuperación');
     const expected = await copyRecoveryArchive(db, owner);
     const actual = await readRecoveryMirror(db, owner);
     if (JSON.stringify(expected) !== JSON.stringify(actual))
       throw Error('La réplica cambió durante la comprobación');
+    if (actual?.versions != null) recoveryMirrorKnownVersions.add(owner);
     return expected ? 'verified' : 'empty';
   } finally { db.close(); }
 }
@@ -128,4 +134,58 @@ function scheduleRecoveryMirror(owner) {
     return recoveryMirrorStatus.get(owner) === 'verified';
   })().finally(() => recoveryMirrorJobs.delete(owner));
   return job.promise;
+}
+
+
+// Lee las copias sin tocar el original. Una réplica incompatible no se ofrece para restaurar.
+function decodeRecoveryMirror(archive) {
+  if (!archive) return [];
+  const records = JSON.parse(archive.versions ?? '[]');
+  if (!Array.isArray(records) || records.some(entry => !entry || typeof entry.id !== 'string' || !valid(entry.data)))
+    throw Error('Historial adicional incompatible');
+  const legacy = JSON.parse(archive.legacy ?? 'null');
+  if (legacy !== null) {
+    if (!valid(legacy.data)) throw Error('Copia adicional anterior incompatible');
+    records.push({ ...legacy, id: 'legacy', kind: 'legacy' });
+  }
+  return records;
+}
+
+async function mirrorRecoveryVersions(owner) {
+  const db = await openRecoveryMirror();
+  try { return decodeRecoveryMirror(await readRecoveryMirror(db, owner)); }
+  finally { db.close(); }
+}
+
+// Antes de crear una copia diaria, recupera un archivo desaparecido si existe una réplica.
+// Solo repone claves ausentes; nunca sobrescribe una clave existente ni un archivo corrupto.
+async function prepareRecoveryOriginal(owner) {
+  if (!owner || !globalThis.indexedDB) return;
+  const versionsKey = KEY + '-versions-' + owner;
+  const legacyKey = KEY + '-recovery-' + owner;
+  let db;
+  try {
+    if (localStorage.getItem(versionsKey) !== null) return;
+    recoveryOriginalBlocked.add(owner);
+    db = await openRecoveryMirror();
+    const archive = await readRecoveryMirror(db, owner);
+    decodeRecoveryMirror(archive);
+    if (archive?.versions != null) {
+      recoveryMirrorKnownVersions.add(owner);
+      if (localStorage.getItem(versionsKey) === null)
+        localStorage.setItem(versionsKey, archive.versions);
+    }
+    if (archive?.legacy != null && localStorage.getItem(legacyKey) === null)
+      localStorage.setItem(legacyKey, archive.legacy);
+    recoveryOriginalBlocked.delete(owner);
+  } catch {
+    // Si hay incertidumbre o falta de cuota, conserva la réplica y no crea un historial vacío.
+    setRecoveryMirrorStatus(owner, 'failed');
+  } finally { db?.close(); }
+}
+
+function assertRecoveryOriginalWritable(owner) {
+  if (recoveryOriginalBlocked.has(owner) ||
+      (recoveryMirrorKnownVersions.has(owner) && localStorage.getItem(KEY + '-versions-' + owner) === null))
+    throw Error('El historial original no está disponible. Conserva la copia adicional antes de restaurar.');
 }
