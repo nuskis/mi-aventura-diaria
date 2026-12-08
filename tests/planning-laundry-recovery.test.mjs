@@ -51,7 +51,7 @@ test('Una actividad posterior no ocupa la atención reservada de una lavadora pr
   const {box,plan,item}=scenario(900,1020);
   vm.runInContext(`
     s.tasks[0].priority=true;
-    s.tasks.push({id:'read',name:'Leer',date,cat:'Hobbies'});
+    s.tasks.push({id:'read',name:'Leer',date,cat:'Hobbies',routineKey:'routine:'+date+':read'});
     plan.items.push({id:'read',taskId:'read',status:'pending',kind:'window',from:905,to:1020,duration:115});
     allocateDay(plan,plan.start,date,false);
   `,box);
@@ -62,7 +62,8 @@ test('Una actividad posterior no ocupa la atención reservada de una lavadora pr
 test('Una lavadora recuperada protege su atención frente a las misiones posteriores del mismo relleno',()=>{
   const {box,plan,item}=scenario(900,1020);
   vm.runInContext(`
-    s.tasks.push({id:'read',name:'Leer',date,cat:'Hobbies'});
+    s.tasks[0].priority=true;
+    s.tasks.push({id:'read',name:'Leer',date,cat:'Hobbies',routineKey:'routine:'+date+':read'});
     plan.items.push({id:'read',taskId:'read',status:'pending',kind:'window',from:905,to:1020,duration:115,unscheduled:true});
     fillIndexedAutoGaps(plan,date,plan.start);
   `,box);
