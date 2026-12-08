@@ -134,10 +134,14 @@ async function enter(session) {
         s = old;
       dirty = true;
     }
-    if (typeof prepareRecoveryOriginal === 'function') await prepareRecoveryOriginal(account);
+    if (typeof initializePrimaryRecovery === 'function') await initializePrimaryRecovery(account);
+    if (generation !== sessionGeneration) return;
+    const primaryMode = typeof primaryRecoveryMode === 'function' ? primaryRecoveryMode(account) : null;
+    if (primaryMode !== 'primary' && primaryMode !== 'blocked' && typeof prepareRecoveryOriginal === 'function')
+      await prepareRecoveryOriginal(account);
     if (generation !== sessionGeneration) return;
     ready = true;
-    if (typeof scheduleRecoveryMirror === 'function') scheduleRecoveryMirror(account);
+    if (primaryMode !== 'primary' && primaryMode !== 'blocked' && typeof scheduleRecoveryMirror === 'function') scheduleRecoveryMirror(account);
     auth.hidden = true;
     main.hidden = false;
     render();
@@ -149,7 +153,8 @@ async function enter(session) {
     }
     $('app').inert = false;
     status('Conectado');
-    if (row && !dirty) recordConfirmedVersion(row.data, revision);
+    if (row && !dirty) await recordConfirmedVersion(row.data, revision);
+    if (generation !== sessionGeneration) return;
     if (catchUpOverdueRun()) save();
     else if (dirty) queueSync();
   } catch (e) {
@@ -254,11 +259,15 @@ async function flush() {
   if (dirty) flush();
 }
 function recordConfirmedVersion(data, confirmedRevision) {
+  const owner = account, generation = sessionGeneration;
+  const failed = () => {
+    if (owner === account && generation === sessionGeneration && !conflict)
+      status((dirty ? 'Guardando…' : 'Sincronizado ✓') + ' · ⚠️ El historial local no se pudo actualizar.');
+  };
   try {
-    storeVersions(account, [{ kind: 'daily', data, revision: confirmedRevision }]);
-  } catch {
-    status((dirty ? 'Guardando…' : 'Sincronizado ✓') + ' · ⚠️ El historial local no se pudo actualizar.');
-  }
+    const result = storeVersions(owner, [{ kind: 'daily', data, revision: confirmedRevision }]);
+    return result?.catch(failed);
+  } catch { failed(); }
 }
 
 function canUpdateVisibleState() {
@@ -312,10 +321,11 @@ async function resolveWithCloud() {
     const row = await readCloud();
     if (generation !== sessionGeneration) return;
     if (!row || !valid(row.data)) throw Error('No se pudo validar la versión de la nube');
-    storeVersions(account, [
+    await storeVersions(account, [
       { kind: 'local', ...conflictedLocal },
       { kind: 'remote', data: row.data, revision: row.updated_at },
     ]);
+    if (generation !== sessionGeneration) return;
     // Solo se retira la marca pendiente tras conservar las dos versiones.
     localStorage.setItem(KEY + '-pending-' + account, JSON.stringify({
       data: row.data, revision: row.updated_at, dirty: false,
@@ -338,15 +348,31 @@ async function resolveWithCloud() {
   }
 }
 
-function restoreVersion(data) {
+async function restoreVersion(data) {
   if (!ready || busy || dirty || conflict) throw Error('Espera a que termine la sincronización');
   if (!valid(data)) throw Error('Formato incompatible');
   if ((s.financeVault || data.financeVault) &&
     (typeof sameFinanceVault === 'undefined' || !sameFinanceVault(s.financeVault, data.financeVault)))
     throw Error('Esta copia cambia el estado cifrado de Dinero. Conserva la versión actual.');
-  storeVersions(account, [{ kind: 'previous', data: s, revision }]);
-  s = data;
-  save();
+  const owner = account, generation = sessionGeneration, changes = changeGeneration, base = revision;
+  const original = JSON.stringify(s);
+  let applied = false;
+  busy = true;
+  try {
+    await storeVersions(owner, [{ kind: 'previous', data: s, revision: base }]);
+    if (owner !== account || generation !== sessionGeneration || changes !== changeGeneration ||
+        base !== revision || dirty || conflict || JSON.stringify(s) !== original)
+      throw Error('Los datos cambiaron durante la recuperación. Vuelve a seleccionar la copia.');
+    s = data;
+    busy = false;
+    applied = true;
+    save();
+  } finally {
+    if (!applied && owner === account && generation === sessionGeneration) {
+      busy = false;
+      if (dirty) flush();
+    }
+  }
 }
 
 $('loginform').addEventListener('submit', async (e) => {
