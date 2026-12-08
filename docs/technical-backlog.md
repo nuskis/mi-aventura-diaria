@@ -310,3 +310,9 @@ si la plataforma existente permite resolver el cambio.
 - Reproducido con datos ficticios: una lavadora pendiente descartada al asignar la jornada por falta de tiempo posterior de atención podía volver a aparecer al rellenar huecos, incluso si terminaba después del fin del día. La recuperación de prioridades laborales tampoco comprobaba esa condición.
 - Se reutiliza la comprobación de disponibilidad posterior de la colada en las tres fases de asignación. Se mantienen los ciclos y duraciones actuales; no se añade ninguna acción. La comprobación no constituye una reserva futura de atención, por lo que queda pendiente auditar la interacción con actividades añadidas posteriormente.
 - Pruebas de fin de jornada, compromiso posterior, hueco válido y secadora. Pendiente continuar la revisión de dependencias y prioridades y simulaciones de varias jornadas.
+
+## Auditoría del motor: conservar el margen de atención de la colada (0.17.93)
+
+- Reproducido con datos ficticios: después de programar correctamente un lavado, una misión recuperada podía ocupar el único margen disponible para atenderlo. El relleno comprueba ahora que quede al menos un hueco válido al añadir cada misión, también si se recupera el lavado durante esa fase. No crea una misión de atención ficticia ni obliga a reservar una hora exacta.
+- Si los compromisos y las actividades ya asignadas ocupan todo ese margen, el lavado flexible pendiente queda sin hueco; puede recuperarse si aparece otro momento compatible. No se toca el lavado en curso, completado ni fijo. Se mantienen los criterios y duraciones de atención existentes.
+- Cinco escenarios adicionales. Pendiente revisar cambios posteriores de agenda, simulaciones de varias jornadas y otras dependencias; no supone una reserva persistida ni una garantía de disponibilidad real futura.
