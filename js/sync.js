@@ -14,12 +14,13 @@ let account = null,
   ready = false,
   conflictedLocal = null,
   sessionGeneration = 0,
-  changeGeneration = 0;
+  changeGeneration = 0,
+  pendingBackupFailed = false;
 const main = document.querySelector('main'),
   auth = $('authbox'),
   msg = $('authmsg');
 function status(t, retry = false) {
-  $('syncstatus').textContent = t;
+  $('syncstatus').textContent = t + (pendingBackupFailed ? ' · ⚠️ No se pudo guardar la copia local pendiente.' : '');
   $('retrySync').hidden = !retry && !conflict;
   $('retrySync').textContent = conflict ? 'Resolver conflicto' : 'Reintentar';
 }
@@ -30,8 +31,10 @@ function backup() {
         KEY + '-pending-' + account,
         JSON.stringify({ data: s, revision, dirty })
       );
+      pendingBackupFailed = false;
     } catch (e) {
-      status('No se pudo guardar la copia local', true);
+      pendingBackupFailed = true;
+      status('Guardando…', true);
     }
 }
 function meaningful(v) {
@@ -82,6 +85,7 @@ async function enter(session) {
   ready = false;
   busy = false;
   account = session.user.id;
+  pendingBackupFailed = false;
   const generation = ++sessionGeneration;
   conflictedLocal = null;
   try {
@@ -250,7 +254,7 @@ function recordConfirmedVersion(data, confirmedRevision) {
   try {
     storeVersions(account, [{ kind: 'daily', data, revision: confirmedRevision }]);
   } catch {
-    status('⚠️ Sincronizado, pero el historial local no se pudo actualizar.');
+    status((dirty ? 'Guardando…' : 'Sincronizado ✓') + ' · ⚠️ El historial local no se pudo actualizar.');
   }
 }
 
@@ -313,6 +317,7 @@ async function resolveWithCloud() {
     localStorage.setItem(KEY + '-pending-' + account, JSON.stringify({
       data: row.data, revision: row.updated_at, dirty: false,
     }));
+    pendingBackupFailed = false;
     s = row.data;
     revision = row.updated_at;
     conflictedLocal = null;

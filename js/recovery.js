@@ -22,12 +22,22 @@ function listVersions(owner) {
 function storeVersions(owner, entries) {
   if (!owner || entries.some(({ data }) => !valid(data))) throw Error('Copia incompatible');
   const current = listVersions(owner);
+  let changed = false;
   for (const entry of entries) {
     const id = entry.kind === 'daily' ? 'daily:' + day() : uid();
     const previous = current.findIndex((version) => version.id === id);
+    if (entry.kind === 'daily' && previous >= 0) {
+      const existing = current[previous];
+      // Una revisión confirmada identifica un estado; no repetir la escritura al iniciar sesión.
+      if (entry.revision && existing.revision === entry.revision) continue;
+      const older = Date.parse(entry.revision), newer = Date.parse(existing.revision);
+      if (Number.isFinite(older) && Number.isFinite(newer) && older < newer) continue;
+    }
     if (previous >= 0) current.splice(previous, 1);
     current.unshift({ id, date: new Date().toISOString(), ...entry });
+    changed = true;
   }
+  if (!changed) return;
   const retained = current.filter((entry) => entry.kind === 'daily').slice(0, dailyVersions)
     .concat(current.filter((entry) => entry.kind !== 'daily').slice(0, safetyVersions));
   localStorage.setItem(KEY + '-versions-' + owner, JSON.stringify(retained));

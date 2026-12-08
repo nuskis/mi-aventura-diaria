@@ -272,3 +272,8 @@ si la plataforma existente permite resolver el cambio.
 
 - Las reservas de Gmail con horario, no informativas, de duración inferior a doce horas y no continuadas desde otro día pueden configurar preparación y trayecto como los eventos ordinarios. Vuelos y trenes mantienen su tratamiento específico. Los eventos laborales, de día completo y los tipos especiales siguen sin generar salidas automáticamente.
 - Se conserva el editor existente: la usuaria confirma preparación, ducha y minutos de ida/vuelta. No se presupone que una reserva importada sea presencial ni se inventa una duración de viaje.
+
+## Conservación local (0.17.85)
+
+- Evita reescrituras de revisiones diarias idénticas o anteriores y mantiene visible el fallo de la copia pendiente tras una confirmación remota.
+- Ensayo aislado de IndexedDB con copias ficticias, aislamiento por cuenta y aborto transaccional. Sin migración, eliminación o cambio de formato de datos reales. Pendiente completar estrategia de clientes antiguos, fallback, cuota y recuperación antes de activar la migración.
