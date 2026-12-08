@@ -106,11 +106,28 @@ with sync_playwright() as playwright:
     expect(page.locator('#syncstatus')).to_contain_text('Sincronizado')
     assert page.evaluate('window.fixtureWrites') == 1
 
+    page.wait_for_function("!recoveryMirrorJobs.has(account) && recoveryMirrorStates.get(account) === 'verified'")
     page.locator('[data-action=logout-proxy]').click()
     login('bea@example.test')
     open_history()
     expect(page.locator('.row').filter(has_text='Copia diaria')).to_be_visible()
     expect(page.locator('.row').filter(has_text='Cambios locales en conflicto')).to_have_count(0)
+    # La réplica real conserva los originales y sobrevive a una recarga.
+    page.wait_for_function("!recoveryMirrorJobs.has(account) && recoveryMirrorStates.get(account) === 'verified'")
+    replica = page.evaluate("readRecoveryMirror('ana@example.test')")
+    assert replica['history'] == page.evaluate("localStorage.getItem(KEY + '-versions-ana@example.test')")
+    assert page.evaluate("readRecoveryMirror('unknown@example.test')") is None
+    other = page.evaluate("readRecoveryMirror('bea@example.test')")
+    assert other['history'] != replica['history']
+    page.reload()
+    assert page.evaluate("readRecoveryMirror('ana@example.test')") == replica
+    page.evaluate("localStorage.setItem(KEY + '-versions-ana@example.test', 'invalid')")
+    assert page.evaluate("mirrorRecoveryVersions('ana@example.test').then(()=>false,()=>true)")
+    assert page.evaluate("readRecoveryMirror('ana@example.test')") == replica
+    page.evaluate("localStorage.removeItem(KEY + '-versions-ana@example.test')")
+    assert page.evaluate("mirrorRecoveryVersions('ana@example.test')")
+    assert page.evaluate("readRecoveryMirror('ana@example.test')") == replica
+    page.evaluate("(raw) => localStorage.setItem(KEY + '-versions-ana@example.test', raw)", replica['history'])
     # Ensayo aislado: no se conecta al almacenamiento real de la aplicación.
     pilot = (root / 'tests/browser/indexeddb-recovery-pilot.js').read_text()
     assert page.evaluate(pilot) == {'copies': 11, 'isolated': True, 'rollback': True, 'legacyPreserved': True}
