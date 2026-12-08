@@ -672,7 +672,8 @@ function recoverWorkPriority(p, d, start) {
         dep.earliest,
         i.kind === 'window' ? i.from : 0
       ),
-      limit = Math.min(p.end, i.kind === 'window' ? i.to : p.end);
+      limit = Math.min(p.end, i.kind === 'window' ? i.to : p.end,
+        typeof poleTaskBounds === 'function' ? poleTaskBounds(s.tasks.find(t=>t.id===i.taskId),d).latest ?? p.end : p.end);
     for (let [a, b] of occupied.slice().sort((x, y) => x[0] - y[0]))
       if (c < b && c + i.duration > a) c = b;
     i.start = c;
