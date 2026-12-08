@@ -114,8 +114,5 @@ function scheduledMealIngredients(item) {
   if (!title) return '';
   const recipe = Object.values(recipesByMoment).flat().find(([name]) => name === title);
   if (!recipe) return '';
-  return '<details class="meal-ingredients"><summary>Ingredientes</summary><ul>' +
-    recipe[3].map(([name, amount]) => '<li>' + esc(name) + ' · ' + esc(amount) + '</li>').join('') +
-    '</ul>' + (preparing ? '<strong>Preparación</strong><ol>' +
-      recipe[4].map((step) => '<li>' + esc(step) + '</li>').join('') + '</ol>' : '') + '</details>';
+  return recipeDetails(recipe, 'meal-ingredients', 'Ingredientes');
 }
