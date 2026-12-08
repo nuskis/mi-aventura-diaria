@@ -42,10 +42,10 @@ function meaningful(v) {
     (v.finance && typeof v.finance === 'object' && Object.keys(v.finance).length > 0)
   );
 }
-async function readCloud() {
+async function readCloud(columns = 'data,updated_at') {
   let { data, error } = await client
     .from('adventure_state')
-    .select('data,updated_at')
+    .select(columns)
     .eq('user_id', account)
     .maybeSingle();
   if (error) throw error;
@@ -273,9 +273,15 @@ async function refresh() {
   const base = revision;
   const current = () => generation === sessionGeneration && changes === changeGeneration && base === revision;
   try {
+    // La consulta periódica solo descarga la revisión, no el histórico completo.
+    const remote = await readCloud('updated_at');
+    if (!current() || !canRefresh() || !remote || remote.updated_at === base) return;
+    if (Date.parse(remote.updated_at) < Date.parse(base)) return;
     const row = await readCloud();
+    // Una escritura local o una lectura más reciente invalida ambas consultas.
     if (!current() || !canRefresh() || !row || row.updated_at === base) return;
-    if (Date.parse(row.updated_at) < Date.parse(base)) return;
+    if (Date.parse(row.updated_at) < Date.parse(base) ||
+        Date.parse(row.updated_at) < Date.parse(remote.updated_at)) return;
     if (!valid(row.data)) {
       status('⚠️ Los datos recibidos son incompatibles. Se conserva la versión actual.', true);
       return;

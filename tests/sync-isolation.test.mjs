@@ -22,17 +22,18 @@ function createHarness(remoteRow, pending, options = {}) {
     from() {
       const query = {
         operation: 'read',
-        select() { return this; },
+        select(columns) { this.columns = columns; return this; },
         eq() { return this; },
         update(value) { this.operation = 'write'; writes.push(value); return this; },
         insert(value) { this.operation = 'write'; writes.push(value); return this; },
         async maybeSingle() {
           if (this.operation === 'read') {
-            reads.push(true);
-            if (options.read) return options.read();
-            return options.readError
-              ? { data: null, error: options.readError }
-              : { data: remoteRow, error: null };
+            reads.push(this.columns);
+            const response = options.read ? await options.read(this.columns) :
+              options.readError ? { data: null, error: options.readError } : { data: remoteRow, error: null };
+            if (this.columns === 'updated_at' && response.data)
+              return { ...response, data: { updated_at: response.data.updated_at } };
+            return response;
           }
           if (writeFailuresRemaining > 0) {
             writeFailuresRemaining--;
@@ -184,6 +185,9 @@ test('Una lectura tardía no sustituye una revisión recibida mientras esperaba'
   await session;
   const slow = vm.runInContext('refresh()', harness.context);
   const fast = vm.runInContext('refresh()', harness.context);
+  responses.pop()({ data: { updated_at: 'revision-3' } });
+  // La consulta de metadatos inicia una segunda lectura con el contenido.
+  await new Promise(resolve => setImmediate(resolve));
   responses.pop()({ data: { data: { tasks: ['actual'] }, updated_at: 'revision-3' } });
   await fast;
   responses.pop()({ data: { data: { tasks: ['anterior'] }, updated_at: 'revision-2' } });
@@ -201,4 +205,42 @@ test('Una revisión remota anterior no sustituye el estado ni el historial actua
   const records = JSON.parse(harness.storage.get('test-versions-user'));
   assert.equal(records[0].data.tasks[0], 'actual');
   assert.equal(harness.writes.length, 0);
+});
+
+test('Una revisión sin cambios no descarga los datos completos', async () => {
+  const harness = createHarness({ data: { tasks: ['historial'] }, updated_at: '2026-01-03T08:00:00.000Z' });
+  await harness.enter();
+  for (let i=0; i<10; i++) await vm.runInContext('refresh()', harness.context);
+  assert.deepEqual(harness.reads, ['data,updated_at', ...Array(10).fill('updated_at')]);
+  assert.equal(harness.writes.length, 0);
+});
+
+test('Una revisión nueva descarga el estado una vez y actualiza la copia local', async () => {
+  let row = {data:{tasks:['anterior']},updated_at:'2026-01-03T08:00:00.000Z'};
+  const harness = createHarness(null, null, {read: async () => ({data:row})});
+  await harness.enter();
+  row = {data:{tasks:['nuevo']},updated_at:'2026-01-03T08:01:00.000Z'};
+  await vm.runInContext('refresh()', harness.context);
+  await vm.runInContext('refresh()', harness.context);
+  assert.deepEqual(harness.reads, ['data,updated_at','updated_at','data,updated_at','updated_at']);
+  assert.equal(harness.context.s.tasks[0], 'nuevo');
+  assert.equal(JSON.parse(harness.storage.get('test-pending-user')).data.tasks[0], 'nuevo');
+  assert.equal(harness.writes.length, 0);
+});
+
+test('Una modificación local durante la consulta de revisión impide descargar y sustituir el estado', async () => {
+  let release;
+  const harness = createHarness(null,null,{read: columns => columns === 'updated_at'
+    ? new Promise(resolve => { release=resolve; })
+    : Promise.resolve({data:{data:{tasks:['inicial']},updated_at:'2026-01-01T00:00:00.000Z'}})});
+  await harness.enter();
+  const waiting = vm.runInContext('refresh()',harness.context);
+  harness.context.s.tasks.push('local');
+  vm.runInContext('queueSync()',harness.context);
+  await new Promise(resolve=>setImmediate(resolve));
+  release({data:{updated_at:'2026-01-03T00:00:00.000Z'}});
+  await waiting;
+  assert.deepEqual(harness.reads,['data,updated_at','updated_at']);
+  assert.equal(harness.context.s.tasks.at(-1),'local');
+  assert.equal(harness.writes.length,1);
 });

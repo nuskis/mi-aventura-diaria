@@ -250,3 +250,12 @@ si la plataforma existente permite resolver el cambio.
 - Se indexa temporalmente el histórico de actividades durante la selección de propuestas; no se conserva entre cambios de estado.
 - Se calcula una sola vez el margen doméstico por tanda de candidatos y se elimina una recomendación no utilizada en Hoy.
 - Se mantienen el recálculo de dependencias, las reglas de selección y la sincronización. Pendiente medir el tiempo real de finalización en móvil y aislar renderizado, planificación y almacenamiento si continúa la latencia.
+
+## Auditoría de crecimiento (0.17.82)
+
+- Estado completo en una fila JSON: tareas, planes, logs, hábitos y movimientos crecen con el uso. El histórico tiene valor para XP, frecuencia, aprendizaje, dependencias y trabajo efectivo; no se elimina ni se archiva automáticamente.
+- Las propuestas de hueco se regeneran en el día, pero quedan propuestas pendientes de jornadas antiguas. Antes de depurarlas debe distinguirse generación automática sin progreso de omisiones, continuaciones, dependencias, registros reales y tareas manuales.
+- La lectura periódica descargaba el JSON completo cada 15 segundos aun sin cambios. Ahora comprueba solo `updated_at` y solicita el JSON si la revisión cambia; ambas lecturas mantienen las protecciones frente a escrituras locales y respuestas atrasadas.
+- Las escrituras siguen siendo instantáneas completas con control de revisión. No se cambia el modelo de almacenamiento, RLS ni el sobre financiero.
+- Riesgo de cuota local: una copia pendiente más hasta siete diarias y cuatro de seguridad completas. Diseñar migración reversible a IndexedDB con verificación de todas las copias antes de retirar ninguna; no reducir la retención ni borrar datos como solución rápida.
+- Pendiente: simulación de 30/90/365 días con datos ficticios, medición de tamaño del estado y copias, análisis de propuestas antiguas sin uso y renderizado de historial de larga duración. No se ha inspeccionado el contenido de la cuenta real.
