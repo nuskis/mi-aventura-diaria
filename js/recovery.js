@@ -17,12 +17,14 @@ function openRecoveryMirror() {
   return new Promise((resolve, reject) => {
     const request = indexedDB.open(KEY + '-recovery-mirror', 1);
     request.onupgradeneeded = () => request.result.createObjectStore('accounts');
-    request.onblocked = () => reject(Error('Almacenamiento adicional bloqueado'));
+    let blocked = false;
+    request.onblocked = () => { blocked = true; reject(Error('Almacenamiento adicional bloqueado')); };
     request.onerror = () => reject(request.error || Error('No se pudo abrir IndexedDB'));
     request.onsuccess = () => {
       const db = request.result;
       db.onversionchange = () => db.close();
-      resolve(db);
+      if (blocked) db.close();
+      else resolve(db);
     };
   });
 }
