@@ -94,7 +94,7 @@ function updatePrimaryArchive(db, owner, entries, seed, retire = false) {
         const legacy = source.legacy ?? previous?.legacy ?? seed?.legacy ?? null;
         result = validatePrimaryArchive({
           version: 1,
-          versions: mergePrimaryRecoveryVersions(entries, initial, original),
+          versions: mergePrimaryRecoveryVersions(initial, original, entries),
           legacy: legacy === 'null' ? null : legacy,
           retiredSource: previous?.retiredSource ?? null,
         });
