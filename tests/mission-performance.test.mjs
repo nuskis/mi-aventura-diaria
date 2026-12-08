@@ -8,6 +8,7 @@ const context = 'Valladolid';
 function environment(state) {
   const box = vm.createContext({
     s: state, day: () => date,
+    datePlus: (source, offset) => new Date(Date.parse(source+'T12:00:00Z')+offset*86400000).toISOString().slice(0,10),
     dayPreferences: () => ({ context, energy: 'Media', priorities: [] }),
     netSpans: (start, end) => [[start, end]],
     pauseMinutes: () => 0,
