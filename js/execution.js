@@ -25,7 +25,7 @@ function executionSteps(i, d) {
     ].filter((step) => step.mins > 0);
   }
   let key = t?.routineKey?.split(':').at(-1);
-  if (['morning', 'night', 'shower'].includes(key))
+  if (['morning', 'night', 'shower', 'polecare'].includes(key))
     return filterShower(routineSteps(key, d).map(([name, mins]) => ({ name, mins })))
       .filter((step) => !i.bedMakingCovered || step.name !== 'Hacer la cama');
   if (key !== 'gym') return [{ name: i.name, mins: i.duration }];
