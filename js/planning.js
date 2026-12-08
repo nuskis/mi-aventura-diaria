@@ -433,9 +433,9 @@ function fillIndexedAutoGaps(p, d, start) {
           const limit = typeof poleTaskBounds === 'function' ? poleTaskBounds(task,d).latest ?? Infinity : Infinity;
           const finish = Math.max(n,item.kind === 'window' ? item.from : 0) + item.duration;
           return !dependency.blocked && dependency.earliest <= n && finish <= limit &&
-            laundryFitsPlanningSlot(p,d,task,finish,p.items
+            (task?.optionalKey !== 'poner-una-lavadora' || laundryFitsPlanningSlot(p,d,task,finish,p.items
               .filter(i => !i.unscheduled && i.status !== 'skipped')
-              .map(i => [i.start,i.end]).concat(blocks.map(e => [e.start,e.end])));
+              .map(i => [i.start,i.end]).concat(blocks.map(e => [e.start,e.end]))));
         })
         .sort((a, b) => comparePlanningPriority(a, b, d));
       if (pending.length) {
