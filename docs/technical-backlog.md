@@ -287,3 +287,8 @@ si la plataforma existente permite resolver el cambio.
 
 - Lectura, exportación cifrada y restauración explícita desde la réplica con las protecciones existentes; copia previa obligatoria y selección ligada a la sesión. Si el original falta, se repone desde la réplica antes de registrar nuevas versiones, sin sobrescribir claves existentes. Si el original está corrupto o no se puede conservar el estado actual, se bloquea la restauración y se permite exportar.
 - Se mantiene localStorage como fuente operativa. Pendiente: ensayar migración de escritura, recuperación con cuota agotada y convivencia con clientes antiguos antes de liberar espacio.
+
+## Historial principal (0.17.88)
+
+- Escritura transaccional del historial en una base IndexedDB independiente de la réplica anterior; retención sin cambios, control de sesión y copia previa obligatoria para restaurar. La copia pendiente sigue en localStorage.
+- Archivo original intacto hasta la liberación explícita desde Ajustes, con verificación exacta y copia consultable. No retirar originales desde clientes antiguos ni borrar el almacenamiento de la web. Pendiente comprobar la liberación en el navegador real de la usuaria y el caso de pestañas antiguas que recrean la clave.

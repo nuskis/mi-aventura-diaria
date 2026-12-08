@@ -22,6 +22,9 @@ function listVersions(owner) {
 // creadas al importar, restaurar o resolver un conflicto.
 function storeVersions(owner, entries) {
   if (!owner || entries.some(({ data }) => !valid(data))) throw Error('Copia incompatible');
+  const mode = typeof primaryRecoveryMode === 'function' ? primaryRecoveryMode(owner) : null;
+  if (mode === 'primary') return persistPrimaryRecoveryVersions(owner, entries);
+  if (mode === 'blocked') throw Error('No se pudo abrir el historial principal');
   if (typeof assertRecoveryOriginalWritable === 'function') assertRecoveryOriginalWritable(owner);
   const current = listVersions(owner);
   let changed = false;
@@ -47,28 +50,35 @@ function storeVersions(owner, entries) {
 }
 
 function recoveryVersions(owner) {
+  const mode = typeof primaryRecoveryMode === 'function' ? primaryRecoveryMode(owner) : null;
+  if (mode === 'primary') return cachedPrimaryRecoveryVersions(owner);
   const versions = listVersions(owner);
   const old = JSON.parse(localStorage.getItem(KEY + '-recovery-' + owner) || 'null');
   if (old && valid(old.data)) versions.push({ id: 'legacy', kind: 'legacy', ...old });
   return versions;
 }
 
+let visibleRecoverySelection = null;
+
 function recoveryPanel() {
   let records;
   try {
     records = recoveryVersions(account);
+    visibleRecoverySelection = { owner: account, records };
   } catch {
+    visibleRecoverySelection = null;
     return '<p>⚠️ No se pudo leer el historial local.</p>' + recoveryMirrorButton();
   }
-  return '<details class="fold"><summary>Historial y recuperación</summary><div class="fold-body">' +
+  const mode = typeof primaryRecoveryMode === 'function' ? primaryRecoveryMode(account) : null;
+  const notice = mode === 'primary' || mode === 'blocked' ? primaryRecoveryNotice(account) :
+    typeof recoveryMirrorMessage === 'function' ? recoveryMirrorMessage(account) : '⚠️ Copia adicional no disponible.';
+  let canRetire = false;
+  try { canRetire = mode === 'primary' && localStorage.getItem(KEY + '-versions-' + account) !== null; } catch {}
+  return '<details class="fold" id="recovery-history"><summary>Historial y recuperación</summary><div class="fold-body">' +
     '<p>Se guardan hasta siete días con sincronización confirmada y cuatro copias de seguridad en este navegador. Las copias locales incluyen tus datos privados sin cifrar.</p>' +
-    '<small id="recovery-mirror-status">' + esc(typeof recoveryMirrorMessage === 'function' ? recoveryMirrorMessage(account) : '⚠️ Copia adicional no disponible. Se conserva el sistema original.') + '</small>' + recoveryMirrorButton() +
-    (records.length ? records.map((entry) =>
-      '<div class="row"><div class="grow">' + esc(recoveryLabels[entry.kind] || 'Copia anterior') +
-      (entry.date ? '<br><small>' + esc(dateTimeText(entry.date)) + '</small>' : '') +
-      '</div><div class="actions"><button data-action="version-export" data-id="' + esc(entry.id) +
-      '">Exportar cifrada</button><button data-action="version-restore" data-id="' + esc(entry.id) +
-      '">Restaurar</button></div></div>').join('') : '<p>Todavía no hay versiones guardadas.</p>') +
+    '<small id="recovery-mirror-status">' + esc(notice) + '</small>' + recoveryMirrorButton() +
+    (canRetire ? '<div class="actions"><button data-action="retire-history">Liberar espacio del historial antiguo</button></div>' : '') +
+    '<div id="recovery-history-rows">' + recoveryHistoryRows(records) + '</div>' +
     '</div></details>';
 }
 
@@ -144,17 +154,19 @@ let mirrorRecoverySelection = null;
 
 function recoveryMirrorButton() {
   return typeof mirrorRecoveryVersions === 'function'
-    ? '<div class="actions"><button data-action="mirror-history">Ver copia adicional</button></div>' : '';
+    ? '<div class="actions"><button data-action="mirror-history">' +
+      (typeof primaryRecoveryMode === 'function' && primaryRecoveryMode(account) === 'primary' ? 'Ver archivo anterior' : 'Ver copia adicional') + '</button></div>' : '';
 }
 
 async function openMirrorRecoveryHistory() {
   const owner = account;
   const generation = sessionGeneration;
   if (!ready || !owner) return;
-  const records = await mirrorRecoveryVersions(owner);
+  const records = typeof primaryRecoveryMode === 'function' && primaryRecoveryMode(owner) === 'primary'
+    ? await previousPrimaryRecoveryVersions(owner) : await mirrorRecoveryVersions(owner);
   if (!ready || account !== owner || generation !== sessionGeneration) return;
   mirrorRecoverySelection = { owner, generation, records };
-  recoveryDialog('mirror-recovery-dialog', '<h2>Copia adicional del navegador</h2>' +
+  recoveryDialog('mirror-recovery-dialog', '<h2>Copia anterior del navegador</h2>' +
     '<p>Se lee desde IndexedDB. Restaurar conserva primero el estado actual y requiere una sincronización sin conflictos.</p>' +
     (records.length ? records.map((entry, index) =>
       '<div class="row"><div class="grow">' + esc(recoveryLabels[entry.kind] || 'Copia anterior') +
@@ -175,3 +187,40 @@ function selectedMirrorRecoveryVersion(id) {
   if (!entry || !valid(entry.data)) throw Error('Copia incompatible');
   return entry.data;
 }
+
+function selectedVisibleRecoveryVersion(id) {
+  if (!ready || visibleRecoverySelection?.owner !== account) throw Error('La selección ya no está disponible');
+  const entry = visibleRecoverySelection.records.find(record => record.id === id);
+  if (!entry || !valid(entry.data)) throw Error('Copia incompatible');
+  return entry.data;
+}
+
+// Actualiza las filas al abrir el historial, sin reconstruir el resto de Ajustes.
+function recoveryHistoryRows(records) {
+  return (records.length ? records.map((entry) =>
+      '<div class="row"><div class="grow">' + esc(recoveryLabels[entry.kind] || 'Copia anterior') +
+      (entry.date ? '<br><small>' + esc(dateTimeText(entry.date)) + '</small>' : '') +
+      '</div><div class="actions"><button data-action="version-export" data-id="' + esc(entry.id) +
+      '">Exportar cifrada</button><button data-action="version-restore" data-id="' + esc(entry.id) +
+      '">Restaurar</button></div></div>').join('') : '<p>Todavía no hay versiones guardadas.</p>');
+}
+
+if (typeof document !== 'undefined') document.addEventListener('toggle', async event => {
+  const panel = event.target;
+  if (panel.id !== 'recovery-history' || !panel.open ||
+      typeof primaryRecoveryMode !== 'function' || primaryRecoveryMode(account) !== 'primary') return;
+  const owner = account, generation = sessionGeneration;
+  try {
+    const records = await refreshPrimaryRecoveryVersions(owner);
+    if (!ready || owner !== account || generation !== sessionGeneration ||
+        document.getElementById('recovery-history') !== panel || !panel.open) return;
+    const rows = document.getElementById('recovery-history-rows');
+    if (!rows) return;
+    visibleRecoverySelection = {owner, records};
+    rows.innerHTML = recoveryHistoryRows(records);
+  } catch {
+    const notice = document.getElementById('recovery-mirror-status');
+    if (owner === account && generation === sessionGeneration && notice)
+      notice.textContent = '⚠️ No se ha podido actualizar el historial. Se conservan las copias.';
+  }
+}, true);

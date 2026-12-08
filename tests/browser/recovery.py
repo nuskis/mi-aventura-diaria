@@ -90,6 +90,9 @@ with sync_playwright() as playwright:
     page.evaluate("""() => localStorage.setItem(KEY + '-recovery-ana@example.test', JSON.stringify({
       data: { ...fresh(), context: 'Copia anterior ficticia' }, revision: '2025-12-01T00:00:00.000Z'
     }))""")
+    page.evaluate("""() => localStorage.setItem(KEY + '-versions-ana@example.test', JSON.stringify([
+      {id:'daily:2025-12-01',kind:'daily',date:'2025-12-01T10:00:00Z',revision:'2025-12-01T10:00:00Z',data:fresh()}
+    ]))""")
     assert page.evaluate("typeof googleBlocks") == 'undefined'
     login('ana@example.test')
     assert len(calendar_retries) == 1
@@ -108,19 +111,32 @@ with sync_playwright() as playwright:
     expect(page.locator('#location')).to_contain_text('Valladolid')
     expect(page.locator('#syncstatus')).to_contain_text('Sincronizado')
     assert page.evaluate('window.fixtureWrites') == 1
-    assert page.evaluate("scheduleRecoveryMirror('ana@example.test')") is True
+    assert page.evaluate("primaryRecoveryMode('ana@example.test')") == 'primary'
     assert page.evaluate("""async () => {
-      const db = await openRecoveryMirror();
+      const owner = 'ana@example.test';
+      const records = await refreshPrimaryRecoveryVersions(owner);
+      return records.some(e => e.kind === 'previous') &&
+        records.some(e => e.kind === 'local') && records.some(e => e.kind === 'legacy') &&
+        localStorage.getItem(KEY + '-versions-' + owner) !== null;
+    }""")
+    # La copia antigua se retira solo después de comprobar el archivo exacto.
+    assert page.evaluate("""async () => {
+      const owner = 'ana@example.test', key = KEY + '-versions-' + owner;
+      const original = localStorage.getItem(key);
+      await retirePrimaryRecoveryOriginal(owner);
+      const db = await openPrimaryRecovery();
       try {
-        const copy = await readRecoveryMirror(db, 'ana@example.test');
-        return copy.versions === localStorage.getItem(KEY + '-versions-ana@example.test') &&
-          copy.legacy === localStorage.getItem(KEY + '-recovery-ana@example.test') &&
-          JSON.parse(copy.versions).some(entry => entry.kind === 'previous');
+        const archive = await readPrimaryArchive(db,owner);
+        return localStorage.getItem(key) === null && archive.retiredSource === original &&
+          localStorage.getItem(KEY + '-pending-' + owner) !== null &&
+          localStorage.getItem(KEY + '-recovery-' + owner) !== null;
       } finally { db.close(); }
     }""")
-    expect(page.locator('#recovery-mirror-status')).to_contain_text('verificada')
-    # Restauración a través de la interfaz real, leyendo la copia adicional.
-    page.get_by_role('button', name='Ver copia adicional').click()
+    # El archivo anterior permanece accesible y la recuperación usa el flujo real.
+    page.evaluate("render()")
+    page.get_by_text('Datos y copias de seguridad', exact=True).click()
+    page.get_by_text('Historial y recuperación', exact=True).click()
+    page.get_by_role('button', name='Ver archivo anterior').click()
     mirror = page.locator('#mirror-recovery-dialog')
     expect(mirror).to_be_visible()
     mirror.locator('.row').filter(has_text='Antes de importar').get_by_role('button', name='Restaurar', exact=True).click()
@@ -130,50 +146,55 @@ with sync_playwright() as playwright:
 
     page.locator('[data-action=logout-proxy]').click()
     login('bea@example.test')
+    expect(page.locator('#syncstatus')).not_to_contain_text('Guardando')
     open_history()
     expect(page.locator('.row').filter(has_text='Copia diaria')).to_be_visible()
     expect(page.locator('.row').filter(has_text='Cambios locales en conflicto')).to_have_count(0)
-    assert page.evaluate("scheduleRecoveryMirror('bea@example.test')") is True
     assert page.evaluate("""async () => {
-      const db = await openRecoveryMirror();
+      const db = await openPrimaryRecovery();
       try {
-        const ana = await readRecoveryMirror(db, 'ana@example.test');
-        const bea = await readRecoveryMirror(db, 'bea@example.test');
-        return !!ana.legacy && bea.legacy === null &&
-          !JSON.parse(bea.versions).some(entry => entry.kind === 'local') &&
-          (await readRecoveryMirror(db, 'unknown')) === undefined;
+        const ana = await readPrimaryArchive(db,'ana@example.test');
+        const bea = await readPrimaryArchive(db,'bea@example.test');
+        return !!ana.retiredSource && bea.legacy === null &&
+          !bea.versions.some(entry => entry.kind === 'local') &&
+          (await readPrimaryArchive(db,'unknown')) === undefined;
       } finally { db.close(); }
     }""")
+    # Una pestaña anterior puede volver a escribir el archivo original. Se incorpora
+    # su copia de seguridad sin sustituir el historial principal ni borrarla.
     assert page.evaluate("""async () => {
-      const owner = 'mirror-test', key = KEY + '-versions-' + owner;
-      const original = JSON.stringify([{id:'test',kind:'daily',data:fresh()}]);
-      localStorage.setItem(key, original);
-      if (!await scheduleRecoveryMirror(owner)) return false;
-      localStorage.setItem(key, '{invalid');
-      if (await scheduleRecoveryMirror(owner)) return false;
-      localStorage.removeItem(key);
-      if (await scheduleRecoveryMirror(owner)) return false;
-      const db = await openRecoveryMirror();
-      try { return (await readRecoveryMirror(db, owner)).versions === original; }
-      finally { db.close(); }
+      const owner = 'ana@example.test', key = KEY + '-versions-' + owner;
+      const old = [{id:'old-client',kind:'previous',date:new Date().toISOString(),data:fresh()}];
+      localStorage.setItem(key,JSON.stringify(old));
+      const records = await refreshPrimaryRecoveryVersions(owner);
+      return records.some(e=>e.id==='old-client') &&
+        localStorage.getItem(key) === JSON.stringify(old);
     }""")
-    # Reponer un original ausente sin sobrescribir uno existente.
+    # Una cuota local agotada no impide escribir el historial principal.
     assert page.evaluate("""async () => {
-      const owner = 'bea@example.test', key = KEY + '-versions-' + owner;
-      const original = localStorage.getItem(key);
-      localStorage.removeItem(key);
-      let blocked = false;
-      try { assertRecoveryOriginalWritable(owner); } catch { blocked = true; }
-      await prepareRecoveryOriginal(owner);
-      if (!blocked || localStorage.getItem(key) !== original) return false;
-      localStorage.setItem(key, '{corrupt');
-      await prepareRecoveryOriginal(owner);
-      let preserved = false;
-      try { storeVersions(owner, [{kind:'daily',data:fresh(),revision:'new'}]); }
-      catch { preserved = localStorage.getItem(key) === '{corrupt'; }
-      const copies = await mirrorRecoveryVersions(owner);
-      localStorage.setItem(key, original);
-      return preserved && copies.length > 0;
+      const owner='bea@example.test', key=KEY+'-versions-'+owner;
+      const original=Storage.prototype.setItem;
+      Storage.prototype.setItem=function(k,v){
+        if(k===key) throw Error('Cuota agotada');
+        return original.call(this,k,v);
+      };
+      try {
+        await storeVersions(owner,[{kind:'previous',data:fresh(),revision:'quota-test'}]);
+        const records=await refreshPrimaryRecoveryVersions(owner);
+        return records.some(e=>e.revision==='quota-test');
+      } finally { Storage.prototype.setItem=original; }
+    }""")
+    # Si una transacción falla, se conserva el historial principal existente.
+    assert page.evaluate("""async () => {
+      const owner='bea@example.test';
+      const before=JSON.stringify(await refreshPrimaryRecoveryVersions(owner));
+      const db=await openPrimaryRecovery();
+      let failed=false;
+      try {
+        await updatePrimaryArchive(db,owner,[{id:'invalid',kind:'daily',data:null}],undefined);
+      } catch { failed=true; }
+      finally { db.close(); }
+      return failed && before===JSON.stringify(await refreshPrimaryRecoveryVersions(owner));
     }""")
     # Ensayo aislado: no se conecta al almacenamiento real de la aplicación.
     pilot = (root / 'tests/browser/indexeddb-recovery-pilot.js').read_text()
