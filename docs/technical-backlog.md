@@ -334,3 +334,9 @@ si la plataforma existente permite resolver el cambio.
 - Reproducido con datos ficticios: una sesión en fase de colocación pendiente podía generar su misión de tres minutos en la hora actual, solapándose con una cita. Se reutiliza la búsqueda de huecos protegidos que ya empleaba la retirada de la caminadora, considerando agenda, misiones, descansos y reservas de atención de colada.
 - Si no cabe, la colocación se conserva pendiente sin hueco; una misión ya iniciada no se duplica. No se modifican objetivos de caminata, citas ni reglas de prioridad. La previsión de retirada se recalcula al iniciar la sesión real.
 - Cuatro pruebas específicas. Pendiente completar revisión del resto de solapamientos y recálculos redundantes; no constituye una garantía global de ausencia de conflictos.
+
+## Auditoría del motor: duración de la rutina de mañana (0.17.98)
+
+- Reproducido en una asignación aislada: si la rutina conservaba una duración reducida porque estaba previsto cambiar las sábanas, la restauración tardía del paso de hacer la cama podía alargar su horario hasta invadir una cita. Se recupera la duración completa antes de asignar horas y se conserva la reducción posterior cuando el cambio de sábanas cubre ese paso.
+- No se modifica la rutina iniciada ni se crean tareas adicionales. Se mantiene la reserva conservadora de duración completa hasta confirmar la cobertura; no se intenta recuperar automáticamente cada minuto liberado.
+- Tres pruebas de regresión específicas. Pendiente completar revisión de solapamientos y recálculos redundantes; no constituye una garantía global de ausencia de conflictos.
