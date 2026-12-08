@@ -1,0 +1,53 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import vm from 'node:vm';
+import { readFileSync } from 'node:fs';
+
+const date='2026-12-09';
+function scenario(training=false){
+  const box=vm.createContext({
+    s:{tasks:[],plans:{},mealPlanLength:1},
+    day:()=>date,datePlus:(d,n)=>new Date(Date.parse(d+'T12:00:00Z')+n*86400000).toISOString().slice(0,10),
+    dayPreferences:()=>({}),trainingExpected:()=>training,
+    shoppingProductKey:name=>name.toLowerCase(),esc:String,spanishDate:String,
+  });
+  for(const name of ['recipes','weekly-recipes','meal-plan','meal-schedule'])
+    vm.runInContext(readFileSync('js/'+name+'.js','utf8'),box);
+  return box;
+}
+const run=(box,code)=>JSON.parse(JSON.stringify(vm.runInContext(code,box)));
+test('Todas las recetas disponibles tienen cantidades y pasos visibles en la ficha diaria',()=>{
+  const box=scenario();
+  assert.equal(run(box,`Object.values(recipesByMoment).flat().every(r=>r[3].length>0 &&
+    r[3].every(([product,amount])=>product && typeof amount==='string' && amount.trim()) &&
+    r[4].length>0 && scheduledMealIngredients({mealRecipe:r[0]}).includes('<ol>') &&
+    scheduledMealIngredients({mealRecipe:r[0]}).includes('Preparación'))`),true);
+});
+test('Las opciones semanales conservan sus índices previos y las tostadas guardadas conservan su plato',()=>{
+  const box=scenario();
+  assert.deepEqual(run(box,'weeklyRecipes.map(e=>e.index)'),[4,4,4,4,4,5,5,2]);
+  assert.equal(run(box,'recipesByMoment.dinner[2][0]'),'Tostadas de salmón ahumado y queso fresco');
+  assert.equal(run(box,'recipesByMoment.dinner[2][3].some(([name])=>name==="Queso fresco de Burgos")'),true);
+  assert.equal(run(box,'recipesByMoment.dinner.at(-1)[0]'),'Tostadas de jamón serrano y salmón ahumado');
+});
+test('La selección automática prioriza las fichas de referencia y conserva elecciones expresas',()=>{
+  for(const training of [true,false]){
+    const box=scenario(training);
+    assert.equal(run(box,`proposedMealPlan()[0].meals.filter(m=>['before','after','breakfast','lunch','dinner'].includes(m.moment))
+      .every(m=>m.selected.recipe[5].startsWith('Referencia 1.0'))`),true);
+    vm.runInContext(`s.mealPlan={[day()]:{meals:{lunch:3,dinner:2}}}`,box);
+    assert.deepEqual(run(box,`proposedMealPlan()[0].meals.filter(m=>['lunch','dinner'].includes(m.moment)).map(m=>m.selected.index)`),[3,2]);
+  }
+});
+test('Las cantidades de referencia se muestran en la preparación y en la comida',()=>{
+  const box=scenario();
+  vm.runInContext(`s.tasks.push({id:'prep',mealPreparationFor:'meal'})`,box);
+  const title='Lubina con patatas y tomate';
+  const meal=run(box,`scheduledMealIngredients({mealRecipe:${JSON.stringify(title)}})`);
+  const preparation=run(box,`scheduledMealIngredients({taskId:'prep',name:${JSON.stringify('Preparar · '+title)}})`);
+  assert.equal(meal,preparation);
+  assert.match(meal,/Patatas · 300 g/);
+  assert.match(meal,/Preparación/);
+  assert.match(meal,/Yogur bífidus/);
+  assert.equal(run(box,`mealPlanMarkup(proposedMealPlan(),new Set()).includes('Preparación')`),true);
+});
