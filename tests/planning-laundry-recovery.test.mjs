@@ -46,3 +46,44 @@ test('Recuperación laboral conserva el límite de atención también en la seca
   vm.runInContext('recoverWorkGaps=()=>{}; recoverWorkPriority(plan,date,plan.start)',box);
   assert.equal(item.unscheduled,true);
 });
+
+test('Una misión recuperada no consume el único margen de atención de una lavadora prevista',()=>{
+  const {box,plan,item}=scenario(900,1030);
+  item.start=900;item.end=905;item.unscheduled=false;item.to=905;
+  const other={id:'other',taskId:'other',status:'pending',kind:'window',from:965,to:1030,duration:65,unscheduled:true};
+  box.s.tasks.push({id:'other',name:'Misión flexible',cat:'Casa',date});
+  plan.items.push(other);
+  vm.runInContext('fillIndexedAutoGaps(plan,date,plan.start)',box);
+  assert.equal(item.unscheduled,false);
+  assert.equal(other.unscheduled,true);
+});
+test('Una cita o tarea ya reservada que ocupa todo el margen deja el lavado sin hueco',()=>{
+  const {box,plan,item}=scenario(900,1030);
+  item.start=900;item.end=905;item.unscheduled=false;item.to=905;
+  const other={id:'other',taskId:'other',status:'pending',kind:'fixed',start:965,end:1030,duration:65,unscheduled:false};
+  box.s.tasks.push({id:'other',name:'Compromiso',cat:'Organización',date});
+  plan.items.push(other);
+  vm.runInContext('fillIndexedAutoGaps(plan,date,plan.start)',box);
+  assert.equal(item.unscheduled,true);
+  assert.equal(other.unscheduled,false);
+});
+test('El margen protegido admite otras tareas cortas si todavía queda tiempo para atender la colada',()=>{
+  const {box,plan,item}=scenario(900,1030);
+  item.start=900;item.end=905;item.unscheduled=false;item.to=905;
+  const other={id:'other',taskId:'other',status:'pending',kind:'window',from:965,to:1030,duration:20,unscheduled:true};
+  box.s.tasks.push({id:'other',name:'Misión flexible',cat:'Casa',date});
+  plan.items.push(other);
+  vm.runInContext('fillIndexedAutoGaps(plan,date,plan.start)',box);
+  assert.equal(item.unscheduled,false);
+  assert.equal(other.unscheduled,false);
+});
+test('El margen también queda protegido si el lavado se recupera durante el relleno',()=>{
+  const {box,plan,item}=scenario(900,1030);
+  item.to=905;
+  const other={id:'other',taskId:'other',status:'pending',kind:'window',from:965,to:1030,duration:65,unscheduled:true};
+  box.s.tasks.push({id:'other',name:'Misión flexible',cat:'Casa',date});
+  plan.items.push(other);
+  vm.runInContext('fillIndexedAutoGaps(plan,date,plan.start)',box);
+  assert.equal(item.unscheduled,false);
+  assert.equal(other.unscheduled,true);
+});
