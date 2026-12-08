@@ -27,8 +27,10 @@ function travelType(name) {
 
 function outingEligible(event) {
   if (event.busy === false || event.allDay || event.continues) return false;
-  const regular = event.type == null || event.type === 'default';
-  if (travelType(event.name)) return regular || event.type === 'fromGmail';
+  // Las reservas importadas desde Gmail también pueden exigir preparación y trayecto.
+  // El origen del evento no determina si se celebra presencialmente.
+  const regular = event.type == null || ['default', 'fromGmail'].includes(event.type);
+  if (travelType(event.name)) return regular;
   return regular && (event.outingEnd ?? event.end) - event.start < 720;
 }
 
