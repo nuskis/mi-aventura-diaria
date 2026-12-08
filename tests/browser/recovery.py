@@ -106,13 +106,14 @@ with sync_playwright() as playwright:
     expect(page.locator('#syncstatus')).to_contain_text('Sincronizado')
     assert page.evaluate('window.fixtureWrites') == 1
 
+    page.wait_for_function("!recoveryMirrorJobs.has(account) && recoveryMirrorStates.get(account) === 'verified'")
     page.locator('[data-action=logout-proxy]').click()
     login('bea@example.test')
     open_history()
     expect(page.locator('.row').filter(has_text='Copia diaria')).to_be_visible()
     expect(page.locator('.row').filter(has_text='Cambios locales en conflicto')).to_have_count(0)
     # La réplica real conserva los originales y sobrevive a una recarga.
-    page.wait_for_function("recoveryMirrorStates.get(account) === 'verified'")
+    page.wait_for_function("!recoveryMirrorJobs.has(account) && recoveryMirrorStates.get(account) === 'verified'")
     replica = page.evaluate("readRecoveryMirror('ana@example.test')")
     assert replica['history'] == page.evaluate("localStorage.getItem(KEY + '-versions-ana@example.test')")
     assert page.evaluate("readRecoveryMirror('unknown@example.test')") is None
