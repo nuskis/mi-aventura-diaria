@@ -1407,7 +1407,14 @@ document.addEventListener('click', async (e) => {
       try {
         if (!ready || busy || dirty || conflict) throw Error('Espera a que termine la sincronización');
         const owner = account, generation = sessionGeneration;
-        await retirePrimaryRecoveryOriginal(owner);
+        busy = true;
+        try { await retirePrimaryRecoveryOriginal(owner); }
+        finally {
+          if (owner === account && generation === sessionGeneration) {
+            busy = false;
+            if (dirty) flush();
+          }
+        }
         if (owner === account && generation === sessionGeneration) render();
       } catch (error) { alert('⚠️ ' + error.message); }
       return;
@@ -1436,7 +1443,7 @@ document.addEventListener('click', async (e) => {
       try {
         const version = a === 'export-encrypted' ? s :
           a === 'conflict-export' ? conflictedLocal?.data :
-            recoveryVersions(account).find((entry) => entry.id === id)?.data;
+            selectedVisibleRecoveryVersion(id);
         if (!version) return;
         if (a === 'version-restore') {
           if (confirm('¿Restaurar esta versión? El estado actual se conservará en el historial.')) {
