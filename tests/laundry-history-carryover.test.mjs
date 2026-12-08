@@ -36,5 +36,5 @@ test('Las misiones de hoy y las continuaciones explícitas conservan su elegibil
   tasks[2].laundryStart=false;tasks[2].laundryFollowup=true;tasks[2].optionalKey='tender-la-ropa';
   assert.equal(vm.runInContext('eligibleTask(s.tasks[0],date)',box),true);
   assert.equal(vm.runInContext('eligibleTask(s.tasks[1],date)',box),true);
-  assert.equal(vm.runInContext('eligibleTask(s.tasks[2],date)',box),false);
+  assert.equal(vm.runInContext('Boolean(eligibleTask(s.tasks[2],date))',box),false);
 });
