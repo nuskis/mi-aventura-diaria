@@ -16,7 +16,7 @@ async () => {
     const tx = db.transaction('versions', 'readwrite');
     tx.oncomplete = () => resolve(true);
     tx.onabort = () => abort ? resolve(false) : reject(tx.error);
-    tx.onerror = () => reject(tx.error);
+    tx.onerror = () => { if (!abort) reject(tx.error || Error('Error de transacción')); };
     tx.objectStore('versions').put(records, owner);
     if (abort) tx.abort();
   });
