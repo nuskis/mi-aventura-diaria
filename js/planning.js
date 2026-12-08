@@ -363,6 +363,9 @@ function protectedWorkGap(plan, date, start, end) {
 }
 function fillAutoGaps(p, d, start) {
   if (d < day()) return;
+  return withOpportunityHistory(d, () => fillIndexedAutoGaps(p, d, start));
+}
+function fillIndexedAutoGaps(p, d, start) {
   let cursor = Math.max(p.start, start, d === day() ? nowMinutes() : 0),
     priorities = dayPreferences(d).priorities,
     used = new Set(),
@@ -427,8 +430,8 @@ function fillAutoGaps(p, d, start) {
         continue;
       }
       let candidates = optionalChoices(d, null, b - n, n, false, p).filter(
-          (x) => !used.has(x[0]) && !s.autoGapDismissed?.[d]?.includes(x[0]) && domesticExtraFits(x, d, p)
-        ),
+          (x) => !used.has(x[0]) && !s.autoGapDismissed?.[d]?.includes(x[0])
+        ).filter(domesticAllowanceFilter(d, p)),
         choices = candidates.filter(
           (x) =>
             x[4] !== 'conditional' &&
