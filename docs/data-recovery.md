@@ -134,3 +134,9 @@ locales. Con las políticas del esquema de prueba, cada cuenta solo leyó
 sus datos, una actualización cruzada no modificó ninguna fila y la
 restauración posterior al conflicto solo se aplicó a su propietaria.
 La prueba no ejecutó operaciones en el proyecto alojado.
+
+## Ensayo de IndexedDB y protección de la copia pendiente (0.17.85)
+
+Se evita reescribir todo el historial si la revisión diaria confirmada es idéntica o anterior a la ya conservada. Un fallo de la copia pendiente permanece visible incluso si la nube confirma el guardado; no debe confundirse una confirmación remota con una copia local válida.
+
+El ensayo aislado de IndexedDB usa transacciones por cuenta, importa copias ficticias desde localStorage, comprueba su lectura y simula una transacción abortada. No retira las copias originales ni activa IndexedDB en producción. La migración real requiere verificar convivencia con pestañas antiguas, cuota, fallos de apertura y restauraciones antes de cambiar el almacenamiento. No se modifica la retención de siete diarias y cuatro de seguridad.
