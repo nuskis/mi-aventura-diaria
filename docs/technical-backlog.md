@@ -340,3 +340,9 @@ si la plataforma existente permite resolver el cambio.
 - Reproducido en una asignación aislada: si la rutina conservaba una duración reducida porque estaba previsto cambiar las sábanas, la restauración tardía del paso de hacer la cama podía alargar su horario hasta invadir una cita. Se recupera la duración completa antes de asignar horas y se conserva la reducción posterior cuando el cambio de sábanas cubre ese paso.
 - No se modifica la rutina iniciada ni se crean tareas adicionales. Se mantiene la reserva conservadora de duración completa hasta confirmar la cobertura; no se intenta recuperar automáticamente cada minuto liberado.
 - Tres pruebas de regresión específicas. Pendiente completar revisión de solapamientos y recálculos redundantes; no constituye una garantía global de ausencia de conflictos.
+
+## Auditoría de rendimiento: consultas de prioridad (0.17.99)
+
+- Se calcula una prioridad por misión en cada ordenación y se reutiliza el índice temporal por ID dentro de cada asignación. Se mantienen los desempates por categoría y el orden estable; los índices no se guardan ni se reutilizan entre replanificaciones.
+- Tres pruebas de regresión específicas: igualdad de orden, una consulta por misión y actualización de prioridades entre ordenaciones. Comparación sintética aislada de 20 asignaciones con 1.800 misiones históricas y 80 actividades: 8.836 ms antes y 883 ms después, con entradas de horario idénticas. No representa una medición de extremo a extremo en un móvil.
+- Pendiente auditar las asignaciones repetidas del ajuste de pausas laborales y la sincronización/renderizado tras completar acciones. No se eliminan recálculos que puedan cambiar dependencias o recetas.
