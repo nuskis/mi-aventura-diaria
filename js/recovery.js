@@ -22,6 +22,9 @@ function listVersions(owner) {
 // creadas al importar, restaurar o resolver un conflicto.
 function storeVersions(owner, entries) {
   if (!owner || entries.some(({ data }) => !valid(data))) throw Error('Copia incompatible');
+  const mode = typeof primaryRecoveryMode === 'function' ? primaryRecoveryMode(owner) : null;
+  if (mode === 'primary') return persistPrimaryRecoveryVersions(owner, entries);
+  if (mode === 'blocked') throw Error('No se pudo abrir el historial principal');
   if (typeof assertRecoveryOriginalWritable === 'function') assertRecoveryOriginalWritable(owner);
   const current = listVersions(owner);
   let changed = false;
@@ -47,6 +50,8 @@ function storeVersions(owner, entries) {
 }
 
 function recoveryVersions(owner) {
+  const mode = typeof primaryRecoveryMode === 'function' ? primaryRecoveryMode(owner) : null;
+  if (mode === 'primary') return cachedPrimaryRecoveryVersions(owner);
   const versions = listVersions(owner);
   const old = JSON.parse(localStorage.getItem(KEY + '-recovery-' + owner) || 'null');
   if (old && valid(old.data)) versions.push({ id: 'legacy', kind: 'legacy', ...old });
@@ -60,9 +65,15 @@ function recoveryPanel() {
   } catch {
     return '<p>⚠️ No se pudo leer el historial local.</p>' + recoveryMirrorButton();
   }
+  const mode = typeof primaryRecoveryMode === 'function' ? primaryRecoveryMode(account) : null;
+  const notice = mode === 'primary' || mode === 'blocked' ? primaryRecoveryNotice(account) :
+    typeof recoveryMirrorMessage === 'function' ? recoveryMirrorMessage(account) : '⚠️ Copia adicional no disponible.';
+  let canRetire = false;
+  try { canRetire = mode === 'primary' && localStorage.getItem(KEY + '-versions-' + account) !== null; } catch {}
   return '<details class="fold"><summary>Historial y recuperación</summary><div class="fold-body">' +
     '<p>Se guardan hasta siete días con sincronización confirmada y cuatro copias de seguridad en este navegador. Las copias locales incluyen tus datos privados sin cifrar.</p>' +
-    '<small id="recovery-mirror-status">' + esc(typeof recoveryMirrorMessage === 'function' ? recoveryMirrorMessage(account) : '⚠️ Copia adicional no disponible. Se conserva el sistema original.') + '</small>' + recoveryMirrorButton() +
+    '<small id="recovery-mirror-status">' + esc(notice) + '</small>' + recoveryMirrorButton() +
+    (canRetire ? '<div class="actions"><button data-action="retire-history">Liberar espacio del historial antiguo</button></div>' : '') +
     (records.length ? records.map((entry) =>
       '<div class="row"><div class="grow">' + esc(recoveryLabels[entry.kind] || 'Copia anterior') +
       (entry.date ? '<br><small>' + esc(dateTimeText(entry.date)) + '</small>' : '') +
@@ -144,17 +155,19 @@ let mirrorRecoverySelection = null;
 
 function recoveryMirrorButton() {
   return typeof mirrorRecoveryVersions === 'function'
-    ? '<div class="actions"><button data-action="mirror-history">Ver copia adicional</button></div>' : '';
+    ? '<div class="actions"><button data-action="mirror-history">' +
+      (typeof primaryRecoveryMode === 'function' && primaryRecoveryMode(account) === 'primary' ? 'Ver archivo anterior' : 'Ver copia adicional') + '</button></div>' : '';
 }
 
 async function openMirrorRecoveryHistory() {
   const owner = account;
   const generation = sessionGeneration;
   if (!ready || !owner) return;
-  const records = await mirrorRecoveryVersions(owner);
+  const records = typeof primaryRecoveryMode === 'function' && primaryRecoveryMode(owner) === 'primary'
+    ? await previousPrimaryRecoveryVersions(owner) : await mirrorRecoveryVersions(owner);
   if (!ready || account !== owner || generation !== sessionGeneration) return;
   mirrorRecoverySelection = { owner, generation, records };
-  recoveryDialog('mirror-recovery-dialog', '<h2>Copia adicional del navegador</h2>' +
+  recoveryDialog('mirror-recovery-dialog', '<h2>Copia anterior del navegador</h2>' +
     '<p>Se lee desde IndexedDB. Restaurar conserva primero el estado actual y requiere una sincronización sin conflictos.</p>' +
     (records.length ? records.map((entry, index) =>
       '<div class="row"><div class="grow">' + esc(recoveryLabels[entry.kind] || 'Copia anterior') +
