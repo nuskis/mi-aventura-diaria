@@ -80,10 +80,20 @@ test('El margen protegido admite otras tareas cortas si todavía queda tiempo pa
 test('El margen también queda protegido si el lavado se recupera durante el relleno',()=>{
   const {box,plan,item}=scenario(900,1030);
   item.to=905;
+  box.s.tasks[0].priority=true;
   const other={id:'other',taskId:'other',status:'pending',kind:'window',from:965,to:1030,duration:65,unscheduled:true};
   box.s.tasks.push({id:'other',name:'Misión flexible',cat:'Casa',date});
   plan.items.push(other);
   vm.runInContext('fillIndexedAutoGaps(plan,date,plan.start)',box);
   assert.equal(item.unscheduled,false);
   assert.equal(other.unscheduled,true);
+});
+
+test('Una propuesta automática no llena el único margen de atención',()=>{
+  const {box,plan,item}=scenario(900,1030,[{start:905,end:965}]);
+  item.start=900;item.end=905;item.unscheduled=false;item.to=905;
+  box.optionalChoices=()=>[['long-task','Actividad larga','Hobbies',65,'optional',0]];
+  vm.runInContext('fillIndexedAutoGaps(plan,date,plan.start)',box);
+  assert.equal(item.unscheduled,false);
+  assert.equal(plan.items.length,1);
 });
