@@ -285,8 +285,15 @@ test('Domestic extras count scheduled and completed chores but not essential car
   const chore=['salon-clean-lights','Lámparas','Casa',10,'periodic',90];
   const litter=['cambiar-la-arena-completamente','Arena','Casa',25,'periodic',3];
   const state={tasks:[{id:'one',optionalKey:chore[0]},{id:'pet',optionalKey:litter[0]}]};
-  const fits=loadFunction('js/activities.js','domesticExtraFits',{s:state,discretionaryDomestic:discretionary,
-    baseActivityCatalog:()=>[chore,litter],domesticDailyAllowance:()=>15,pauseMinutes:()=>0});
+  const used=loadFunction('js/activities.js','domesticUsedMinutes',{s:state,discretionaryDomestic:discretionary,
+    baseActivityCatalog:()=>[chore,litter],pauseMinutes:()=>0});
+  const box=vm.createContext({s:state,discretionaryDomestic:discretionary,domesticUsedMinutes:used,domesticDailyAllowance:()=>15});
+  vm.runInContext(readFileSync('js/activities.js','utf8'),box);
+  // El catálogo sintético contiene únicamente las actividades de este escenario.
+  box.baseActivityCatalog=()=>[chore,litter];
+  box.domesticUsedMinutes=used;
+  box.domesticDailyAllowance=()=>15;
+  const fits=(...args)=>box.domesticExtraFits(...args);
   const plan={items:[{taskId:'one',status:'done',duration:10,start:100,end:110},{taskId:'pet',status:'pending',duration:25}]};
   assert.equal(fits(chore,'2026-12-07',plan),false);
   assert.equal(fits(litter,'2026-12-07',plan),true);
