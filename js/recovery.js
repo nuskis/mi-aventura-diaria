@@ -10,6 +10,106 @@ const recoveryLabels = {
   legacy: 'Antes de importar',
 };
 
+// Primera fase: réplica adicional, sin retirar las copias originales ni cambiar su lectura.
+const recoveryMirrorJobs = new Map();
+const recoveryMirrorStates = new Map();
+function openRecoveryMirror() {
+  return new Promise((resolve, reject) => {
+    const request = indexedDB.open(KEY + '-recovery-mirror', 1);
+    request.onupgradeneeded = () => request.result.createObjectStore('accounts');
+    request.onblocked = () => reject(Error('Almacenamiento adicional bloqueado'));
+    request.onerror = () => reject(request.error || Error('No se pudo abrir IndexedDB'));
+    request.onsuccess = () => {
+      const db = request.result;
+      db.onversionchange = () => db.close();
+      resolve(db);
+    };
+  });
+}
+function validateMirrorSource(raw, history) {
+  const value = JSON.parse(raw);
+  if (history ? !Array.isArray(value) || value.some(entry => !entry || !valid(entry.data))
+    : !value || !valid(value.data)) throw Error('Copia original incompatible');
+}
+// Lee el original dentro de la transacción para que una réplica tardía no use
+// una instantánea capturada antes de otra escritura en esta u otra pestaña.
+async function mirrorRecoveryVersions(owner) {
+  if (!owner || typeof indexedDB === 'undefined') return false;
+  const db = await openRecoveryMirror();
+  try {
+    return await new Promise((resolve, reject) => {
+      const tx = db.transaction('accounts', 'readwrite');
+      const store = tx.objectStore('accounts');
+      const request = store.get(owner);
+      let verified = false, failure;
+      tx.oncomplete = () => resolve(verified);
+      tx.onabort = () => reject(failure || tx.error || Error('Réplica cancelada'));
+      tx.onerror = () => reject(tx.error || Error('Error de almacenamiento adicional'));
+      request.onsuccess = () => {
+        try {
+          const previous = request.result || {};
+          const next = { ...previous };
+          for (const [field, suffix] of [['history', '-versions-'], ['legacy', '-recovery-']]) {
+            const raw = localStorage.getItem(KEY + suffix + owner);
+            // Una ausencia del original nunca borra una réplica existente.
+            if (raw === null || raw === previous[field]) continue;
+            validateMirrorSource(raw, field === 'history');
+            next[field] = raw;
+          }
+          if (next.history === previous.history && next.legacy === previous.legacy) {
+            verified = !!(previous.history || previous.legacy);
+            return;
+          }
+          next.verifiedAt = new Date().toISOString();
+          store.put(next, owner);
+          const check = store.get(owner);
+          check.onsuccess = () => {
+            if (check.result?.history !== next.history || check.result?.legacy !== next.legacy) {
+              failure = Error('La verificación de la réplica no coincide');
+              tx.abort();
+            } else verified = true;
+          };
+        } catch (error) {
+          failure = error;
+          tx.abort();
+        }
+      };
+    });
+  } finally { db.close(); }
+}
+async function readRecoveryMirror(owner) {
+  if (!owner || typeof indexedDB === 'undefined') return undefined;
+  const db = await openRecoveryMirror();
+  try {
+    return await new Promise((resolve, reject) => {
+      const tx = db.transaction('accounts', 'readonly');
+      const request = tx.objectStore('accounts').get(owner);
+      tx.oncomplete = () => resolve(request.result);
+      tx.onabort = () => reject(tx.error || Error('Lectura cancelada'));
+      tx.onerror = () => reject(tx.error || Error('No se pudo leer la réplica'));
+    });
+  } finally { db.close(); }
+}
+function queueRecoveryMirror(owner) {
+  if (!owner || typeof indexedDB === 'undefined') return;
+  const current = recoveryMirrorJobs.get(owner);
+  if (current) { current.again = true; return; }
+  const job = { again: false };
+  recoveryMirrorJobs.set(owner, job);
+  const run = async () => {
+    do {
+      job.again = false;
+      try {
+        recoveryMirrorStates.set(owner, await mirrorRecoveryVersions(owner) ? 'verified' : 'empty');
+      } catch {
+        recoveryMirrorStates.set(owner, 'failed');
+      }
+    } while (job.again);
+    recoveryMirrorJobs.delete(owner);
+  };
+  run();
+}
+
 function listVersions(owner) {
   if (!owner) return [];
   const records = JSON.parse(localStorage.getItem(KEY + '-versions-' + owner) || '[]');
@@ -41,6 +141,7 @@ function storeVersions(owner, entries) {
   const retained = current.filter((entry) => entry.kind === 'daily').slice(0, dailyVersions)
     .concat(current.filter((entry) => entry.kind !== 'daily').slice(0, safetyVersions));
   localStorage.setItem(KEY + '-versions-' + owner, JSON.stringify(retained));
+  queueRecoveryMirror(owner);
 }
 
 function recoveryVersions(owner) {
@@ -59,6 +160,8 @@ function recoveryPanel() {
   }
   return '<details class="fold"><summary>Historial y recuperación</summary><div class="fold-body">' +
     '<p>Se guardan hasta siete días con sincronización confirmada y cuatro copias de seguridad en este navegador. Las copias locales incluyen tus datos privados sin cifrar.</p>' +
+    (recoveryMirrorStates.get(account) === 'verified' ? '<small>Copia adicional local verificada (IndexedDB).</small>' :
+      recoveryMirrorStates.get(account) === 'failed' ? '<small>⚠️ No se pudo actualizar la copia adicional. Se conserva el almacenamiento original.</small>' : '') +
     (records.length ? records.map((entry) =>
       '<div class="row"><div class="grow">' + esc(recoveryLabels[entry.kind] || 'Copia anterior') +
       (entry.date ? '<br><small>' + esc(dateTimeText(entry.date)) + '</small>' : '') +
