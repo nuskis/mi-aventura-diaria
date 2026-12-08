@@ -78,8 +78,11 @@ function proposedMealPlan() {
         }
         return value;
       };
+      const ordinary = options.filter(({ index }) => !weeklyRecipeEntry(moment, index));
+      const reference = ordinary.filter(({recipe}) => recipe[5]?.startsWith('Referencia 1.0'));
+      const automatic = reference.length ? reference : ordinary;
       const selected = manual ?? (pairedAfter ? options.find(({ index }) => index === 0) : undefined) ??
-        options.filter(({ index }) => !weeklyRecipeEntry(moment, index))
+        automatic
           .map((option) => ({ option, score: score(option) }))
           .sort((a, b) => b.score - a.score)[0]?.option;
       if (selected) {
