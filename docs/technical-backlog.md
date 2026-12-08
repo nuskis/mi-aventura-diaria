@@ -310,3 +310,9 @@ si la plataforma existente permite resolver el cambio.
 - Reproducido con datos ficticios: una lavadora pendiente descartada al asignar la jornada por falta de tiempo posterior de atención podía volver a aparecer al rellenar huecos, incluso si terminaba después del fin del día. La recuperación de prioridades laborales tampoco comprobaba esa condición.
 - Se reutiliza la comprobación de disponibilidad posterior de la colada en las tres fases de asignación. Se mantienen los ciclos y duraciones actuales; no se añade ninguna acción. La comprobación no constituye una reserva futura de atención, por lo que queda pendiente auditar la interacción con actividades añadidas posteriormente.
 - Pruebas de fin de jornada, compromiso posterior, hueco válido y secadora. Pendiente continuar la revisión de dependencias y prioridades y simulaciones de varias jornadas.
+
+## Auditoría del motor: protección de atención de colada (0.17.93)
+
+- Reproducido: la asignación de una lavadora podía comprobar correctamente su atención posterior y después perder ese hueco al colocar otras misiones. Ahora se reserva provisionalmente un intervalo de atención mediante el mismo cálculo existente, sin crear otra misión ni persistir la reserva. Se protege en asignación, recuperación laboral y relleno de huecos, incluso al recuperar una lavadora pendiente dentro del relleno.
+- La validación final deja sin hueco la lavadora pendiente si los compromisos o reservas posteriores hacen imposible atenderla. No modifica una lavadora ya iniciada, completada o aplazada ni los ciclos de secado. Se conserva la prioridad existente y la siguiente fase se genera a partir del final real del lavado.
+- Limitación: la reserva es interna y provisional; no es una cita fija ni garantiza los tiempos físicos de la máquina. No se altera la comprobación manual al iniciar el lavado. Pendiente verificar simulaciones y comportamiento ante retrasos y cambios de disponibilidad.
