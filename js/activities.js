@@ -42,25 +42,36 @@ function completedActivityMinutes(task, item) {
     .reduce((sum, [a, b]) => sum + b - a, 0);
   return records.reduce((sum, record) => sum + record.elapsed, finalMinutes);
 }
-function learnedActivityMinutes(key, base, d) {
+// Recorre los treinta días una sola vez para todas las actividades del catálogo.
+function learnedActivitySamples(d) {
   const ctx = dayPreferences(d).context;
-  const tasks = new Map(s.tasks.filter(t => t.optionalKey === key && t.done &&
+  const tasks = new Map(s.tasks.filter(t => t.optionalKey && t.done &&
     t.optionalContext === ctx).map(t => [t.id, t]));
+  const samples = new Map();
+  if (!tasks.size) return samples;
   const seen = new Set();
-  const samples = Object.entries(s.plans || {})
+  const plans = Object.entries(s.plans || {})
     .filter(([date]) => date < d)
     .sort(([a], [b]) => b.localeCompare(a))
-    .slice(0, 30)
-    .flatMap(([date, plan]) => plan.items.flatMap(item => {
+    .slice(0, 30);
+  for (const [date, plan] of plans) {
+    for (const item of plan.items) {
       const task = tasks.get(item.taskId);
-      if (!task || seen.has(task.id) || item.status !== 'done' || task.doneDate !== date) return [];
+      if (!task || seen.has(task.id) || item.status !== 'done' || task.doneDate !== date) continue;
       seen.add(task.id);
       const minutes = completedActivityMinutes(task, item);
-      return minutes === null ? [] : [minutes];
-    }));
-  return learnedStepMinutes(samples, base);
+      if (minutes === null) continue;
+      if (!samples.has(task.optionalKey)) samples.set(task.optionalKey, []);
+      samples.get(task.optionalKey).push(minutes);
+    }
+  }
+  return samples;
+}
+function learnedActivityMinutes(key, base, d, samples = learnedActivitySamples(d)) {
+  return learnedStepMinutes(samples.get(key) || [], base);
 }
 function activityCatalog(d = day()) {
+  let samples;
   return baseActivityCatalog().map((x) => {
     let p = s.activityPrefs?.[x[0]],
       base = p?.mins ?? x[3],
@@ -69,7 +80,7 @@ function activityCatalog(d = day()) {
         x[2] === 'Casa' &&
         x[4] !== 'conditional' &&
         !/lavadora|tender-la-ropa|recoger-la-ropa-seca|animales|arenero|comederos/.test(x[0])
-          ? learnedActivityMinutes(x[0], base, d)
+          ? learnedActivityMinutes(x[0], base, d, samples ??= learnedActivitySamples(d))
           : base;
     if(x[0]==='cambiar-las-sabanas' && mattressDue(d)) mins+=10;
     return [x[0], x[1], x[2], mins, x[4], p?.freq ?? (x[0]==='revisar-el-estado-de-las-plantas' && typeof plantReviewFrequency==='function'?plantReviewFrequency(d):x[5])];
@@ -81,6 +92,9 @@ function cycleBound(x) {
   );
 }
 function optionalChoices(d, cat, mins, n = d === day() ? nowMinutes() : 0, ignoreTime = false, planningSlot = null) {
+  return withOpportunityHistory(d, () => selectOptionalChoices(d, cat, mins, n, ignoreTime, planningSlot));
+}
+function selectOptionalChoices(d, cat, mins, n, ignoreTime, planningSlot) {
   let l = dayPreferences(d);
   const catalog = activityCatalog(d);
   return rankOpportunities(
@@ -132,8 +146,7 @@ function domesticDailyAllowance(date) {
     allowance = Math.min(allowance,45);
   return allowance;
 }
-function domesticExtraFits(activity, date, plan) {
-  if (!discretionaryDomestic(activity)) return true;
+function domesticUsedMinutes(plan) {
   const catalog = baseActivityCatalog();
   const used = (plan?.items || []).reduce((total, item) => {
     if (item.status === 'skipped' || (item.unscheduled && item.status !== 'done')) return total;
@@ -144,7 +157,16 @@ function domesticExtraFits(activity, date, plan) {
       !item.resolvedWithoutTime ? Math.max(0,item.end-item.start-pauseMinutes(item.actualPauses,item.start,item.end)) : item.duration;
     return total + Math.max(0,Number(actual) || 0);
   },0);
-  return used + activity[3] <= domesticDailyAllowance(date);
+  return used;
+}
+// El presupuesto de una tanda de candidatos es común; se recalcula al cambiar el plan.
+function domesticAllowanceFilter(date, plan) {
+  let remaining;
+  return activity => !discretionaryDomestic(activity) ||
+    activity[3] <= (remaining ??= domesticDailyAllowance(date) - domesticUsedMinutes(plan));
+}
+function domesticExtraFits(activity, date, plan) {
+  return domesticAllowanceFilter(date, plan)(activity);
 }
 function gapSuggestion(d, a, b, used) {
   let n = d === day() ? Math.max(a, nowMinutes()) : a;
@@ -152,7 +174,8 @@ function gapSuggestion(d, a, b, used) {
   n = protectedWorkGap(s.plans?.[d], d, n, b);
   let mins = b - n;
   if (mins < 5 || d < day() || s.gapRest?.[d] >= b) return null;
-  let choices = optionalChoices(d, null, mins, n).filter((x) => !used.has(x[0]) && domesticExtraFits(x, d, s.plans?.[d]));
+  let choices = optionalChoices(d, null, mins, n).filter((x) => !used.has(x[0]))
+    .filter(domesticAllowanceFilter(d, s.plans?.[d]));
   let groups = new Set([...used].map((k) => baseActivityCatalog().find((x) => x[0] === k)?.[2]));
   let key = d + ':' + a + ':' + b,
     skip = s.gapAlternatives?.[key] || [];
