@@ -352,3 +352,9 @@ si la plataforma existente permite resolver el cambio.
 - Se reutiliza la propuesta de menú calculada tras asignar horarios en lugar de volver a generarla inmediatamente para sincronizar las recetas o resolver la falta de hueco del gimnasio. Si la segunda asignación cambia la disponibilidad del gimnasio, se genera la nueva propuesta. No se guarda caché entre asignaciones ni se cambia el menú nutricional.
 - Cinco pruebas específicas de consultas, transición de entreno a descanso, ausencia de gimnasio y propuesta ausente. Se conservan las asignaciones necesarias para dependencias. Pendiente CI completo y medición en dispositivo real.
 - Queda pendiente evaluar el ajuste repetido de pausas laborales y la interacción entre renderizado, guardado y replanificación de pasos intermedios; no se omiten asignaciones sin comprobar su equivalencia.
+
+## Auditoría de rendimiento: previsión de trabajo tras ajuste de pausas (0.17.101)
+
+- Se reutiliza el déficit laboral calculado en la última asignación de pausas. Si ya se cumple el objetivo, no se vuelven a consultar los minutos previstos ni se intenta recuperar huecos innecesarios. Si falta tiempo, se conserva la recuperación y se verifica de nuevo después de modificar el horario. Se reutilizan las referencias de las tareas de trabajo durante el ajuste.
+- Se mantienen todas las opciones originales de pausas y sus límites, incluyendo la asignación sin bloques laborales. No se eliminan replanificaciones cuya equivalencia no está demostrada. Cinco pruebas específicas de ajuste, déficit, ausencia de bloques, microdescansos y consultas. Pendiente CI completo y medición real.
+- Pendiente revisar pasos intermedios de ejecución, guardado y renderizado, y simulaciones largas.
