@@ -304,3 +304,9 @@ si la plataforma existente permite resolver el cambio.
 - Reproducido con datos ficticios: aplazar la preparación de una comida no retrasaba el bloque porque solo se comprobaba el aplazamiento de la comida. La segunda búsqueda también podía perder el límite de inicio del trabajo y retrasar innecesariamente la preparación respecto a la franja de la comida.
 - La asignación conserva el límite original de inicio y los aplazamientos de ambas fases, busca un hueco contiguo sin solapar reservas y deja ambas fases pendientes si no caben. La recolocación de gimnasio y alimentación conserva los aplazamientos. Sin cambios en prioridades base ni datos existentes.
 - Pendiente ampliar la auditoría a las fases de recuperación de huecos, conflictos entre compromisos, dependencias de mantenimiento y comportamiento con varias jornadas simuladas.
+
+## Auditoría del motor: recuperación de huecos (0.17.92)
+
+- Reproducido con datos ficticios: una lavadora pendiente descartada al asignar la jornada por falta de tiempo posterior de atención podía volver a aparecer al rellenar huecos, incluso si terminaba después del fin del día. La recuperación de prioridades laborales tampoco comprobaba esa condición.
+- Se reutiliza la comprobación de disponibilidad posterior de la colada en las tres fases de asignación. Se mantienen los ciclos y duraciones actuales; no se añade ninguna acción. La comprobación no constituye una reserva futura de atención, por lo que queda pendiente auditar la interacción con actividades añadidas posteriormente.
+- Pruebas de fin de jornada, compromiso posterior, hueco válido y secadora. Pendiente continuar la revisión de dependencias y prioridades y simulaciones de varias jornadas.
