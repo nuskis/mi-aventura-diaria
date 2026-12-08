@@ -1402,6 +1402,23 @@ document.addEventListener('click', async (e) => {
     case 'conflict-cloud':
       await resolveWithCloud();
       return;
+    case 'mirror-history':
+      try { await openMirrorRecoveryHistory(); }
+      catch (error) { alert('⚠️ ' + error.message); }
+      return;
+    case 'mirror-export':
+    case 'mirror-restore': {
+      try {
+        const version = selectedMirrorRecoveryVersion(id);
+        if (a === 'mirror-restore') {
+          if (confirm('¿Restaurar esta copia adicional? El estado actual se conservará en el historial.')) {
+            restoreVersion(version);
+            document.getElementById('mirror-recovery-dialog')?.close();
+          }
+        } else await exportEncryptedVersion(version);
+      } catch (error) { alert('⚠️ ' + error.message); }
+      return;
+    }
     case 'conflict-export':
     case 'version-export':
     case 'version-restore':
