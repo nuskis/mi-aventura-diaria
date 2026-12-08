@@ -693,7 +693,7 @@ const recipesByMoment = {
       "Referencia 1.0; reparte el aceite entre cocción y tostadas sin superar la cantidad indicada."
     ],
     [
-      "Tostadas de salmón ahumado y queso fresco",
+      "Tostadas de jamón serrano y salmón ahumado",
       "both",
       8,
       [
@@ -724,7 +724,7 @@ const recipesByMoment = {
         "Coloca 60 g de jamón serrano en una mitad y 60 g de salmón en la otra.",
         "Sirve con el yogur de postre."
       ],
-      "Referencia 1.0: dos mitades, una de jamón y otra de salmón. El queso del nombre antiguo no figura en esta versión."
+      "Referencia 1.0: dos mitades, una de jamón y otra de salmón."
     ],
     [
       "Ensalada templada de lentejas y tomate",
@@ -757,6 +757,23 @@ const recipesByMoment = {
     ]
   ]
 };
+
+// Se registra después de las recetas semanales para conservar las elecciones por índice.
+function appendReferenceRecipes() {
+  recipesByMoment.lunch.push(['Ensalada mixta con pollo y arroz basmati', 'rest', 20,
+    [['Lechuga','Al gusto (50 g orientativos)'],['Tomate','1 unidad orientativa'],['Cebolla','¼ unidad orientativa'],
+      ['Aceitunas negras','30 g'],['Pechuga de pollo','200 g'],['Vasitos de arroz','125 g precocinado'],
+      ['Aceite de oliva virgen extra','Al gusto'],['Vinagre','Al gusto'],['Yogur bífidus','1 unidad 0 %']],
+    ['Lava y corta la lechuga, el tomate y la cebolla. Añade 30 g de aceitunas.',
+      'Aliña la ensalada con aceite y/o vinagre al gusto.',
+      'Sazona los 200 g de pollo y hazlos a la plancha hasta que estén completamente cocinados.',
+      'Calienta el vasito de arroz según el envase y sirve con el pollo. Toma el yogur de postre.'],
+    'Referencia 1.0. Puede usarse pavo en igual cantidad. Las verduras y el aceite del aliño no están cuantificados en el plan.']);
+}
+function findRecipeByTitle(title) {
+  const aliases = {'Tostadas de salmón ahumado y queso fresco':'Tostadas de jamón serrano y salmón ahumado'};
+  return Object.values(recipesByMoment).flat().find(recipe => recipe[0] === (aliases[title] || title));
+}
 
 // La misma ficha se consulta desde Hoy, Agenda y el menú, sin duplicar datos.
 function recipeDetails(recipe, className = 'meal-ingredients', summary = 'Ingredientes y preparación') {
