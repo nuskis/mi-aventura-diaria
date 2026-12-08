@@ -328,3 +328,9 @@ si la plataforma existente permite resolver el cambio.
 - Reproducido con datos ficticios: una rutina de mañana que era predecesora de una continuación pasaba de prioridad 100 a 92, por debajo de un desayuno y una misión manual prioritaria; podía quedar sin hueco. La elevación de una predecesora ordinaria ahora conserva como mínimo su prioridad base.
 - Se mantiene la secuencia de entrenamiento, ducha, desayuno posterior y cepillado aunque se marque una fase como prioritaria o se utilice como condición de una continuación. Estas fases ya preceden al trabajo automático; no se cambia su orden funcional.
 - Tres pruebas de regresión específicas. Pendiente completar revisión de solapamientos, recálculos redundantes y simulaciones.
+
+## Auditoría del motor: solapamientos de caminadora (0.17.97)
+
+- Reproducido con datos ficticios: una sesión en fase de colocación pendiente podía generar su misión de tres minutos en la hora actual, solapándose con una cita. Se reutiliza la búsqueda de huecos protegidos que ya empleaba la retirada de la caminadora, considerando agenda, misiones, descansos y reservas de atención de colada.
+- Si no cabe, la colocación se conserva pendiente sin hueco; una misión ya iniciada no se duplica. No se modifican objetivos de caminata, citas ni reglas de prioridad. La previsión de retirada se recalcula al iniciar la sesión real.
+- Cuatro pruebas específicas. Pendiente completar revisión del resto de solapamientos y recálculos redundantes; no constituye una garantía global de ausencia de conflictos.
