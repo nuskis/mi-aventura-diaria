@@ -1004,6 +1004,16 @@ function syncVentilation(plan, date, now) {
   else plan.items.push(planItem(task));
 }
 
+// Recuperar la duración completa antes de asignar horas, no después de rellenar huecos.
+function restoreBedMakingDuration(plan, date) {
+  const morning = plan.items.find(item => item.bedMakingCovered && item.status === 'pending' &&
+    !item.run && s.tasks.some(task => task.id === item.taskId &&
+      task.routineKey === 'routine:' + date + ':morning'));
+  if (!morning) return;
+  morning.bedMakingCovered = false;
+  morning.duration = executionSteps(morning,date).reduce((total,step)=>total+step.mins,0);
+}
+
 // Cambiar las sábanas ya deja la cama hecha. Se conserva la rutina si no está previsto.
 function syncBedMaking(plan, date) {
   const morning = plan.items.find((item) => item.status === 'pending' && !item.run &&
@@ -1094,6 +1104,7 @@ function reschedule(p, start, d = planDate(), includeNeighbors = true) {
   syncLaundryFollowup(p, d);
   syncTextileReturns(p,d);
   syncLaundryStart(p, d);
+  restoreBedMakingDuration(p,d);
   replan(p, start, d);
   rebuildWork(p, start, d);
   let work = p.items.filter(
