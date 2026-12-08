@@ -58,11 +58,15 @@ function recoveryVersions(owner) {
   return versions;
 }
 
+let visibleRecoverySelection = null;
+
 function recoveryPanel() {
   let records;
   try {
     records = recoveryVersions(account);
+    visibleRecoverySelection = { owner: account, records };
   } catch {
+    visibleRecoverySelection = null;
     return '<p>⚠️ No se pudo leer el historial local.</p>' + recoveryMirrorButton();
   }
   const mode = typeof primaryRecoveryMode === 'function' ? primaryRecoveryMode(account) : null;
@@ -185,6 +189,13 @@ function selectedMirrorRecoveryVersion(id) {
       !document.getElementById('mirror-recovery-dialog')?.open)
     throw Error('La selección ya no está disponible');
   const entry = selected.records[Number(id)];
+  if (!entry || !valid(entry.data)) throw Error('Copia incompatible');
+  return entry.data;
+}
+
+function selectedVisibleRecoveryVersion(id) {
+  if (!ready || visibleRecoverySelection?.owner !== account) throw Error('La selección ya no está disponible');
+  const entry = visibleRecoverySelection.records.find(record => record.id === id);
   if (!entry || !valid(entry.data)) throw Error('Copia incompatible');
   return entry.data;
 }
