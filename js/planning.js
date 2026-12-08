@@ -379,13 +379,41 @@ function laundryFitsPlanningSlot(plan, date, task, finish, occupied) {
     typeof laundryAttendanceSlot !== 'function' ||
     laundryAttendanceSlot(plan, date, finish, occupied, task.laundryDryingMode);
 }
+// Se calcula desde el plan, no se guarda una misión ni una fase ficticia de la colada.
+function plannedLaundryAttendance(plan, date, occupied = []) {
+  if (typeof laundryAttendanceWindow !== 'function') return [];
+  const washes = plan.items.filter(i => i.status === 'pending' && !i.run && !i.unscheduled)
+    .map(item => ({item,task:s.tasks.find(t=>t.id===item.taskId)}))
+    .filter(({task})=>task?.optionalKey==='poner-una-lavadora');
+  if (!washes.length) return [];
+  const blocks = occupied.concat(plan.items
+    .filter(i => !i.unscheduled && i.status !== 'skipped')
+    .map(i => [i.start,i.end]),
+    treadmillReservedBlocks(plan).map(e => [e.start,e.end]),
+    Object.keys(s.restSlots || {})
+      .filter(k => k.startsWith(date + ':') && s.restSlots[k])
+      .map(k => [+k.split(':')[1],+k.split(':')[2]]));
+  return washes.map(({item,task})=>({
+    item, window:laundryAttendanceWindow(plan,date,item.end,blocks,task.laundryDryingMode)
+  }));
+}
+function laundryAttentionBlocks(plan,date,occupied=[]) {
+  return plannedLaundryAttendance(plan,date,occupied).flatMap(({window}) => window ? [{start:window[0],end:window[1]}] : []);
+}
+function validatePlannedLaundryAttendance(plan,date) {
+  // Si las reservas posteriores impiden la atención, conserva la misión pendiente.
+  for (const {item,window} of plannedLaundryAttendance(plan,date))
+    if (!window) item.unscheduled = true;
+}
 function fillIndexedAutoGaps(p, d, start) {
+  const attendance = laundryAttentionBlocks(p,d);
   let cursor = Math.max(p.start, start, d === day() ? nowMinutes() : 0),
     priorities = dayPreferences(d).priorities,
     used = new Set(),
     blocks = [
       ...googleBlocks(d),
       ...treadmillReservedBlocks(p),
+      ...attendance,
       ...p.items
         .filter((i) => !i.unscheduled && i.status !== 'skipped')
         .map((i) => ({ start: i.start, end: i.end })),
@@ -409,6 +437,11 @@ function fillIndexedAutoGaps(p, d, start) {
       count = 0;
     while (b - n >= 5 && count++ < 30) {
       if (s.gapRest?.[d] >= b) break;
+      // Una lavadora recuperada puede reservar un hueco dentro de los huecos ya calculados.
+      const reservation = attendance.filter(e=>e.end>n && e.start<b).sort((a,b)=>a.start-b.start)[0];
+      if (reservation && reservation.start<=n) {n=reservation.end;continue;}
+      const slotEnd = reservation ? reservation.start : b;
+      if (slotEnd-n<5) {if(reservation){n=reservation.end;continue;}break;}
       let pending = p.items
         .filter(
           (i) =>
@@ -423,9 +456,9 @@ function fillIndexedAutoGaps(p, d, start) {
             !/:(teeth|postbreakfast|prebreakfast|gym|shower)$/.test(
               s.tasks.find((t) => t.id === i.taskId)?.routineKey || ''
             ) &&
-            i.duration <= b - n &&
+            i.duration <= slotEnd - n &&
             (!i.deferUntil || n >= i.deferUntil) &&
-            (i.kind !== 'window' || Math.max(n, i.from) + i.duration <= Math.min(b, i.to))
+            (i.kind !== 'window' || Math.max(n, i.from) + i.duration <= Math.min(slotEnd, i.to))
         )
         .filter((item) => {
           const dependency = activityDependencies(p, item, d, false, n);
@@ -444,12 +477,17 @@ function fillIndexedAutoGaps(p, d, start) {
         i.start = q;
         i.end = q + i.duration;
         i.unscheduled = false;
+        const task=s.tasks.find(t=>t.id===i.taskId);
+        if(task?.optionalKey==='poner-una-lavadora' && typeof laundryAttendanceWindow==='function') {
+          const reserved=plannedLaundryAttendance(p,d,blocks.map(e=>[e.start,e.end])).find(e=>e.item===i)?.window;
+          if(reserved) {const block={start:reserved[0],end:reserved[1]};attendance.push(block);blocks.push(block);}
+        }
         n = i.end;
         room = recentDomesticRoom(p, d, n);
         roomStreak = 0;
         continue;
       }
-      let candidates = optionalChoices(d, null, b - n, n, false, p).filter(
+      let candidates = optionalChoices(d, null, slotEnd - n, n, false, p).filter(
           (x) => !used.has(x[0]) && !s.autoGapDismissed?.[d]?.includes(x[0])
         ).filter(domesticAllowanceFilter(d, p)),
         choices = candidates.filter(
@@ -470,7 +508,7 @@ function fillIndexedAutoGaps(p, d, start) {
       );
       const cluster = roomStreak < 2 ? clusteredOpportunity(choices, d, room, priorities) : null;
       const x = ready || cluster || alternate || preferred;
-      if (!x) break;
+      if (!x) {if(reservation){n=reservation.end;continue;}break;}
       let t = {
         id: uid(),
         name: x[1],
@@ -521,6 +559,9 @@ function recoverWorkGaps(p, d, start) {
   ]
     .filter((e) => Number.isFinite(e.start) && Number.isFinite(e.end))
     .sort((a, b) => a.start - b.start);
+  const attention = laundryAttentionBlocks(p,d,blocks.map(e=>[e.start,e.end]));
+  blocks.push(...attention);
+  blocks.sort((a,b)=>a.start-b.start);
   let gaps = [];
   for (let e of blocks) {
     if (e.start > cursor) gaps.push([cursor, Math.min(e.start, end)]);
@@ -572,7 +613,7 @@ function recoverWorkGaps(p, d, start) {
         next = Math.min(
           end,
           i.to ?? end,
-          ...googleBlocks(d)
+          ...googleBlocks(d).concat(attention)
             .filter((e) => e.start >= i.end)
             .map((e) => e.start),
           ...p.items
@@ -610,7 +651,7 @@ function recoverWorkGaps(p, d, start) {
         pause = cfg.microbreaks === false ? 0 : Math.max(5, Math.min(25, +cfg.breakMins || 5)),
         next = Math.min(
           end,
-          ...googleBlocks(d)
+          ...googleBlocks(d).concat(attention)
             .filter((e) => e.start >= i.end)
             .map((e) => e.start),
           ...p.items
@@ -672,6 +713,7 @@ function recoverWorkPriority(p, d, start) {
       .filter((k) => k.startsWith(d + ':') && s.restSlots[k])
       .map((k) => [+k.split(':')[1], +k.split(':')[2]]),
   ];
+  occupied.push(...laundryAttentionBlocks(p,d,occupied).map(e=>[e.start,e.end]));
   for (let i of lower.sort((a, b) => comparePlanningPriority(a, b, d))) {
     let dep = activityDependencies(p, i, d);
     let c = Math.max(
@@ -690,7 +732,14 @@ function recoverWorkPriority(p, d, start) {
     i.end = c + i.duration;
     i.unscheduled = dep.blocked || i.end > limit ||
       !laundryFitsPlanningSlot(p,d,s.tasks.find(t=>t.id===i.taskId),i.end,occupied);
-    if (!i.unscheduled) occupied.push([c, i.end]);
+    if (!i.unscheduled) {
+      occupied.push([c, i.end]);
+      const task = s.tasks.find(t=>t.id===i.taskId);
+      if (task?.optionalKey === 'poner-una-lavadora' && typeof laundryAttendanceWindow === 'function') {
+        const window = laundryAttendanceWindow(p,d,i.end,occupied,task.laundryDryingMode);
+        if (window) occupied.push(window);
+      }
+    }
     p.items.push(i);
   }
 }
@@ -1067,6 +1116,7 @@ function reschedule(p, start, d = planDate(), includeNeighbors = true) {
   syncTreadmillMissions(p,d);
   fillAutoGaps(p, d, start);
   syncBedMaking(p, d);
+  validatePlannedLaundryAttendance(p,d);
   overflow(p, d);
   rememberPlanChanges(p, previous);
   if (includeNeighbors && d >= day()) {
@@ -1440,6 +1490,10 @@ function allocateDay(p, start, d, gymDeferred) {
     if (prepDuration) Object.assign(prep, { start: c, end: i.start, unscheduled: i.unscheduled });
     if (!i.unscheduled) {
       occupied.push([c, i.end]);
+      if (task?.optionalKey === 'poner-una-lavadora' && typeof laundryAttendanceWindow === 'function') {
+        const window = laundryAttendanceWindow(p,d,i.end,occupied,task.laundryDryingMode);
+        if (window) occupied.push(window);
+      }
       if (auto)
         occupied.push([
           i.end,
