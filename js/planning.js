@@ -1,12 +1,19 @@
 'use strict';
 // ===== RECUPERACIÓN DE MISIONES
+// Índice de consulta temporal: conserva la primera coincidencia igual que Array.find.
+function indexTasksById(tasks) {
+  const index = new Map();
+  for (const task of tasks) if (!index.has(task.id)) index.set(task.id, task);
+  return index;
+}
 // Recupera pendientes manuales sin arrastrar rutinas ni compromisos de fecha fija.
 function recoverPastMissions(d) {
   if (d !== day()) return;
+  const tasksById = indexTasksById(s.tasks);
   for (const [date, p] of Object.entries(s.plans || {})) {
     if (date >= d) continue;
     p.items = p.items.filter((i) => {
-      let t = s.tasks.find((t) => t.id === i.taskId);
+      let t = tasksById.get(i.taskId);
       return !(
         i.status === 'pending' &&
         !i.run &&
@@ -16,7 +23,7 @@ function recoverPastMissions(d) {
         (!t.optionalKey || t.continuation || t.carryContinuation) &&
         !t.autoGap &&
         (!t.keepDate || t.continuation || t.carryContinuation) &&
-        !workTask(i) &&
+        !workTask(i, t) &&
         i.kind !== 'fixed'
       );
     });
@@ -121,8 +128,7 @@ function overflow(p, d) {
 function isWorkMeeting(t) {
   return !!(t && (t.workMeeting || (t.cat === 'Trabajo' && t.kind === 'fixed')));
 }
-function workTask(i) {
-  let t = s.tasks.find((t) => t.id === i.taskId);
+function workTask(i, t = s.tasks.find((t) => t.id === i.taskId)) {
   return (
     isAutoWork(t) ||
     isWorkMeeting(t) ||
@@ -137,9 +143,11 @@ function workSpans(p, d, n, forecast = false, walking = null) {
     .flatMap((record) => record.workSpans || [])
     .map(([start, end]) => [start, forecast ? end : Math.min(end, n)])
     .filter(([start, end]) => end > start));
+  const tasksById = indexTasksById(s.tasks);
   for (let i of p?.items || []) {
-    if (!workTask(i) || i.unscheduled || i.status === 'skipped') continue;
-    let t = s.tasks.find((t) => t.id === i.taskId);
+    if (i.unscheduled || i.status === 'skipped') continue;
+    const t = tasksById.get(i.taskId);
+    if (!t || !workTask(i, t)) continue;
     if (i.status === 'done' || forecast || i.run || (i.kind === 'fixed' && isWorkMeeting(t))) {
       let a = i.start ?? i.at,
         b = i.end ?? a + i.duration;

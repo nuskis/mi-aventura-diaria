@@ -652,6 +652,8 @@ function ensureRoutine(d, l, work) {
       )
       .map((t) => t.id)
   );
+  // No recrear todos los arrays históricos si no hay ninguna rutina que retirar.
+  if (!drop.size) return;
   s.tasks = s.tasks.filter((t) => !drop.has(t.id));
   for (let p of Object.values(s.plans || {})) p.items = p.items.filter((i) => !drop.has(i.taskId));
 }
