@@ -1196,7 +1196,37 @@ function availableGap(p, d, n) {
   );
 }
 
+// Índices temporales de realizaciones, válidos solo durante una selección síncrona.
+// Rellenar huecos añade propuestas pendientes, no modifica el historial completado.
+let opportunityHistoryScope = null;
+function withOpportunityHistory(date, callback) {
+  if (opportunityHistoryScope?.date === date) return callback();
+  const previous = opportunityHistoryScope;
+  const context = dayPreferences(date).context;
+  const all = { keys: new Map(), names: new Map() };
+  const home = { keys: new Map(), names: new Map() };
+  const remember = (map, key, completed) => {
+    if (!map.has(key) || map.get(key) < completed) map.set(key, completed);
+  };
+  for (const task of s.tasks) {
+    if (!task.done || !task.doneDate || task.doneDate > date) continue;
+    const name = task.name.toLowerCase();
+    for (const index of (!task.optionalContext || task.optionalContext === context ? [all, home] : [all])) {
+      remember(index.keys, task.optionalKey, task.doneDate);
+      remember(index.names, name, task.doneDate);
+    }
+  }
+  opportunityHistoryScope = { date, all, home };
+  try { return callback(); }
+  finally { opportunityHistoryScope = previous; }
+}
 function opportunityLast(x, d) {
+  if (opportunityHistoryScope?.date === d) {
+    const index = x[2] === 'Casa' ? opportunityHistoryScope.home : opportunityHistoryScope.all;
+    const matches = [index.keys.get(x[0]), index.names.get(x[1].toLowerCase())];
+    if (x[0] === 'guardar-ropa-en-el-armario') matches.push(index.keys.get('guardar-la-colada'));
+    return matches.filter(Boolean).sort().at(-1);
+  }
   let l = dayPreferences(d);
   let all = s.tasks
     .filter(
@@ -1358,6 +1388,9 @@ function opportunityTier(activity, priorities) {
   return priorities.includes(activity[2]) ? 1 : 0;
 }
 function rankOpportunities(choices, d, seed) {
+  return withOpportunityHistory(d, () => rankIndexedOpportunities(choices, d, seed));
+}
+function rankIndexedOpportunities(choices, d, seed) {
   const focus = domesticFocus(d);
   const priorities = dayPreferences(d).priorities;
   let scores = choices.map((x) => ({
