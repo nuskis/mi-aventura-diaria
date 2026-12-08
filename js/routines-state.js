@@ -620,7 +620,10 @@ function ensureRoutine(d, l, work) {
         !s.plans?.[d]?.items.some((i) => i.taskId === old.id && i.run)
       ) {
         Object.assign(old, { name, mins, from, to, kind: 'window' });
-        if (key === 'shower') old.poleCareDeferred = pendingPoleCare;
+        if (key === 'shower') {
+          if (pendingPoleCare) old.poleCareDeferred = true;
+          else delete old.poleCareDeferred;
+        }
         for (let p of Object.values(s.plans || {}))
           for (let i of p.items)
             if (i.taskId === old.id && i.status === 'pending')
