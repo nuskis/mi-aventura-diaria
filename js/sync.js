@@ -134,6 +134,7 @@ async function enter(session) {
         s = old;
       dirty = true;
     }
+    queueRecoveryMirror(account);
     ready = true;
     auth.hidden = true;
     main.hidden = false;
