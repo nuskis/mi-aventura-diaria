@@ -47,6 +47,7 @@ with sync_playwright() as playwright:
     }""")
     # El menú principal conserva sus nodos al actualizar la misión.
     page.evaluate("""() => { window.originalTodayNavigation = document.querySelector('#nav button[data-tab="Hoy"]'); }""")
+    assert page.evaluate("Boolean(window.originalTodayNavigation)")
     page.evaluate("render()")
     assert page.evaluate("""() => window.originalTodayNavigation === document.querySelector('#nav button[data-tab="Hoy"]')""")
     upcoming = page.locator('.next-preview')
