@@ -78,8 +78,11 @@ function proposedMealPlan() {
         }
         return value;
       };
+      const ordinary = options.filter(({ index }) => !weeklyRecipeEntry(moment, index));
+      const reference = ordinary.filter(({recipe}) => recipe[5]?.startsWith('Referencia 1.0'));
+      const automatic = reference.length ? reference : ordinary;
       const selected = manual ?? (pairedAfter ? options.find(({ index }) => index === 0) : undefined) ??
-        options.filter(({ index }) => !weeklyRecipeEntry(moment, index))
+        automatic
           .map((option) => ({ option, score: score(option) }))
           .sort((a, b) => b.score - a.score)[0]?.option;
       if (selected) {
@@ -120,11 +123,10 @@ function mealPlanMarkup(days, excluded) {
       select('mode', 'Tipo de día', [['auto', 'Según agenda · ' + (scheduledTraining ? 'Entreno' : 'Descanso')],
         ['training', 'Entreno para este menú'], ['rest', 'Descanso para este menú']], mode) +
       meals.map(({ moment, options, selected }) => {
-        const details = selected?.recipe[3].map(([name, amount]) => esc(name + ' · ' + amount)).join(' · ');
         return select(moment, recipeMoments[moment],
           [['none', 'Sin receta'], ...options.map(({ recipe, index }) => [String(index), recipe[0]])],
           selected ? String(selected.index) : 'none') +
-          (details ? '<details><summary>Ingredientes de ' + esc(selected.recipe[0]) + '</summary><p>' + details + '</p></details>' : '');
+          (selected ? recipeDetails(selected.recipe, 'meal-ingredients', 'Ingredientes de ' + selected.recipe[0]) : '');
       }).join('') + '</fieldset>';
   }).join('');
   const pending = new Set((s.shoppingList || []).filter((item) => !item.checked).map((item) => shoppingProductKey(item.name)));

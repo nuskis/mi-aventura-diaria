@@ -32,6 +32,8 @@ with sync_playwright() as playwright:
       const outing = {id:'today-outing', name:'Recados de prueba', date:d, cat:'Casa', kind:'fixed', at:780, mins:30};
       const optional = {id:'optional', name:'Llamada opcional', date:d, cat:'Casa', kind:'window',
         from:420, to:440, mins:10, keepDate:true};
+      // Fijar una receta sin cocinado: esta prueba verifica el orden de las misiones, no el sorteo del menú.
+      s.mealPlan = {[d]:{mode:'rest', meals:{breakfast:2}}};
       s.tasks = [event, sheets, outing, optional];
       s.outingPreferences = {
         'manual:dinner':{type:'none',return:45}, 'manual:today-outing':{type:'none',outbound:20},
