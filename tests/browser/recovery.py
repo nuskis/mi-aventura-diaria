@@ -134,8 +134,12 @@ with sync_playwright() as playwright:
     }""")
     # El archivo anterior permanece accesible y la recuperación usa el flujo real.
     page.evaluate("render()")
-    page.get_by_text('Datos y copias de seguridad', exact=True).click()
-    page.get_by_text('Historial y recuperación', exact=True).click()
+    # Render conserva los apartados abiertos; abrir únicamente los que estén cerrados.
+    for title in ['Datos y copias de seguridad', 'Historial y recuperación']:
+        summary = page.get_by_text(title, exact=True)
+        expect(summary).to_be_visible()
+        if not summary.locator('..').evaluate('(element) => element.open'):
+            summary.click()
     page.get_by_role('button', name='Ver archivo anterior').click()
     mirror = page.locator('#mirror-recovery-dialog')
     expect(mirror).to_be_visible()
