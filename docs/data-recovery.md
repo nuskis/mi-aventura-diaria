@@ -140,3 +140,9 @@ La prueba no ejecutó operaciones en el proyecto alojado.
 Se evita reescribir todo el historial si la revisión diaria confirmada es idéntica o anterior a la ya conservada. Un fallo de la copia pendiente permanece visible incluso si la nube confirma el guardado; no debe confundirse una confirmación remota con una copia local válida.
 
 El ensayo aislado de IndexedDB usa transacciones por cuenta, importa copias ficticias desde localStorage, comprueba su lectura y simula una transacción abortada. No retira las copias originales ni activa IndexedDB en producción. La migración real requiere verificar convivencia con pestañas antiguas, cuota, fallos de apertura y restauraciones antes de cambiar el almacenamiento. No se modifica la retención de siete diarias y cuatro de seguridad.
+
+## Réplica verificada en IndexedDB (0.17.86)
+
+Primera fase de migración: al iniciar sesión y actualizar el historial, se copia el archivo original por cuenta a IndexedDB. Se valida el formato, se conserva su contenido serializado exacto y se comprueba la lectura después de confirmar la transacción. La interfaz de recuperación muestra el estado de la comprobación. Las operaciones simultáneas de la nueva versión leen el original dentro de una transacción de escritura; se agrupan solicitudes en una misma pestaña. Una copia incompatible o ausente no destruye una réplica previa. El historial original sigue siendo la fuente de restauración y no se elimina ninguna copia. La copia pendiente de sincronización continúa en localStorage.
+
+La réplica es local, no cifrada y no sustituye una exportación independiente. No reduce todavía la cuota ocupada en localStorage. La transición de la fuente operativa requiere probar recuperación desde IndexedDB, compatibilidad con clientes anteriores, caducidad de copias y comportamiento ante falta de cuota. No retirar originales antes de verificar estos flujos.

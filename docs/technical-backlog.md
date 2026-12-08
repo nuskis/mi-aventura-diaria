@@ -277,3 +277,8 @@ si la plataforma existente permite resolver el cambio.
 
 - Evita reescrituras de revisiones diarias idénticas o anteriores y mantiene visible el fallo de la copia pendiente tras una confirmación remota.
 - Ensayo aislado de IndexedDB con copias ficticias, aislamiento por cuenta y aborto transaccional. Sin migración, eliminación o cambio de formato de datos reales. Pendiente completar estrategia de clientes antiguos, fallback, cuota y recuperación antes de activar la migración.
+
+## Migración local, fase de réplica (0.17.86)
+
+- Se incorpora la réplica transaccional del historial por cuenta en IndexedDB, con comprobación posterior de lectura, aviso en Historial y recuperación y preservación de la fuente original.
+- Se mantiene localStorage como fuente operativa y para cambios pendientes. Sin borrados, reducción de retención ni cambios remotos. Todavía no libera cuota. Próxima fase: restauración desde la réplica, fallos de cuota y compatibilidad con clientes anteriores antes de cambiar la fuente operativa.

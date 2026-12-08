@@ -41,6 +41,7 @@ function storeVersions(owner, entries) {
   const retained = current.filter((entry) => entry.kind === 'daily').slice(0, dailyVersions)
     .concat(current.filter((entry) => entry.kind !== 'daily').slice(0, safetyVersions));
   localStorage.setItem(KEY + '-versions-' + owner, JSON.stringify(retained));
+  if (typeof scheduleRecoveryMirror === 'function') scheduleRecoveryMirror(owner);
 }
 
 function recoveryVersions(owner) {
@@ -59,6 +60,7 @@ function recoveryPanel() {
   }
   return '<details class="fold"><summary>Historial y recuperación</summary><div class="fold-body">' +
     '<p>Se guardan hasta siete días con sincronización confirmada y cuatro copias de seguridad en este navegador. Las copias locales incluyen tus datos privados sin cifrar.</p>' +
+    '<small id="recovery-mirror-status">' + esc(typeof recoveryMirrorMessage === 'function' ? recoveryMirrorMessage(account) : '⚠️ Copia adicional no disponible. Se conserva el sistema original.') + '</small>' +
     (records.length ? records.map((entry) =>
       '<div class="row"><div class="grow">' + esc(recoveryLabels[entry.kind] || 'Copia anterior') +
       (entry.date ? '<br><small>' + esc(dateTimeText(entry.date)) + '</small>' : '') +
