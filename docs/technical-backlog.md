@@ -358,3 +358,9 @@ si la plataforma existente permite resolver el cambio.
 - Se reutiliza el déficit laboral calculado en la última asignación de pausas. Si ya se cumple el objetivo, no se vuelven a consultar los minutos previstos ni se intenta recuperar huecos innecesarios. Si falta tiempo, se conserva la recuperación y se verifica de nuevo después de modificar el horario. Se reutilizan las referencias de las tareas de trabajo durante el ajuste.
 - Se mantienen todas las opciones originales de pausas y sus límites, incluyendo la asignación sin bloques laborales. No se eliminan replanificaciones cuya equivalencia no está demostrada. Cinco pruebas específicas de ajuste, déficit, ausencia de bloques, microdescansos y consultas. Pendiente CI completo y medición real.
 - Pendiente revisar pasos intermedios de ejecución, guardado y renderizado, y simulaciones largas.
+
+## Auditoría de rendimiento: pasos de ejecución (0.17.102)
+
+- Al iniciar una misión se reutilizan los pasos y duraciones calculados para comprobar el conflicto horario; se evita repetir la consulta al historial de la rutina. Al completarla se reutiliza la referencia de la tarea. Las llamadas directas siguen obteniendo los pasos si no se han calculado previamente.
+- Se conserva el reajuste tras cada paso intermedio: incluso si la duración prevista coincide, el tiempo transcurrido puede afectar a otras dependencias y oportunidades. Cuatro pruebas específicas de inicio, avance, finalización y cancelación de confirmación. Pendiente CI completo y medición real.
+- Siguiente: guardado, renderizado y simulaciones largas.
