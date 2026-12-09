@@ -675,7 +675,7 @@ function ensureRoutine(d, l, work) {
           !isAutoWork(t) &&
           !t.continuation &&
           !expected.has(t.routineKey.split(':').at(-1)) &&
-          !(typeof lightTravelDay==='function'&&['tidy','finance','social'].includes(t.routineKey.split(':').at(-1))&&
+          !(typeof lightTravelDay==='function'&&['tidy','finance','social'].includes(t.routineKey.split(':').at(-1))&&lightTravelDay(d)&&
             travelProtectedRoutine(t,d)) &&
           !s.plans?.[d]?.items.some((i) => i.taskId === t.id && (i.run || i.status === 'skipped'))
       )
