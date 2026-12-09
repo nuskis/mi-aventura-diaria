@@ -173,6 +173,24 @@ function domesticAllowanceFilter(date, plan) {
 function domesticExtraFits(activity, date, plan) {
   return domesticAllowanceFilter(date, plan)(activity);
 }
+// Los huecos son oportunidades, no una obligación de llenar la jornada.
+function automaticGapAllowance(date,plan,used=new Set(),lightTravel=false) {
+  const energy=dayPreferences(date).energy;
+  const limited=energy==='Baja'||energy==='Agotada'||lightTravel;
+  if(!limited||typeof travelEssentialActivity!=='function')return ()=>true;
+  let extraUsed=false;
+  if(energy==='Baja'&&!lightTravel){
+    extraUsed=[...used].some(key=>!travelEssentialActivity([key]))||
+      (plan?.items||[]).some(item=>{
+        if(item.status==='skipped'||item.unscheduled)return false;
+        const task=s.tasks.find(t=>t.id===item.taskId);
+        return task?.autoGap&&task.optionalKey&&!travelEssentialActivity([task.optionalKey]);
+      });
+  }
+  return activity=>travelEssentialActivity(activity)||
+    (!lightTravel&&energy==='Baja'&&!extraUsed&&activity[3]<=15);
+}
+
 function gapSuggestion(d, a, b, used) {
   let n = d === day() ? Math.max(a, nowMinutes()) : a;
   // Las propuestas de Hoy y Agenda respetan la misma reserva que el planificador.
@@ -182,7 +200,7 @@ function gapSuggestion(d, a, b, used) {
   const lightTravel=typeof lightTravelDay==='function'&&lightTravelDay(d);
   let choices = optionalChoices(d, null, mins, n).filter((x) => !used.has(x[0]))
     .filter(domesticAllowanceFilter(d, s.plans?.[d]))
-    .filter(x=>!lightTravel||travelEssentialActivity(x));
+    .filter(automaticGapAllowance(d,s.plans?.[d],used,lightTravel));
   let groups = new Set([...used].map((k) => baseActivityCatalog().find((x) => x[0] === k)?.[2]));
   let key = d + ':' + a + ':' + b,
     skip = s.gapAlternatives?.[key] || [];
