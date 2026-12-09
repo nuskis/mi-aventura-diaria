@@ -139,3 +139,58 @@ async function importLegacyPendingRecovery(owner) {
     throw Error('No se pudo verificar la incorporación de la copia anterior');
   return verified;
 }
+
+
+// Una sesión fija la copia anterior observada y conserva el token de cada escritura confirmada.
+// Las llamadas se ordenan aunque el usuario haga varios cambios mientras se guarda el primero.
+async function openPendingRecoverySession(owner) {
+  const candidates = await importLegacyPendingRecovery(owner);
+  if (candidates.source === 'conflict') {
+    const error = Error('Hay dos copias locales pendientes diferentes');
+    error.candidates = candidates;
+    throw error;
+  }
+  const key = KEY + '-pending-' + owner;
+  const legacyText = candidates.legacyText;
+  let token = candidates.indexedRecord?.token ?? null;
+  let queue = Promise.resolve();
+  let pendingWrites = 0;
+  let blocked = false;
+  const checkLegacy = () => {
+    if (localStorage.getItem(key) !== legacyText) {
+      blocked = true;
+      throw Error('Otra pestaña ha cambiado la copia anterior');
+    }
+  };
+  return {
+    owner,
+    initial: candidates.indexedRecord ? JSON.parse(candidates.indexedRecord.text) : null,
+    get pendingWrites() { return pendingWrites; },
+    get blocked() { return blocked; },
+    write(text) {
+      // El texto se captura en el momento de solicitar el guardado, no al ejecutar la cola.
+      pendingWrites++;
+      const operation = queue.then(async () => {
+        if (blocked) throw Error('La copia local ha cambiado; recarga antes de guardar');
+        checkLegacy();
+        const current = await readPendingRecovery(owner);
+        if ((current?.token ?? null) !== token) {
+          blocked = true;
+          throw Error('Otra pestaña ha cambiado la copia pendiente');
+        }
+        checkLegacy();
+        try {
+          token = await writePendingRecovery(owner, text, token, candidates.legacyDigest ?? undefined);
+        } catch (error) {
+          if (error.message.includes('Otra pestaña')) blocked = true;
+          throw error;
+        }
+        checkLegacy();
+      }).finally(() => { pendingWrites--; });
+      // Un fallo de cuota no invalida el token: una escritura posterior puede reintentarse.
+      queue = operation.catch(() => {});
+      return operation;
+    },
+    drain() { return queue; },
+  };
+}
