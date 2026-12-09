@@ -211,14 +211,51 @@ function findOutingEvent(key, date) {
     .find((event) => event.key === key);
 }
 
+// Una maleta por fecha de viaje, incluso si hay varios vuelos o trenes el mismo día.
+function packingTravelSources(plan,date) {
+  return outingSources(plan,date).filter(event=>travelType(event.name) && event.item?.status!=='done');
+}
+
+function syncTripPacking(plan,date) {
+  if(date<day())return;
+  const travelDate=datePlus(date,1);
+  const events=packingTravelSources(s.plans?.[travelDate]||{items:[]},travelDate);
+  const id=JSON.stringify(['trip-packing',travelDate]);
+  const existing=s.tasks.find(task=>task.id===id);
+  const item=plan.items.find(entry=>entry.taskId===id);
+  // No sustituir registros, decisiones manuales ni avances.
+  if(existing&&(existing.done||existing.keepDate||existing.priority||existing.continuation||
+    existing.carryContinuation||existing.manualMinutes||s.tasks.some(task=>task.continuation?.after===id)))return;
+  if(item&&(item.status!=='pending'||item.run||item.deferUntil||item.actualSteps?.length||item.actualPauses?.length))return;
+  const manual=s.tasks.some(task=>task.id!==id&&task.date===date&&
+    (task.optionalKey==='preparar-la-maleta'||String(task.name).trim().toLowerCase()==='preparar la maleta'));
+  if(!events.length||manual){
+    if(existing){s.tasks=s.tasks.filter(task=>task.id!==id);plan.items=plan.items.filter(entry=>entry.taskId!==id);}
+    return;
+  }
+  // Si el desplazamiento comienza antes de medianoche, adelantar el límite de preparación.
+  const leave=Math.min(...events.map(event=>event.start-outingLeadMinutes(outingPreferences(event))));
+  const to=Math.min(plan.end,leave<0?1440+leave:1440);
+  const duration=s.activityPrefs?.['preparar-la-maleta']?.mins??20;
+  const task={id,name:'Preparar la maleta',cat:'Organización',mins:duration,date,
+    kind:'window',from:plan.start,to,optionalKey:'preparar-la-maleta',packingFor:travelDate,
+    done:false,priority:false};
+  if(existing)Object.assign(existing,task);
+  else s.tasks.push(task);
+  if(item)Object.assign(item,{name:task.name,duration,kind:task.kind,from:task.from,to});
+  else plan.items.push({...planItem(task),start:plan.start,end:plan.start+duration,unscheduled:true});
+}
+
 // Reajusta solo las fechas vecinas afectadas, sin volver a llamar desde ellas.
 function rescheduleOutingNeighbors(plan, date) {
   const linkedDates = new Set(outingPlanSegments(plan, date).map((segment) => segment.date));
+  if(packingTravelSources(plan,date).length)linkedDates.add(datePlus(date,-1));
   for (const offset of [-1, 1]) {
     const neighbor = datePlus(date, offset);
     if (neighbor < day()) continue;
     const existing = s.plans?.[neighbor];
-    if (!linkedDates.has(neighbor) && !existing?.items.some((item) => item.outingSourceDate === date)) continue;
+    if (!linkedDates.has(neighbor) && !existing?.items.some((item) => item.outingSourceDate === date ||
+      s.tasks.some(task=>task.id===item.taskId&&task.packingFor===date))) continue;
     const related = existing || getOrCreateDayPlan(neighbor);
     reschedule(related, neighbor === day() ? nowMinutes() : related.start, neighbor, false);
   }
