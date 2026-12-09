@@ -265,20 +265,38 @@ test('First periodic domestic proposals are staggered without changing history',
 });
 
 // El límite es acumulado y las ubicaciones desconocidas no simulan una vuelta.
-test('Domestic allowance adapts to energy and recorded return from Mataró',()=>{
+test('Domestic allowance adapts to energy and at least three recorded days away',()=>{
   let preferences={context:'Valladolid',energy:'Alta'};
   const state={logs:{},dayPreferences:{}};
   const datePlus=(date,offset)=>new Date(Date.parse(date)+offset*86400000).toISOString().slice(0,10);
   const allowance=loadFunction('js/activities.js','domesticDailyAllowance',{s:state,dayPreferences:()=>preferences,datePlus});
   assert.equal(allowance('2026-12-07'),90);
   state.logs['2026-12-06']={morning:{context:'Mataró'}};
+  assert.equal(allowance('2026-12-07'),90); // Solo una noche fuera.
+  state.dayPreferences['2026-12-05']={context:'De viaje'};
+  assert.equal(allowance('2026-12-07'),90); // Dos días no activan el regreso.
+  state.logs['2026-12-04']={morning:{context:'Otro'}};
   assert.equal(allowance('2026-12-07'),30);
   state.logs['2026-12-07']={morning:{context:'Valladolid'}};
   assert.equal(allowance('2026-12-08'),45);
+  state.dayPreferences['2026-12-08']={context:'Valladolid'};
+  assert.equal(allowance('2026-12-09'),90);
+  preferences.energy='Media';
+  assert.equal(allowance('2026-12-07'),30);
   preferences.energy='Baja';
   assert.equal(allowance('2026-12-07'),15);
   preferences.energy='Agotada';
   assert.equal(allowance('2026-12-07'),0);
+  preferences={context:'Valladolid',energy:'Alta'};
+  delete state.dayPreferences['2026-12-05'];
+  assert.equal(allowance('2026-12-07'),90); // No inferimos una ubicación desconocida.
+  state.dayPreferences['2026-12-05']={context:'Mataró'};
+  state.logs['2026-12-05']={morning:{context:'Valladolid'}};
+  assert.equal(allowance('2026-12-07'),90); // El registro de mañana prevalece.
+  state.logs['2026-12-05'].morning.context='Viaje';
+  assert.equal(allowance('2026-12-07'),30);
+  preferences.context='Mataró';
+  assert.equal(allowance('2026-12-07'),90); // Solo se aplica al regresar a casa.
 });
 test('Domestic extras count scheduled and completed chores but not essential care',()=>{
   const discretionary=loadFunction('js/activities.js','discretionaryDomestic');
