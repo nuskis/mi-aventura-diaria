@@ -9,7 +9,9 @@ fixture = """
 window.fixtureOffline = false;
 window.fixtureWrites = 0;
 window.supabase = {createClient: () => {
-  let row;
+  // La nube ficticia debe conservar su revisión al recargar la página.
+  const cloudKey = 'test-cloud-row';
+  let row = JSON.parse(sessionStorage.getItem(cloudKey) || 'null');
   return {
     auth: {
       getSession: async () => ({data:{}}),
@@ -29,6 +31,7 @@ window.supabase = {createClient: () => {
           if (window.fixtureOffline) return {error:{message:'Sin conexión ficticia'}};
           if (filters.updated_at !== row.updated_at) return {data:null};
           row = structuredClone(update);
+          sessionStorage.setItem(cloudKey, JSON.stringify(row));
           return {data:{updated_at:row.updated_at}};
         },
       };
@@ -62,7 +65,7 @@ with sync_playwright() as playwright:
         page.get_by_label('Contraseña', exact=True).fill('Cuenta de prueba')
         page.get_by_role('button', name='Entrar', exact=True).click()
         expect(page.locator('main')).to_be_visible()
-        page.wait_for_function("ready && !busy")
+        page.wait_for_function("ready && !busy && pendingSession && pendingSession.pendingWrites === 0")
 
     page.route('**/*', asset)
     page.goto(origin)
@@ -78,12 +81,13 @@ with sync_playwright() as playwright:
     assert page.evaluate("""async () => {
       const record = await readPendingRecovery(account);
       const pending = JSON.parse(record.text);
-      return pending.dirty && pending.data.context === 'Mataró';
+      return pending.dirty && pending.data.context === 'Mataró' &&
+        pending.revision === (JSON.parse(sessionStorage.getItem('test-cloud-row') || 'null')?.updated_at || '2026-01-02T00:00:00.000Z');
     }""")
     # Recargar con la misma revisión remota recupera el cambio local y lo envía.
     page.reload()
     login()
-    page.wait_for_function("!dirty && !busy && pendingSession.pendingWrites === 0")
+    page.wait_for_function("!dirty && !busy && !conflict && window.fixtureWrites > 0 && pendingSession.pendingWrites === 0")
     recovered = page.evaluate("""async () => ({
       context:s.context, writes:window.fixtureWrites, revision, dirty, conflict,
       initialContext:pendingSession.initial?.data.context,
