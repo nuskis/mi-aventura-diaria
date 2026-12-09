@@ -11,7 +11,7 @@ function fixture(events=[{date,name:'Vuelo a Barcelona',start:600,end:690,busy:t
     googleIsWork:e=>!!e.work,googleOutingKey:()=> 'google:flight',googleOutingPreferenceKey:()=> 'google:flight',
     isAutoWork:()=>false});
   for(const name of ['outings','meal-schedule','routines-state'])vm.runInContext(readFileSync('js/'+name+'.js','utf8'),box);
-  vm.runInContext("s=fixtureState;routineDuration=()=>15;trainingExpected=()=>true;parseClock=()=>1320;",box);
+  vm.runInContext("s=fixtureState;routineDuration=()=>15;trainingExpected=()=>true;",box);
   box.preferences={context:'Valladolid',energy:'Media',training:'Sí',end:'22:00',gymMins:90,gymOut:20,gymBack:20,gymDress:10,gymFrom:'07:00',gymTo:'09:00'};
   return {s,box,keys:()=>JSON.parse(JSON.stringify(vm.runInContext('routineTemplates(date,preferences).map(x=>x[0])',box)))};
 }
