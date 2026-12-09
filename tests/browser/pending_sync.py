@@ -117,5 +117,38 @@ with sync_playwright() as playwright:
     page.evaluate("flush()")
     page.wait_for_function("!dirty && !busy && !pendingBackupFailed && pendingSession.pendingWrites === 0")
     assert page.evaluate("s.context === 'Otro'")
+    # Dos copias locales divergentes: abrir el diálogo y conservar las tres versiones.
+    page.evaluate("""async () => {
+      const current = await readPendingRecovery(account);
+      const old = JSON.parse(current.text);
+      old.dirty = true;
+      old.data.context = 'Copia antigua';
+      localStorage.setItem(KEY + '-pending-' + account, JSON.stringify(old));
+      const next = JSON.parse(current.text);
+      next.dirty = true;
+      next.data.context = 'Copia nueva';
+      await writePendingRecovery(account, JSON.stringify(next), current.token);
+    }""")
+    page.reload()
+    page.evaluate("useIndexedPending = () => true")
+    page.get_by_label('Correo electrónico').fill('pending@example.test')
+    page.get_by_label('Contraseña', exact=True).fill('Cuenta de prueba')
+    page.get_by_role('button', name='Entrar', exact=True).click()
+    expect(page.locator('main')).to_be_visible()
+    page.wait_for_function("ready && conflict && Boolean(localPendingConflict)")
+    page.get_by_role('button', name='Resolver conflicto').click()
+    expect(page.get_by_role('button', name='Exportar copia nueva')).to_be_visible()
+    expect(page.get_by_role('button', name='Exportar copia anterior')).to_be_visible()
+    page.get_by_role('button', name='Continuar con la nube').click()
+    expect(page.locator('#syncstatus')).to_contain_text('Las tres versiones')
+    assert page.evaluate("""async () => {
+      const versions = await refreshPrimaryRecoveryVersions(account);
+      const contexts = versions.filter(v => v.kind === 'local').map(v => v.data.context);
+      const candidate = await readPendingRecoveryCandidates(account);
+      return !conflict && !!pendingSession && !localPendingConflict &&
+        contexts.includes('Copia antigua') && contexts.includes('Copia nueva') &&
+        candidate.source === 'indexed' && !JSON.parse(candidate.indexedRecord.text).dirty &&
+        s.context === 'Otro';
+    }""")
     assert not errors, errors
     browser.close()
