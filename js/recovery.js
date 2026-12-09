@@ -95,10 +95,20 @@ function recoveryDialog(id, content) {
 }
 
 function openSyncConflict() {
+  if (livePendingConflict) {
+    recoveryDialog('sync-conflict', '<h2>⚠️ Conflicto entre pestañas</h2>' +
+      '<p>Otra pestaña ha cambiado la copia pendiente. Conserva los cambios de esta sesión en el historial antes de recargar. No se sobrescribirá ninguna otra copia.</p>' +
+      '<div class="actions"><button data-action="conflict-export">Exportar cambios de esta sesión</button>' +
+      '<button data-action="conflict-preserve-session">Conservar cambios y recargar</button></div>' +
+      '<form method="dialog"><button>Cerrar</button></form>');
+    return;
+  }
+  const multiple = Boolean(localPendingConflict);
   recoveryDialog('sync-conflict', '<h2>⚠️ Conflicto de sincronización</h2>' +
-    '<p>Otro dispositivo guardó cambios. Puedes descargar tus cambios locales cifrados. ' +
-    'Si continúas con la nube, ambas versiones quedarán en el historial de este navegador.</p>' +
-    '<div class="actions"><button data-action="conflict-export">Exportar cambios locales</button>' +
+    (multiple ? '<p>Hay dos copias locales diferentes. Puedes exportar cada una cifrada. Si continúas con la nube, se conservarán las tres versiones en el historial.</p>' :
+      '<p>Otro dispositivo guardó cambios. Puedes descargar tus cambios locales cifrados. Si continúas con la nube, ambas versiones quedarán en el historial de este navegador.</p>') +
+    '<div class="actions"><button data-action="conflict-export">' + (multiple ? 'Exportar copia nueva' : 'Exportar cambios locales') + '</button>' +
+    (multiple ? '<button data-action="conflict-export-legacy">Exportar copia anterior</button>' : '') +
     '<button data-action="conflict-cloud">Continuar con la nube</button></div>' +
     '<form method="dialog"><button>Cerrar</button></form>');
 }

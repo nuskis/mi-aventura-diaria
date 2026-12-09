@@ -8,7 +8,7 @@ function scenario(response={data:{updated_at:'r2'}},state={tasks:[{id:'one'}]}){
   const calls={writes:[],versions:[],backups:0,strings:0,status:[]};
   const box=vm.createContext({
     s:state,ready:true,busy:false,conflict:false,dirty:true,revision:'r1',account:'owner',sessionGeneration:1,
-    conflictedLocal:null,calls,
+    conflictedLocal:null,pendingSession:null,pendingBackupFailed:false,calls,
     JSON:{parse:JSON.parse,stringify:v=>{calls.strings++;return JSON.stringify(v);}},
     valid:()=>true,status:t=>calls.status.push(t),backup:()=>calls.backups++,
     writeCloudSnapshot:async(snapshot,owner,base)=>{calls.writes.push({snapshot,owner,base});return response;},
