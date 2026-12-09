@@ -323,7 +323,7 @@ function syncTripUnpacking(plan,date) {
     if(task&&!untouchedUnpacking(task,oldItem))continue;
     const arrival=unpackingArrival(travelDate);
     const sameDay=date===travelDate;
-    const manual=s.tasks.some(t=>t.id!==id&&[travelDate,datePlus(travelDate,1)].includes(t.date)&&
+    const manual=s.tasks.some(t=>t.id!==id&&!t.unpackingFor&&[travelDate,datePlus(travelDate,1)].includes(t.date)&&
       (t.optionalKey==='deshacer-la-maleta-al-volver'||/^deshacer la maleta(?: al volver)?$/i.test(t.name)));
     const duration=s.activityPrefs?.['deshacer-la-maleta-al-volver']?.mins??20;
     const from=Math.max(plan.start,sameDay?(arrival??0):Math.max(0,(arrival??0)-1440));
