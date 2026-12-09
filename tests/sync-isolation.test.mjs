@@ -58,6 +58,8 @@ function createHarness(remoteRow, pending, options = {}) {
   for (const script of ['recovery', 'sync']) {
     vm.runInContext(readFileSync('js/' + script + '.js', 'utf8'), context);
   }
+  // Este banco de pruebas simula exclusivamente localStorage; IndexedDB se prueba en Chromium.
+  vm.runInContext('useIndexedPending = () => false', context);
   context.catchUpOverdueRun = () => false;
   context.save = () => vm.runInContext('queueSync()', context);
   return { context, writes, reads, storage, elements, setDay: (day) => { mockDay = day; }, enter: () => vm.runInContext("enter({user:{id:'user'}})", context) };
