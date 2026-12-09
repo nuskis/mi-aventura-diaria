@@ -204,3 +204,8 @@ Se retiran seis propuestas redundantes: reservar aficiones, reservar descanso, r
 ### Ubicación según el destino del viaje (0.17.112)
 
 - La ubicación es diaria, no geolocalización en tiempo real. Se mantiene la del origen durante el día del viaje; para jornadas posteriores, se infiere el último destino inequívoco (Valladolid o Mataró explícito en el título, o destino final confirmado en «Preparar viaje»). Barcelona/aeropuerto por sí solo no equivale a Mataró. Se respeta la última conexión, se pide confirmación si faltan datos o hay conflicto y no se modifica una jornada con ubicación elegida o ritual guardado. La inferencia no reescribe el histórico, se limita a los 31 días anteriores y no persiste un cambio de contexto por una mera previsión. Si se desconoce el destino, el ritual y la preparación futura muestran un aviso y requieren elegir la ubicación. Los preparativos de salida y llegada superaron CI en b2a774b; validación final de ubicación pendiente.
+
+
+## Entrenamiento en jornadas de viaje (0.17.113)
+
+- Se mantiene la preferencia habitual de entrenamiento y su duración completa, con la preparación y desplazamientos configurados. En días con vuelos o trenes reconocidos, la ducha pendiente se encaja inmediatamente después del gimnasio dentro de un hueco libre, respetando los límites de ambos y las reservas de viaje conocidas. Si no cabe el conjunto, el motor utiliza el desayuno y ducha alternativos sin gimnasio; no recorta la sesión automáticamente. Se respetan las duchas ya realizadas o iniciadas y la selección manual de entrenamiento. No se presupone que los trayectos sin configurar ni los gimnasios de otra ubicación estén disponibles. El modelo de ubicación sigue siendo diario. Pruebas específicas y validación integral pendientes.
