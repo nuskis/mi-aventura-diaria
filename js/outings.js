@@ -248,6 +248,24 @@ function travelLocationInference(date) {
 }
 
 // Una maleta por fecha de viaje, incluso si hay varios vuelos o trenes el mismo día.
+// Los desplazamientos reconocidos aligeran la agenda, sin cambiar el contexto diario.
+function lightTravelDay(date) {
+  return typeof travelMealBlocks==='function'&&travelMealBlocks(date).length>0;
+}
+function travelEssentialActivity(activity) {
+  return ['revisar-comida-y-agua-de-los-animales','limpiar-el-arenero','cambiar-la-arena-completamente',
+    'limpiar-comederos-y-bebederos','pet-food-stock','pet-companionship','sacar-la-basura',
+    'fregar-los-platos'].includes(activity[0]) ||
+    (typeof laundryDependencies==='object'&&Object.hasOwn(laundryDependencies,activity[0]));
+}
+function travelProtectedRoutine(task,date) {
+  if(!task)return false;
+  const item=s.plans?.[date]?.items.find(i=>i.taskId===task.id);
+  return !!(task.priority||task.keepDate||task.manualMinutes||task.continuation||task.carryContinuation||
+    task.done||task.doneDate||s.tasks.some(t=>t.continuation?.after===task.id)||
+    (item&&(item.status!=='pending'||item.run||item.deferUntil||item.actualSteps?.length||item.actualPauses?.length)));
+}
+
 function packingTravelSources(plan,date) {
   return outingSources(plan,date).filter(event=>travelType(event.name) && event.item?.status!=='done');
 }
