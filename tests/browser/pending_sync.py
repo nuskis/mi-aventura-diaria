@@ -1,0 +1,110 @@
+from mimetypes import guess_type
+from os import environ
+from pathlib import Path
+from playwright.sync_api import expect, sync_playwright
+
+root = Path(__file__).resolve().parents[2]
+origin = 'http://mi-aventura.test'
+fixture = """
+window.fixtureOffline = false;
+window.fixtureWrites = 0;
+window.supabase = {createClient: () => {
+  let row;
+  return {
+    auth: {
+      getSession: async () => ({data:{}}),
+      signInWithPassword: async ({email}) => ({data:{session:{user:{id:email}}}}),
+    },
+    from() {
+      const filters = {};
+      let update;
+      return {
+        select() { return this; },
+        eq(key,value) { filters[key] = value; return this; },
+        update(value) { update = value; return this; },
+        async maybeSingle() {
+          row ??= {data:fresh(),updated_at:'2026-01-02T00:00:00.000Z'};
+          if (!update) return {data:structuredClone(row)};
+          window.fixtureWrites++;
+          if (window.fixtureOffline) return {error:{message:'Sin conexión ficticia'}};
+          if (filters.updated_at !== row.updated_at) return {data:null};
+          row = structuredClone(update);
+          return {data:{updated_at:row.updated_at}};
+        },
+      };
+    },
+  };
+}};
+"""
+
+with sync_playwright() as playwright:
+    browser = playwright.chromium.launch(
+        executable_path=environ.get('PLAYWRIGHT_CHROMIUM_EXECUTABLE'), args=['--no-sandbox']
+    )
+    page = browser.new_page()
+    errors = []
+    page.on('pageerror', lambda error: errors.append(str(error)))
+    page.on('dialog', lambda dialog: dialog.accept())
+
+    def asset(route):
+        url = route.request.url
+        if url.startswith('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2'):
+            route.fulfill(body=fixture, content_type='application/javascript')
+        elif url.startswith(origin + '/'):
+            path = root / (url.removeprefix(origin + '/').split('?')[0] or 'index.html')
+            route.fulfill(path=path, content_type=guess_type(path)[0]) if path.is_file() else route.abort()
+        else:
+            route.abort()
+
+    def login():
+        page.evaluate("useIndexedPending = () => true")
+        page.get_by_label('Correo electrónico').fill('pending@example.test')
+        page.get_by_label('Contraseña', exact=True).fill('Cuenta de prueba')
+        page.get_by_role('button', name='Entrar', exact=True).click()
+        expect(page.locator('main')).to_be_visible()
+        page.wait_for_function("ready && !busy")
+
+    page.route('**/*', asset)
+    page.goto(origin)
+    login()
+    assert page.evaluate("Boolean(pendingSession)")
+    # Fallo de red durante una sesión abierta: la copia local se confirma antes de enviar.
+    page.evaluate("""() => {
+      window.fixtureOffline = true;
+      s.context = 'Mataró';
+      queueSync();
+    }""")
+    page.wait_for_function("dirty && !busy && window.fixtureWrites > 0 && pendingSession.pendingWrites === 0")
+    assert page.evaluate("""async () => {
+      const record = await readPendingRecovery(account);
+      const pending = JSON.parse(record.text);
+      return pending.dirty && pending.data.context === 'Mataró';
+    }""")
+    # Recargar con la misma revisión remota recupera el cambio local y lo envía.
+    page.reload()
+    login()
+    page.wait_for_function("!dirty && !busy && pendingSession.pendingWrites === 0")
+    assert page.evaluate("s.context === 'Mataró' && window.fixtureWrites > 0")
+    assert page.evaluate("""async () => {
+      const pending = JSON.parse((await readPendingRecovery(account)).text);
+      return !pending.dirty && pending.revision === revision;
+    }""")
+    # Si falla la copia local, no se envía la revisión ni se pierde la anterior.
+    assert page.evaluate("""async () => {
+      const previous = await readPendingRecovery(account);
+      const originalWrite = writePendingRecovery;
+      const writes = window.fixtureWrites;
+      writePendingRecovery = async () => { throw new DOMException('Cuota agotada','QuotaExceededError'); };
+      try {
+        s.context = 'Otro';
+        dirty = true;
+        await flush();
+        return pendingBackupFailed && dirty && !busy && window.fixtureWrites === writes &&
+          (await readPendingRecovery(account)).token === previous.token;
+      } finally { writePendingRecovery = originalWrite; }
+    }""")
+    page.evaluate("flush()")
+    page.wait_for_function("!dirty && !busy && !pendingBackupFailed && pendingSession.pendingWrites === 0")
+    assert page.evaluate("s.context === 'Otro'")
+    assert not errors, errors
+    browser.close()
