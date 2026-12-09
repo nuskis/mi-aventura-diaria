@@ -1214,6 +1214,14 @@ const learningTopicByName = new Map(opportunityCatalog.filter(x=>learningTopicBy
   .map(x=>[x[1].toLowerCase(),learningTopicByKey.get(x[0])]));
 
 // El índice del tema usa solo realizaciones reales; no cuenta las propuestas futuras o pendientes.
+// La formación profesional es una preferencia de los huecos laborables, no trabajo efectivo.
+function professionalLearningPreference(activity,date) {
+  const topic=learningTopicByKey.get(activity[0]);
+  if(!['odoo','projects'].includes(topic))return 0;
+  if(s.activityPrefs?.[activity[0]]?.priority==='alta')return 0;
+  return dayPreferences(date).workToday?30:-100;
+}
+
 function learningTopicBonus(activity,date) {
   const topic=learningTopicByKey.get(activity[0]);
   if(!topic)return 0;
@@ -1334,7 +1342,9 @@ function opportunityScore(x, d) {
     );
   }
   const learningBonus = x[2] === 'Hobbies' && typeof learningTopicBonus === 'function' ? learningTopicBonus(x,d) : 0;
-  return dayPriority + base + Math.min(90, age === null ? 30 : Math.max(0, age) * 3) + learningBonus;
+  const professionalPreference = x[2] === 'Hobbies' && typeof professionalLearningPreference === 'function'
+    ? professionalLearningPreference(x,d) : 0;
+  return dayPriority + base + Math.min(90, age === null ? 30 : Math.max(0, age) * 3) + learningBonus + professionalPreference;
 }
 function domesticRoom(x) {
   if (x[2] !== 'Casa') return '';
