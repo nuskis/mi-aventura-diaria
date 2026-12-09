@@ -72,6 +72,8 @@ function runScenario(historyDays, scenario, compareMode = null) {
     window: {}, alert: message => { throw new Error(message); },
   });
   for (const script of scripts) script.runInContext(context);
+  // La comparación mide exclusivamente las optimizaciones 0.17.107, no las funciones de ocio posteriores.
+  if (compareMode) vm.runInContext('fitLeisureRoutines = () => {}; choosePersonalLeisure = () => {};', context);
   if (compareMode === 'previous') previousPlanning.runInContext(context);
   fixture.runInContext(context);
   const started = performance.now();
