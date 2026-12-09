@@ -1482,6 +1482,26 @@ function tripTrainingSlot(earliest,latest,gymDuration,shower,showerLatest,occupi
     if(at<end&&at+duration>start)at=end;
   return at+gymDuration<=upper?at:null;
 }
+// Busca una alternativa cercana únicamente si la ventana normal de comida no cabe.
+function alternativeMainMealSlot(item,task,prep,prepDuration,earliest,limit,occupied,plan) {
+  if(!['lunch','dinner'].includes(task?.routineKey?.split(':').at(-1))||
+    item.kind!=='window'||task.continuation||task.manualMinutes||task.keepDate||
+    !Number.isFinite(task.from)||!Number.isFinite(task.to))return null;
+  // No extender dos veces una ventana ya adaptada por el viaje.
+  const from=Math.max(plan.start,task.from-60);
+  const to=Math.min(plan.end,task.to+60,limit+60);
+  const duration=item.duration+prepDuration;
+  let lower=Math.max(earliest,from-prepDuration,(item.deferUntil||0)-prepDuration,
+    prepDuration?prep.deferUntil||0:0);
+  let best=null,score=Infinity;
+  for(let at=lower;at+duration<=to;at++){
+    if(occupied.some(([a,b])=>at<b&&at+duration>a))continue;
+    const mealStart=at+prepDuration;
+    const distance=Math.max(0,task.from-mealStart,at+duration-task.to);
+    if(distance<score){best=at;score=distance;}
+  }
+  return best;
+}
 function allocateDay(p, start, d, gymDeferred) {
   const tasksById = indexTasksById(s.tasks);
   const preparationIds = new Set(s.tasks.filter(task=>task.mealPreparationFor).map(task=>task.id));
@@ -1571,6 +1591,7 @@ function allocateDay(p, start, d, gymDeferred) {
           )
         : null;
     if (mandatoryActivity(i)) delete i.outsideMealWindow;
+    delete i.adjustedMainMeal;
     let dependency = activityDependencies(p, i, d, gymDeferred);
     if (dependency.blocked) {
       i.unscheduled = true;
@@ -1683,6 +1704,15 @@ function allocateDay(p, start, d, gymDeferred) {
           pairedTravelShower=nextShower;
           occupied.push([nextShower.start,nextShower.end]);
         }
+      }
+    }
+    if(c+totalDuration>limit&&typeof alternativeMainMealSlot==='function'&&
+      (key==='lunch'||key==='dinner')&&limit===Math.min(p.end,i.to)){
+      const alternative=alternativeMainMealSlot(i,task,prep,prepDuration,earliest,limit,occupied,p);
+      if(alternative!==null){
+        c=alternative;
+        limit=Math.max(limit,c+totalDuration);
+        i.adjustedMainMeal=true;
       }
     }
     i.start = c + prepDuration;
