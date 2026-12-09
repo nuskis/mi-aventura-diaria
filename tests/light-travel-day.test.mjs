@@ -5,13 +5,13 @@ import { readFileSync } from 'node:fs';
 const date='2026-12-10';
 function fixture(events=[{date,name:'Vuelo a Barcelona',start:600,end:690,busy:true,type:'fromGmail'}]){
   const s={tasks:[],plans:{},routineConfig:{petMeals:true}};
-  const box=vm.createContext({s,date,day:()=>date,nowMinutes:()=>420,
+  const box=vm.createContext({fixtureState:s,date,localStorage:{getItem:()=>null},nowMinutes:()=>420,
     datePlus:(d,n)=>new Date(Date.parse(d)+n*86400000).toISOString().slice(0,10),
     googleEvents:d=>events.filter(e=>e.date===d),googleBlocks:d=>events.filter(e=>e.date===d&&e.busy!==false),
     googleIsWork:e=>!!e.work,googleOutingKey:()=> 'google:flight',googleOutingPreferenceKey:()=> 'google:flight',
     isAutoWork:()=>false});
   for(const name of ['outings','meal-schedule','routines-state'])vm.runInContext(readFileSync('js/'+name+'.js','utf8'),box);
-  vm.runInContext("routineDuration=()=>15;trainingExpected=()=>true;parseClock=()=>1320;",box);
+  vm.runInContext("s=fixtureState;routineDuration=()=>15;trainingExpected=()=>true;parseClock=()=>1320;",box);
   box.preferences={context:'Valladolid',energy:'Media',training:'Sí',end:'22:00',gymMins:90,gymOut:20,gymBack:20,gymDress:10,gymFrom:'07:00',gymTo:'09:00'};
   return {s,box,keys:()=>JSON.parse(JSON.stringify(vm.runInContext('routineTemplates(date,preferences).map(x=>x[0])',box)))};
 }
