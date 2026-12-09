@@ -1086,12 +1086,13 @@ function fitLeisureRoutines(p, d, start) {
     const task = tasksById.get(item.taskId);
     return item.status === 'pending' && !item.run && item.kind === 'window' &&
       ['routine:' + d + ':read', 'routine:' + d + ':personal'].includes(task?.routineKey) &&
+      Number.isFinite(task.mins) && task.mins >= 5 && task.mins <= 30 &&
       !task.priority && !task.continuation && !task.carryContinuation &&
       !item.actualSteps?.length && !item.actualPauses?.length &&
       !s.tasks.some(other => !other.done && other.continuation?.after === task.id);
-  }).map(item => ({item, target:Math.max(0, Math.min(30, item.duration))}));
-  // Las duraciones ordinarias se restauran al preparar de nuevo las rutinas.
-  if (!candidates.length || candidates.length > 2 || candidates.every(({item}) => !item.unscheduled)) return;
+  }).map(item => ({item, target:tasksById.get(item.taskId).mins}));
+  // Si vuelve a existir espacio, recupera el objetivo ordinario sin cambiar el dato de la misión.
+  if (!candidates.length || candidates.length > 2 || candidates.every(({item,target}) => !item.unscheduled && item.duration >= target)) return;
   const ids = new Set(candidates.map(({item})=>item.id));
   const occupied = [
     ...googleBlocks(d).map(e=>[e.start,e.end]),
