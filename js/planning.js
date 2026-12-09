@@ -1697,6 +1697,7 @@ function allocateDay(p, start, d, gymDeferred) {
         canRecoverMainMeal(i,task,prep,p,d)){
         if(!retryMeals.has(i)){
           retryMeals.add(i);
+          i.unscheduled=true;
           const next=ordered.findIndex((entry,j)=>j>index&&planningPriority(entry)<89);
           ordered.splice(next<0?ordered.length:next,0,i);
           continue;
