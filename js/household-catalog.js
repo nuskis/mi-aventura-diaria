@@ -1197,6 +1197,34 @@ function availableGap(p, d, n) {
   );
 }
 
+// Temas de aprendizaje del catálogo existente; no añaden obligaciones ni frecuencias.
+const learningTopics = {
+  catalan: ['aprender-vocabulario-en-catalan','aprender-expresiones-coloquiales-en-catalan','leer-textos-en-catalan','escuchar-contenido-en-catalan','escribir-mensajes-en-catalan','repasar-conocimientos-anteriores-de-catalan','practicar-conversaciones-cotidianas-en-catalan'],
+  english: ['leer-textos-en-ingles','ver-videos-en-ingles','escuchar-podcasts-en-ingles','practicar-gramatica-inglesa','practicar-comprension-oral-en-ingles','escribir-pequenos-textos-en-ingles','preparar-conversaciones-reales-en-ingles'],
+  ai: ['descubrir-herramientas-de-inteligencia-artificial','aprender-a-utilizar-mejor-chatgpt','aprender-a-utilizar-mejor-claude','aprender-a-escribir-mejores-prompts','crear-aplicaciones-con-ia','aprender-automatizaciones-con-ia'],
+  technology: ['desarrollar-mi-aplicacion-personal','aprender-conceptos-de-programacion','explorar-herramientas-digitales-de-productividad','realizar-pequenos-proyectos-tecnologicos','investigar-novedades-tecnologicas'],
+  odoo: ['explorar-modulos-de-odoo-que-no-domino','practicar-configuraciones-en-una-base-de-pruebas','estudiar-novedades-de-nuevas-versiones','realizar-ejercicios-de-flujos-funcionales','profundizar-en-contabilidad-y-fiscalidad','aprender-automatizaciones-de-odoo','aprender-odoo-studio','estudiar-integraciones-y-api','explorar-modulos-de-oca','preparar-certificaciones-de-odoo','leer-documentacion-funcional'],
+  projects: ['crear-mi-propia-base-de-conocimiento','aprender-metodologias-de-gestion-de-proyectos','mejorar-la-planificacion-y-estimacion','estudiar-tecnicas-de-toma-de-requisitos','mejorar-la-comunicacion-con-clientes','aprender-tecnicas-de-negociacion','desarrollar-habilidades-de-liderazgo','aprender-gestion-de-riesgos','mejorar-mis-conocimientos-de-negocio','practicar-presentaciones-y-formaciones'],
+  culture: ['aprender-historia-de-espana','aprender-historia-universal','aprender-sobre-las-culturas-y-lenguas-de-espana','investigar-temas-que-despierten-mi-curiosidad'],
+  plants: ['aprender-sobre-mis-plantas','disenar-rincones-verdes'],
+  vocabulary: ['aprender-vocabulario-cotidiano','aprender-vocabulario-profesional','repasar-vocabulario-aprendido'],
+};
+const learningTopicByKey = new Map(Object.entries(learningTopics).flatMap(([topic,keys])=>keys.map(key=>[key,topic])));
+const learningTopicByName = new Map(opportunityCatalog.filter(x=>learningTopicByKey.has(x[0]))
+  .map(x=>[x[1].toLowerCase(),learningTopicByKey.get(x[0])]));
+
+// El índice del tema usa solo realizaciones reales; no cuenta las propuestas futuras o pendientes.
+function learningTopicBonus(activity,date) {
+  const topic=learningTopicByKey.get(activity[0]);
+  if(!topic)return 0;
+  return withOpportunityHistory(date,()=>{
+    const last=opportunityHistoryScope.learning.get(topic);
+    const age=last?Math.max(0,Math.round((Date.parse(date)-Date.parse(last))/86400000)):null;
+    // Un tema sin historial recibe una oportunidad inicial, no una urgencia ficticia.
+    return age===null?75:Math.min(120,age*8);
+  });
+}
+
 // Índices temporales de realizaciones, válidos solo durante una selección síncrona.
 // Rellenar huecos añade propuestas pendientes, no modifica el historial completado.
 let opportunityHistoryScope = null;
@@ -1206,18 +1234,21 @@ function withOpportunityHistory(date, callback) {
   const context = dayPreferences(date).context;
   const all = { keys: new Map(), names: new Map() };
   const home = { keys: new Map(), names: new Map() };
+  const learning = new Map();
   const remember = (map, key, completed) => {
     if (!map.has(key) || map.get(key) < completed) map.set(key, completed);
   };
   for (const task of s.tasks) {
     if (!task.done || !task.doneDate || task.doneDate > date) continue;
     const name = task.name.toLowerCase();
+    const topic = learningTopicByKey.get(task.optionalKey) || learningTopicByName.get(name);
+    if (topic) remember(learning, topic, task.doneDate);
     for (const index of (!task.optionalContext || task.optionalContext === context ? [all, home] : [all])) {
       remember(index.keys, task.optionalKey || task.leisureKey, task.doneDate);
       remember(index.names, name, task.doneDate);
     }
   }
-  opportunityHistoryScope = { date, all, home };
+  opportunityHistoryScope = { date, all, home, learning };
   try { return callback(); }
   finally { opportunityHistoryScope = previous; }
 }
@@ -1302,7 +1333,8 @@ function opportunityScore(x, d) {
       base + Math.min(450, late * 25 + Math.floor((late / freq) * 100)) + (age === null ? 30 : 0)
     );
   }
-  return dayPriority + base + Math.min(90, age === null ? 30 : Math.max(0, age) * 3);
+  const learningBonus = x[2] === 'Hobbies' && typeof learningTopicBonus === 'function' ? learningTopicBonus(x,d) : 0;
+  return dayPriority + base + Math.min(90, age === null ? 30 : Math.max(0, age) * 3) + learningBonus;
 }
 function domesticRoom(x) {
   if (x[2] !== 'Casa') return '';
