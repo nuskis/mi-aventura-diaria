@@ -153,3 +153,53 @@ test('Cancellation retires unstarted unpacking and does not create another missi
   const f=unpackingFixture();f.arrive();f.setEvents([]);f.arrive();f.following();
   assert.equal(f.s.tasks.length,0);assert.equal(f.arrivalPlan.items.length,0);assert.equal(f.nextPlan.items.length,0);
 });
+
+
+function locationFixture(events,settings={}){
+  const f=fixture(events,settings);
+  f.s.googleAgenda={blocks:events};
+  f.s.logs={};f.s.dayPreferences={};
+  f.box.target='2026-12-11';
+  return {...f,infer:(target='2026-12-11')=>{
+    f.box.target=target;
+    return JSON.parse(JSON.stringify(vm.runInContext('travelLocationInference(target)',f.box)));
+  }};
+}
+test('An unequivocal final destination changes subsequent days, not the travel day',()=>{
+  const f=locationFixture([{...flight,name:'Tren a Mataró'}]);
+  assert.equal(f.infer(travelDate),null);
+  assert.deepEqual(f.infer(),{context:'Mataró',uncertain:false,sourceDate:travelDate});
+  assert.equal(f.infer('2026-12-12').context,'Mataró');
+});
+test('A terminal alone is uncertain; a confirmed final destination is authoritative',()=>{
+  const f=locationFixture([flight]);
+  assert.deepEqual(f.infer(),{context:null,uncertain:true,sourceDate:travelDate});
+  f.s.outingPreferences['google:'+flight.name]={travel:{destinationContext:'Mataró'}};
+  assert.equal(f.infer().context,'Mataró');
+});
+test('A later connection decides the destination; competing final destinations require confirmation',()=>{
+  const first={...flight,name:'Tren a Valladolid'};
+  const last={...flight,name:'Tren a Mataró',start:700,end:760};
+  assert.equal(locationFixture([first,last]).infer().context,'Mataró');
+  assert.equal(locationFixture([{...first,end:760},last]).infer().uncertain,true);
+});
+test('Explicit daily preferences, ritual and informational or cancelled trips are respected',()=>{
+  const event={...flight,name:'Tren a Mataró'};
+  const f=locationFixture([event]);
+  f.s.dayPreferences['2026-12-11']={context:'Valladolid'};
+  assert.equal(f.infer(),null);
+  assert.equal(f.infer('2026-12-12'),null);
+  delete f.s.dayPreferences['2026-12-11'];
+  f.s.logs['2026-12-11']={morning:{context:'Valladolid'}};
+  assert.equal(f.infer(),null);
+  for(const other of [{...event,busy:false},{...event,work:true},{...event,allDay:true}]){
+    assert.equal(locationFixture([other]).infer(),null);
+  }
+  f.setEvents([]);delete f.s.logs['2026-12-11'];f.s.googleAgenda.blocks=[];
+  assert.equal(f.infer(),null);
+});
+test('A journey continuing after midnight does not imply arrival before the next day',()=>{
+  const f=locationFixture([{...flight,name:'Tren a Mataró',end:1500,outingEnd:1500}]);
+  assert.equal(f.infer().uncertain,true);
+  assert.equal(f.infer('2026-12-12').context,'Mataró');
+});
