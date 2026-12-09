@@ -20,8 +20,8 @@ let account = null,
   localPendingConflict = null,
   livePendingConflict = false,
   pendingBackupAttempt = 0;
-// Activación de desarrollo: las pruebas habilitan la ruta nueva antes de iniciar sesión.
-const pendingIndexedEnabled = false;
+// El almacenamiento nuevo es la ruta principal; la anterior se conserva para compatibilidad de pruebas.
+const pendingIndexedEnabled = true;
 function useIndexedPending() { return pendingIndexedEnabled; }
 const main = document.querySelector('main'),
   auth = $('authbox'),
