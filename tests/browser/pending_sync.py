@@ -4,7 +4,7 @@ from pathlib import Path
 from playwright.sync_api import expect, sync_playwright
 
 root = Path(__file__).resolve().parents[2]
-origin = 'http://mi-aventura.test'
+origin = 'http://localhost:8765'
 fixture = """
 window.fixtureOffline = false;
 window.fixtureWrites = 0;
@@ -67,7 +67,7 @@ with sync_playwright() as playwright:
     page.route('**/*', asset)
     page.goto(origin)
     login()
-    assert page.evaluate("Boolean(pendingSession)")
+    assert page.evaluate("Boolean(pendingSession) && isSecureContext && typeof crypto.randomUUID === 'function'")
     # Fallo de red durante una sesión abierta: la copia local se confirma antes de enviar.
     page.evaluate("""() => {
       window.fixtureOffline = true;
