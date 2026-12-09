@@ -202,3 +202,40 @@ function gapSuggestion(d, a, b, used) {
   if (x) used.add(x[0]);
   return x;
 }
+
+
+// Tiempo personal: reutiliza actividades de ocio sencillas, no estudio ni gestiones.
+// No crea una misión adicional ni presupone que los materiales de casa viajan contigo.
+function choosePersonalLeisure(plan, date) {
+  const item = plan.items.find(entry => {
+    const task = s.tasks.find(t=>t.id===entry.taskId);
+    return task?.routineKey==='routine:'+date+':personal' &&
+      entry.status==='pending' && !entry.run && !entry.unscheduled &&
+      !task.priority && !task.continuation && !task.carryContinuation &&
+      !entry.actualSteps?.length && !entry.actualPauses?.length &&
+      (task.leisureKey || task.name==='Tiempo personal sin obligaciones');
+  });
+  if (!item || date<day()) return;
+  const task=s.tasks.find(t=>t.id===item.taskId);
+  const preferences=dayPreferences(date);
+  const portable=new Set(['escuchar-mis-discos-favoritos','descubrir-nuevos-grupos-de-metal',
+    'continuar-una-serie-empezada','escuchar-musica-sin-hacer-otra-cosa']);
+  const homeOnly=new Set(['montar-miniaturas','montar-puzzles','jugar-a-un-videojuego']);
+  const low=['Baja','Agotada'].includes(preferences.energy);
+  const candidates=activityCatalog(date).filter(activity=>{
+    const [key,, ,mins,type]=activity;
+    const music=['escuchar-mis-discos-favoritos','descubrir-nuevos-grupos-de-metal','escuchar-musica-sin-hacer-otra-cosa'].includes(key);
+    return (portable.has(key)||(!low&&preferences.context==='Valladolid'&&homeOnly.has(key))) &&
+      type!=='conditional' && (music?Math.min(mins,5):mins)<=item.duration &&
+      (!low||music) && !s.optionalDisabled?.includes(key) &&
+      !s.tasks.some(other=>other.id!==task.id &&
+        ((other.date||day())===date||(!other.done&&(other.continuation||other.carryContinuation))) &&
+        equivalentActivity(activity,other));
+  });
+  // Mantiene la elección al reajustar mientras siga siendo válida; si no, rota por historial.
+  const selected=candidates.find(x=>x[0]===task.leisureKey) ||
+    withOpportunityHistory(date,()=>candidates.map(x=>({x,last:opportunityLast(x,date)||'',
+      tie:opportunityRandom(date+':leisure:'+x[0])})).sort((a,b)=>a.last.localeCompare(b.last)||a.tie-b.tie)[0]?.x);
+  if(selected){task.leisureKey=selected[0];task.name=item.name=selected[1];}
+  else {delete task.leisureKey;task.name=item.name='Tiempo personal sin obligaciones';}
+}
