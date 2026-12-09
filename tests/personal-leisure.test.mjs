@@ -20,7 +20,8 @@ function fixture({energy='Alta',context='Valladolid',minutes=30,taskFields={},it
   const plan={items:[item]};
   const box=vm.createContext({s,plan,day:()=>date,dayPreferences:()=>({context,energy}),
     equivalentActivity:(x,t)=>x[0]===t.leisureKey||x[0]===t.optionalKey||x[1]===t.name,
-    withOpportunityHistory:(d,fn)=>fn(),opportunityLast:x=>history[x[0]],opportunityRandom:()=>0});
+    withOpportunityHistory:(d,fn)=>fn(),opportunityLast:x=>history[x[0]],opportunityRandom:()=>0,
+    datePlus:(d,n)=>new Date(Date.parse(d)+n*86400000).toISOString().slice(0,10)});
   vm.runInContext(readFileSync('js/activities.js','utf8'),box);
   box.activityCatalog=()=>catalog;
   return {task,item,s,run:()=>vm.runInContext('choosePersonalLeisure(plan,"'+date+'")',box)};
@@ -49,4 +50,23 @@ test('Never replace a started, completed, omitted, manually edited or dependency
     {otherTasks:[{id:'next',date,continuation:{after:'personal'}}]}]){
     const f=fixture(settings),before=JSON.stringify(f.task);f.run();assert.equal(JSON.stringify(f.task),before);
   }
+});
+
+
+test('Daily variety avoids yesterday’s planned leisure even without completion',()=>{
+  const f=fixture({otherTasks:[{id:'yesterday',date:'2026-12-08',
+    routineKey:'routine:2026-12-08:personal',leisureKey:'escuchar-mis-discos-favoritos'}]});
+  f.run();assert.equal(f.task.leisureKey,'descubrir-nuevos-grupos-de-metal');
+  const previous=JSON.stringify(f.task);f.run();assert.equal(JSON.stringify(f.task),previous);
+});
+test('Daily variety avoids other completed leisure yesterday and ignores tomorrow',()=>{
+  const f=fixture({otherTasks:[
+    {id:'yesterday',done:true,doneDate:'2026-12-08',date:'2026-12-08',optionalKey:'escuchar-mis-discos-favoritos'},
+    {id:'tomorrow',date:'2026-12-10',routineKey:'routine:2026-12-10:personal',leisureKey:'descubrir-nuevos-grupos-de-metal'}]});
+  f.run();assert.equal(f.task.leisureKey,'descubrir-nuevos-grupos-de-metal');
+});
+test('Repeating a compatible activity is allowed when all other options are unavailable',()=>{
+  const f=fixture({energy:'Baja',minutes:5,disabled:['descubrir-nuevos-grupos-de-metal'],
+    otherTasks:[{id:'yesterday',date:'2026-12-08',routineKey:'routine:2026-12-08:personal',leisureKey:'escuchar-mis-discos-favoritos'}]});
+  f.run();assert.equal(f.task.leisureKey,'escuchar-mis-discos-favoritos');
 });
