@@ -1236,6 +1236,7 @@ function reschedule(p, start, d = planDate(), includeNeighbors = true) {
   syncLaundryStart(p, d);
   restoreBedMakingDuration(p,d);
   replan(p, start, d);
+  if (d >= day() && typeof recoverMainMeals === 'function') recoverMainMeals(p,d,start);
   rebuildWork(p, start, d);
   const missingWork = adjustWorkPauses(p,d,start);
   if (missingWork > 0) {
@@ -1306,7 +1307,7 @@ function activityDependencies(p, i, d, gymDeferred = false, planningMinute = nul
   if (breakfast) return { blocked: false, earliest: breakfast.end };
   const pole = typeof poleSchedule === 'function' ? poleSchedule(d) : null;
   let earliest = typeof poleTaskBounds === 'function' ? poleTaskBounds(task, d, pole).earliest || 0 : 0;
-  const rules = gymDeferred && key === 'postbreakfast' ? routineDependencyRules.breakfast
+  const rules = task?.mealMoment === 'brunch' ? [{keys:['postbreakfast','breakfast']}] : gymDeferred && key === 'postbreakfast' ? routineDependencyRules.breakfast
     : gymDeferred && key === 'shower' ? [] : pole && key === 'postbreakfast' ? [{keys:['gym']}] : routineDependencyRules[key] || [];
   for (let rule of rules) {
     let predecessor = rule.keys
@@ -1376,6 +1377,7 @@ function basePlanningPriority(i) {
   if (t.packingFor && !t.priority) return 84;
   if (t.unpackingFor && !t.priority) return 77;
   if (!t.priority && typeof departureHomePriority === 'function' && departureHomePriority(t,t.date||day())) return 84;
+  if (t.mealMoment === 'brunch') return 87;
   if (t.mealMoment) return 91;
   if (t.mealPreparationFor) return 94;
   if (k === 'social' && !t.priority) return 0;
