@@ -15,6 +15,7 @@ const cases=[
   {name:'early-flight',work:false,training:'Si encuentro tiempo',events:[{name:'Vuelo a Barcelona',start:420,end:510,travel:true}]},
   {name:'long-travel',work:false,training:'Hoy descanso',events:[{name:'Tren a Mataró',start:690,end:1110,travel:true}]},
   {name:'low-energy',work:false,training:'Si encuentro tiempo',energy:'Agotada'},
+  {name:'limited-energy',work:false,training:'Si encuentro tiempo',energy:'Baja'},
   {name:'return-home',work:false,training:'Hoy descanso',returnHome:true},
   {name:'meeting-heavy',work:true,training:'Si encuentro tiempo',events:[{name:'Reunión A',start:540,end:660,work:true},{name:'Reunión B',start:690,end:810,work:true},{name:'Reunión C',start:930,end:1050,work:true}]},
   {name:'overnight-travel',work:false,training:'Hoy descanso',events:[{name:'Tren a Valladolid',start:1350,end:1440,outingEnd:1500,travel:true}]},
@@ -94,7 +95,14 @@ for(const spec of cases)test('Auditoría integral: '+spec.name,t=>{
     assert.deepEqual(day.collisions,[],'Sin solapamientos entre misiones');
     assert.deepEqual(day.calendarCollisions,[],'Sin solapamientos con agenda');
   }
-  if(spec.name==='low-energy')assert.deepEqual(result.first.automaticExtras,[],'Sin obligaciones extra con energía agotada');
+  if(spec.name==='low-energy'){
+    for(const state of [result.first,result.repeated]){
+      assert.deepEqual(state.automaticExtras,[],'Sin obligaciones extra con energía agotada');
+      assert.ok(!state.important.some(i=>i.key==='poner-una-lavadora'),'Sin nueva colada automática');
+    }
+  }
+  if(spec.name==='limited-energy')for(const state of [result.first,result.repeated])
+    assert.ok(state.automaticExtras.length<=1,'Como máximo una actividad extra con energía baja');
   if(spec.cancel){
     assert.equal(result.cancelled.tomorrow.context,'Valladolid');
     assert.equal(result.cancelled.tomorrow.important.filter(i=>/^pet/.test(i.key)).length,3,'Recupera cuidado animal tras cancelar mediante la importación real');
