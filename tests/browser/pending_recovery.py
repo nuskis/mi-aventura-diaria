@@ -188,4 +188,22 @@ with sync_playwright() as playwright:
         result.legacyText === expected.legacyText && saved.account === owner &&
         saved.entries.map(e => e.data.context).join(',') === 'Cliente antiguo,IndexedDB,Nube';
     }""")
+    # Repetir exactamente la misma copia no genera una escritura ni un token nuevo.
+    assert first.evaluate("""async () => {
+      const session = await openPendingRecoverySession('deduplicate');
+      await session.write(legacy);
+      const original = await readPendingRecovery('deduplicate');
+      await Promise.all([session.write(legacy), session.write(legacy)]);
+      const same = await readPendingRecovery('deduplicate');
+      if (same.token !== original.token) return false;
+      const changed = JSON.parse(legacy);
+      changed.data.context = 'Cambio real';
+      await session.write(JSON.stringify(changed));
+      const next = await readPendingRecovery('deduplicate');
+      if (next.token === same.token) return false;
+      // Ni siquiera una copia idéntica puede ocultar un token ajeno.
+      await writePendingRecovery('deduplicate', next.text, next.token);
+      try { await session.write(next.text); return false; }
+      catch { return session.blocked; }
+    }""")
     browser.close()
