@@ -211,7 +211,8 @@ function choosePersonalLeisure(plan, date) {
     const task = s.tasks.find(t=>t.id===entry.taskId);
     return task?.routineKey==='routine:'+date+':personal' &&
       entry.status==='pending' && !entry.run && !entry.unscheduled &&
-      !task.priority && !task.continuation && !task.carryContinuation &&
+      !task.priority && !task.keepDate && !task.continuation && !task.carryContinuation &&
+      !s.tasks.some(other=>!other.done&&other.continuation?.after===task.id) &&
       !entry.actualSteps?.length && !entry.actualPauses?.length &&
       (task.leisureKey || task.name==='Tiempo personal sin obligaciones');
   });
