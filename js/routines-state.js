@@ -620,6 +620,8 @@ function ensureRoutine(d, l, work) {
         !old.done &&
         !s.plans?.[d]?.items.some((i) => i.taskId === old.id && i.run)
       ) {
+        // Conserva la actividad elegida para el bloque personal al reajustar.
+        if (key === 'personal' && old.leisureKey) name = old.name;
         Object.assign(old, { name, mins, from, to, kind: 'window' });
         if (key === 'shower') {
           if (pendingPoleCare) old.poleCareDeferred = true;
