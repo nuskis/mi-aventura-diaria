@@ -84,7 +84,14 @@ with sync_playwright() as playwright:
     page.reload()
     login()
     page.wait_for_function("!dirty && !busy && pendingSession.pendingWrites === 0")
-    assert page.evaluate("s.context === 'Mataró' && window.fixtureWrites > 0")
+    recovered = page.evaluate("""async () => ({
+      context:s.context, writes:window.fixtureWrites, revision, dirty, conflict,
+      initialContext:pendingSession.initial?.data.context,
+      initialDirty:pendingSession.initial?.dirty,
+      status:document.getElementById('syncstatus').textContent,
+      persisted:JSON.parse((await readPendingRecovery(account)).text).data.context
+    })""")
+    assert recovered['context'] == 'Mataró' and recovered['writes'] > 0, recovered
     assert page.evaluate("""async () => {
       const pending = JSON.parse((await readPendingRecovery(account)).text);
       return !pending.dirty && pending.revision === revision;
