@@ -91,7 +91,9 @@ document.addEventListener('submit', (e) => {
         const arrivalMargin = numeric('arrivalMargin');
         if (!origin || !terminal || origin.length > 120 || terminal.length > 120 ||
             !v.arrivalMargin || !validMinutes(arrivalMargin) || !validMinutes(outbound) || outbound === 0) return;
-        settings = { type: 'none', outbound, travel: { origin, terminal, arrivalMargin } };
+        const destinationContext = ['Valladolid','Mataró','De viaje','Otro'].includes(v.destinationContext)
+          ? v.destinationContext : '';
+        settings = { type: 'none', outbound, travel: { origin, terminal, arrivalMargin, destinationContext } };
       } else {
         const durations = ['shower', 'outbound', 'return'].map(numeric);
         if (!['none', 'basic', 'full'].includes(v.type) || !durations.every(validMinutes)) return;
@@ -131,6 +133,7 @@ document.addEventListener('submit', (e) => {
       const a = parseClock(v.wake), b = parseClock(v.end);
       const ws = parseClock(v.workStart), we = parseClock(v.workEnd);
       const checks = [
+        ['context', ['Valladolid','Mataró','De viaje','Otro'].includes(v.context), 'Confirma tu ubicación.'],
         ['wake', Number.isFinite(a), 'Indica la hora de levantarte.'],
         ['end', Number.isFinite(b), 'Indica la hora de fin del día.'],
         ['end', b > a, 'Fin del día debe ser posterior a Levantarme (' + v.wake + ').'],
@@ -541,7 +544,11 @@ document.addEventListener('submit', (e) => {
       break;
     }
     case 'context': {
-      s.context = v.context;
+      if(!['Valladolid','Mataró','De viaje','Otro','Viaje'].includes(v.context))return;
+      s.context = v.context==='Viaje'?'De viaje':v.context;
+      const date=day();
+      (s.dayPreferences??={})[date]={...s.dayPreferences[date],context:s.context};
+      if(s.logs?.[date]?.morning)s.logs[date].morning.context=s.context;
       const plan = s.plans?.[day()];
       if (plan) reschedule(plan, nowMinutes(), day());
       break;
