@@ -1179,7 +1179,16 @@ const legacyOpportunityCatalog = [
     0,
   ],
 ];
-const opportunityCatalog = [...legacyOpportunityCatalog.filter(x => !retiredRoomActivityKeys.has(x[0])), ...reviewedRoomActivities.filter(x => !pendingRoomActivityKeys.has(x[0]) && !integratedRoomActivityKeys.has(x[0]))];
+// El planificador ya resuelve estas decisiones; conservar sus claves históricas.
+const retiredPlanningActivityKeys = new Set([
+  'reservar-tiempo-para-mis-aficiones',
+  'reservar-tiempo-para-descansar',
+  'revisar-necesidades-de-limpieza-de-la-casa',
+  'mirar-redes-sociales-durante-un-rato-limitado',
+  'planificar-las-comidas-de-la-semana',
+  'establecer-prioridades-del-dia',
+]);
+const opportunityCatalog = [...legacyOpportunityCatalog.filter(x => !retiredRoomActivityKeys.has(x[0]) && !retiredPlanningActivityKeys.has(x[0])), ...reviewedRoomActivities.filter(x => !pendingRoomActivityKeys.has(x[0]) && !integratedRoomActivityKeys.has(x[0]))];
 function availableGap(p, d, n) {
   let blocks = [
     ...googleBlocks(d),
@@ -1660,7 +1669,7 @@ function surfacePredecessorDue(key, date, catalog) {
 
 // Solo se retiran propuestas automáticas sin ejecución, avance, prioridad ni referencias activas.
 function removableDomesticProposal(task, plans, tasks) {
-  if (!task || !task.autoGap || task.done || task.priority || task.continuation || task.carryContinuation || task.manualMinutes || task.doneDate || !retiredRoomActivityKeys.has(task.optionalKey)) return false;
+  if (!task || !task.autoGap || task.done || task.priority || task.continuation || task.carryContinuation || task.manualMinutes || task.doneDate || (retiredPlanningActivityKeys.has(task.optionalKey) && (task.keepDate || task.habitId || task.routineKey)) || !(retiredRoomActivityKeys.has(task.optionalKey) || retiredPlanningActivityKeys.has(task.optionalKey))) return false;
   if (tasks.some(other => other.continuation?.after === task.id)) return false;
   const items = Object.values(plans || {}).flatMap(plan => plan.items || []).filter(item => item.taskId === task.id);
   return items.length > 0 && items.every(item => item.status === 'pending' && !item.run && !item.actualSteps?.length && !item.actualPauses?.length && !item.deferUntil);
