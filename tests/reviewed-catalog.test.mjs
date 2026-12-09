@@ -144,3 +144,25 @@ test('Domestic dependencies may be reserved before a later slot but must finish 
   assert.equal(ready(630),true);
   assert.equal(vm.runInContext("floorReady('fregar-el-suelo-del-salon',date,'Valladolid')",context),true);
 });
+
+
+test('La planificación automática sustituye las seis propuestas redundantes y conserva las gestiones reales',()=>{
+  const keys=vm.runInContext('[...retiredPlanningActivityKeys]',context);
+  assert.equal(keys.length,6);
+  const catalog=vm.runInContext('opportunityCatalog.map(x=>x[0])',context);
+  for(const key of keys)assert.ok(!catalog.includes(key),key);
+  for(const key of ['hacer-la-compra','preparar-la-lista-de-la-compra','preparar-comidas-con-antelacion','revisar-los-alimentos-disponibles-en-casa','jugar-a-un-videojuego'])assert.ok(catalog.includes(key),key);
+});
+test('Las propuestas redundantes se retiran solo si son automáticas y no se han iniciado ni elegido',()=>{
+  const key='mirar-redes-sociales-durante-un-rato-limitado';
+  const base={id:'duplicate',optionalKey:key,autoGap:true,done:false,priority:false};
+  const item={id:'item',taskId:base.id,status:'pending'};
+  const check=(task,entry,other=[])=>{
+    context.task=task;context.plans={'2026-12-09':{items:[entry]}};context.tasks=[task,...other];
+    return vm.runInContext('removableDomesticProposal(task,plans,tasks)',context);
+  };
+  assert.equal(check(base,item),true);
+  for(const extra of [{autoGap:false},{done:true},{priority:true},{keepDate:true},{habitId:'habit'},{continuation:{}},{carryContinuation:true},{manualMinutes:5},{doneDate:'2026-12-09'}])assert.equal(check({...base,...extra},item),false,JSON.stringify(extra));
+  for(const extra of [{status:'done'},{status:'skipped'},{run:{started:100}},{deferUntil:300},{actualSteps:[{}]},{actualPauses:[{}]}])assert.equal(check(base,{...item,...extra}),false,JSON.stringify(extra));
+  assert.equal(check(base,item,[{continuation:{after:base.id}}]),false);
+});
