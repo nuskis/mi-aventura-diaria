@@ -1244,6 +1244,7 @@ function reschedule(p, start, d = planDate(), includeNeighbors = true) {
   fitLeisureRoutines(p,d,start);
   if (typeof choosePersonalLeisure === 'function') choosePersonalLeisure(p,d);
   if (d >= day() && typeof deferTripUnpacking === 'function') deferTripUnpacking(p,d);
+  if (d >= day() && typeof fitTravelMealPacking === 'function') fitTravelMealPacking(p,d,start);
   fillAutoGaps(p, d, start);
   syncBedMaking(p, d);
   validatePlannedLaundryAttendance(p,d);
