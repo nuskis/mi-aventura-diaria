@@ -596,7 +596,7 @@ function ensureRoutine(d, l, work) {
     if (old) {
       old.routineKey = rid;
       if (h) old.habitId = h.id;
-      if (old.continuation || (key === 'gym' && old.gymAlternative) || (key.startsWith('pet') && old.petTimeOverride))
+      if ((key === 'personal' && old.keepDate) || old.continuation || (key === 'gym' && old.gymAlternative) || (key.startsWith('pet') && old.petTimeOverride))
         return;
       if (
         ([
