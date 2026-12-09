@@ -301,16 +301,75 @@ function syncDepartureHome(plan,date) {
   }
 }
 
+// Deshacer la maleta tras el último trayecto reconocido, no antes de llegar.
+function unpackingArrival(date) {
+  const events=outingSources(s.plans?.[date]||{items:[]},date)
+    .filter(event=>travelType(event.name));
+  if(!events.length)return null;
+  return Math.max(...events.map(event=>event.end+(outingPreferences(event).return||0)));
+}
+function untouchedUnpacking(task,item) {
+  return !task.done&&!task.doneDate&&!task.priority&&!task.keepDate&&!task.continuation&&
+    !task.carryContinuation&&!task.manualMinutes&&!s.tasks.some(t=>t.continuation?.after===task.id)&&
+    (!item||(item.status==='pending'&&!item.run&&!item.deferUntil&&!item.actualSteps?.length&&!item.actualPauses?.length));
+}
+function syncTripUnpacking(plan,date) {
+  if(date<day())return;
+  for(const travelDate of [datePlus(date,-1),date]){
+    const id=JSON.stringify(['trip-unpacking',travelDate]);
+    let task=s.tasks.find(t=>t.id===id);
+    const oldPlan=task&&s.plans?.[task.date];
+    const oldItem=oldPlan?.items.find(i=>i.taskId===id);
+    if(task&&!untouchedUnpacking(task,oldItem))continue;
+    const arrival=unpackingArrival(travelDate);
+    const sameDay=date===travelDate;
+    const manual=s.tasks.some(t=>t.id!==id&&[travelDate,datePlus(travelDate,1)].includes(t.date)&&
+      (t.optionalKey==='deshacer-la-maleta-al-volver'||/^deshacer la maleta(?: al volver)?$/i.test(t.name)));
+    const duration=s.activityPrefs?.['deshacer-la-maleta-al-volver']?.mins??20;
+    const from=Math.max(plan.start,sameDay?(arrival??0):Math.max(0,(arrival??0)-1440));
+    const energy=dayPreferences(date).energy;
+    const allowed=arrival!==null&&!manual&&(!sameDay||!['Baja','Agotada'].includes(energy))&&
+      (!sameDay||Math.max(from,date===day()?nowMinutes():0)+duration<=plan.end);
+    // Si la llegada aún no ha pasado, una misión ya asignada a ese día tiene preferencia.
+    if(!sameDay&&task?.date===travelDate&&travelDate>=day()&&oldItem&&!oldItem.unscheduled&&arrival!==null&&!manual)continue;
+    if(task?.date!==date&&!sameDay&&task&&task.date!==travelDate)continue;
+    if(!allowed){
+      if(task?.date===date){
+        plan.items=plan.items.filter(i=>i.taskId!==id);
+        s.tasks=s.tasks.filter(t=>t.id!==id);
+      }
+      continue;
+    }
+    if(!sameDay&&!task&&travelDate>=day()&&!s.plans?.[travelDate])continue;
+    if(task&&task.date!==date&&oldPlan)oldPlan.items=oldPlan.items.filter(i=>i.taskId!==id);
+    const values={id,name:'Deshacer la maleta',cat:'Organización',mins:duration,date,kind:'window',
+      from,to:plan.end,optionalKey:'deshacer-la-maleta-al-volver',unpackingFor:travelDate,done:false,priority:false};
+    if(task)Object.assign(task,values);else{task=values;s.tasks.push(task);}
+    const item=plan.items.find(i=>i.taskId===id);
+    if(item)Object.assign(item,{name:task.name,duration,kind:task.kind,from,to:plan.end});
+    else plan.items.push({...planItem(task),start:from,end:from+duration,unscheduled:true});
+  }
+}
+// La víspera no se inventa una llegada: el traslado se decide tras intentar encajar el día del viaje.
+function deferTripUnpacking(plan,date) {
+  const task=s.tasks.find(t=>t.unpackingFor===date&&t.date===date);
+  const item=task&&plan.items.find(i=>i.taskId===task.id);
+  if(!item?.unscheduled||!untouchedUnpacking(task,item))return;
+  plan.items=plan.items.filter(i=>i.taskId!==task.id);
+  s.tasks=s.tasks.filter(t=>t.id!==task.id);
+}
+
 // Reajusta solo las fechas vecinas afectadas, sin volver a llamar desde ellas.
 function rescheduleOutingNeighbors(plan, date) {
   const linkedDates = new Set(outingPlanSegments(plan, date).map((segment) => segment.date));
   if(packingTravelSources(plan,date).length)linkedDates.add(datePlus(date,-1));
+  if(unpackingArrival(date)!==null && !s.tasks.some(t=>t.unpackingFor===date&&t.date===date))linkedDates.add(datePlus(date,1));
   for (const offset of [-1, 1]) {
     const neighbor = datePlus(date, offset);
     if (neighbor < day()) continue;
     const existing = s.plans?.[neighbor];
     if (!linkedDates.has(neighbor) && !existing?.items.some((item) => item.outingSourceDate === date ||
-      s.tasks.some(task=>task.id===item.taskId&&(task.packingFor===date||task.departureHomeFor===date)))) continue;
+      s.tasks.some(task=>task.id===item.taskId&&(task.packingFor===date||task.departureHomeFor===date||task.unpackingFor===date)))) continue;
     const related = existing || getOrCreateDayPlan(neighbor);
     reschedule(related, neighbor === day() ? nowMinutes() : related.start, neighbor, false);
   }
