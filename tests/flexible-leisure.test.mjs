@@ -73,3 +73,37 @@ test('A last five-minute gap is usable without inventing time for both',()=>{
   const scheduled=f.items.filter(i=>!i.unscheduled);
   assert.equal(scheduled.length,1);assert.equal(scheduled[0].duration,5);
 });
+
+
+test('Social media yields its reservation to both leisure routines when needed',()=>{
+  const f=fixture({busy:[[1200,1300]],read:{from:1300},personal:{from:1300}});
+  f.tasks.push({id:'social',routineKey:'routine:'+date+':social',mins:15});
+  f.items.push({id:'social',taskId:'social',status:'pending',kind:'window',
+    from:1200,to:1320,duration:15,start:1300,end:1315,unscheduled:false});
+  f.run();
+  assert.ok(f.items.slice(0,2).every(i=>!i.unscheduled && i.duration===10));
+  assert.equal(f.items[2].unscheduled,true);
+  assert.equal(f.items[2].status,'pending');
+});
+test('Started or explicitly prioritised social media is not displaced',()=>{
+  for(const protectedTask of [true,false]){
+    const f=fixture({busy:[[1200,1300]],read:{from:1300},personal:{from:1300}});
+    f.tasks.push({id:'social',routineKey:'routine:'+date+':social',mins:15,priority:protectedTask});
+    const item={id:'social',taskId:'social',status:'pending',kind:'window',
+      from:1200,to:1320,duration:15,start:1300,end:1315,unscheduled:false,
+      ...(protectedTask?{}:{run:{started:1300}})};
+    f.items.push(item);
+    const previous=JSON.stringify(item);
+    f.run();
+    assert.equal(JSON.stringify(item),previous);
+    assert.equal(f.items.slice(0,2).filter(i=>!i.unscheduled).length,1);
+  }
+});
+test('Social media remains scheduled when both leisure blocks already fit',()=>{
+  const f=fixture({read:{unscheduled:false,start:1200,end:1230},personal:{unscheduled:false,start:1230,end:1260}});
+  f.tasks.push({id:'social',routineKey:'routine:'+date+':social',mins:15});
+  const item={id:'social',taskId:'social',status:'pending',kind:'window',
+    from:1200,to:1320,duration:15,start:1260,end:1275,unscheduled:false};
+  f.items.push(item);const previous=JSON.stringify(item);f.run();
+  assert.equal(JSON.stringify(item),previous);
+});
