@@ -18,6 +18,7 @@ let account = null,
   pendingBackupFailed = false,
   pendingSession = null,
   localPendingConflict = null,
+  livePendingConflict = false,
   pendingBackupAttempt = 0;
 // Activación de desarrollo: las pruebas habilitan la ruta nueva antes de iniciar sesión.
 const pendingIndexedEnabled = false;
@@ -43,7 +44,13 @@ function backup() {
       }, () => {
         if (generation === sessionGeneration && attempt === pendingBackupAttempt) {
           pendingBackupFailed = true;
-          status('No se pudo confirmar la copia pendiente', true);
+          if (session.blocked) {
+            livePendingConflict = true;
+            conflict = true;
+            conflictedLocal = {data:s, revision};
+            $('app').inert = true;
+            status('Conflicto entre pestañas. Conserva los cambios de esta sesión antes de recargar.');
+          } else status('No se pudo confirmar la copia pendiente', true);
         }
         return false;
       });
@@ -111,6 +118,7 @@ async function enter(session) {
   pendingBackupFailed = false;
   pendingSession = null;
   localPendingConflict = null;
+  livePendingConflict = false;
   const generation = ++sessionGeneration;
   conflictedLocal = null;
   try {
@@ -298,12 +306,14 @@ async function flush() {
     if (pendingSession) await backup();
     else backup();
     if (generation !== sessionGeneration) return;
-    status(dirty ? 'Guardando…' : 'Sincronizado ✓', pendingBackupFailed);
+    if (livePendingConflict) status('Conflicto entre pestañas. Conserva los cambios de esta sesión antes de recargar.');
+    else status(dirty ? 'Guardando…' : 'Sincronizado ✓', pendingBackupFailed);
     recordConfirmedVersion(snapshot, revision);
   } catch (e) {
     if (generation !== sessionGeneration) return;
     if (conflict) conflictedLocal = { data: s, revision: base };
-    status(
+    if (pendingSession && livePendingConflict) status('Conflicto entre pestañas. Conserva los cambios de esta sesión antes de recargar.');
+    else status(
       (conflict
         ? 'Conflicto entre dispositivos. No se sobrescribieron los datos. '
         : 'Sin guardar en la nube. ') + e.message,
@@ -371,8 +381,34 @@ async function refresh() {
   }
 }
 
+// Un conflicto durante la sesión puede incluir cambios que aún solo existen en memoria.
+// Conserva esa versión por separado; no reemplaza ninguna de las dos copias pendientes.
+async function preserveLivePendingConflict() {
+  if (!ready || !livePendingConflict || !conflict || busy || !conflictedLocal ||
+      pendingSession?.pendingWrites || (typeof financeVaultSaving !== 'undefined' && financeVaultSaving))
+    throw Error('Espera a que termine el guardado antes de conservar los cambios');
+  const owner = account, generation = sessionGeneration;
+  const snapshot = JSON.parse(JSON.stringify(s));
+  if (!valid(snapshot)) throw Error('La copia de esta sesión no es compatible');
+  busy = true;
+  try {
+    await storeVersions(owner, [{kind:'local', data:snapshot, revision}]);
+    if (owner !== account || generation !== sessionGeneration ||
+        JSON.stringify(s) !== JSON.stringify(snapshot))
+      throw Error('Los datos cambiaron durante el guardado; vuelve a intentarlo');
+    // La recarga solo se permite después de confirmar el archivo de la sesión.
+    ready = false;
+    dirty = false;
+    pendingBackupFailed = false;
+    pendingSession = null;
+    location.reload();
+  } finally {
+    if (generation === sessionGeneration) busy = false;
+  }
+}
+
 async function resolveWithCloud() {
-  if (!ready || !conflict || busy || !conflictedLocal) return;
+  if (!ready || !conflict || busy || !conflictedLocal || livePendingConflict) return;
   const generation = sessionGeneration;
   busy = true;
   try {
