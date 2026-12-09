@@ -604,6 +604,7 @@ const legacyOpportunityCatalog = [
   ],
   ['montar-miniaturas', 'Montar miniaturas', 'Hobbies', 20, 'optional', 0],
   ['montar-puzzles', 'Montar puzzles', 'Hobbies', 20, 'optional', 0],
+  ['jugar-a-un-videojuego', 'Jugar a un videojuego', 'Hobbies', 20, 'optional', 0],
   ['continuar-una-serie-empezada', 'Continuar una serie empezada', 'Hobbies', 20, 'optional', 0],
   [
     'descubrir-nuevas-series-y-peliculas',
@@ -1212,7 +1213,7 @@ function withOpportunityHistory(date, callback) {
     if (!task.done || !task.doneDate || task.doneDate > date) continue;
     const name = task.name.toLowerCase();
     for (const index of (!task.optionalContext || task.optionalContext === context ? [all, home] : [all])) {
-      remember(index.keys, task.optionalKey, task.doneDate);
+      remember(index.keys, task.optionalKey || task.leisureKey, task.doneDate);
       remember(index.names, name, task.doneDate);
     }
   }
@@ -1232,7 +1233,7 @@ function opportunityLast(x, d) {
     .filter(
       (t) =>
         t.done &&
-        (t.optionalKey === x[0] || t.name.toLowerCase() === x[1].toLowerCase() ||
+        (t.optionalKey === x[0] || t.leisureKey === x[0] || t.name.toLowerCase() === x[1].toLowerCase() ||
           (x[0] === 'guardar-ropa-en-el-armario' && t.optionalKey === 'guardar-la-colada')) &&
         (x[2] !== 'Casa' || !t.optionalContext || t.optionalContext === l.context)
     )
@@ -1484,7 +1485,7 @@ function laundryTaskReady(task, date, minute) {
 }
 function equivalentActivity(x, t) {
   if(x[0]==='revisar-el-estado-de-las-plantas'&&['revisar-la-humedad-de-la-tierra-de-las-plantas','regar-las-plantas-que-lo-necesiten','limpiar-las-hojas-de-las-plantas'].includes(t.optionalKey)&&!t.done&&(t.continuation||t.carryContinuation))return true;
-  if (t.optionalKey === x[0] || t.name.toLowerCase() === x[1].toLowerCase()) return true;
+  if (t.optionalKey === x[0] || t.leisureKey === x[0] || t.name.toLowerCase() === x[1].toLowerCase()) return true;
   let k = t.routineKey?.split(':').at(-1);
   return (
     ((k === 'morning' || k?.startsWith('pet')) &&

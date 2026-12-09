@@ -531,7 +531,7 @@ function ensureRoutine(d, l, work) {
         x[0].startsWith('pet') ||
         (x[0] === 'gym' && l.training === 'Sí') ||
         (pole && x[0] === 'shower') || x[0] === 'polecare' ||
-        Math.max(nowMinutes(), x[4]) + x[3] <= x[5] ||
+        Math.max(nowMinutes(), x[4]) + (['read','personal'].includes(x[0]) ? Math.min(5,x[3]) : x[3]) <= x[5] ||
         s.plans?.[d]?.items.some(
           (i) =>
             i.run &&
@@ -596,7 +596,7 @@ function ensureRoutine(d, l, work) {
     if (old) {
       old.routineKey = rid;
       if (h) old.habitId = h.id;
-      if (old.continuation || (key === 'gym' && old.gymAlternative) || (key.startsWith('pet') && old.petTimeOverride))
+      if ((key === 'personal' && old.keepDate) || old.continuation || (key === 'gym' && old.gymAlternative) || (key.startsWith('pet') && old.petTimeOverride))
         return;
       if (
         ([
@@ -606,6 +606,7 @@ function ensureRoutine(d, l, work) {
           'morning',
           'night',
           'read',
+          'personal',
           'finance',
           'breakfast',
           'postbreakfast',
@@ -619,6 +620,8 @@ function ensureRoutine(d, l, work) {
         !old.done &&
         !s.plans?.[d]?.items.some((i) => i.taskId === old.id && i.run)
       ) {
+        // Conserva la actividad elegida para el bloque personal al reajustar.
+        if (key === 'personal' && old.leisureKey) name = old.name;
         Object.assign(old, { name, mins, from, to, kind: 'window' });
         if (key === 'shower') {
           if (pendingPoleCare) old.poleCareDeferred = true;

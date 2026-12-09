@@ -202,3 +202,50 @@ function gapSuggestion(d, a, b, used) {
   if (x) used.add(x[0]);
   return x;
 }
+
+
+// Tiempo personal: reutiliza actividades de ocio sencillas, no estudio ni gestiones.
+// No crea una misión adicional ni presupone que los materiales de casa viajan contigo.
+function choosePersonalLeisure(plan, date) {
+  const item = plan.items.find(entry => {
+    const task = s.tasks.find(t=>t.id===entry.taskId);
+    return task?.routineKey==='routine:'+date+':personal' &&
+      entry.status==='pending' && !entry.run && !entry.unscheduled &&
+      !task.priority && !task.keepDate && !task.continuation && !task.carryContinuation &&
+      !s.tasks.some(other=>!other.done&&other.continuation?.after===task.id) &&
+      !entry.actualSteps?.length && !entry.actualPauses?.length &&
+      (task.leisureKey || task.name==='Tiempo personal sin obligaciones');
+  });
+  if (!item || date<day()) return;
+  const task=s.tasks.find(t=>t.id===item.taskId);
+  const preferences=dayPreferences(date);
+  const portable=new Set(['escuchar-mis-discos-favoritos','descubrir-nuevos-grupos-de-metal',
+    'continuar-una-serie-empezada','escuchar-musica-sin-hacer-otra-cosa']);
+  const homeOnly=new Set(['montar-miniaturas','montar-puzzles','jugar-a-un-videojuego']);
+  const low=['Baja','Agotada'].includes(preferences.energy);
+  const candidates=activityCatalog(date).filter(activity=>{
+    const [key,, ,mins,type]=activity;
+    const music=['escuchar-mis-discos-favoritos','descubrir-nuevos-grupos-de-metal','escuchar-musica-sin-hacer-otra-cosa'].includes(key);
+    return (portable.has(key)||(!low&&preferences.context==='Valladolid'&&homeOnly.has(key))) &&
+      type!=='conditional' && (music?Math.min(mins,5):mins)<=item.duration &&
+      (!low||music) && !s.optionalDisabled?.includes(key) &&
+      !s.tasks.some(other=>other.id!==task.id &&
+        ((other.date||day())===date||(!other.done&&(other.continuation||other.carryContinuation))) &&
+        equivalentActivity(activity,other));
+  });
+  // Evita repetir el ocio del día anterior, incluso si quedó planificado pero no se completó.
+  // Una fecha futura nunca afecta a la selección de hoy.
+  const yesterday=datePlus(date,-1);
+  const recent=new Set(s.tasks.filter(other=>other.id!==task.id &&
+    (other.routineKey==='routine:'+yesterday+':personal' ||
+      (other.done && other.doneDate===yesterday)))
+    .map(other=>other.leisureKey||other.optionalKey).filter(Boolean));
+  const distinct=candidates.filter(x=>!recent.has(x[0]));
+  const pool=distinct.length?distinct:candidates;
+  // Mantiene la elección del día mientras sea compatible con la variedad y las restricciones.
+  const selected=pool.find(x=>x[0]===task.leisureKey) ||
+    withOpportunityHistory(date,()=>pool.map(x=>({x,last:opportunityLast(x,date)||'',
+      tie:opportunityRandom(date+':leisure:'+x[0])})).sort((a,b)=>a.last.localeCompare(b.last)||a.tie-b.tie)[0]?.x);
+  if(selected){task.leisureKey=selected[0];task.name=item.name=selected[1];}
+  else {delete task.leisureKey;task.name=item.name='Tiempo personal sin obligaciones';}
+}
