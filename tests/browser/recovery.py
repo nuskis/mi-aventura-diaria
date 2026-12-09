@@ -5,7 +5,7 @@ from pathlib import Path
 from playwright.sync_api import expect, sync_playwright
 
 root = Path(__file__).resolve().parents[2]
-origin = 'http://mi-aventura.test'
+origin = 'http://localhost:8765'
 supabase_fixture = """
 window.supabase = { createClient: () => {
   const fixtures = new Map();
