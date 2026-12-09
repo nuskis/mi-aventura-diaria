@@ -424,3 +424,8 @@ si la plataforma existente permite resolver el cambio.
 ## Simplificación del catálogo (0.17.111)
 
 Se retiran seis propuestas redundantes: reservar aficiones, reservar descanso, revisar necesidades de limpieza, mirar redes sociales como actividad adicional, planificar comidas de la semana y establecer prioridades diarias. El planificador y el menú automático ya cubren esas funciones. Se mantienen compras, lista de compra, revisión de alimentos y preparación de comidas. Se conservan claves históricas, realizaciones, omisiones, avances, dependencias, aplazamientos y misiones elegidas o editadas; solo se retiran propuestas automáticas pendientes sin intervención. No se modifica la rutina de redes sociales ni el esquema de datos. Validación final pendiente.
+
+
+## Preparación de la maleta (0.17.112)
+
+- Una misión flexible «Preparar la maleta» el día anterior a un vuelo o tren reconocido, ocupado y no laboral del calendario importado o de los compromisos fijos manuales. Una por fecha de viaje aunque haya conexiones. Duración habitual 20 minutos (o preferencia configurada). Si la salida hacia la terminal comienza antes de medianoche, se limita al momento de salir. No se adelanta automáticamente a otro día ni se inventan desplazamientos. Prioridad inferior al trabajo y necesidades básicas, superior al ocio ordinario; si no cabe permanece pendiente sin hueco. Se conserva cualquier preparación manual, realizada, omitida, aplazada o comenzada; se retira la automática intacta al cancelar el viaje. No se programa la maleta para eventos informativos o no reconocidos, ni se reconstruye el pasado. Pruebas específicas añadidas, validación integral pendiente.
