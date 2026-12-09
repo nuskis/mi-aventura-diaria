@@ -233,9 +233,18 @@ function choosePersonalLeisure(plan, date) {
         ((other.date||day())===date||(!other.done&&(other.continuation||other.carryContinuation))) &&
         equivalentActivity(activity,other));
   });
-  // Mantiene la elección al reajustar mientras siga siendo válida; si no, rota por historial.
-  const selected=candidates.find(x=>x[0]===task.leisureKey) ||
-    withOpportunityHistory(date,()=>candidates.map(x=>({x,last:opportunityLast(x,date)||'',
+  // Evita repetir el ocio del día anterior, incluso si quedó planificado pero no se completó.
+  // Una fecha futura nunca afecta a la selección de hoy.
+  const yesterday=datePlus(date,-1);
+  const recent=new Set(s.tasks.filter(other=>other.id!==task.id &&
+    (other.routineKey==='routine:'+yesterday+':personal' ||
+      (other.done && other.doneDate===yesterday)))
+    .map(other=>other.leisureKey||other.optionalKey).filter(Boolean));
+  const distinct=candidates.filter(x=>!recent.has(x[0]));
+  const pool=distinct.length?distinct:candidates;
+  // Mantiene la elección del día mientras sea compatible con la variedad y las restricciones.
+  const selected=pool.find(x=>x[0]===task.leisureKey) ||
+    withOpportunityHistory(date,()=>pool.map(x=>({x,last:opportunityLast(x,date)||'',
       tie:opportunityRandom(date+':leisure:'+x[0])})).sort((a,b)=>a.last.localeCompare(b.last)||a.tie-b.tie)[0]?.x);
   if(selected){task.leisureKey=selected[0];task.name=item.name=selected[1];}
   else {delete task.leisureKey;task.name=item.name='Tiempo personal sin obligaciones';}
