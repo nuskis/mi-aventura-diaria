@@ -57,4 +57,52 @@ with sync_playwright() as playwright:
     assert first.evaluate("""async () =>
       (await readPendingRecovery('ana')).text.length > 6*1024*1024 &&
       localStorage.getItem('legacy-original') === 'original'""")
+    # Migración de la copia antigua sin borrarla ni reactivar sus cambios ya incorporados.
+    first.evaluate("""() => {
+      window.KEY = 'mi-aventura-diaria-v1';
+      window.legacy = JSON.stringify({revision:'2026-01-01',dirty:true,data:{
+        version:1,context:'Original',tasks:[],habits:[],goals:[],rewards:[],
+        redemptions:[],logs:{}
+      }});
+      localStorage.setItem(KEY + '-pending-migration', legacy);
+    }""")
+    assert first.evaluate("""async () => {
+      const result = await importLegacyPendingRecovery('migration');
+      return result.source === 'indexed' && result.indexedRecord.text === legacy &&
+        result.indexedRecord.legacyDigest.length === 64 &&
+        localStorage.getItem(KEY + '-pending-migration') === legacy;
+    }""")
+    assert first.evaluate("""async () => {
+      const old = await readPendingRecovery('migration');
+      const clean = JSON.parse(old.text);
+      clean.dirty = false;
+      clean.revision = '2026-01-02';
+      await writePendingRecovery('migration', JSON.stringify(clean), old.token);
+      return (await readPendingRecoveryCandidates('migration')).source === 'indexed';
+    }""")
+    # Una edición real de una versión antigua no se confunde con la copia original incorporada.
+    assert first.evaluate("""async () => {
+      const changed = JSON.parse(legacy);
+      changed.data.context = 'Edición antigua nueva';
+      localStorage.setItem(KEY + '-pending-migration', JSON.stringify(changed));
+      return (await readPendingRecoveryCandidates('migration')).source === 'legacy';
+    }""")
+    assert first.evaluate("""async () => {
+      const old = await readPendingRecovery('migration');
+      const dirty = JSON.parse(old.text);
+      dirty.dirty = true;
+      dirty.data.context = 'Edición de IndexedDB';
+      const token = await writePendingRecovery('migration', JSON.stringify(dirty), old.token);
+      const result = await importLegacyPendingRecovery('migration');
+      return result.source === 'conflict' && result.indexedRecord.token === token &&
+        JSON.parse(result.legacyText).data.context === 'Edición antigua nueva' &&
+        JSON.parse(result.indexedRecord.text).data.context === 'Edición de IndexedDB';
+    }""")
+    assert first.evaluate("""async () => {
+      const before = await readPendingRecovery('migration');
+      localStorage.setItem(KEY + '-pending-migration', '{invalid');
+      try { await importLegacyPendingRecovery('migration'); return false; }
+      catch { return (await readPendingRecovery('migration')).token === before.token &&
+        localStorage.getItem(KEY + '-pending-migration') === '{invalid'; }
+    }""")
     browser.close()
