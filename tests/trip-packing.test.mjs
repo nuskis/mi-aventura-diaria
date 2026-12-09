@@ -5,12 +5,12 @@ import { readFileSync } from 'node:fs';
 
 const date='2026-12-09',travelDate='2026-12-10';
 const flight={name:'Vuelo a Barcelona',busy:true,type:'fromGmail',start:420,end:510,date:travelDate};
-function fixture(events=[flight],settings={},location='Valladolid'){
+function fixture(events=[flight],settings={},location='Valladolid',energy='Media'){
   const plan={start:420,end:1320,items:[]};
   const s={tasks:[],plans:{[date]:plan},outingPreferences:settings};
   let sources=events;
   const calls=[];
-  const box=vm.createContext({s,plan,date,travelDate,day:()=>date,nowMinutes:()=>480,dayPreferences:()=>({context:location}),
+  const box=vm.createContext({s,plan,date,travelDate,day:()=>date,nowMinutes:()=>480,dayPreferences:()=>({context:location,energy}),
     googleEvents:d=>d===travelDate?sources:[],googleOutingKey:e=>'google:'+e.name,
     googleOutingPreferenceKey:e=>'google:'+e.name,googleIsWork:e=>!!e.work,workTask:()=>false,
     datePlus:(d,n)=>new Date(Date.parse(d)+n*86400000).toISOString().slice(0,10),
@@ -61,7 +61,7 @@ test('Cancellation removes only untouched automatic packing, preserving decision
 });
 test('Planning the travel date triggers the previous day and cancellation refreshes it without recursion',()=>{
   const f=fixture();f.neighbors();
-  assert.deepEqual(f.calls,[{d:date,neighbors:false}]);
+  assert.deepEqual(f.calls,[{d:date,neighbors:false},{d:'2026-12-11',neighbors:false}]);
   f.sync();f.setEvents([]);f.calls.length=0;f.neighbors();
   assert.deepEqual(f.calls,[{d:date,neighbors:false}]);
 });
@@ -102,4 +102,54 @@ test('Cancellation retires untouched pre-trip essentials while preserving comple
   assert.equal(f.s.tasks.length,2);assert.equal(f.plan.items.length,2);
   assert.equal(f.plan.items[0].status,'done');assert.ok(f.plan.items[1].run);
   assert.equal(vm.runInContext('departureHomePriority(s.tasks[0],date)',f.box),false);
+});
+
+
+function unpackingFixture(energy='Media',events=[flight]){
+  const f=fixture(events,{},'Valladolid',energy);
+  const next='2026-12-11';
+  const arrivalPlan={start:420,end:1320,items:[]};
+  const nextPlan={start:420,end:1320,items:[]};
+  f.s.plans[travelDate]=arrivalPlan;f.s.plans[next]=nextPlan;
+  f.box.arrivalPlan=arrivalPlan;f.box.nextPlan=nextPlan;f.box.next=next;
+  return {...f,arrivalPlan,nextPlan,
+    arrive:()=>vm.runInContext('syncTripUnpacking(arrivalPlan,travelDate)',f.box),
+    defer:()=>vm.runInContext('deferTripUnpacking(arrivalPlan,travelDate)',f.box),
+    following:()=>vm.runInContext('syncTripUnpacking(nextPlan,next)',f.box)};
+}
+test('Unpacking uses the final recognised arrival, and never starts before it',()=>{
+  const f=unpackingFixture('Media',[flight,{...flight,name:'Tren a Mataró',start:700,end:760}]);
+  f.arrive();f.arrive();
+  assert.equal(f.arrivalPlan.items.length,1);
+  assert.equal(f.s.tasks[0].from,760);
+  assert.equal(f.s.tasks[0].mins,20);
+  f.arrivalPlan.items[0].unscheduled=false;
+  f.following();assert.equal(f.nextPlan.items.length,0);
+});
+test('Low energy or a late arrival postpones unpacking to the following day',()=>{
+  for(const f of [unpackingFixture('Baja'),unpackingFixture('Agotada'),unpackingFixture('Alta',[{...flight,end:1310}])]){
+    f.arrive();assert.equal(f.arrivalPlan.items.length,0);
+    f.following();f.following();
+    assert.equal(f.nextPlan.items.length,1);
+    assert.equal(f.s.tasks[0].date,'2026-12-11');
+  }
+});
+test('If no gap is allocated, unpacking moves to the following day without duplication',()=>{
+  const f=unpackingFixture();f.arrive();f.defer();f.following();
+  assert.equal(f.arrivalPlan.items.length,0);assert.equal(f.nextPlan.items.length,1);
+  assert.equal(f.s.tasks.length,1);
+});
+test('Completed, running and manually chosen unpacking is preserved',()=>{
+  for(const [taskFields,itemFields] of [[{done:true},{status:'done'}],[{}, {run:{started:600}}],[{keepDate:true},{}]]){
+    const f=unpackingFixture();f.arrive();
+    Object.assign(f.s.tasks[0],taskFields);Object.assign(f.arrivalPlan.items[0],itemFields);
+    f.setEvents([]);f.arrive();f.following();
+    assert.equal(f.arrivalPlan.items.length,1);assert.equal(f.nextPlan.items.length,0);
+  }
+  const f=unpackingFixture();f.s.tasks.push({id:'manual',name:'Deshacer la maleta',date:travelDate});
+  f.arrive();f.following();assert.equal(f.s.tasks.length,1);
+});
+test('Cancellation retires unstarted unpacking and does not create another mission',()=>{
+  const f=unpackingFixture();f.arrive();f.setEvents([]);f.arrive();f.following();
+  assert.equal(f.s.tasks.length,0);assert.equal(f.arrivalPlan.items.length,0);assert.equal(f.nextPlan.items.length,0);
 });
