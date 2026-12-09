@@ -1306,7 +1306,7 @@ function activityDependencies(p, i, d, gymDeferred = false, planningMinute = nul
   if (breakfast) return { blocked: false, earliest: breakfast.end };
   const pole = typeof poleSchedule === 'function' ? poleSchedule(d) : null;
   let earliest = typeof poleTaskBounds === 'function' ? poleTaskBounds(task, d, pole).earliest || 0 : 0;
-  const rules = gymDeferred && key === 'postbreakfast' ? routineDependencyRules.breakfast
+  const rules = task?.mealMoment === 'brunch' ? [{keys:['postbreakfast','breakfast']}] : gymDeferred && key === 'postbreakfast' ? routineDependencyRules.breakfast
     : gymDeferred && key === 'shower' ? [] : pole && key === 'postbreakfast' ? [{keys:['gym']}] : routineDependencyRules[key] || [];
   for (let rule of rules) {
     let predecessor = rule.keys
@@ -1376,6 +1376,7 @@ function basePlanningPriority(i) {
   if (t.packingFor && !t.priority) return 84;
   if (t.unpackingFor && !t.priority) return 77;
   if (!t.priority && typeof departureHomePriority === 'function' && departureHomePriority(t,t.date||day())) return 84;
+  if (t.mealMoment === 'brunch') return 87;
   if (t.mealMoment) return 91;
   if (t.mealPreparationFor) return 94;
   if (k === 'social' && !t.priority) return 0;
@@ -1539,7 +1540,10 @@ function allocateDay(p, start, d, gymDeferred) {
   const pending = p.items.filter(i => !preparationIds.has(i.taskId) &&
     i.status === 'pending' && i.kind !== 'fixed' && !i.run);
   let pairedTravelShower=null;
-  for (const i of sortPlanningItems(pending,d,tasksById)) {
+  const ordered=sortPlanningItems(pending,d,tasksById);
+  const retryMeals=new Set();
+  for(let index=0;index<ordered.length;index++){
+    const i=ordered[index];
     if(i===pairedTravelShower)continue;
     let task = tasksById.get(i.taskId),
       shower = task?.routineKey?.endsWith(':shower'),
@@ -1682,6 +1686,31 @@ function allocateDay(p, start, d, gymDeferred) {
           Object.assign(nextShower,{start:at+i.duration,end:at+i.duration+nextShower.duration,unscheduled:false});
           pairedTravelShower=nextShower;
           occupied.push([nextShower.start,nextShower.end]);
+        }
+      }
+    }
+    // Si la comida no cabe por una cita, reintentar después del desayuno y la ducha,
+    // antes de asignar trabajo automático y propuestas ordinarias.
+    if(key==='lunch'||key==='dinner'){
+      delete i.mealTimeNotice;
+      if(c+totalDuration>limit&&typeof canRecoverMainMeal==='function'&&
+        canRecoverMainMeal(i,task,prep,p,d)){
+        if(!retryMeals.has(i)){
+          retryMeals.add(i);
+          i.unscheduled=true;
+          const next=ordered.findIndex((entry,j)=>j>index&&planningPriority(entry)<89);
+          ordered.splice(next<0?ordered.length:next,0,i);
+          continue;
+        }
+        const slot=recoverMainMealSlot(p,d,i,prep,earliest,occupied,key);
+        if(slot){
+          Object.assign(i,{start:slot.at,end:slot.at+i.duration,unscheduled:false,mealTimeNotice:slot.notice});
+          occupied.push([i.start,i.end]);
+          if(prepDuration){
+            Object.assign(prep,{start:slot.prepare,end:slot.prepare+prepDuration,unscheduled:false});
+            occupied.push([prep.start,prep.end]);
+          }
+          continue;
         }
       }
     }

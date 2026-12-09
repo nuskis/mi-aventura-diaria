@@ -104,6 +104,50 @@ function fitTravelMealPacking(plan,date,start) {
   }
 }
 
+// Solo se recupera una comida flexible bloqueada por una reserva real.
+// Los días de viaje conservan su mecanismo específico de comida para llevar.
+function canRecoverMainMeal(item,task,prep,plan,date) {
+  if(typeof lightTravelDay==='function'&&lightTravelDay(date))return false;
+  const protectedItem=(entry,t)=>entry.kind!=='window'||entry.run||t?.continuation||
+    t?.manualMinutes||t?.keepDate&&t?.priority||entry.actualSteps?.length||entry.actualPauses?.length;
+  if(date<day()||protectedItem(item,task)||!Number.isFinite(item.from)||!Number.isFinite(item.to))return false;
+  if(prep&&prep.status!=='done'&&(prep.status!=='pending'||protectedItem(prep,s.tasks.find(t=>t.id===prep.taskId))||
+    continuationBlocker(prep)))return false;
+  const duration=prep?.status==='pending'?prep.duration:0;
+  return googleBlocks(date).some(e=>e.start<item.to&&e.end>item.from-duration)||
+    plan.items.some(i=>i.kind==='fixed'&&i.status!=='skipped'&&!i.unscheduled&&
+      !isAutoWork(s.tasks.find(t=>t.id===i.taskId))&&i.start<item.to&&i.end>item.from-duration);
+}
+function recoverMainMealSlot(plan,date,meal,prep,earliest,occupied,key) {
+  const precedingKeys=key==='dinner'?['breakfast','postbreakfast','lunch']:['breakfast','postbreakfast'];
+  const preceding=plan.items.filter(i=>precedingKeys.includes(s.tasks.find(t=>t.id===i.taskId)?.routineKey?.split(':').at(-1))&&
+    !i.unscheduled&&i.status!=='skipped'&&Number.isFinite(i.end)).map(i=>i.end);
+  const duration=prep?.status==='pending'?prep.duration:0;
+  const task=s.tasks.find(t=>t.id===meal.taskId);
+  const from=Math.max(earliest,meal.from-60,meal.deferUntil||0,...preceding);
+  const to=Math.min(plan.end,meal.to+60,typeof poleTaskBounds==='function'?poleTaskBounds(task,date).latest??plan.end:plan.end,
+    typeof departureHomeLatest==='function'?departureHomeLatest(task,date)??plan.end:plan.end);
+  const free=(a,b)=>!occupied.some(([x,y])=>a<y&&b>x);
+  let best=null;
+  for(let at=from;at+meal.duration<=to;at++){
+    if(!free(at,at+meal.duration))continue;
+    let prepare=at-duration;
+    if(duration){
+      const lower=Math.max(earliest,prep.deferUntil||0,prep.from||0,at-180);
+      while(prepare>=lower&&!free(prepare,prepare+duration))prepare--;
+      if(prepare<lower)continue;
+    }
+    const distance=Math.max(0,meal.from-at,at+meal.duration-meal.to);
+    if(!best||distance<best.distance)best={at,prepare,distance};
+    if(distance===0)break;
+  }
+  if(!best)return null;
+  let notice=best.distance?'Horario adaptado por falta de hueco habitual.':'Comida recuperada en su horario habitual.';
+  if(duration&&best.prepare+duration<best.at)
+    notice+=' Preparación anticipada: conserva y recalienta los alimentos de forma segura si corresponde.';
+  return {...best,notice};
+}
+
 function scheduledMealProposal(date) {
   return proposedMealPlan().find((entry) => entry.date === date);
 }
@@ -212,7 +256,8 @@ function scheduledMealIngredients(item) {
   const preparationTitle=item.name?.match(/^Preparar(?: para llevar)? · (.+)$/)?.[1];
   const preparing = preparationTitle && s.tasks.some((task) => task.id === item.taskId && task.mealPreparationFor);
   const title = item.mealRecipe || (preparing ? preparationTitle : '');
-  const notice=item.travelMealNotice?'<p class="notice">⚠️ '+esc(item.travelMealNotice)+'</p>':'';
+  const message=item.travelMealNotice||item.mealTimeNotice;
+  const notice=message?'<p class="notice">⚠️ '+esc(message)+'</p>':'';
   if (!title) return notice;
   const recipe = findRecipeByTitle(title);
   if (!recipe) return notice;
