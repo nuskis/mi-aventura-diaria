@@ -213,7 +213,8 @@ function queueSync() {
   if (!ready || conflict) return;
   dirty = true;
   changeGeneration++;
-  backup();
+  // El envío nuevo confirma su propia copia; si ya hay un envío, guarda la edición enseguida.
+  if (!pendingSession || busy) backup();
   flush();
 }
 function writeCloudSnapshot(snapshot, owner, base) {
