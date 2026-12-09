@@ -97,8 +97,9 @@ function fitTravelMealPacking(plan,date,start) {
     }
     if(!entry){entry=planItem(prep);plan.items.push(entry);}
     Object.assign(prep,{mins:duration,to:departure});
-    Object.assign(entry,{name:prep.name,duration,to:departure,start:at,end:at+duration,unscheduled:false,
+    Object.assign(entry,{name:'Preparar para llevar · '+recipe[0],duration,to:departure,start:at,end:at+duration,unscheduled:false,
       travelMealNotice:'Preparar para llevar. Comprueba que puedes conservar los alimentos de forma segura durante el viaje.'});
+    meal.name=task.name+' · '+recipe[0]+' · Para llevar';
     meal.travelMealNotice='Para llevar: comer cuando sea posible durante el viaje. No se reserva una hora ficticia dentro del transporte.';
   }
 }
@@ -208,9 +209,9 @@ function syncMealSchedule(plan, date, proposal) {
 }
 
 function scheduledMealIngredients(item) {
-  const preparing = item.name?.startsWith('Preparar · ') &&
-    s.tasks.some((task) => task.id === item.taskId && task.mealPreparationFor);
-  const title = item.mealRecipe || (preparing ? item.name.slice('Preparar · '.length) : '');
+  const preparationTitle=item.name?.match(/^Preparar(?: para llevar)? · (.+)$/)?.[1];
+  const preparing = preparationTitle && s.tasks.some((task) => task.id === item.taskId && task.mealPreparationFor);
+  const title = item.mealRecipe || (preparing ? preparationTitle : '');
   const notice=item.travelMealNotice?'<p class="notice">⚠️ '+esc(item.travelMealNotice)+'</p>':'';
   if (!title) return notice;
   const recipe = findRecipeByTitle(title);
