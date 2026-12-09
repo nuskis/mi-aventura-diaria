@@ -38,7 +38,7 @@ test('Non-travel, informational, work and all-day events do not trigger packing'
 });
 test('Earlier departure on the previous calendar date bounds the packing window',()=>{
   const event={...flight,start:30,end:120};
-  const f=fixture([event],{'google:'+event.name:{type:'none',outbound:60,travel:{arrivalMargin:120}}});
+  const f=fixture([event],{['google:'+event.name]:{type:'none',outbound:60,travel:{arrivalMargin:120}}});
   f.plan.end=1440;f.sync();
   assert.equal(f.s.tasks[0].to,1290);assert.equal(f.plan.items[0].to,1290);
 });
