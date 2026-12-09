@@ -105,4 +105,57 @@ with sync_playwright() as playwright:
       catch { return (await readPendingRecovery('migration')).token === before.token &&
         localStorage.getItem(KEY + '-pending-migration') === '{invalid'; }
     }""")
+    # Varias acciones seguidas se guardan en orden, sin perder la última.
+    assert first.evaluate("""async () => {
+      const session = await openPendingRecoverySession('queue');
+      const snapshot = JSON.parse(legacy);
+      const writes = [];
+      for (const context of ['Primera', 'Segunda', 'Tercera']) {
+        snapshot.data.context = context;
+        writes.push(session.write(JSON.stringify(snapshot)));
+      }
+      if (session.pendingWrites !== 3) return false;
+      await Promise.all(writes);
+      await session.drain();
+      return session.pendingWrites === 0 &&
+        JSON.parse((await readPendingRecovery('queue')).text).data.context === 'Tercera';
+    }""")
+    # Una transacción fallida conserva la copia anterior y permite reintentar.
+    assert first.evaluate("""async () => {
+      const session = await openPendingRecoverySession('queue');
+      const original = await readPendingRecovery('queue');
+      const snapshot = JSON.parse(original.text);
+      snapshot.data.context = 'Reintento';
+      const originalWrite = writePendingRecovery;
+      try {
+        writePendingRecovery = async () => { throw new DOMException('Cuota agotada', 'QuotaExceededError'); };
+        let rejected = false, drainRejected = false;
+        try { await session.write(JSON.stringify(snapshot)); } catch { rejected = true; }
+        try { await session.drain(); } catch { drainRejected = true; }
+        if (!rejected || !drainRejected || session.blocked ||
+            (await readPendingRecovery('queue')).token !== original.token) return false;
+      } finally { writePendingRecovery = originalWrite; }
+      await session.write(JSON.stringify(snapshot));
+      await session.drain();
+      return JSON.parse((await readPendingRecovery('queue')).text).data.context === 'Reintento';
+    }""")
+    # Dos sesiones de la misma cuenta no pueden sobrescribir cambios ajenos.
+    assert first.evaluate("""async () => {
+      const a = await openPendingRecoverySession('queue');
+      const b = await openPendingRecoverySession('queue');
+      const snapshot = JSON.parse(legacy);
+      snapshot.data.context = 'Sesión A';
+      await a.write(JSON.stringify(snapshot));
+      snapshot.data.context = 'Sesión B';
+      try { await b.write(JSON.stringify(snapshot)); return false; }
+      catch { return b.blocked && JSON.parse((await readPendingRecovery('queue')).text).data.context === 'Sesión A'; }
+    }""")
+    # Un cliente antiguo puede escribir mientras está abierta la sesión nueva.
+    assert first.evaluate("""async () => {
+      const session = await openPendingRecoverySession('old-client');
+      localStorage.setItem(KEY + '-pending-old-client', legacy);
+      try { await session.write(legacy); return false; }
+      catch { return session.blocked && await readPendingRecovery('old-client') === null &&
+        localStorage.getItem(KEY + '-pending-old-client') === legacy; }
+    }""")
     browser.close()
