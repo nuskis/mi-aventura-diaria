@@ -192,8 +192,9 @@ function workTarget(d) {
 }
 // Descuenta del trabajo por programar los bloques omitidos, sin sumarlos al trabajo efectivo.
 function plannedWorkTarget(p, d) {
+  const tasksById = indexTasksById(s.tasks);
   const omitted = p.items
-    .filter((i) => i.status === 'skipped' && isAutoWork(s.tasks.find((t) => t.id === i.taskId)))
+    .filter((i) => i.status === 'skipped' && isAutoWork(tasksById.get(i.taskId)))
     .reduce((total, i) => total + i.duration, 0);
   return Math.max(0, workTarget(d) - omitted);
 }
@@ -381,8 +382,9 @@ function laundryFitsPlanningSlot(plan, date, task, finish, occupied) {
 // Se calcula desde el plan, no se guarda una misión ni una fase ficticia de la colada.
 function plannedLaundryAttendance(plan, date, occupied = []) {
   if (typeof laundryAttendanceWindow !== 'function') return [];
+  const tasksById = indexTasksById(s.tasks);
   const washes = plan.items.filter(i => i.status === 'pending' && !i.run && !i.unscheduled)
-    .map(item => ({item,task:s.tasks.find(t=>t.id===item.taskId)}))
+    .map(item => ({item,task:tasksById.get(item.taskId)}))
     .filter(({task})=>task?.optionalKey==='poner-una-lavadora');
   if (!washes.length) return [];
   const blocks = occupied.concat(plan.items
@@ -813,13 +815,14 @@ function varyActualBreaks(p, d) {
   }
 }
 function validateFocus20(p, d) {
+  const tasksById = indexTasksById(s.tasks);
   let end = -Infinity,
     streak = 0;
   for (let i of p.items
-    .filter((i) => !i.unscheduled && i.status !== 'skipped' && workTask(i))
+    .filter((i) => !i.unscheduled && i.status !== 'skipped' && workTask(i, tasksById.get(i.taskId) ?? null))
     .sort((a, b) => a.start - b.start)) {
     if (i.start - end >= 5) streak = 0;
-    let t = s.tasks.find((t) => t.id === i.taskId),
+    let t = tasksById.get(i.taskId),
       allowed = Math.max(0, 50 - streak);
     if (i.status === 'pending' && !i.run && isAutoWork(t) && i.duration > allowed) {
       if (allowed < 5) {
@@ -1075,9 +1078,10 @@ function adjustWorkPauses(p,d,start) {
   return missing;
 }
 function reschedule(p, start, d = planDate(), includeNeighbors = true) {
+  const automaticIds = new Set(s.tasks.filter(task => task.autoGap || isAutoWork(task)).map(task => task.id));
   const previous = new Map(p.items.filter((item) => item.status === 'pending' && !item.run &&
     Number.isFinite(item.start) && Number.isFinite(item.end))
-    .filter((item) => !s.tasks.some((task) => task.id === item.taskId && (task.autoGap || isAutoWork(task))))
+    .filter((item) => !automaticIds.has(item.taskId))
     .map((item) => [item.id, { start: item.start, end: item.end, unscheduled: item.unscheduled }]));
   if (d >= day()) {
     let stale = new Set(
@@ -1110,7 +1114,8 @@ function reschedule(p, start, d = planDate(), includeNeighbors = true) {
     syncShoppingReview(p);
     syncOutings(p, d, start);
   }
-  for (const item of p.items) releasePriorityGap(s.tasks.find((task) => task.id === item.taskId), item);
+  const tasksById = indexTasksById(s.tasks);
+  for (const item of p.items) releasePriorityGap(tasksById.get(item.taskId), item);
   if (d >= day() && typeof retireDomesticProposals === 'function') retireDomesticProposals();
   clearTreadmillMissions(p,d);
   clearAutoGaps(p, d);
