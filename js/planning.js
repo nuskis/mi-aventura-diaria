@@ -1236,7 +1236,6 @@ function reschedule(p, start, d = planDate(), includeNeighbors = true) {
   syncLaundryStart(p, d);
   restoreBedMakingDuration(p,d);
   replan(p, start, d);
-  if (d >= day() && typeof recoverMainMeals === 'function') recoverMainMeals(p,d,start);
   rebuildWork(p, start, d);
   const missingWork = adjustWorkPauses(p,d,start);
   if (missingWork > 0) {
@@ -1541,7 +1540,10 @@ function allocateDay(p, start, d, gymDeferred) {
   const pending = p.items.filter(i => !preparationIds.has(i.taskId) &&
     i.status === 'pending' && i.kind !== 'fixed' && !i.run);
   let pairedTravelShower=null;
-  for (const i of sortPlanningItems(pending,d,tasksById)) {
+  const ordered=sortPlanningItems(pending,d,tasksById);
+  const retryMeals=new Set();
+  for(let index=0;index<ordered.length;index++){
+    const i=ordered[index];
     if(i===pairedTravelShower)continue;
     let task = tasksById.get(i.taskId),
       shower = task?.routineKey?.endsWith(':shower'),
@@ -1684,6 +1686,30 @@ function allocateDay(p, start, d, gymDeferred) {
           Object.assign(nextShower,{start:at+i.duration,end:at+i.duration+nextShower.duration,unscheduled:false});
           pairedTravelShower=nextShower;
           occupied.push([nextShower.start,nextShower.end]);
+        }
+      }
+    }
+    // Si la comida no cabe por una cita, reintentar después del desayuno y la ducha,
+    // antes de asignar trabajo automático y propuestas ordinarias.
+    if(key==='lunch'||key==='dinner'){
+      delete i.mealTimeNotice;
+      if(c+totalDuration>limit&&typeof canRecoverMainMeal==='function'&&
+        canRecoverMainMeal(i,task,prep,p,d)){
+        if(!retryMeals.has(i)){
+          retryMeals.add(i);
+          const next=ordered.findIndex((entry,j)=>j>index&&planningPriority(entry)<89);
+          ordered.splice(next<0?ordered.length:next,0,i);
+          continue;
+        }
+        const slot=recoverMainMealSlot(p,d,i,prep,earliest,occupied,key);
+        if(slot){
+          Object.assign(i,{start:slot.at,end:slot.at+i.duration,unscheduled:false,mealTimeNotice:slot.notice});
+          occupied.push([i.start,i.end]);
+          if(prepDuration){
+            Object.assign(prep,{start:slot.prepare,end:slot.prepare+prepDuration,unscheduled:false});
+            occupied.push([prep.start,prep.end]);
+          }
+          continue;
         }
       }
     }
