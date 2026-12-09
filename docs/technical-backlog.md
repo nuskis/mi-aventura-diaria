@@ -398,3 +398,10 @@ si la plataforma existente permite resolver el cambio.
 - Se evitan búsquedas repetidas en el historial al limpiar huecos automáticos, calcular el objetivo de trabajo omitido, validar concentración, localizar coladas y proteger prioridades. Los índices son locales a cada operación, no cachés persistentes; se respeta la primera coincidencia cuando hay IDs duplicados.
 - 200 pruebas aisladas y navegador superados sobre la base 0.17.106. La comparación del motor completo con las cinco funciones anteriores produjo exactamente el mismo estado serializado, con historial intacto, 420 minutos laborales y sin solapamientos, en los dos escenarios ficticios.
 - Mediciones en una sola ejecución de CI: 90 días normales, generación 834 → 821 ms, reajuste 411 → 375 ms; 365 días con coladas omitidas, generación 2554 → 2481 ms, reajuste 1312 → 1309 ms. Mejora global modesta en estas muestras, especialmente no concluyente en el reajuste anual; no es una medición en móvil ni incluye interfaz o red. La limpieza aislada con 15.330 tareas bajó de 48,57 a 7,03 ms en otra ejecución. No se modifica la lógica funcional ni la persistencia.
+
+
+## Recuperación doméstica tras ausencias (0.17.108)
+
+- Decisiones funcionales confirmadas: repartir la carga acumulada en varios días, mantener los límites diarios por energía (0/15/45/90 minutos) y combinar retraso absoluto, frecuencia e importancia al priorizar. El cálculo de prioridad existente ya cumple esa combinación y conserva las dependencias, las preferencias explícitas y las necesidades básicas.
+- El límite adicional de regreso se activa solo en Valladolid tras al menos tres fechas consecutivas registradas fuera (Mataró, De viaje, Viaje u Otro), sin inferir días desconocidos. Primer día hasta 30 minutos, segundo hasta 45, sin superar el límite energético. A partir del tercero se aplica el límite ordinario.
+- Se conservan las exclusiones existentes de mantenimiento adicional, el historial y las misiones expresamente elegidas. Pruebas de regreso, dos días fuera, destinos mixtos, energía, registro incompleto y prevalencia del ritual de mañana superadas en bd3cc4b. Sin cambios de almacenamiento.
