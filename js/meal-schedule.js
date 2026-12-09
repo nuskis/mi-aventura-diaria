@@ -213,8 +213,9 @@ function scheduledMealIngredients(item) {
   const preparing = preparationTitle && s.tasks.some((task) => task.id === item.taskId && task.mealPreparationFor);
   const title = item.mealRecipe || (preparing ? preparationTitle : '');
   const notice=item.travelMealNotice?'<p class="notice">⚠️ '+esc(item.travelMealNotice)+'</p>':'';
-  if (!title) return notice;
+  const adjusted=item.adjustedMainMeal?'<p class="muted">Horario adaptado: la comida no cabía en su franja habitual.</p>':'';
+  if (!title) return notice+adjusted;
   const recipe = findRecipeByTitle(title);
-  if (!recipe) return notice;
-  return notice+recipeDetails(recipe, 'meal-ingredients', 'Ingredientes');
+  if (!recipe) return notice+adjusted;
+  return notice+adjusted+recipeDetails(recipe, 'meal-ingredients', 'Ingredientes');
 }
