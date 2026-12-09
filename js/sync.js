@@ -17,6 +17,7 @@ let account = null,
   changeGeneration = 0,
   pendingBackupFailed = false,
   pendingSession = null,
+  localPendingConflict = null,
   pendingBackupAttempt = 0;
 // Activación de desarrollo: las pruebas habilitan la ruta nueva antes de iniciar sesión.
 const pendingIndexedEnabled = false;
@@ -109,6 +110,7 @@ async function enter(session) {
   account = session.user.id;
   pendingBackupFailed = false;
   pendingSession = null;
+  localPendingConflict = null;
   const generation = ++sessionGeneration;
   conflictedLocal = null;
   try {
@@ -122,10 +124,16 @@ async function enter(session) {
     if (generation !== sessionGeneration) return;
     let pending = null;
     if (useIndexedPending()) {
-      const session = await openPendingRecoverySession(account);
-      if (generation !== sessionGeneration) return;
-      pendingSession = session;
-      pending = session.initial;
+      try {
+        const session = await openPendingRecoverySession(account);
+        if (generation !== sessionGeneration) return;
+        pendingSession = session;
+        pending = session.initial;
+      } catch (error) {
+        if (generation !== sessionGeneration) return;
+        if (error.candidates?.source !== 'conflict' || !row || !valid(row.data)) throw error;
+        localPendingConflict = error.candidates;
+      }
     } else {
       try {
         pending = JSON.parse(localStorage.getItem(KEY + '-pending-' + account) || 'null');
@@ -137,6 +145,11 @@ async function enter(session) {
     if (row) {
       if (!valid(row.data)) throw Error('Datos remotos incompatibles');
       s = row.data;
+      if (localPendingConflict) {
+        const indexed = decodeLegacyPending(localPendingConflict.indexedRecord.text);
+        conflictedLocal = {data:indexed.data, revision:indexed.revision};
+        conflict = true;
+      }
       if (pending?.dirty && valid(pending.data)) {
         if (pending.revision === revision) {
           s = pending.data;
@@ -177,7 +190,8 @@ async function enter(session) {
     render();
     if (!conflict) enableAlarms();
     if (conflict) {
-      status('Conflicto: copia local preservada. Exporta antes de resolver.', false);
+      status(localPendingConflict ? 'Conflicto: dos copias locales preservadas. Exporta antes de resolver.' :
+        'Conflicto: copia local preservada. Exporta antes de resolver.', false);
       $('app').inert = true;
       return;
     }
@@ -364,27 +378,45 @@ async function resolveWithCloud() {
     const row = await readCloud();
     if (generation !== sessionGeneration) return;
     if (!row || !valid(row.data)) throw Error('No se pudo validar la versión de la nube');
-    await storeVersions(account, [
-      { kind: 'local', ...conflictedLocal },
-      { kind: 'remote', data: row.data, revision: row.updated_at },
-    ]);
-    if (generation !== sessionGeneration) return;
-    // Solo se retira la marca pendiente tras conservar las dos versiones.
+    const owner = account;
+    const multiple = Boolean(localPendingConflict);
     const resolvedText = JSON.stringify({ data: row.data, revision: row.updated_at, dirty: false });
-    if (pendingSession) await pendingSession.write(resolvedText);
-    else localStorage.setItem(KEY + '-pending-' + account, resolvedText);
+    if (multiple) {
+      await resolvePendingRecoveryConflict(owner, localPendingConflict, resolvedText, async (id, entries) => {
+        if (generation !== sessionGeneration) throw Error('La sesión ha cambiado');
+        await storeVersions(id, entries);
+        if (generation !== sessionGeneration) throw Error('La sesión ha cambiado');
+      });
+      if (generation !== sessionGeneration) return;
+      const nextSession = await openPendingRecoverySession(owner);
+      if (generation !== sessionGeneration) return;
+      if (nextSession.initial?.dirty || nextSession.initial?.revision !== row.updated_at)
+        throw Error('La copia local ha cambiado; recarga antes de continuar');
+      pendingSession = nextSession;
+    } else {
+      await storeVersions(owner, [
+        { kind: 'local', ...conflictedLocal },
+        { kind: 'remote', data: row.data, revision: row.updated_at },
+      ]);
+      if (generation !== sessionGeneration) return;
+      // Solo se retira la marca pendiente tras conservar las dos versiones.
+      if (pendingSession) await pendingSession.write(resolvedText);
+      else localStorage.setItem(KEY + '-pending-' + owner, resolvedText);
+    }
     if (generation !== sessionGeneration) return;
     pendingBackupFailed = false;
     s = row.data;
     revision = row.updated_at;
     conflictedLocal = null;
+    localPendingConflict = null;
     dirty = false;
     // Durante la resolución no se generan actividades ni escrituras automáticas.
     document.getElementById('sync-conflict')?.close();
     render();
     conflict = false;
     $('app').inert = false;
-    status('Sincronizado ✓ · Ambas versiones se guardaron en el historial');
+    status(multiple ? 'Sincronizado ✓ · Las tres versiones se guardaron en el historial' :
+      'Sincronizado ✓ · Ambas versiones se guardaron en el historial');
   } catch (error) {
     if (generation === sessionGeneration) status('⚠️ Se mantiene el conflicto: ' + error.message);
   } finally {
