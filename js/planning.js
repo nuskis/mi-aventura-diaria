@@ -338,23 +338,22 @@ function updateWorkProgress() {
 // ===== RELLENO DE HUECOS Y RECUPERACIÓN DE TRABAJO
 // Los huecos disponibles se asignan según prioridad, duración y restricciones.
 function clearAutoGaps(p, d) {
-  let ids = new Set(
+  const tasksById = indexTasksById(s.tasks);
+  const continuationSources = new Set(s.tasks.map(task => task.continuation?.after));
+  const ids = new Set(
     p.items
-      .filter(
-        (i) =>
-          i.status === 'pending' &&
-          !i.run &&
-          s.tasks.find((t) => t.id === i.taskId)?.autoGap &&
-          !s.tasks.find((t) => t.id === i.taskId)?.continuation &&
-          !s.tasks.find((t) => t.id === i.taskId)?.carryContinuation &&
-          !s.tasks.some((t) => t.continuation?.after === i.taskId) &&
-          !i.actualSteps?.length && !i.actualPauses?.length && !i.deferUntil &&
-          !s.tasks.find((t) => t.id === i.taskId)?.priority
-      )
-      .map((i) => i.taskId)
+      .filter((item) => {
+        if (item.status !== 'pending' || item.run) return false;
+        const task = tasksById.get(item.taskId);
+        return task?.autoGap && !task.continuation && !task.carryContinuation &&
+          !continuationSources.has(item.taskId) &&
+          !item.actualSteps?.length && !item.actualPauses?.length && !item.deferUntil &&
+          !task.priority;
+      })
+      .map(item => item.taskId)
   );
-  p.items = p.items.filter((i) => !ids.has(i.taskId));
-  s.tasks = s.tasks.filter((t) => !ids.has(t.id));
+  p.items = p.items.filter(item => !ids.has(item.taskId));
+  s.tasks = s.tasks.filter(task => !ids.has(task.id));
 }
 // Protege el descanso al terminar trabajo y los huecos breves entre bloques.
 function protectedWorkGap(plan, date, start, end) {
