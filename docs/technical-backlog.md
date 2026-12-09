@@ -412,3 +412,10 @@ si la plataforma existente permite resolver el cambio.
 - Decisiones funcionales confirmadas: mantener lectura y tiempo personal con bloques de 30/15 minutos, reduciéndolos hasta cinco minutos cuando no caben ambos; redes sociales prescindibles ante otras actividades; elegir directamente una actividad recreativa y favorecer que sea diferente cada día.
 - Se reutiliza la rutina personal y el catálogo, con selección por tiempo, energía, contexto, historial y opciones desactivadas. Se evita repetir la actividad del día anterior si existe una alternativa compatible, aunque ayer quedara pendiente; se mantiene la elección al reajustar mientras sea válida. No se presupone disponibilidad física de materiales, no se duplica lectura y no se introducen tareas profesionales en el bloque. Si no hay ocio compatible, conserva tiempo personal genérico.
 - Se protegen compromisos, trabajo reservado, pausas, lavandería, caminadora, avances, dependencias y ediciones explícitas. Se mantiene la duración objetivo y no se modifica el esquema de persistencia. Pruebas específicas de flexibilidad, redes sociales y selección automática; validación final de variedad pendiente.
+
+
+## Aprendizaje flexible por temas (0.17.110)
+
+- Se aprovechan huecos libres, con bonificación según la última práctica real de cada tema. Índice temporal de historial, sin nuevas cuotas, rutinas ni persistencia.
+- Formación profesional (Odoo y gestión de proyectos) favorecida en jornadas laborales, reducida en días de descanso, con respeto a prioridades explícitas. No se computa como trabajo efectivo. Se conserva el ocio protegido.
+- Pruebas iniciales de aprendizaje superadas en a27b865. Pruebas adicionales de preferencia laboral y validación final de versión pendientes.
