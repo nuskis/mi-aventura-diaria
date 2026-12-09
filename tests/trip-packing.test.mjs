@@ -5,12 +5,12 @@ import { readFileSync } from 'node:fs';
 
 const date='2026-12-09',travelDate='2026-12-10';
 const flight={name:'Vuelo a Barcelona',busy:true,type:'fromGmail',start:420,end:510,date:travelDate};
-function fixture(events=[flight],settings={}){
+function fixture(events=[flight],settings={},location='Valladolid'){
   const plan={start:420,end:1320,items:[]};
   const s={tasks:[],plans:{[date]:plan},outingPreferences:settings};
   let sources=events;
   const calls=[];
-  const box=vm.createContext({s,plan,date,travelDate,day:()=>date,nowMinutes:()=>480,
+  const box=vm.createContext({s,plan,date,travelDate,day:()=>date,nowMinutes:()=>480,dayPreferences:()=>({context:location}),
     googleEvents:d=>d===travelDate?sources:[],googleOutingKey:e=>'google:'+e.name,
     googleOutingPreferenceKey:e=>'google:'+e.name,googleIsWork:e=>!!e.work,workTask:()=>false,
     datePlus:(d,n)=>new Date(Date.parse(d)+n*86400000).toISOString().slice(0,10),
@@ -20,6 +20,7 @@ function fixture(events=[flight],settings={}){
   vm.runInContext(readFileSync('js/outings.js','utf8'),box);
   return {s,plan,calls,box,setEvents:e=>sources=e,
     sync:()=>vm.runInContext('syncTripPacking(plan,date)',box),
+    home:()=>vm.runInContext('syncDepartureHome(plan,date)',box),
     neighbors:()=>vm.runInContext('rescheduleOutingNeighbors({items:[]},travelDate)',box)};
 }
 test('Packing is scheduled exactly one day before a recognised trip with one mission for connecting transport',()=>{
@@ -63,4 +64,42 @@ test('Planning the travel date triggers the previous day and cancellation refres
   assert.deepEqual(f.calls,[{d:date,neighbors:false}]);
   f.sync();f.setEvents([]);f.calls.length=0;f.neighbors();
   assert.deepEqual(f.calls,[{d:date,neighbors:false}]);
+});
+
+
+test('Pre-trip essentials reuse the kitchen routine and existing selected rubbish mission',()=>{
+  const f=fixture();
+  f.s.tasks.push(
+    {id:'kitchen',name:'Recoger cocina y platos',date,routineKey:'routine:'+date+':kitchen'},
+    {id:'trash',name:'Sacar la basura',date,optionalKey:'sacar-la-basura'}
+  );
+  f.home();f.home();
+  assert.equal(f.plan.items.length,2);
+  assert.deepEqual(f.s.tasks.filter(t=>t.departureHomeFor).map(t=>t.optionalKey).sort(),
+    ['organizar-el-cuidado-de-los-animales','revisar-alimentos-que-puedan-caducar']);
+  assert.ok(f.s.tasks.filter(t=>t.departureHomeFor).every(t=>t.date===date&&t.mins===10));
+  assert.equal(vm.runInContext('departureHomePriority(s.tasks[0],date)',f.box),true);
+  assert.equal(vm.runInContext('departureHomePriority(s.tasks[1],date)',f.box),true);
+});
+test('Home essentials are not scheduled outside Valladolid or without a recognised trip',()=>{
+  for(const f of [fixture([flight],{},'Mataró'),fixture([]),fixture([{...flight,busy:false}])]){
+    f.home();assert.equal(f.plan.items.length,0);
+  }
+});
+test('Essential rubbish removal keeps evening preference unless departure requires earlier preparation',()=>{
+  const f=fixture();f.home();
+  assert.equal(f.s.tasks.find(t=>t.optionalKey==='sacar-la-basura').from,1080);
+  const event={...flight,start:30};
+  const g=fixture([event],{['google:'+event.name]:{outbound:200,travel:{arrivalMargin:240}}});
+  g.home();assert.equal(g.s.tasks.find(t=>t.optionalKey==='sacar-la-basura').from,420);
+  assert.ok(g.s.tasks.every(t=>t.to===1030));
+  assert.equal(vm.runInContext('departureHomeLatest(s.tasks[0],date)',g.box),1030);
+});
+test('Cancellation retires untouched pre-trip essentials while preserving completed and started tasks',()=>{
+  const f=fixture();f.home();
+  f.s.tasks[0].done=true;f.plan.items[0].status='done';
+  f.plan.items[1].run={started:500};f.setEvents([]);f.home();
+  assert.equal(f.s.tasks.length,2);assert.equal(f.plan.items.length,2);
+  assert.equal(f.plan.items[0].status,'done');assert.ok(f.plan.items[1].run);
+  assert.equal(vm.runInContext('departureHomePriority(s.tasks[0],date)',f.box),false);
 });
