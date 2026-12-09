@@ -246,6 +246,61 @@ function syncTripPacking(plan,date) {
   else plan.items.push({...planItem(task),start:plan.start,end:plan.start+duration,unscheduled:true});
 }
 
+// Preparativos imprescindibles en Valladolid; se reutilizan las rutinas existentes.
+const departureHomeActivities = [
+  ['sacar-la-basura','Sacar la basura','Casa',10],
+  ['fregar-los-platos','Fregar los platos','Casa',10],
+  ['revisar-alimentos-que-puedan-caducar','Revisar alimentos que puedan caducar','Organización',10],
+  ['organizar-el-cuidado-de-los-animales','Comprobar el cuidado de los gatos durante el viaje','Organización',10],
+];
+function departureHomeContext(date) {
+  if(typeof dayPreferences!=='function'||dayPreferences(date).context!=='Valladolid')return null;
+  const travelDate=datePlus(date,1);
+  const events=packingTravelSources(s.plans?.[travelDate]||{items:[]},travelDate);
+  if(!events.length)return null;
+  const leave=Math.min(...events.map(event=>event.start-outingLeadMinutes(outingPreferences(event))));
+  return {travelDate,limit:leave<0?1440+leave:1440};
+}
+function departureHomeKey(task) {
+  if(task?.routineKey?.endsWith(':kitchen'))return 'fregar-los-platos';
+  return departureHomeActivities.some(x=>x[0]===task?.optionalKey)?task.optionalKey:null;
+}
+function departureHomePriority(task,date) {
+  return !!departureHomeKey(task)&&!!departureHomeContext(date);
+}
+function departureHomeLatest(task,date) {
+  return departureHomeKey(task)?departureHomeContext(date)?.limit:undefined;
+}
+function syncDepartureHome(plan,date) {
+  if(date<day())return;
+  const context=departureHomeContext(date),travelDate=datePlus(date,1);
+  for(const [key,name,cat,defaultMins] of departureHomeActivities){
+    const id=JSON.stringify(['trip-home',travelDate,key]);
+    const old=s.tasks.find(t=>t.id===id);
+    const item=plan.items.find(i=>i.taskId===id);
+    if(old&&(old.done||old.doneDate||old.priority||old.keepDate||old.continuation||old.carryContinuation||
+      old.manualMinutes||s.tasks.some(t=>t.continuation?.after===id)))continue;
+    if(item&&(item.status!=='pending'||item.run||item.deferUntil||item.actualSteps?.length||item.actualPauses?.length))continue;
+    // Un equivalente elegido, completado o perteneciente a la rutina evita otra misión.
+    const equivalent=s.tasks.some(t=>t.id!==id&&t.date===date&&
+      (departureHomeKey(t)===key||String(t.name).trim().toLowerCase()===name.toLowerCase()));
+    if(!context||equivalent){
+      if(old){s.tasks=s.tasks.filter(t=>t.id!==id);plan.items=plan.items.filter(i=>i.taskId!==id);}
+      continue;
+    }
+    const duration=s.activityPrefs?.[key]?.mins??defaultMins;
+    const to=Math.min(plan.end,context.limit);
+    // La basura mantiene su preferencia de tarde cuando existe un hueco suficiente.
+    const from=key==='sacar-la-basura'&&to-Math.max(plan.start,1080)>=duration
+      ?Math.max(plan.start,1080):plan.start;
+    const task={id,name,cat,mins:duration,date,kind:'window',from,to,optionalKey:key,
+      optionalContext:'Valladolid',departureHomeFor:travelDate,done:false,priority:false};
+    if(old)Object.assign(old,task);else s.tasks.push(task);
+    if(item)Object.assign(item,{name,duration,kind:'window',from,to});
+    else plan.items.push({...planItem(task),start:from,end:from+duration,unscheduled:true});
+  }
+}
+
 // Reajusta solo las fechas vecinas afectadas, sin volver a llamar desde ellas.
 function rescheduleOutingNeighbors(plan, date) {
   const linkedDates = new Set(outingPlanSegments(plan, date).map((segment) => segment.date));
@@ -255,7 +310,7 @@ function rescheduleOutingNeighbors(plan, date) {
     if (neighbor < day()) continue;
     const existing = s.plans?.[neighbor];
     if (!linkedDates.has(neighbor) && !existing?.items.some((item) => item.outingSourceDate === date ||
-      s.tasks.some(task=>task.id===item.taskId&&task.packingFor===date))) continue;
+      s.tasks.some(task=>task.id===item.taskId&&(task.packingFor===date||task.departureHomeFor===date)))) continue;
     const related = existing || getOrCreateDayPlan(neighbor);
     reschedule(related, neighbor === day() ? nowMinutes() : related.start, neighbor, false);
   }
