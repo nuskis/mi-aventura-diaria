@@ -419,3 +419,10 @@ si la plataforma existente permite resolver el cambio.
 - Se aprovechan huecos libres, con bonificación según la última práctica real de cada tema. Índice temporal de historial, sin nuevas cuotas, rutinas ni persistencia.
 - Formación profesional (Odoo y gestión de proyectos) favorecida en jornadas laborales, reducida en días de descanso, con respeto a prioridades explícitas. No se computa como trabajo efectivo. Se conserva el ocio protegido.
 - Pruebas iniciales de aprendizaje superadas en a27b865. Pruebas adicionales de preferencia laboral y validación final de versión pendientes.
+
+
+## Simplificación del catálogo (0.17.111)
+
+- Se retiran seis propuestas redundantes: reservar ocio y descanso, revisar necesidades de limpieza, redes sociales adicionales, planificar comidas semanales y establecer prioridades diarias. El menú automático permite elegir el horizonte, modificar recetas y generar compra; no hace falta otra misión de planificación semanal.
+- Se reutiliza la retirada conservadora de propuestas antiguas, preservando registros históricos, tareas elegidas, avances, aplazamientos, dependencias y prioridades. Se excluyen fechas anteriores y desconocidas para las nuevas claves. Sin cambios de persistencia ni de rutinas existentes.
+- Pruebas específicas añadidas; pendiente validación integral.
