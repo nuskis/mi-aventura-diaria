@@ -1,0 +1,110 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import vm from 'node:vm';
+import { readFileSync } from 'node:fs';
+
+// Motor real con calendario ficticio, reloj controlado y sin datos privados.
+const modules=['routines-state','outings','planning','execution','household-catalog','weather',
+  'activities','adventure','missions','habit-history','alarms','activity-library','dashboard',
+  'core','interface','state-validation','google-calendar','continuation','today-tasks','shopping',
+  'recipes','weekly-recipes','meal-plan','meal-schedule'];
+const scripts=modules.map(name=>new vm.Script(readFileSync(new URL('../js/'+name+'.js',import.meta.url),'utf8'),{filename:name+'.js'}));
+const cases=[
+  {name:'weekday',work:true,training:'Sí'},
+  {name:'gym-and-pole',work:true,training:'Sí',events:[{name:'Pole dance',start:1110,end:1170}]},
+  {name:'early-flight',work:false,training:'Si encuentro tiempo',events:[{name:'Vuelo a Barcelona',start:420,end:510,travel:true}]},
+  {name:'long-travel',work:false,training:'Hoy descanso',events:[{name:'Tren a Mataró',start:690,end:1110,travel:true}]},
+  {name:'low-energy',work:false,training:'Si encuentro tiempo',energy:'Agotada'},
+  {name:'limited-energy',work:false,training:'Si encuentro tiempo',energy:'Baja'},
+  {name:'return-home',work:false,training:'Hoy descanso',returnHome:true},
+  {name:'meeting-heavy',work:true,training:'Si encuentro tiempo',events:[{name:'Reunión A',start:540,end:660,work:true},{name:'Reunión B',start:690,end:810,work:true},{name:'Reunión C',start:930,end:1050,work:true}]},
+  {name:'overnight-travel',work:false,training:'Hoy descanso',events:[{name:'Tren a Valladolid',start:1350,end:1440,outingEnd:1500,travel:true}]},
+  {name:'cancelled-trip',work:false,training:'Hoy descanso',events:[{name:'Tren a Mataró',start:690,end:870,travel:true}],cancel:true},
+];
+function engine(spec){
+  const time=new Date(2026,11,10,5,0).getTime();
+  class FixedDate extends Date{
+    constructor(...args){super(...(args.length?args:[time]));}
+    static now(){return time;}
+  }
+  let id=0;
+  const box=vm.createContext({Date:FixedDate,spec,console,structuredClone,
+    crypto:{randomUUID:()=> 'audit-'+(++id)},localStorage:{getItem:()=>null},
+    document:{addEventListener(){},getElementById:()=>null},window:{},
+    alert:message=>{throw Error(message);}});
+  for(const script of scripts)script.runInContext(box);
+  return box;
+}
+const run=(box,code)=>JSON.parse(JSON.stringify(vm.runInContext(code,box,{timeout:120000})));
+function simulate(spec){
+  const box=engine(spec);
+  return run(box,`(()=>{
+    s=fresh();s.plans={};s.routineConfig={work:spec.work,workTarget:420,petMeals:true};
+    const today=day(),tomorrow=datePlus(today,1);
+    s.dayPreferences={[today]:{training:spec.training,energy:spec.energy||'Media',workToday:spec.work,context:'Valladolid',wake:'05:00',end:'22:00'}};
+    if(spec.returnHome)for(let offset=1;offset<=4;offset++)s.dayPreferences[datePlus(today,-offset)]={context:'Mataró'};
+    s.googleAgenda={blocks:(spec.events||[]).map((event,index)=>({...event,date:today,key:'audit-event-'+index,busy:true,type:'default'}))};
+    s.googleWork={};s.outingPreferences={};
+    for(const event of s.googleAgenda.blocks){
+      if(event.work)s.googleWork[googlePreferenceKey(event)]=true;
+      if(event.travel)s.outingPreferences[googleOutingPreferenceKey(event)]={type:'none',outbound:30,travel:{origin:'Casa',terminal:'Terminal',arrivalMargin:30,destinationContext:event.name.includes('Valladolid')?'Valladolid':'Mataró'}};
+    }
+    buildDay(today,300,1320,dayPreferences(today));
+    buildDay(tomorrow,300,1320,dayPreferences(tomorrow));
+    const inspect=date=>{
+      const plan=s.plans[date];
+      const tasks=new Map(s.tasks.map(t=>[t.id,t]));
+      const entries=plan.items.filter(i=>i.status==='pending'&&!i.unscheduled&&!i.reservationOnly)
+        .sort((a,b)=>a.start-b.start);
+      const collisions=[];
+      for(let j=0;j<entries.length;j++)for(let k=j+1;k<entries.length&&entries[k].start<entries[j].end;k++)
+        collisions.push([entries[j].name,entries[k].name,entries[j].start,entries[k].start]);
+      const calendarCollisions=[];
+      for(const i of entries)for(const e of googleBlocks(date))
+        if(i.start<e.end&&i.end>e.start)calendarCollisions.push([i.name,e.name,i.start,i.end,e.start,e.end]);
+      const automaticExtras=entries.filter(i=>tasks.get(i.taskId)?.autoGap)
+        .filter(i=>!travelEssentialActivity([tasks.get(i.taskId).optionalKey])).map(i=>i.name);
+      const important=plan.items.filter(i=>{
+        const t=tasks.get(i.taskId);
+        return t?.routineKey||t?.mealMoment||t?.mealPreparationFor||t?.packingFor||t?.unpackingFor||t?.departureHomeFor||t?.laundryStart;
+      }).map(i=>({name:i.name,key:tasks.get(i.taskId)?.routineKey?.split(':').at(-1)||tasks.get(i.taskId)?.optionalKey||'',start:i.start,end:i.end,unscheduled:!!i.unscheduled,status:i.status,notice:i.travelMealNotice}));
+      return {context:dayPreferences(date).context,valid:valid(s),collisions,calendarCollisions,
+        orphaned:plan.items.filter(i=>!tasks.has(i.taskId)&&!i.reservationOnly).map(i=>i.name),
+        outside:entries.filter(i=>i.start<plan.start||i.end>plan.end).map(i=>i.name),
+        work:workMinutes(plan,date,1440,true),autoGap:entries.filter(i=>tasks.get(i.taskId)?.autoGap).map(i=>i.name),
+        important,automaticExtras,taskCount:s.tasks.length};
+    };
+    const first=inspect(today),following=inspect(tomorrow);
+    reschedule(s.plans[today],300,today);
+    const repeated=inspect(today);
+    let cancelled=null;
+    if(spec.cancel){
+      replaceGoogleAgenda({...s.googleAgenda,from:today,until:datePlus(today,2),blocks:[]});
+      cancelled={today:inspect(today),tomorrow:inspect(tomorrow)};
+    }
+    return {first,following,repeated,cancelled};
+  })()`);
+}
+for(const spec of cases)test('Auditoría integral: '+spec.name,t=>{
+  const result=simulate(spec);
+  // Los hallazgos se registran antes de convertirlos en regresiones específicas.
+  t.diagnostic('AUDIT '+JSON.stringify({scenario:spec.name,...result}));
+  for(const day of [result.first,result.following,result.repeated]){
+    assert.equal(day.valid,true,'Estado válido');
+    assert.deepEqual(day.orphaned,[],'Misiones sin tarea');
+    assert.deepEqual(day.collisions,[],'Sin solapamientos entre misiones');
+    assert.deepEqual(day.calendarCollisions,[],'Sin solapamientos con agenda');
+  }
+  if(spec.name==='low-energy'){
+    for(const state of [result.first,result.repeated]){
+      assert.deepEqual(state.automaticExtras,[],'Sin obligaciones extra con energía agotada');
+      assert.ok(!state.important.some(i=>i.key==='poner-una-lavadora'),'Sin nueva colada automática');
+    }
+  }
+  if(spec.name==='limited-energy')for(const state of [result.first,result.repeated])
+    assert.ok(state.automaticExtras.length<=1,'Como máximo una actividad extra con energía baja');
+  if(spec.cancel){
+    assert.equal(result.cancelled.tomorrow.context,'Valladolid');
+    assert.equal(result.cancelled.tomorrow.important.filter(i=>/^pet/.test(i.key)).length,3,'Recupera cuidado animal tras cancelar mediante la importación real');
+  }
+});
