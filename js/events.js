@@ -1437,6 +1437,7 @@ document.addEventListener('click', async (e) => {
       } catch (error) { alert('⚠️ ' + error.message); }
       return;
     }
+    case 'conflict-export-legacy':
     case 'conflict-export':
     case 'version-export':
     case 'version-restore':
@@ -1444,6 +1445,7 @@ document.addEventListener('click', async (e) => {
       try {
         const version = a === 'export-encrypted' ? s :
           a === 'conflict-export' ? conflictedLocal?.data :
+          a === 'conflict-export-legacy' ? (localPendingConflict ? decodeLegacyPending(localPendingConflict.legacyText)?.data : null) :
             selectedVisibleRecoveryVersion(id);
         if (!version) return;
         if (a === 'version-restore') {
