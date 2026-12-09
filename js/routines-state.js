@@ -531,7 +531,7 @@ function ensureRoutine(d, l, work) {
         x[0].startsWith('pet') ||
         (x[0] === 'gym' && l.training === 'Sí') ||
         (pole && x[0] === 'shower') || x[0] === 'polecare' ||
-        Math.max(nowMinutes(), x[4]) + x[3] <= x[5] ||
+        Math.max(nowMinutes(), x[4]) + (['read','personal'].includes(x[0]) ? Math.min(5,x[3]) : x[3]) <= x[5] ||
         s.plans?.[d]?.items.some(
           (i) =>
             i.run &&
@@ -606,6 +606,7 @@ function ensureRoutine(d, l, work) {
           'morning',
           'night',
           'read',
+          'personal',
           'finance',
           'breakfast',
           'postbreakfast',
