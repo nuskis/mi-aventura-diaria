@@ -158,4 +158,34 @@ with sync_playwright() as playwright:
       catch { return session.blocked && await readPendingRecovery('old-client') === null &&
         localStorage.getItem(KEY + '-pending-old-client') === legacy; }
     }""")
+    # No resolver dos cambios locales distintos sin conservar ambos y la nube.
+    assert first.evaluate("""async () => {
+      const owner = 'resolve-local';
+      const original = JSON.parse(legacy);
+      localStorage.setItem(KEY + '-pending-' + owner, legacy);
+      await importLegacyPendingRecovery(owner);
+      const old = await readPendingRecovery(owner);
+      const indexed = JSON.parse(old.text);
+      indexed.data.context = 'IndexedDB';
+      await writePendingRecovery(owner, JSON.stringify(indexed), old.token);
+      original.data.context = 'Cliente antiguo';
+      localStorage.setItem(KEY + '-pending-' + owner, JSON.stringify(original));
+      const expected = await readPendingRecoveryCandidates(owner);
+      const cloud = {...original, dirty:false, revision:'2026-01-03',
+        data:{...original.data,context:'Nube'}};
+      const cloudText = JSON.stringify(cloud);
+      let rejected = false;
+      try {
+        await resolvePendingRecoveryConflict(owner, expected, cloudText,
+          async () => { throw Error('No se pudo conservar el historial'); });
+      } catch { rejected = true; }
+      if (!rejected || (await readPendingRecoveryCandidates(owner)).source !== 'conflict' ||
+          (await readPendingRecovery(owner)).token !== expected.indexedRecord.token) return false;
+      let saved;
+      const result = await resolvePendingRecoveryConflict(owner, expected, cloudText,
+        async (account, entries) => { saved = {account, entries}; });
+      return result.source === 'indexed' && result.indexedRecord.text === cloudText &&
+        result.legacyText === expected.legacyText && saved.account === owner &&
+        saved.entries.map(e => e.data.context).join(',') === 'Cliente antiguo,IndexedDB,Nube';
+    }""")
     browser.close()
