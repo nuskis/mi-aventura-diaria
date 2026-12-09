@@ -407,6 +407,7 @@ function validatePlannedLaundryAttendance(plan,date) {
     if (!window) item.unscheduled = true;
 }
 function fillIndexedAutoGaps(p, d, start) {
+  const lightTravel=typeof lightTravelDay==='function'&&lightTravelDay(d);
   const attendance = laundryAttentionBlocks(p,d);
   let cursor = Math.max(p.start, start, d === day() ? nowMinutes() : 0),
     priorities = dayPreferences(d).priorities,
@@ -491,7 +492,8 @@ function fillIndexedAutoGaps(p, d, start) {
       }
       let candidates = optionalChoices(d, null, slotEnd - n, n, false, p).filter(
           (x) => !used.has(x[0]) && !s.autoGapDismissed?.[d]?.includes(x[0])
-        ).filter(domesticAllowanceFilter(d, p)),
+        ).filter(domesticAllowanceFilter(d, p))
+          .filter(x=>!lightTravel||travelEssentialActivity(x)),
         choices = candidates.filter(
           (x) =>
             x[4] !== 'conditional' &&
@@ -845,6 +847,8 @@ function validateFocus20(p, d) {
 // Evalúa si corresponde iniciar un nuevo ciclo de lavado.
 function syncLaundryStart(p, d) {
   let ctx = dayPreferences(d).context;
+  // No iniciar automáticamente nuevos ciclos en jornadas de viaje.
+  if(typeof lightTravelDay==='function'&&lightTravelDay(d)&&!s.tasks.some(t=>!t.done&&t.date===d&&t.optionalKey==='poner-una-lavadora'&&t.optionalContext===ctx))return;
   if (ctx !== 'Valladolid' || s.optionalDisabled?.includes('poner-una-lavadora')) return;
   let last = laundryState(d);
   if (last && last.key !== 'guardar-la-colada') return;
@@ -1244,6 +1248,7 @@ function reschedule(p, start, d = planDate(), includeNeighbors = true) {
   fitLeisureRoutines(p,d,start);
   if (typeof choosePersonalLeisure === 'function') choosePersonalLeisure(p,d);
   if (d >= day() && typeof deferTripUnpacking === 'function') deferTripUnpacking(p,d);
+  if (d >= day() && typeof fitTravelMealPacking === 'function') fitTravelMealPacking(p,d,start);
   fillAutoGaps(p, d, start);
   syncBedMaking(p, d);
   validatePlannedLaundryAttendance(p,d);
@@ -1465,6 +1470,17 @@ function replan(p, start, d = planDate()) {
   }
 }
 
+// En día de viaje el gimnasio y la ducha pendiente deben caber antes de salir o tras llegar,
+// sin recortar el entrenamiento ni dejar la ducha al otro lado de un compromiso.
+function tripTrainingSlot(earliest,latest,gymDuration,shower,showerLatest,occupied) {
+  const lower=Math.max(earliest,(shower.from||0)-gymDuration,(shower.deferUntil||0)-gymDuration);
+  const upper=Math.min(latest,showerLatest-shower.duration);
+  const duration=gymDuration+shower.duration;
+  let at=lower;
+  for(const [start,end] of occupied.slice().sort((a,b)=>a[0]-b[0]))
+    if(at<end&&at+duration>start)at=end;
+  return at+gymDuration<=upper?at:null;
+}
 function allocateDay(p, start, d, gymDeferred) {
   const tasksById = indexTasksById(s.tasks);
   const preparationIds = new Set(s.tasks.filter(task=>task.mealPreparationFor).map(task=>task.id));
@@ -1521,7 +1537,9 @@ function allocateDay(p, start, d, gymDeferred) {
   }
   const pending = p.items.filter(i => !preparationIds.has(i.taskId) &&
     i.status === 'pending' && i.kind !== 'fixed' && !i.run);
+  let pairedTravelShower=null;
   for (const i of sortPlanningItems(pending,d,tasksById)) {
+    if(i===pairedTravelShower)continue;
     let task = tasksById.get(i.taskId),
       shower = task?.routineKey?.endsWith(':shower'),
       gym = shower
@@ -1647,6 +1665,24 @@ function allocateDay(p, start, d, gymDeferred) {
         if(laundryFitsPlanningSlot(p,d,task,q+totalDuration,occupied)){c=q;found=true;break;}
       }
       if(!found)c=limit;
+    }
+    // Solo se acopla una ducha pendiente, sin alterar registros iniciados o terminados.
+    if(key==='gym'&&!gymDeferred&&!prepDuration&&typeof outingSources==='function'&&
+      outingSources(p,d).some(event=>travelType(event.name))){
+      const nextShower=pending.find(entry=>tasksById.get(entry.taskId)?.routineKey==='routine:'+d+':shower');
+      if(nextShower&&!continuationBlocker(nextShower)){
+        const showerTask=tasksById.get(nextShower.taskId);
+        const showerLatest=Math.min(p.end,nextShower.kind==='window'?nextShower.to:p.end,
+          typeof poleTaskBounds==='function'?poleTaskBounds(showerTask,d,pole).latest??p.end:p.end);
+        const at=tripTrainingSlot(Math.max(c,i.deferUntil||0),limit,i.duration,nextShower,showerLatest,occupied);
+        if(at===null)c=limit;
+        else{
+          c=at;
+          Object.assign(nextShower,{start:at+i.duration,end:at+i.duration+nextShower.duration,unscheduled:false});
+          pairedTravelShower=nextShower;
+          occupied.push([nextShower.start,nextShower.end]);
+        }
+      }
     }
     i.start = c + prepDuration;
     i.end = c + totalDuration;

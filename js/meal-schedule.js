@@ -8,6 +8,102 @@ const noCookRecipes = new Set([
   'Yogur con manzana y avena', 'Yogur con piña',
 ]);
 
+// Intervalos de viaje conocidos, incluida la salida hacia la terminal y las conexiones.
+function travelMealBlocks(date) {
+  if(typeof outingSources!=='function'||typeof travelType!=='function')return [];
+  const blocks=[];
+  for(const offset of [-1,0,1]){
+    const sourceDate=datePlus(date,offset);
+    for(const event of outingSources(s.plans?.[sourceDate]||{items:[]},sourceDate)){
+      if(!travelType(event.name))continue;
+      const settings=outingPreferences(event);
+      const start=Math.max(0,event.start-outingLeadMinutes(settings)+offset*1440);
+      const end=Math.min(1440,event.end+(settings.return||0)+offset*1440);
+      if(end>start)blocks.push([start,end]);
+    }
+  }
+  return blocks.sort((a,b)=>a[0]-b[0]).reduce((merged,block)=>{
+    const last=merged.at(-1);
+    if(last&&block[0]<=last[1])last[1]=Math.max(last[1],block[1]);
+    else merged.push(block.slice());
+    return merged;
+  },[]);
+}
+function travelMealGap(from,to,duration,blocks) {
+  let at=from;
+  for(const [a,b] of blocks)if(at<b&&at+duration>a)at=b;
+  return at+duration<=to?at:null;
+}
+function adaptTravelMealWindow(item,task,moment,recipe,plan,blocks) {
+  // Las comidas ligadas al entrenamiento conservan sus dependencias normales.
+  if(!['breakfast','brunch','lunch','snack','dinner'].includes(moment)||
+    task.kind!=='window'||task.continuation||task.keepDate&&task.manualMinutes)return;
+  if(!Number.isFinite(task.from)||!Number.isFinite(task.to))return;
+  item.from=task.from;item.to=task.to;
+  if(!recipe||!blocks.some(([a,b])=>a<task.to&&b>task.from))return;
+  const minutes=item.duration+(noCookRecipes.has(recipe[0])?0:recipe[2]);
+  if(travelMealGap(Math.max(plan.start,task.from),Math.min(plan.end,task.to),minutes,blocks)!==null)return;
+  // Se amplía la ventana hasta una hora por cada lado, no se cambian recetas ni raciones.
+  item.from=Math.max(plan.start,task.from-60);
+  item.to=Math.min(plan.end,task.to+60);
+}
+function fitTravelMealPacking(plan,date,start) {
+  const blocks=travelMealBlocks(date);
+  if(!blocks.length)return;
+  const tasks=new Map(s.tasks.map(task=>[task.id,task]));
+  for(const meal of plan.items.slice()){
+    const task=tasks.get(meal.taskId);
+    if(!task||!meal.mealRecipe||meal.status!=='pending'||meal.run||!meal.unscheduled||
+      task.continuation||task.manualMinutes||!Number.isFinite(task.from)||!Number.isFinite(task.to))continue;
+    const moment=task.mealMoment||task.routineKey?.split(':').at(-1);
+    if(!['breakfast','brunch','lunch','snack','dinner'].includes(moment))continue;
+    const relevant=blocks.filter(([a,b])=>a<task.to&&b>task.from);
+    if(!relevant.length)continue;
+    const departure=relevant[0][0];
+    const recipe=typeof findRecipeByTitle==='function'?findRecipeByTitle(meal.mealRecipe):null;
+    if(!recipe)continue;
+    let prep=s.tasks.find(t=>t.date===date&&t.mealPreparationFor===task.id);
+    let entry=prep&&plan.items.find(i=>i.taskId===prep.id);
+    if(prep?.done||entry?.status==='done'){
+      meal.travelMealNotice='Comida preparada. Llévala solo si puedes conservarla adecuadamente y come cuando sea posible.';
+      continue;
+    }
+    if(entry&&(entry.run||entry.status!=='pending'||entry.deferUntil||entry.actualSteps?.length||
+      entry.actualPauses?.length||prep.continuation||prep.manualMinutes))continue;
+    const duration=(noCookRecipes.has(recipe[0])?0:recipe[2])+5;
+    const occupied=[...blocks,...googleBlocks(date).map(e=>[e.start,e.end]),
+      ...plan.items.filter(i=>i!==entry&&!i.unscheduled&&i.status!=='skipped').map(i=>[i.start,i.end]),
+      ...treadmillReservedBlocks(plan).map(e=>[e.start,e.end]),
+      ...laundryAttentionBlocks(plan,date).map(e=>[e.start,e.end]),
+      ...Object.keys(s.restSlots||{}).filter(key=>key.startsWith(date+':')&&s.restSlots[key])
+        .map(key=>key.split(':').slice(1).map(Number))]
+      .filter(([a,b])=>Number.isFinite(a)&&Number.isFinite(b)&&b>a).sort((a,b)=>a[0]-b[0]);
+    const earliest=Math.max(plan.start,start,date===day()?nowMinutes():0);
+    // Buscar el hueco más tardío anterior a la salida, sin invadir el trabajo protegido.
+    let at=null;
+    for(let candidate=Math.min(departure,plan.end)-duration;candidate>=earliest;candidate--){
+      if(occupied.some(([a,b])=>candidate<b&&candidate+duration>a))continue;
+      if(protectedWorkGap(plan,date,candidate,candidate+duration)>candidate)continue;
+      at=candidate;break;
+    }
+    if(at===null){
+      meal.travelMealNotice='No queda hueco para preparar esta comida antes del viaje. Revisa una alternativa adecuada del menú.';
+      continue;
+    }
+    if(!prep){
+      prep={id:uid(),date,name:'Preparar · '+recipe[0],cat:'Salud',kind:'window',from:0,to:departure,
+        mins:duration,keepDate:true,priority:false,done:false,mealPreparationFor:task.id};
+      s.tasks.push(prep);
+    }
+    if(!entry){entry=planItem(prep);plan.items.push(entry);}
+    Object.assign(prep,{mins:duration,to:departure});
+    Object.assign(entry,{name:'Preparar para llevar · '+recipe[0],duration,to:departure,start:at,end:at+duration,unscheduled:false,
+      travelMealNotice:'Preparar para llevar. Comprueba que puedes conservar los alimentos de forma segura durante el viaje.'});
+    meal.name=task.name+' · '+recipe[0]+' · Para llevar';
+    meal.travelMealNotice='Para llevar: comer cuando sea posible durante el viaje. No se reserva una hora ficticia dentro del transporte.';
+  }
+}
+
 function scheduledMealProposal(date) {
   return proposedMealPlan().find((entry) => entry.date === date);
 }
@@ -40,6 +136,7 @@ function syncMealSchedule(plan, date, proposal) {
   plan.mealSignature = mealScheduleSignature(proposal);
   const wanted = new Map((proposal?.meals || []).map(({ moment, selected }) => [moment, selected?.recipe]));
   const targets = new Map();
+  const travelBlocks=travelMealBlocks(date);
   for (const [moment, key] of Object.entries(mealRoutineKeys)) {
     const task = s.tasks.find((entry) => entry.routineKey === 'routine:' + date + ':' + key);
     if (task) targets.set(moment, task);
@@ -78,6 +175,9 @@ function syncMealSchedule(plan, date, proposal) {
       continue;
     }
     const recipe = wanted.get(moment);
+    delete item.travelMealNotice;
+    adaptTravelMealWindow(item,task,moment,recipe,plan,travelBlocks);
+    if(prepItem)delete prepItem.travelMealNotice;
     const recipeName = recipe?.[0];
     item.name = recipeName ? task.name + ' · ' + recipeName : task.name;
     item.mealRecipe = recipeName;
@@ -109,11 +209,12 @@ function syncMealSchedule(plan, date, proposal) {
 }
 
 function scheduledMealIngredients(item) {
-  const preparing = item.name?.startsWith('Preparar · ') &&
-    s.tasks.some((task) => task.id === item.taskId && task.mealPreparationFor);
-  const title = item.mealRecipe || (preparing ? item.name.slice('Preparar · '.length) : '');
-  if (!title) return '';
+  const preparationTitle=item.name?.match(/^Preparar(?: para llevar)? · (.+)$/)?.[1];
+  const preparing = preparationTitle && s.tasks.some((task) => task.id === item.taskId && task.mealPreparationFor);
+  const title = item.mealRecipe || (preparing ? preparationTitle : '');
+  const notice=item.travelMealNotice?'<p class="notice">⚠️ '+esc(item.travelMealNotice)+'</p>':'';
+  if (!title) return notice;
   const recipe = findRecipeByTitle(title);
-  if (!recipe) return '';
-  return recipeDetails(recipe, 'meal-ingredients', 'Ingredientes');
+  if (!recipe) return notice;
+  return notice+recipeDetails(recipe, 'meal-ingredients', 'Ingredientes');
 }

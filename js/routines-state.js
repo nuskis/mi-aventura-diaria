@@ -426,6 +426,10 @@ function routineTemplates(d, l) {
         'polecare',
       ].includes(x[0])
     );
+  // El día de desplazamiento no añade recogida general, finanzas ni redes como obligaciones.
+  if(typeof lightTravelDay==='function'&&lightTravelDay(d))
+    a=a.filter(x=>!['tidy','finance','social'].includes(x[0])||
+      travelProtectedRoutine(s.tasks.find(t=>t.routineKey==='routine:'+d+':'+x[0]),d));
   if (trainingMealCondition(d, l, a)) {
     let b = a.find((x) => x[0] === 'breakfast');
     b[0] = 'postbreakfast';
@@ -671,6 +675,8 @@ function ensureRoutine(d, l, work) {
           !isAutoWork(t) &&
           !t.continuation &&
           !expected.has(t.routineKey.split(':').at(-1)) &&
+          !(typeof lightTravelDay==='function'&&['tidy','finance','social'].includes(t.routineKey.split(':').at(-1))&&lightTravelDay(d)&&
+            travelProtectedRoutine(t,d)) &&
           !s.plans?.[d]?.items.some((i) => i.taskId === t.id && (i.run || i.status === 'skipped'))
       )
       .map((t) => t.id)
