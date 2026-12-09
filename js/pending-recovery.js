@@ -1,6 +1,6 @@
 'use strict';
 
-// Almacén independiente de la copia pendiente, todavía sin activar en sincronización.
+// Almacén independiente de la copia pendiente de sincronización.
 const pendingRecoveryDatabase = 'mi-aventura-pending-v1';
 
 function openPendingRecovery() {
