@@ -1093,7 +1093,17 @@ function fitLeisureRoutines(p, d, start) {
   }).map(item => ({item, target:tasksById.get(item.taskId).mins}));
   // Si vuelve a existir espacio, recupera el objetivo ordinario sin cambiar el dato de la misión.
   if (!candidates.length || candidates.length > 2 || candidates.every(({item,target}) => !item.unscheduled && item.duration >= target)) return;
+  // Las redes sociales ordinarias ceden ante la lectura y el tiempo personal.
+  const social = p.items.find(item => {
+    const task = tasksById.get(item.taskId);
+    return item.status === 'pending' && !item.run && !item.unscheduled &&
+      item.kind === 'window' && task?.routineKey === 'routine:' + d + ':social' &&
+      !task.priority && !task.continuation && !task.carryContinuation &&
+      !item.actualSteps?.length && !item.actualPauses?.length &&
+      !s.tasks.some(other=>!other.done&&other.continuation?.after===task.id);
+  });
   const ids = new Set(candidates.map(({item})=>item.id));
+  if (social) ids.add(social.id);
   const occupied = [
     ...googleBlocks(d).map(e=>[e.start,e.end]),
     ...p.items.filter(i=>!ids.has(i.id) && !i.unscheduled && i.status !== 'skipped')
@@ -1157,6 +1167,14 @@ function fitLeisureRoutines(p, d, start) {
     const item=candidates[k].item,slot=best[k];
     if(slot)Object.assign(item,slot,{unscheduled:false});
     else item.unscheduled=true;
+  }
+  if (social && best.some(slot=>slot && slot.start<social.end && slot.end>social.start)) {
+    const dep = activityDependencies(p,social,d);
+    const slot = locate({from:Math.max(cursor,social.from,social.deferUntil||0,dep.earliest),
+      to:Math.min(p.end,social.to),blocked:dep.blocked},social.duration,
+      occupied.concat(best.filter(Boolean).map(slot=>[slot.start,slot.end])));
+    if(slot) Object.assign(social,slot,{unscheduled:false});
+    else social.unscheduled=true;
   }
 }
 
@@ -1344,6 +1362,7 @@ function basePlanningPriority(i) {
   if (k === 'polecare') return 101;
   if (t.mealMoment) return 91;
   if (t.mealPreparationFor) return 94;
+  if (k === 'social' && !t.priority) return 0;
   if (t.laundryStart) return t.priority ? 91 : 77;
   if (t.laundryFollowup) return 93;
   // Conserva las necesidades básicas por delante de las prioridades manuales.
