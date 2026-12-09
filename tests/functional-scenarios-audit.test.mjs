@@ -95,6 +95,14 @@ for(const spec of cases)test('Auditoría integral: '+spec.name,t=>{
     assert.deepEqual(day.collisions,[],'Sin solapamientos entre misiones');
     assert.deepEqual(day.calendarCollisions,[],'Sin solapamientos con agenda');
   }
+  if(spec.name==='meeting-heavy')for(const state of [result.first,result.repeated]){
+    const lunch=state.important.find(i=>i.key==='lunch');
+    assert.ok(lunch&&!lunch.unscheduled,'La comida principal debe recuperar un hueco real');
+    const breakfast=state.important.find(i=>i.key==='postbreakfast');
+    assert.ok(breakfast&&!breakfast.unscheduled&&breakfast.end<=lunch.start,'Desayuno antes de comida');
+    const brunch=state.important.find(i=>i.name.startsWith('Almuerzo ·'));
+    assert.ok(!brunch||brunch.unscheduled||brunch.start>=breakfast.end,'Almuerzo después del desayuno');
+  }
   if(spec.name==='low-energy'){
     for(const state of [result.first,result.repeated]){
       assert.deepEqual(state.automaticExtras,[],'Sin obligaciones extra con energía agotada');
