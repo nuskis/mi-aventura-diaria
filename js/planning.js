@@ -1224,6 +1224,7 @@ function reschedule(p, start, d = planDate(), includeNeighbors = true) {
   clearTreadmillMissions(p,d);
   clearAutoGaps(p, d);
   if (d >= day() && typeof syncDepartureHome === 'function') syncDepartureHome(p,d);
+  if (d >= day() && typeof syncTripUnpacking === 'function') syncTripUnpacking(p,d);
   if (d >= day()) syncVentilation(p, d, start);
   syncLaundryFollowup(p, d);
   syncTextileReturns(p,d);
@@ -1242,6 +1243,7 @@ function reschedule(p, start, d = planDate(), includeNeighbors = true) {
   syncTreadmillMissions(p,d);
   fitLeisureRoutines(p,d,start);
   if (typeof choosePersonalLeisure === 'function') choosePersonalLeisure(p,d);
+  if (d >= day() && typeof deferTripUnpacking === 'function') deferTripUnpacking(p,d);
   fillAutoGaps(p, d, start);
   syncBedMaking(p, d);
   validatePlannedLaundryAttendance(p,d);
@@ -1366,6 +1368,7 @@ function basePlanningPriority(i) {
     k = t.routineKey?.split(':').at(-1);
   if (k === 'polecare') return 101;
   if (t.packingFor && !t.priority) return 84;
+  if (t.unpackingFor && !t.priority) return 77;
   if (!t.priority && typeof departureHomePriority === 'function' && departureHomePriority(t,t.date||day())) return 84;
   if (t.mealMoment) return 91;
   if (t.mealPreparationFor) return 94;
