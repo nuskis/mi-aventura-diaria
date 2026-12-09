@@ -180,6 +180,8 @@ async function openPendingRecoverySession(owner) {
           throw Error('Otra pestaña ha cambiado la copia pendiente');
         }
         checkLegacy();
+        // Una copia idéntica ya confirmada no necesita otra transacción ni otro token.
+        if (current?.text === text) return;
         try {
           token = await writePendingRecovery(owner, text, token, candidates.legacyDigest ?? undefined);
         } catch (error) {
