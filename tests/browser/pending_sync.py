@@ -150,5 +150,44 @@ with sync_playwright() as playwright:
         candidate.source === 'indexed' && !JSON.parse(candidate.indexedRecord.text).dirty &&
         s.context === 'Otro';
     }""")
+    # Una segunda pestaña cambia la copia mientras la primera sigue abierta.
+    page.evaluate("""async () => {
+      const current = await readPendingRecovery(account);
+      const other = JSON.parse(current.text);
+      other.data.context = 'Otra pestaña';
+      other.dirty = true;
+      await writePendingRecovery(account, JSON.stringify(other), current.token);
+      s.context = 'Esta sesión';
+      queueSync();
+    }""")
+    page.wait_for_function("livePendingConflict && conflict && !busy && pendingSession.pendingWrites === 0")
+    assert page.evaluate("""async () => {
+      const record = JSON.parse((await readPendingRecovery(account)).text);
+      return record.data.context === 'Otra pestaña' && s.context === 'Esta sesión' &&
+        document.getElementById('app').inert;
+    }""")
+    page.get_by_role('button', name='Resolver conflicto').click()
+    expect(page.get_by_role('button', name='Exportar cambios de esta sesión')).to_be_visible()
+    # Si el archivo falla, se conserva la sesión abierta y no se autoriza recargar.
+    assert page.evaluate("""async () => {
+      const originalStore = storeVersions;
+      storeVersions = async () => { throw Error('Fallo de archivo ficticio'); };
+      try {
+        await preserveLivePendingConflict();
+        return false;
+      } catch {
+        return ready && conflict && livePendingConflict && dirty && !busy &&
+          s.context === 'Esta sesión';
+      } finally { storeVersions = originalStore; }
+    }""")
+    page.get_by_role('button', name='Conservar cambios y recargar').click()
+    expect(page.get_by_role('button', name='Entrar', exact=True)).to_be_visible()
+    login()
+    page.wait_for_function("!dirty && !busy && !conflict && pendingSession.pendingWrites === 0")
+    assert page.evaluate("""async () => {
+      const versions = await refreshPrimaryRecoveryVersions(account);
+      return s.context === 'Otra pestaña' &&
+        versions.some(v => v.kind === 'local' && v.data.context === 'Esta sesión');
+    }""")
     assert not errors, errors
     browser.close()
