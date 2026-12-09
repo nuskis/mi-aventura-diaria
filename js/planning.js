@@ -1237,6 +1237,7 @@ function reschedule(p, start, d = planDate(), includeNeighbors = true) {
   p.treadmillSlots = treadmillSlots(p, d, Math.max(start, d === day() ? nowMinutes() : p.start));
   syncTreadmillMissions(p,d);
   fitLeisureRoutines(p,d,start);
+  if (typeof choosePersonalLeisure === 'function') choosePersonalLeisure(p,d);
   fillAutoGaps(p, d, start);
   syncBedMaking(p, d);
   validatePlannedLaundryAttendance(p,d);
