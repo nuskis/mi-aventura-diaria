@@ -306,7 +306,7 @@ async function flush() {
     if (pendingSession) await backup();
     else backup();
     if (generation !== sessionGeneration) return;
-    if (livePendingConflict) status('Conflicto entre pestañas. Conserva los cambios de esta sesión antes de recargar.');
+    if (pendingSession && livePendingConflict) status('Conflicto entre pestañas. Conserva los cambios de esta sesión antes de recargar.');
     else status(dirty ? 'Guardando…' : 'Sincronizado ✓', pendingBackupFailed);
     recordConfirmedVersion(snapshot, revision);
   } catch (e) {
