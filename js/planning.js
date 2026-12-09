@@ -1077,6 +1077,88 @@ function adjustWorkPauses(p,d,start) {
   }
   return missing;
 }
+// Recupera lectura y tiempo personal en huecos reales, sin desplazar otras actividades.
+// Prioriza conservar ambos bloques; después, la suma y el equilibrio de sus duraciones.
+function fitLeisureRoutines(p, d, start) {
+  if (d < day()) return;
+  const tasksById = indexTasksById(s.tasks);
+  const candidates = p.items.filter(item => {
+    const task = tasksById.get(item.taskId);
+    return item.status === 'pending' && !item.run && item.kind === 'window' &&
+      ['routine:' + d + ':read', 'routine:' + d + ':personal'].includes(task?.routineKey) &&
+      !task.priority && !task.continuation && !task.carryContinuation &&
+      !item.actualSteps?.length && !item.actualPauses?.length &&
+      !s.tasks.some(other => !other.done && other.continuation?.after === task.id);
+  }).map(item => ({item, target:Math.max(0, Math.min(30, item.duration))}));
+  // Las duraciones ordinarias se restauran al preparar de nuevo las rutinas.
+  if (!candidates.length || candidates.length > 2 || candidates.every(({item}) => !item.unscheduled)) return;
+  const ids = new Set(candidates.map(({item})=>item.id));
+  const occupied = [
+    ...googleBlocks(d).map(e=>[e.start,e.end]),
+    ...p.items.filter(i=>!ids.has(i.id) && !i.unscheduled && i.status !== 'skipped')
+      .map(i=>[i.start,i.end + (workTask(i) && i.status === 'pending' ?
+        Math.max(0,tasksById.get(i.taskId)?.workPause || 0) : 0)]),
+    ...Object.keys(s.restSlots || {}).filter(k=>k.startsWith(d+':') && s.restSlots[k])
+      .map(k=>[+k.split(':')[1],+k.split(':')[2]]),
+    ...treadmillReservedBlocks(p).map(e=>[e.start,e.end]),
+  ].filter(([a,b])=>Number.isFinite(a)&&Number.isFinite(b)&&b>a);
+  occupied.push(...laundryAttentionBlocks(p,d,occupied).map(e=>[e.start,e.end]));
+  const cursor = Math.max(start,p.start,d===day()?nowMinutes():0);
+  const bounds = candidates.map(({item,target}) => {
+    const dep = activityDependencies(p,item,d);
+    return {item,target,from:Math.max(cursor,item.from,item.deferUntil||0,dep.earliest),
+      to:Math.min(p.end,item.to,typeof poleTaskBounds==='function' ?
+        poleTaskBounds(tasksById.get(item.taskId),d).latest ?? p.end : p.end),
+      blocked:dep.blocked};
+  });
+  const locate = (entry, duration, busy) => {
+    if (!duration || entry.blocked) return null;
+    const blocks = busy.slice().sort((a,b)=>a[0]-b[0]);
+    let at = entry.from;
+    for (const [a,b] of [...blocks,[entry.to,entry.to]]) {
+      const end = Math.min(a,entry.to);
+      if (end > at) {
+        const freeStart = protectedWorkGap(p,d,at,end);
+        if (freeStart+duration<=end) return {start:freeStart,end:freeStart+duration,duration};
+      }
+      at=Math.max(at,b);
+      if (at>=entry.to) break;
+    }
+    return null;
+  };
+  const options = target => [...new Set([target,...Array.from({length:Math.floor(target/5)},(_,i)=>(i+1)*5),0])].filter(n=>n===0||n>=5);
+  const score = placements => {
+    const durations=placements.filter(Boolean).map(slot=>slot.duration);
+    return [durations.length,durations.reduce((sum,n)=>sum+n,0),durations.length?Math.min(...durations):0];
+  };
+  const better = (a,b) => a.some((value,i)=>value>b[i]&&a.slice(0,i).every((n,j)=>n===b[j]));
+  let best = candidates.map(({item})=>item.unscheduled?null:{start:item.start,end:item.end,duration:item.duration});
+  let bestScore=score(best);
+  const orders = bounds.length===2?[[0,1],[1,0]]:[[0]];
+  for (const order of orders) {
+    const search=(index,busy,placements)=>{
+      if(index===order.length){
+        const result=score(placements);
+        if(better(result,bestScore)){best=placements.slice();bestScore=result;}
+        return;
+      }
+      const k=order[index],entry=bounds[k];
+      for(const duration of options(entry.target)){
+        const slot=locate(entry,duration,busy);
+        if(duration&&!slot)continue;
+        placements[k]=slot;
+        search(index+1,slot?busy.concat([[slot.start,slot.end]]):busy,placements);
+      }
+    };
+    search(0,occupied,[]);
+  }
+  for(let k=0;k<candidates.length;k++){
+    const item=candidates[k].item,slot=best[k];
+    if(slot)Object.assign(item,slot,{unscheduled:false});
+    else item.unscheduled=true;
+  }
+}
+
 function reschedule(p, start, d = planDate(), includeNeighbors = true) {
   const automaticIds = new Set(s.tasks.filter(task => task.autoGap || isAutoWork(task)).map(task => task.id));
   const previous = new Map(p.items.filter((item) => item.status === 'pending' && !item.run &&
@@ -1135,6 +1217,7 @@ function reschedule(p, start, d = planDate(), includeNeighbors = true) {
   validateFocus20(p, d);
   p.treadmillSlots = treadmillSlots(p, d, Math.max(start, d === day() ? nowMinutes() : p.start));
   syncTreadmillMissions(p,d);
+  fitLeisureRoutines(p,d,start);
   fillAutoGaps(p, d, start);
   syncBedMaking(p, d);
   validatePlannedLaundryAttendance(p,d);
