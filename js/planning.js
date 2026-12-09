@@ -1214,6 +1214,7 @@ function reschedule(p, start, d = planDate(), includeNeighbors = true) {
     syncMealSchedule(p, d);
     syncShoppingReview(p);
     syncOutings(p, d, start);
+    if (typeof syncTripPacking === 'function') syncTripPacking(p,d);
   }
   const tasksById = indexTasksById(s.tasks);
   for (const item of p.items) releasePriorityGap(tasksById.get(item.taskId), item);
@@ -1361,6 +1362,7 @@ function basePlanningPriority(i) {
   let t = s.tasks.find((t) => t.id === i.taskId) || {},
     k = t.routineKey?.split(':').at(-1);
   if (k === 'polecare') return 101;
+  if (t.packingFor && !t.priority) return 84;
   if (t.mealMoment) return 91;
   if (t.mealPreparationFor) return 94;
   if (k === 'social' && !t.priority) return 0;
