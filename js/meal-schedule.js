@@ -129,7 +129,7 @@ function recoverMainMeals(plan,date,start) {
     const from=Math.max(lower,meal.from-60,meal.deferUntil||0,dep.earliest,prep?.status==='done'?prep.end:0,...preceding);
     const to=Math.min(plan.end,meal.to+60,typeof poleTaskBounds==='function'?poleTaskBounds(tasks.get(meal.taskId),date).latest??plan.end:plan.end);
     const occupied=[...googleBlocks(date).map(e=>[e.start,e.end]),
-      ...plan.items.filter(i=>i!==meal&&i!==prep&&!i.unscheduled&&i.status!=='skipped'&&!isAutoWork(tasks.get(i.taskId))).map(i=>[i.start,i.end]),
+      ...plan.items.filter(i=>i!==meal&&i!==prep&&!i.unscheduled&&i.status!=='skipped'&&!(i.status==='pending'&&!i.run&&isAutoWork(tasks.get(i.taskId)))).map(i=>[i.start,i.end]),
       ...Object.keys(s.restSlots||{}).filter(k=>k.startsWith(date+':')&&s.restSlots[k]).map(k=>k.split(':').slice(1).map(Number))]
       .filter(([a,b])=>Number.isFinite(a)&&Number.isFinite(b)&&b>a);
     occupied.push(...laundryAttentionBlocks(plan,date,occupied).map(e=>[e.start,e.end]));
