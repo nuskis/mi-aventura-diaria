@@ -201,3 +201,33 @@ async function openPendingRecoverySession(owner) {
     },
   };
 }
+
+
+// Resolver únicamente tras una elección explícita y una copia de seguridad de las tres versiones.
+async function resolvePendingRecoveryConflict(owner, expected, remoteText, archive) {
+  const remote = decodeLegacyPending(remoteText);
+  if (!remote || remote.dirty || !remote.revision || expected.source !== 'conflict')
+    throw Error('Resolución de copia pendiente incompatible');
+  const assertCurrent = async () => {
+    const current = await readPendingRecoveryCandidates(owner);
+    if (current.source !== 'conflict' || current.legacyText !== expected.legacyText ||
+        current.indexedRecord?.token !== expected.indexedRecord?.token)
+      throw Error('Las copias locales cambiaron; vuelve a comprobarlas');
+    return current;
+  };
+  const current = await assertCurrent();
+  const legacy = decodeLegacyPending(current.legacyText);
+  const indexed = decodeLegacyPending(current.indexedRecord.text);
+  await archive(owner, [
+    {kind:'local', data:legacy.data, revision:legacy.revision},
+    {kind:'local', data:indexed.data, revision:indexed.revision},
+    {kind:'remote', data:remote.data, revision:remote.revision},
+  ]);
+  await assertCurrent();
+  const token = await writePendingRecovery(owner, remoteText, current.indexedRecord.token, current.legacyDigest);
+  const verified = await readPendingRecoveryCandidates(owner);
+  if (verified.source !== 'indexed' || verified.indexedRecord?.token !== token ||
+      verified.legacyText !== current.legacyText)
+    throw Error('Las copias cambiaron durante la resolución; se conserva el historial');
+  return verified;
+}
