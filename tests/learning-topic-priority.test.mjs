@@ -4,9 +4,9 @@ import vm from 'node:vm';
 import { readFileSync } from 'node:fs';
 
 const date='2026-12-09';
-function fixture(tasks=[],preferences={}){
+function fixture(tasks=[],preferences={},workToday=false){
   const s={tasks,activityPrefs:preferences};
-  const box=vm.createContext({s,dayPreferences:()=>({context:'Valladolid',priorities:[]})});
+  const box=vm.createContext({s,dayPreferences:()=>({context:'Valladolid',priorities:[],workToday})});
   vm.runInContext(readFileSync('js/household-catalog.js','utf8'),box);
   const run=expr=>vm.runInContext(expr,box);
   const activity=key=>run('opportunityCatalog.find(x=>x[0]==='+JSON.stringify(key)+')');
@@ -45,4 +45,16 @@ test('Topic bonus is bounded and does not override explicit high priority or con
   assert.equal(f.bonus(culture),120);
   assert.ok(f.score(catalan)>f.score(culture));
   assert.equal(f.run('opportunityScore(["test","Dependencia","Casa",5,"conditional",0],"2026-12-09")'),100000);
+});
+
+
+test('Professional learning favours actual workdays without blocking rest days or overriding explicit priority',()=>{
+  const key='aprender-odoo-studio';
+  const work=fixture([],{},true),rest=fixture([],{},false);
+  assert.equal(work.score(key)-rest.score(key),130);
+  assert.equal(work.score(catalan),rest.score(catalan));
+  assert.equal(work.score('montar-puzzles'),rest.score('montar-puzzles'));
+  const priority={ [key]:{priority:'alta'} };
+  assert.equal(fixture([],priority,true).score(key),fixture([],priority,false).score(key));
+  assert.ok(Number.isFinite(rest.score(key)));
 });
