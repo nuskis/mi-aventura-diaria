@@ -62,3 +62,39 @@ for(const history of [0,1260,15330]){
     t.diagnostic(JSON.stringify(compare(history,48)));
   });
 }
+
+
+// Compara también el objetivo laboral omitido y el recorte de bloques de concentración.
+test('Trabajo: se mantienen las duraciones, prioridades y omisiones con historial acumulado', () => {
+  const historical = Array.from({length:15330},(_,i)=>({id:'h'+i,done:true}));
+  const tasks = historical.concat([
+    {id:'a',auto:true,mins:40},{id:'b',auto:true,mins:30},
+    {id:'c',auto:true,mins:20},{id:'d',auto:true,mins:15},
+    {id:'meeting',workMeeting:true,mins:20},{id:'e',auto:true,mins:30},
+  ]);
+  const items = [
+    {taskId:'a',status:'done',start:480,end:520,duration:40},
+    {taskId:'b',status:'pending',start:520,end:550,duration:30},
+    {taskId:'c',status:'pending',start:550,end:570,duration:20},
+    {taskId:'d',status:'skipped',start:570,end:585,duration:15},
+    {taskId:'meeting',status:'done',start:590,end:610,duration:20},
+    {taskId:'e',status:'pending',start:610,end:640,duration:30},
+    {taskId:'missing',status:'pending',start:660,end:680,duration:20},
+  ];
+  const context = vm.createContext({s:{tasks},p:{items},isAutoWork:t=>!!t?.auto,
+    isWorkMeeting:t=>!!t?.workMeeting,workTarget:()=>420});
+  const extract = name => {
+    const start=source.indexOf('function '+name+'(');
+    const end=source.indexOf('\nfunction ',start+1);
+    return source.slice(start,end);
+  };
+  vm.runInContext(indexSource+'\n'+['workTask','plannedWorkTarget','validateFocus20'].map(extract).join('\n'),context);
+  assert.equal(vm.runInContext('plannedWorkTarget(p,"2026-12-09")',context),405);
+  vm.runInContext('validateFocus20(p,"2026-12-09")',context);
+  assert.equal(items[1].duration,10);
+  assert.equal(items[1].end,530);
+  assert.equal(items[2].duration,20); // El hueco liberado permite un bloque nuevo.
+  assert.equal(items[5].duration,30);
+  assert.equal(tasks.length,15336);
+  assert.equal(items[3].duration,15);
+});
