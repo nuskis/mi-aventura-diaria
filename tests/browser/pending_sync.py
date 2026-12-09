@@ -60,7 +60,6 @@ with sync_playwright() as playwright:
             route.abort()
 
     def login():
-        page.evaluate("useIndexedPending = () => true")
         page.get_by_label('Correo electrónico').fill('pending@example.test')
         page.get_by_label('Contraseña', exact=True).fill('Cuenta de prueba')
         page.get_by_role('button', name='Entrar', exact=True).click()
@@ -130,7 +129,6 @@ with sync_playwright() as playwright:
       await writePendingRecovery(account, JSON.stringify(next), current.token);
     }""")
     page.reload()
-    page.evaluate("useIndexedPending = () => true")
     page.get_by_label('Correo electrónico').fill('pending@example.test')
     page.get_by_label('Contraseña', exact=True).fill('Cuenta de prueba')
     page.get_by_role('button', name='Entrar', exact=True).click()
