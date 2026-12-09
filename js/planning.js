@@ -407,6 +407,7 @@ function validatePlannedLaundryAttendance(plan,date) {
     if (!window) item.unscheduled = true;
 }
 function fillIndexedAutoGaps(p, d, start) {
+  const lightTravel=typeof lightTravelDay==='function'&&lightTravelDay(d);
   const attendance = laundryAttentionBlocks(p,d);
   let cursor = Math.max(p.start, start, d === day() ? nowMinutes() : 0),
     priorities = dayPreferences(d).priorities,
@@ -491,7 +492,8 @@ function fillIndexedAutoGaps(p, d, start) {
       }
       let candidates = optionalChoices(d, null, slotEnd - n, n, false, p).filter(
           (x) => !used.has(x[0]) && !s.autoGapDismissed?.[d]?.includes(x[0])
-        ).filter(domesticAllowanceFilter(d, p)),
+        ).filter(domesticAllowanceFilter(d, p))
+          .filter(x=>!lightTravel||travelEssentialActivity(x)),
         choices = candidates.filter(
           (x) =>
             x[4] !== 'conditional' &&
@@ -845,6 +847,8 @@ function validateFocus20(p, d) {
 // Evalúa si corresponde iniciar un nuevo ciclo de lavado.
 function syncLaundryStart(p, d) {
   let ctx = dayPreferences(d).context;
+  // No iniciar automáticamente nuevos ciclos en jornadas de viaje.
+  if(typeof lightTravelDay==='function'&&lightTravelDay(d)&&!s.tasks.some(t=>!t.done&&t.date===d&&t.optionalKey==='poner-una-lavadora'&&t.optionalContext===ctx))return;
   if (ctx !== 'Valladolid' || s.optionalDisabled?.includes('poner-una-lavadora')) return;
   let last = laundryState(d);
   if (last && last.key !== 'guardar-la-colada') return;
