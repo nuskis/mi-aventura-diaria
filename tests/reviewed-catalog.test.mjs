@@ -144,3 +144,32 @@ test('Domestic dependencies may be reserved before a later slot but must finish 
   assert.equal(ready(630),true);
   assert.equal(vm.runInContext("floorReady('fregar-el-suelo-del-salon',date,'Valladolid')",context),true);
 });
+
+
+test('Las seis decisiones automatizadas dejan de generar propuestas independientes',()=>{
+  const keys=['reservar-tiempo-para-mis-aficiones','reservar-tiempo-para-descansar',
+    'revisar-necesidades-de-limpieza-de-la-casa','mirar-redes-sociales-durante-un-rato-limitado',
+    'planificar-las-comidas-de-la-semana','establecer-prioridades-del-dia'];
+  const rows=vm.runInContext('opportunityCatalog',context);
+  for(const key of keys)assert.ok(!rows.some(x=>x[0]===key),key);
+  for(const key of ['preparar-la-lista-de-la-compra','revisar-los-alimentos-disponibles-en-casa','elegir-prioridades-semanales','jugar-a-un-videojuego'])
+    assert.ok(rows.some(x=>x[0]===key),key);
+});
+test('Retirada de planificación redundante solo afecta a propuestas automáticas futuras o de hoy sin avances',()=>{
+  context.day=()=> '2026-12-09';
+  const base={id:'old-planning',date:'2026-12-09',autoGap:true,optionalKey:'mirar-redes-sociales-durante-un-rato-limitado'};
+  const item={taskId:base.id,status:'pending'};
+  context.task=base;context.plans={'2026-12-09':{items:[item]}};context.tasks=[base];
+  const check=()=>vm.runInContext('removableDomesticProposal(task,plans,tasks)',context);
+  assert.equal(check(),true);
+  for(const patch of [{date:'2026-12-08'},{date:undefined},{autoGap:false},{done:true},{priority:true},{keepDate:true},{manualMinutes:10},{continuation:{steps:[]}},{carryContinuation:true}]){
+    context.task={...base,...patch};assert.equal(check(),false,JSON.stringify(patch));
+  }
+  context.task=base;
+  for(const patch of [{run:{}},{status:'skipped'},{status:'done'},{actualSteps:[{}]},{actualPauses:[{}]},{deferUntil:1000}]){
+    context.plans={'2026-12-09':{items:[{...item,...patch}]}};
+    assert.equal(check(),false,JSON.stringify(patch));
+  }
+  context.plans={'2026-12-09':{items:[item]}};
+  context.tasks=[base,{continuation:{after:base.id}}];assert.equal(check(),false);
+});
