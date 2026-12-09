@@ -143,8 +143,11 @@ function domesticDailyAllowance(date) {
     const previous = datePlus(date, offset);
     return s.logs?.[previous]?.morning?.context || s.dayPreferences?.[previous]?.context;
   };
-  if (recordedContext(-1) === 'Mataró') allowance = Math.min(allowance,30);
-  else if (recordedContext(-1) === 'Valladolid' && recordedContext(-2) === 'Mataró')
+  // Tres días consecutivos registrados fuera, aunque cambie el destino.
+  // Una fecha sin ubicación conocida no demuestra una ausencia.
+  const away = offset => ['Mataró', 'De viaje', 'Viaje', 'Otro'].includes(recordedContext(offset));
+  if ([-1, -2, -3].every(away)) allowance = Math.min(allowance,30);
+  else if (recordedContext(-1) === 'Valladolid' && [-2, -3, -4].every(away))
     allowance = Math.min(allowance,45);
   return allowance;
 }
