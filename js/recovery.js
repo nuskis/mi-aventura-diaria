@@ -95,10 +95,12 @@ function recoveryDialog(id, content) {
 }
 
 function openSyncConflict() {
+  const multiple = Boolean(localPendingConflict);
   recoveryDialog('sync-conflict', '<h2>⚠️ Conflicto de sincronización</h2>' +
-    '<p>Otro dispositivo guardó cambios. Puedes descargar tus cambios locales cifrados. ' +
-    'Si continúas con la nube, ambas versiones quedarán en el historial de este navegador.</p>' +
-    '<div class="actions"><button data-action="conflict-export">Exportar cambios locales</button>' +
+    (multiple ? '<p>Hay dos copias locales diferentes. Puedes exportar cada una cifrada. Si continúas con la nube, se conservarán las tres versiones en el historial.</p>' :
+      '<p>Otro dispositivo guardó cambios. Puedes descargar tus cambios locales cifrados. Si continúas con la nube, ambas versiones quedarán en el historial de este navegador.</p>') +
+    '<div class="actions"><button data-action="conflict-export">' + (multiple ? 'Exportar copia nueva' : 'Exportar cambios locales') + '</button>' +
+    (multiple ? '<button data-action="conflict-export-legacy">Exportar copia anterior</button>' : '') +
     '<button data-action="conflict-cloud">Continuar con la nube</button></div>' +
     '<form method="dialog"><button>Cerrar</button></form>');
 }
