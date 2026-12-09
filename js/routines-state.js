@@ -101,10 +101,13 @@ function ritual() {
     return `<div class="notice"><strong>✓ Ritual guardado. Tu jornada está organizada.</strong><p>${esc(l.context || s.context)} · Sueño: ${esc(l.sleep)} · Energía: ${esc(l.energy)} · Motivación: ${esc(l.motivation || 'Normal')}</p><button type="button" data-action="ritual-view-plan" class="primary">Ver mi horario ↓</button> <button type="button" data-action="ritual-edit">Revisar respuestas</button></div>`;
   let choices = (key, values, selected) =>
     `<div class="ritual-options">${values.map((x) => `<label class="ritual-choice"><input type="radio" name="${key}" value="${esc(x)}" ${x === selected ? 'checked' : ''} required><span>${esc(x)}</span></label>`).join('')}</div>`;
+  const inferredLocation = typeof travelLocationInference === 'function' ? travelLocationInference(day()) : null;
   let steps = [
     [
-      '¿Dónde comienza tu aventura?',
-      choices('context', ['Valladolid', 'Mataró', 'De viaje'], l.context || s.context),
+      inferredLocation?.context ? 'Ubicación detectada: '+inferredLocation.context : '¿Dónde comienza tu aventura?',
+      (inferredLocation?.uncertain ? '<p class="notice">⚠️ No he podido identificar el destino final del último viaje. Confirma tu ubicación.</p>' : '') +
+      (inferredLocation?.context ? '<small>Según tu viaje. Puedes corregirla si ha cambiado.</small>' : '') +
+      choices('context', ['Valladolid', 'Mataró', 'De viaje','Otro'], inferredLocation?.uncertain ? '' : l.context || s.context),
     ],
     [
       '¿Cómo has dormido?',
@@ -878,8 +881,9 @@ function routinePreview(d) {
 function dayPreferences(d) {
   let c = routineConfig(),
     w = routineWork(d);
+  const inferred = typeof travelLocationInference === 'function' ? travelLocationInference(d) : null;
   return {
-    context: s.context === 'Viaje' ? 'De viaje' : s.context,
+    context: inferred?.context || (s.context === 'Viaje' ? 'De viaje' : s.context),
     energy: 'Media',
     training: 'Si encuentro tiempo',
     workToday: w.enabled,
@@ -903,6 +907,7 @@ var preparedNotice = {};
 function prepareDay(d) {
   if (d <= day()) return '';
   let l = dayPreferences(d);
+  const inferredLocation = typeof travelLocationInference === 'function' ? travelLocationInference(d) : null;
   let gym = s.plans?.[d]?.items.find(
     (i) => s.tasks.find((t) => t.id === i.taskId)?.routineKey === 'routine:' + d + ':gym'
   );
@@ -919,6 +924,8 @@ function prepareDay(d) {
       : '');
   return (
     (notice ? `<div id="prepared-day-notice" class="notice" role="status">${esc(notice)}</div>` : '') +
+    (inferredLocation?.uncertain ? '<div class="notice">⚠️ Destino final del viaje sin confirmar. Revisa la ubicación al preparar esta jornada.</div>' :
+      inferredLocation?.context ? '<small>Ubicación prevista por el viaje: '+esc(inferredLocation.context)+'</small>' : '') +
     fold(
       'Preparar jornada · ' +
         (l.training === 'Sí'
@@ -926,7 +933,7 @@ function prepareDay(d) {
           : l.training === 'Hoy descanso'
             ? 'Descanso'
             : 'Sin decidir'),
-      `<form data-form="prepare-day" novalidate><p id="prepare-day-error" class="notice" role="alert" hidden></p><p class="muted" style="width:100%">Elige «Sí, quiero gimnasio» para incluirlo aunque no sea tu día habitual.</p><label>Ubicación<select name="context">${opts(['Valladolid', 'Mataró', 'De viaje', 'Otro'], l.context)}</select></label><label>Entrenamiento<select name="training">${[
+      `<form data-form="prepare-day" novalidate><p id="prepare-day-error" class="notice" role="alert" hidden></p><p class="muted" style="width:100%">Elige «Sí, quiero gimnasio» para incluirlo aunque no sea tu día habitual.</p><label>Ubicación<select name="context" required>${inferredLocation?.uncertain ? '<option value="" selected>Confirma el destino</option>' : ''}${opts(['Valladolid', 'Mataró', 'De viaje', 'Otro'], inferredLocation?.uncertain ? '' : l.context)}</select></label><label>Entrenamiento<select name="training">${[
         ['Sí', 'Sí, quiero gimnasio'],
         ['Si encuentro tiempo', 'Si encuentro tiempo'],
         ['Hoy descanso', 'No, descanso'],

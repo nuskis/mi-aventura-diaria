@@ -211,14 +211,202 @@ function findOutingEvent(key, date) {
     .find((event) => event.key === key);
 }
 
+// La terminal no equivale al destino final. Solo se reconocen nombres inequívocos.
+function travelDestinationContext(event) {
+  const saved=outingPreferences(event).travel?.destinationContext;
+  if(['Valladolid','Mataró','De viaje','Otro'].includes(saved))return saved;
+  const title=String(event.name||'').trim().normalize('NFD').replace(/\p{Diacritic}/gu,'').toLowerCase();
+  const match=title.match(/\b(?:a|to|hasta)\s+(valladolid|mataro)\s*$/);
+  return match?.[1]==='valladolid'?'Valladolid':match?.[1]==='mataro'?'Mataró':null;
+}
+
+// Se infiere la ubicación de jornadas posteriores, no la ubicación física en tiempo real.
+// Una respuesta guardada prevalece y el histórico no se reconstruye.
+function travelLocationInference(date) {
+  if(date<day()||s.logs?.[date]?.morning?.context||s.dayPreferences?.[date]?.context)return null;
+  const candidates=new Set((s.googleAgenda?.blocks||[]).filter(event=>
+    event.date<date&&!event.continues&&!event.allDay&&travelType(event.name)).map(event=>event.date));
+  for(let offset=1;offset<=31;offset++){
+    const sourceDate=datePlus(date,-offset);
+    const plan=s.plans?.[sourceDate];
+    const hasManual=plan?.items.some(item=>item.kind==='fixed'&&!item.outing&&
+      item.status!=='skipped'&&travelType(item.name));
+    if(candidates.has(sourceDate)||hasManual){
+      const events=outingSources(plan||{items:[]},sourceDate).filter(event=>travelType(event.name));
+      if(events.length){
+        // Una conexión posterior prevalece; destinos distintos a la misma hora requieren confirmar.
+        const last=Math.max(...events.map(event=>event.end+(outingPreferences(event).return||0)));
+        const final=events.filter(event=>event.end+(outingPreferences(event).return||0)===last);
+        const destinations=new Set(final.map(travelDestinationContext));
+        const context=destinations.size===1&&last<=offset*1440?[...destinations][0]:null;
+        return {context,uncertain:!context,sourceDate};
+      }
+    }
+    if(s.logs?.[sourceDate]?.morning?.context||s.dayPreferences?.[sourceDate]?.context)return null;
+  }
+  return null;
+}
+
+// Una maleta por fecha de viaje, incluso si hay varios vuelos o trenes el mismo día.
+function packingTravelSources(plan,date) {
+  return outingSources(plan,date).filter(event=>travelType(event.name) && event.item?.status!=='done');
+}
+
+function syncTripPacking(plan,date) {
+  if(date<day())return;
+  const travelDate=datePlus(date,1);
+  const events=packingTravelSources(s.plans?.[travelDate]||{items:[]},travelDate);
+  const id=JSON.stringify(['trip-packing',travelDate]);
+  const existing=s.tasks.find(task=>task.id===id);
+  const item=plan.items.find(entry=>entry.taskId===id);
+  // No sustituir registros, decisiones manuales ni avances.
+  if(existing&&(existing.done||existing.keepDate||existing.priority||existing.continuation||
+    existing.carryContinuation||existing.manualMinutes||s.tasks.some(task=>task.continuation?.after===id)))return;
+  if(item&&(item.status!=='pending'||item.run||item.deferUntil||item.actualSteps?.length||item.actualPauses?.length))return;
+  const manual=s.tasks.some(task=>task.id!==id&&task.date===date&&
+    (task.optionalKey==='preparar-la-maleta'||String(task.name).trim().toLowerCase()==='preparar la maleta'));
+  if(!events.length||manual){
+    if(existing){s.tasks=s.tasks.filter(task=>task.id!==id);plan.items=plan.items.filter(entry=>entry.taskId!==id);}
+    return;
+  }
+  // Si el desplazamiento comienza antes de medianoche, adelantar el límite de preparación.
+  const leave=Math.min(...events.map(event=>event.start-outingLeadMinutes(outingPreferences(event))));
+  const to=Math.min(plan.end,leave<0?1440+leave:1440);
+  const duration=s.activityPrefs?.['preparar-la-maleta']?.mins??20;
+  const task={id,name:'Preparar la maleta',cat:'Organización',mins:duration,date,
+    kind:'window',from:plan.start,to,optionalKey:'preparar-la-maleta',packingFor:travelDate,
+    done:false,priority:false};
+  if(existing)Object.assign(existing,task);
+  else s.tasks.push(task);
+  if(item)Object.assign(item,{name:task.name,duration,kind:task.kind,from:task.from,to});
+  else plan.items.push({...planItem(task),start:plan.start,end:plan.start+duration,unscheduled:true});
+}
+
+// Preparativos imprescindibles en Valladolid; se reutilizan las rutinas existentes.
+const departureHomeActivities = [
+  ['sacar-la-basura','Sacar la basura','Casa',10],
+  ['fregar-los-platos','Fregar los platos','Casa',10],
+  ['revisar-alimentos-que-puedan-caducar','Revisar alimentos que puedan caducar','Organización',10],
+  ['organizar-el-cuidado-de-los-animales','Comprobar el cuidado de los gatos durante el viaje','Organización',10],
+];
+function departureHomeContext(date) {
+  if(typeof dayPreferences!=='function'||dayPreferences(date).context!=='Valladolid')return null;
+  const travelDate=datePlus(date,1);
+  const events=packingTravelSources(s.plans?.[travelDate]||{items:[]},travelDate);
+  if(!events.length)return null;
+  const leave=Math.min(...events.map(event=>event.start-outingLeadMinutes(outingPreferences(event))));
+  return {travelDate,limit:leave<0?1440+leave:1440};
+}
+function departureHomeKey(task) {
+  if(task?.routineKey?.endsWith(':kitchen'))return 'fregar-los-platos';
+  return departureHomeActivities.some(x=>x[0]===task?.optionalKey)?task.optionalKey:null;
+}
+function departureHomePriority(task,date) {
+  return !!departureHomeKey(task)&&!!departureHomeContext(date);
+}
+function departureHomeLatest(task,date) {
+  return departureHomeKey(task)?departureHomeContext(date)?.limit:undefined;
+}
+function syncDepartureHome(plan,date) {
+  if(date<day())return;
+  const context=departureHomeContext(date),travelDate=datePlus(date,1);
+  for(const [key,name,cat,defaultMins] of departureHomeActivities){
+    const id=JSON.stringify(['trip-home',travelDate,key]);
+    const old=s.tasks.find(t=>t.id===id);
+    const item=plan.items.find(i=>i.taskId===id);
+    if(old&&(old.done||old.doneDate||old.priority||old.keepDate||old.continuation||old.carryContinuation||
+      old.manualMinutes||s.tasks.some(t=>t.continuation?.after===id)))continue;
+    if(item&&(item.status!=='pending'||item.run||item.deferUntil||item.actualSteps?.length||item.actualPauses?.length))continue;
+    // Un equivalente elegido, completado o perteneciente a la rutina evita otra misión.
+    const equivalent=s.tasks.some(t=>t.id!==id&&t.date===date&&
+      (departureHomeKey(t)===key||String(t.name).trim().toLowerCase()===name.toLowerCase()));
+    if(!context||equivalent){
+      if(old){s.tasks=s.tasks.filter(t=>t.id!==id);plan.items=plan.items.filter(i=>i.taskId!==id);}
+      continue;
+    }
+    const duration=s.activityPrefs?.[key]?.mins??defaultMins;
+    const to=Math.min(plan.end,context.limit);
+    // La basura mantiene su preferencia de tarde cuando existe un hueco suficiente.
+    const from=key==='sacar-la-basura'&&to-Math.max(plan.start,1080)>=duration
+      ?Math.max(plan.start,1080):plan.start;
+    const task={id,name,cat,mins:duration,date,kind:'window',from,to,optionalKey:key,
+      optionalContext:'Valladolid',departureHomeFor:travelDate,done:false,priority:false};
+    if(old)Object.assign(old,task);else s.tasks.push(task);
+    if(item)Object.assign(item,{name,duration,kind:'window',from,to});
+    else plan.items.push({...planItem(task),start:from,end:from+duration,unscheduled:true});
+  }
+}
+
+// Deshacer la maleta tras el último trayecto reconocido, no antes de llegar.
+function unpackingArrival(date) {
+  const events=outingSources(s.plans?.[date]||{items:[]},date)
+    .filter(event=>travelType(event.name));
+  if(!events.length)return null;
+  return Math.max(...events.map(event=>event.end+(outingPreferences(event).return||0)));
+}
+function untouchedUnpacking(task,item) {
+  return !task.done&&!task.doneDate&&!task.priority&&!task.keepDate&&!task.continuation&&
+    !task.carryContinuation&&!task.manualMinutes&&!s.tasks.some(t=>t.continuation?.after===task.id)&&
+    (!item||(item.status==='pending'&&!item.run&&!item.deferUntil&&!item.actualSteps?.length&&!item.actualPauses?.length));
+}
+function syncTripUnpacking(plan,date) {
+  if(date<day())return;
+  for(const travelDate of [datePlus(date,-1),date]){
+    const id=JSON.stringify(['trip-unpacking',travelDate]);
+    let task=s.tasks.find(t=>t.id===id);
+    const oldPlan=task&&s.plans?.[task.date];
+    const oldItem=oldPlan?.items.find(i=>i.taskId===id);
+    if(task&&!untouchedUnpacking(task,oldItem))continue;
+    const arrival=unpackingArrival(travelDate);
+    const sameDay=date===travelDate;
+    const manual=s.tasks.some(t=>t.id!==id&&!t.unpackingFor&&[travelDate,datePlus(travelDate,1)].includes(t.date)&&
+      (t.optionalKey==='deshacer-la-maleta-al-volver'||/^deshacer la maleta(?: al volver)?$/i.test(t.name)));
+    const duration=s.activityPrefs?.['deshacer-la-maleta-al-volver']?.mins??20;
+    const from=Math.max(plan.start,sameDay?(arrival??0):Math.max(0,(arrival??0)-1440));
+    const energy=dayPreferences(date).energy;
+    const allowed=arrival!==null&&!manual&&(!sameDay||!['Baja','Agotada'].includes(energy))&&
+      (!sameDay||Math.max(from,date===day()?nowMinutes():0)+duration<=plan.end);
+    // Si la llegada aún no ha pasado, una misión ya asignada a ese día tiene preferencia.
+    if(!sameDay&&task?.date===travelDate&&travelDate>=day()&&oldItem&&!oldItem.unscheduled&&arrival!==null&&!manual)continue;
+    if(task?.date!==date&&!sameDay&&task&&task.date!==travelDate)continue;
+    if(!allowed){
+      if(task?.date===date){
+        plan.items=plan.items.filter(i=>i.taskId!==id);
+        s.tasks=s.tasks.filter(t=>t.id!==id);
+      }
+      continue;
+    }
+    if(!sameDay&&!task&&travelDate>=day()&&!s.plans?.[travelDate])continue;
+    if(task&&task.date!==date&&oldPlan)oldPlan.items=oldPlan.items.filter(i=>i.taskId!==id);
+    const values={id,name:'Deshacer la maleta',cat:'Organización',mins:duration,date,kind:'window',
+      from,to:plan.end,optionalKey:'deshacer-la-maleta-al-volver',unpackingFor:travelDate,done:false,priority:false};
+    if(task)Object.assign(task,values);else{task=values;s.tasks.push(task);}
+    const item=plan.items.find(i=>i.taskId===id);
+    if(item)Object.assign(item,{name:task.name,duration,kind:task.kind,from,to:plan.end});
+    else plan.items.push({...planItem(task),start:from,end:from+duration,unscheduled:true});
+  }
+}
+// La víspera no se inventa una llegada: el traslado se decide tras intentar encajar el día del viaje.
+function deferTripUnpacking(plan,date) {
+  const task=s.tasks.find(t=>t.unpackingFor===date&&t.date===date);
+  const item=task&&plan.items.find(i=>i.taskId===task.id);
+  if(!item?.unscheduled||!untouchedUnpacking(task,item))return;
+  plan.items=plan.items.filter(i=>i.taskId!==task.id);
+  s.tasks=s.tasks.filter(t=>t.id!==task.id);
+}
+
 // Reajusta solo las fechas vecinas afectadas, sin volver a llamar desde ellas.
 function rescheduleOutingNeighbors(plan, date) {
   const linkedDates = new Set(outingPlanSegments(plan, date).map((segment) => segment.date));
+  if(packingTravelSources(plan,date).length)linkedDates.add(datePlus(date,-1));
+  if(unpackingArrival(date)!==null && !s.tasks.some(t=>t.unpackingFor===date&&t.date===date))linkedDates.add(datePlus(date,1));
+  if(s.plans?.[datePlus(date,1)]&&unpackingArrival(date)!==null)linkedDates.add(datePlus(date,1));
   for (const offset of [-1, 1]) {
     const neighbor = datePlus(date, offset);
     if (neighbor < day()) continue;
     const existing = s.plans?.[neighbor];
-    if (!linkedDates.has(neighbor) && !existing?.items.some((item) => item.outingSourceDate === date)) continue;
+    if (!linkedDates.has(neighbor) && !existing?.items.some((item) => item.outingSourceDate === date ||
+      s.tasks.some(task=>task.id===item.taskId&&(task.packingFor===date||task.departureHomeFor===date||task.unpackingFor===date)))) continue;
     const related = existing || getOrCreateDayPlan(neighbor);
     reschedule(related, neighbor === day() ? nowMinutes() : related.start, neighbor, false);
   }
@@ -440,6 +628,7 @@ function openOutingEditor(event) {
   const travel = travelType(event.name);
   if (travel) {
     const saved = settings.travel || {};
+    const destination=travelDestinationContext(event)||'';
     const textField = (key, label, value) => '<label>' + label +
       '<input name="' + key + '" maxlength="120" required value="' + esc(value) + '"></label>';
     dialog.innerHTML = '<form class="travel-editor" data-form="outing-edit" data-id="' + esc(event.key) +
@@ -447,6 +636,10 @@ function openOutingEditor(event) {
       '<p>Salida programada a las ' + clock(event.start) + '.</p>' +
       textField('origin', 'Desde', saved.origin || 'Casa') +
       textField('terminal', travel === 'flight' ? 'Aeropuerto de salida' : 'Estación de salida', saved.terminal || '') +
+      '<label>Destino final<select name="destinationContext">' +
+      [['','Sin confirmar'],['Valladolid','Valladolid'],['Mataró','Mataró'],['De viaje','De viaje'],['Otro','Otro']]
+        .map(([value,label])=>'<option value="'+esc(value)+'"'+(value===destination?' selected':'')+'>'+esc(label)+'</option>').join('') +
+      '</select></label><small>La ubicación se aplicará a las jornadas posteriores al viaje.</small>' +
       '<label>' + (travel === 'flight' ? 'Tiempo hasta el aeropuerto' : 'Tiempo hasta la estación') +
       ' (hh:mm)' + durationInput('outbound', settings.outbound) + '</label>' +
       '<label>Antelación al llegar (hh:mm)' + durationInput('arrivalMargin', saved.arrivalMargin) + '</label>' +

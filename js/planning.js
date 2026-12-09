@@ -464,7 +464,8 @@ function fillIndexedAutoGaps(p, d, start) {
         .filter((item) => {
           const dependency = activityDependencies(p, item, d, false, n);
           const task = s.tasks.find(t => t.id === item.taskId);
-          const limit = typeof poleTaskBounds === 'function' ? poleTaskBounds(task,d).latest ?? Infinity : Infinity;
+          const limit = Math.min(typeof poleTaskBounds === 'function' ? poleTaskBounds(task,d).latest ?? Infinity : Infinity,
+            typeof departureHomeLatest === 'function' ? departureHomeLatest(task,d) ?? Infinity : Infinity);
           const finish = Math.max(n,item.kind === 'window' ? item.from : 0) + item.duration;
           return !dependency.blocked && dependency.earliest <= n && finish <= limit &&
             (task?.optionalKey !== 'poner-una-lavadora' || laundryFitsPlanningSlot(p,d,task,finish,p.items
@@ -725,7 +726,8 @@ function recoverWorkPriority(p, d, start) {
         i.kind === 'window' ? i.from : 0
       ),
       limit = Math.min(p.end, i.kind === 'window' ? i.to : p.end,
-        typeof poleTaskBounds === 'function' ? poleTaskBounds(s.tasks.find(t=>t.id===i.taskId),d).latest ?? p.end : p.end);
+        typeof poleTaskBounds === 'function' ? poleTaskBounds(s.tasks.find(t=>t.id===i.taskId),d).latest ?? p.end : p.end,
+        typeof departureHomeLatest === 'function' ? departureHomeLatest(s.tasks.find(t=>t.id===i.taskId),d) ?? p.end : p.end);
     for (let [a, b] of occupied.slice().sort((x, y) => x[0] - y[0]))
       if (c < b && c + i.duration > a) c = b;
     i.start = c;
@@ -1214,12 +1216,15 @@ function reschedule(p, start, d = planDate(), includeNeighbors = true) {
     syncMealSchedule(p, d);
     syncShoppingReview(p);
     syncOutings(p, d, start);
+    if (typeof syncTripPacking === 'function') syncTripPacking(p,d);
   }
   const tasksById = indexTasksById(s.tasks);
   for (const item of p.items) releasePriorityGap(tasksById.get(item.taskId), item);
   if (d >= day() && typeof retireDomesticProposals === 'function') retireDomesticProposals();
   clearTreadmillMissions(p,d);
   clearAutoGaps(p, d);
+  if (d >= day() && typeof syncDepartureHome === 'function') syncDepartureHome(p,d);
+  if (d >= day() && typeof syncTripUnpacking === 'function') syncTripUnpacking(p,d);
   if (d >= day()) syncVentilation(p, d, start);
   syncLaundryFollowup(p, d);
   syncTextileReturns(p,d);
@@ -1238,6 +1243,7 @@ function reschedule(p, start, d = planDate(), includeNeighbors = true) {
   syncTreadmillMissions(p,d);
   fitLeisureRoutines(p,d,start);
   if (typeof choosePersonalLeisure === 'function') choosePersonalLeisure(p,d);
+  if (d >= day() && typeof deferTripUnpacking === 'function') deferTripUnpacking(p,d);
   fillAutoGaps(p, d, start);
   syncBedMaking(p, d);
   validatePlannedLaundryAttendance(p,d);
@@ -1361,6 +1367,9 @@ function basePlanningPriority(i) {
   let t = s.tasks.find((t) => t.id === i.taskId) || {},
     k = t.routineKey?.split(':').at(-1);
   if (k === 'polecare') return 101;
+  if (t.packingFor && !t.priority) return 84;
+  if (t.unpackingFor && !t.priority) return 77;
+  if (!t.priority && typeof departureHomePriority === 'function' && departureHomePriority(t,t.date||day())) return 84;
   if (t.mealMoment) return 91;
   if (t.mealPreparationFor) return 94;
   if (k === 'social' && !t.priority) return 0;
@@ -1560,7 +1569,8 @@ function allocateDay(p, start, d, gymDeferred) {
       limit = Math.min(
         p.end,
         task?.routineKey?.endsWith(':teeth') ? p.end : i.kind === 'window' ? i.to : p.end,
-        typeof poleTaskBounds === 'function' ? poleTaskBounds(task, d, pole).latest ?? p.end : p.end
+        typeof poleTaskBounds === 'function' ? poleTaskBounds(task, d, pole).latest ?? p.end : p.end,
+        typeof departureHomeLatest === 'function' ? departureHomeLatest(task,d) ?? p.end : p.end
       );
     // Conservar los límites de la misión al buscar otro hueco por aplazamiento.
     const earliestStart = c;
