@@ -15,7 +15,12 @@ let account = null,
   conflictedLocal = null,
   sessionGeneration = 0,
   changeGeneration = 0,
-  pendingBackupFailed = false;
+  pendingBackupFailed = false,
+  pendingSession = null,
+  pendingBackupAttempt = 0;
+// Activación de desarrollo: las pruebas habilitan la ruta nueva antes de iniciar sesión.
+const pendingIndexedEnabled = false;
+function useIndexedPending() { return pendingIndexedEnabled; }
 const main = document.querySelector('main'),
   auth = $('authbox'),
   msg = $('authmsg');
@@ -25,6 +30,23 @@ function status(t, retry = false) {
   $('retrySync').textContent = conflict ? 'Resolver conflicto' : 'Reintentar';
 }
 function backup() {
+  if (pendingSession) {
+    const session = pendingSession, generation = sessionGeneration, attempt = ++pendingBackupAttempt;
+    let write;
+    try { write = session.write(JSON.stringify({ data: s, revision, dirty })); }
+    catch (error) { write = Promise.reject(error); }
+    return Promise.resolve(write)
+      .then(() => {
+        if (generation === sessionGeneration && attempt === pendingBackupAttempt) pendingBackupFailed = false;
+        return true;
+      }, () => {
+        if (generation === sessionGeneration && attempt === pendingBackupAttempt) {
+          pendingBackupFailed = true;
+          status('No se pudo confirmar la copia pendiente', true);
+        }
+        return false;
+      });
+  }
   if (account)
     try {
       localStorage.setItem(
@@ -86,6 +108,7 @@ async function enter(session) {
   busy = false;
   account = session.user.id;
   pendingBackupFailed = false;
+  pendingSession = null;
   const generation = ++sessionGeneration;
   conflictedLocal = null;
   try {
@@ -98,9 +121,16 @@ async function enter(session) {
     let row = await readCloud();
     if (generation !== sessionGeneration) return;
     let pending = null;
-    try {
-      pending = JSON.parse(localStorage.getItem(KEY + '-pending-' + account) || 'null');
-    } catch {}
+    if (useIndexedPending()) {
+      const session = await openPendingRecoverySession(account);
+      if (generation !== sessionGeneration) return;
+      pendingSession = session;
+      pending = session.initial;
+    } else {
+      try {
+        pending = JSON.parse(localStorage.getItem(KEY + '-pending-' + account) || 'null');
+      } catch {}
+    }
     revision = row?.updated_at || null;
     dirty = false;
     conflict = false;
@@ -229,6 +259,11 @@ async function flush() {
     const snapshot = JSON.parse(snapshotText);
     if (!valid(snapshot))
       throw Error('Datos locales incompatibles: se conserva la copia y no se sobrescribe la nube');
+    // La nube no se modifica hasta confirmar que los cambios tienen una copia local recuperable.
+    if (pendingSession) {
+      if (!await backup()) throw Error('Copia local pendiente no confirmada');
+      if (generation !== sessionGeneration) return;
+    }
     const { data, error } = await writeCloudSnapshot(snapshot, owner, base);
     if (generation !== sessionGeneration) return;
     if (error) {
@@ -241,8 +276,10 @@ async function flush() {
     }
     revision = data.updated_at;
     dirty = JSON.stringify(s) !== snapshotText;
-    backup();
-    status(dirty ? 'Guardando…' : 'Sincronizado ✓');
+    if (pendingSession) await backup();
+    else backup();
+    if (generation !== sessionGeneration) return;
+    status(dirty ? 'Guardando…' : 'Sincronizado ✓', pendingBackupFailed);
     recordConfirmedVersion(snapshot, revision);
   } catch (e) {
     if (generation !== sessionGeneration) return;
@@ -329,9 +366,10 @@ async function resolveWithCloud() {
     ]);
     if (generation !== sessionGeneration) return;
     // Solo se retira la marca pendiente tras conservar las dos versiones.
-    localStorage.setItem(KEY + '-pending-' + account, JSON.stringify({
-      data: row.data, revision: row.updated_at, dirty: false,
-    }));
+    const resolvedText = JSON.stringify({ data: row.data, revision: row.updated_at, dirty: false });
+    if (pendingSession) await pendingSession.write(resolvedText);
+    else localStorage.setItem(KEY + '-pending-' + account, resolvedText);
+    if (generation !== sessionGeneration) return;
     pendingBackupFailed = false;
     s = row.data;
     revision = row.updated_at;
@@ -398,9 +436,19 @@ $('loginform').addEventListener('submit', async (e) => {
     b.disabled = false;
   }
 });
-$('retrySync').onclick = () => conflict ? openSyncConflict() : dirty ? flush() : refresh();
+$('retrySync').onclick = async () => {
+  if (conflict) return openSyncConflict();
+  if (dirty) return flush();
+  if (pendingSession && pendingBackupFailed) {
+    const generation = sessionGeneration;
+    const saved = await backup();
+    if (generation === sessionGeneration && saved) status(dirty ? 'Guardando…' : 'Sincronizado ✓');
+    return;
+  }
+  return refresh();
+};
 $('logout').onclick = async () => {
-  if (busy || dirty || conflict || (typeof financeVaultSaving !== 'undefined' && financeVaultSaving)) {
+  if (busy || dirty || conflict || pendingSession?.pendingWrites || (pendingSession && pendingBackupFailed) || (typeof financeVaultSaving !== 'undefined' && financeVaultSaving)) {
     alert('Hay cambios pendientes o un conflicto. No cierres sesión hasta resolverlo.');
     return;
   }
@@ -442,7 +490,7 @@ window.addEventListener('pageshow', (event) => {
   if (event.persisted) resumeAdventure();
 });
 window.addEventListener('beforeunload', (e) => {
-  if (dirty || (typeof financeVaultSaving !== 'undefined' && financeVaultSaving)) {
+  if (dirty || pendingSession?.pendingWrites || (pendingSession && pendingBackupFailed) || (typeof financeVaultSaving !== 'undefined' && financeVaultSaving)) {
     e.preventDefault();
     e.returnValue = '';
   }
