@@ -49,6 +49,23 @@ function simulate(spec){
       if(event.work)s.googleWork[googlePreferenceKey(event)]=true;
       if(event.travel)s.outingPreferences[googleOutingPreferenceKey(event)]={type:'none',outbound:30,travel:{origin:'Casa',terminal:'Terminal',arrivalMargin:30,destinationContext:event.name.includes('Valladolid')?'Valladolid':'Mataró'}};
     }
+    const workStages=[];
+    const wrapStage=(name,original)=>(...args)=>{
+      const result=original(...args);
+      const p=args[0],date=args[1];
+      if(p?.items&&date===today){
+        workStages.push({name,work:workMinutes(p,today,1440,true),
+          workItems:p.items.filter(i=>workTask(i)&&i.status==='pending').map(i=>[i.start,i.end,i.duration,!!i.unscheduled,s.tasks.find(t=>t.id===i.taskId)?.workPause]),
+          result:typeof result==='number'?result:null});
+      }
+      return result;
+    };
+    const wrapReplan=replan;
+    replan=(p,start,date,...args)=>wrapStage('replan',(p,date,start)=>wrapReplan(p,start,date,...args))(p,date,start);
+    adjustWorkPauses=wrapStage('adjustWorkPauses',adjustWorkPauses);
+    recoverWorkGaps=wrapStage('recoverWorkGaps',recoverWorkGaps);
+    recoverWorkPriority=wrapStage('recoverWorkPriority',recoverWorkPriority);
+    validateFocus20=wrapStage('validateFocus20',validateFocus20);
     buildDay(today,300,1320,dayPreferences(today));
     buildDay(tomorrow,300,1320,dayPreferences(tomorrow));
     const inspect=date=>{
@@ -72,7 +89,7 @@ function simulate(spec){
         orphaned:plan.items.filter(i=>!tasks.has(i.taskId)&&!i.reservationOnly).map(i=>i.name),
         outside:entries.filter(i=>i.start<plan.start||i.end>plan.end).map(i=>i.name),
         work:workMinutes(plan,date,1440,true),autoGap:entries.filter(i=>tasks.get(i.taskId)?.autoGap).map(i=>i.name),
-        important,automaticExtras,taskCount:s.tasks.length};
+        important,automaticExtras,taskCount:s.tasks.length,slots:entries.map(i=>[i.name,i.start,i.end,tasks.get(i.taskId)?.workPause||0])};
     };
     const first=inspect(today),following=inspect(tomorrow);
     reschedule(s.plans[today],300,today);
@@ -82,7 +99,7 @@ function simulate(spec){
       replaceGoogleAgenda({...s.googleAgenda,from:today,until:datePlus(today,2),blocks:[]});
       cancelled={today:inspect(today),tomorrow:inspect(tomorrow)};
     }
-    return {first,following,repeated,cancelled};
+    return {first,following,repeated,cancelled,workStages:spec.name==='weekday'||spec.name==='gym-and-pole'?workStages:[]};
   })()`);
 }
 for(const spec of cases)test('Auditoría integral: '+spec.name,t=>{
