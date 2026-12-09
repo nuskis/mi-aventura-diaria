@@ -1400,6 +1400,10 @@ document.addEventListener('click', async (e) => {
       if (!confirm('¿Canjear ' + r.name + ' por ' + r.cost + ' monedas?')) return;
       s.redemptions.push({ name: r.name, cost: r.cost, date: day() });
       break;
+    case 'conflict-preserve-session':
+      try { await preserveLivePendingConflict(); }
+      catch (error) { alert('⚠️ ' + error.message); }
+      return;
     case 'conflict-cloud':
       await resolveWithCloud();
       return;
