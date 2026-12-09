@@ -61,6 +61,8 @@ function simulate(spec){
       const calendarCollisions=[];
       for(const i of entries)for(const e of googleBlocks(date))
         if(i.start<e.end&&i.end>e.start)calendarCollisions.push([i.name,e.name,i.start,i.end,e.start,e.end]);
+      const automaticExtras=entries.filter(i=>tasks.get(i.taskId)?.autoGap)
+        .filter(i=>!travelEssentialActivity([tasks.get(i.taskId).optionalKey])).map(i=>i.name);
       const important=plan.items.filter(i=>{
         const t=tasks.get(i.taskId);
         return t?.routineKey||t?.mealMoment||t?.mealPreparationFor||t?.packingFor||t?.unpackingFor||t?.departureHomeFor||t?.laundryStart;
@@ -69,15 +71,14 @@ function simulate(spec){
         orphaned:plan.items.filter(i=>!tasks.has(i.taskId)&&!i.reservationOnly).map(i=>i.name),
         outside:entries.filter(i=>i.start<plan.start||i.end>plan.end).map(i=>i.name),
         work:workMinutes(plan,date,1440,true),autoGap:entries.filter(i=>tasks.get(i.taskId)?.autoGap).map(i=>i.name),
-        important,taskCount:s.tasks.length};
+        important,automaticExtras,taskCount:s.tasks.length};
     };
     const first=inspect(today),following=inspect(tomorrow);
     reschedule(s.plans[today],300,today);
     const repeated=inspect(today);
     let cancelled=null;
     if(spec.cancel){
-      s.googleAgenda.blocks=[];
-      reschedule(s.plans[today],300,today);
+      replaceGoogleAgenda({...s.googleAgenda,from:today,until:datePlus(today,2),blocks:[]});
       cancelled={today:inspect(today),tomorrow:inspect(tomorrow)};
     }
     return {first,following,repeated,cancelled};
@@ -90,5 +91,12 @@ for(const spec of cases)test('Auditoría integral: '+spec.name,t=>{
   for(const day of [result.first,result.following,result.repeated]){
     assert.equal(day.valid,true,'Estado válido');
     assert.deepEqual(day.orphaned,[],'Misiones sin tarea');
+    assert.deepEqual(day.collisions,[],'Sin solapamientos entre misiones');
+    assert.deepEqual(day.calendarCollisions,[],'Sin solapamientos con agenda');
+  }
+  if(spec.name==='low-energy')assert.deepEqual(result.first.automaticExtras,[],'Sin obligaciones extra con energía agotada');
+  if(spec.cancel){
+    assert.equal(result.cancelled.tomorrow.context,'Valladolid');
+    assert.equal(result.cancelled.tomorrow.important.filter(i=>/^pet/.test(i.key)).length,3,'Recupera cuidado animal tras cancelar mediante la importación real');
   }
 });
