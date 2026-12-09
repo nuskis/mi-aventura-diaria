@@ -156,6 +156,7 @@ async function openPendingRecoverySession(owner) {
   let queue = Promise.resolve();
   let pendingWrites = 0;
   let blocked = false;
+  let lastFailure = null;
   const checkLegacy = () => {
     if (localStorage.getItem(key) !== legacyText) {
       blocked = true;
@@ -186,11 +187,17 @@ async function openPendingRecoverySession(owner) {
           throw error;
         }
         checkLegacy();
+      }).then(() => { lastFailure = null; }, error => {
+        lastFailure = error;
+        throw error;
       }).finally(() => { pendingWrites--; });
       // Un fallo de cuota no invalida el token: una escritura posterior puede reintentarse.
       queue = operation.catch(() => {});
       return operation;
     },
-    drain() { return queue; },
+    async drain() {
+      await queue;
+      if (lastFailure) throw lastFailure;
+    },
   };
 }
