@@ -179,8 +179,10 @@ function gapSuggestion(d, a, b, used) {
   n = protectedWorkGap(s.plans?.[d], d, n, b);
   let mins = b - n;
   if (mins < 5 || d < day() || s.gapRest?.[d] >= b) return null;
+  const lightTravel=typeof lightTravelDay==='function'&&lightTravelDay(d);
   let choices = optionalChoices(d, null, mins, n).filter((x) => !used.has(x[0]))
-    .filter(domesticAllowanceFilter(d, s.plans?.[d]));
+    .filter(domesticAllowanceFilter(d, s.plans?.[d]))
+    .filter(x=>!lightTravel||travelEssentialActivity(x));
   let groups = new Set([...used].map((k) => baseActivityCatalog().find((x) => x[0] === k)?.[2]));
   let key = d + ':' + a + ':' + b,
     skip = s.gapAlternatives?.[key] || [];
@@ -223,10 +225,11 @@ function choosePersonalLeisure(plan, date) {
     'continuar-una-serie-empezada','escuchar-musica-sin-hacer-otra-cosa']);
   const homeOnly=new Set(['montar-miniaturas','montar-puzzles','jugar-a-un-videojuego']);
   const low=['Baja','Agotada'].includes(preferences.energy);
+  const lightTravel=typeof lightTravelDay==='function'&&lightTravelDay(date);
   const candidates=activityCatalog(date).filter(activity=>{
     const [key,, ,mins,type]=activity;
     const music=['escuchar-mis-discos-favoritos','descubrir-nuevos-grupos-de-metal','escuchar-musica-sin-hacer-otra-cosa'].includes(key);
-    return (portable.has(key)||(!low&&preferences.context==='Valladolid'&&homeOnly.has(key))) &&
+    return (portable.has(key)||(!lightTravel&&!low&&preferences.context==='Valladolid'&&homeOnly.has(key))) &&
       type!=='conditional' && (music?Math.min(mins,5):mins)<=item.duration &&
       (!low||music) && !s.optionalDisabled?.includes(key) &&
       !s.tasks.some(other=>other.id!==task.id &&
