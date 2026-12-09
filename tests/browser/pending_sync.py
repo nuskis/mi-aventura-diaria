@@ -189,5 +189,64 @@ with sync_playwright() as playwright:
       return s.context === 'Otra pestaña' &&
         versions.some(v => v.kind === 'local' && v.data.context === 'Esta sesión');
     }""")
+    # Activar el cifrado con el almacenamiento nuevo y registrar un gasto sin conexión.
+    page.evaluate("""() => {
+      moneyState().balances.ing = 100;
+      queueSync();
+    }""")
+    page.wait_for_function("!dirty && !busy && !conflict && pendingSession.pendingWrites === 0")
+    page.evaluate("""async () => {
+      const owner = account, source = JSON.stringify(s.finance);
+      const vault = await encryptFinanceVault(JSON.parse(source), owner, 'frase ficticia de prueba extensa');
+      await commitInitialFinanceVault({owner, revision, source, vault});
+    }""")
+    assert page.evaluate("""async () => {
+      const local = JSON.parse((await readPendingRecovery(account)).text);
+      const cloud = JSON.parse(sessionStorage.getItem('test-cloud-row'));
+      return !Object.hasOwn(local.data,'finance') && !Object.hasOwn(cloud.data,'finance') &&
+        sameFinanceVault(local.data.financeVault,cloud.data.financeVault) &&
+        !local.dirty && local.revision === cloud.updated_at;
+    }""")
+    page.locator('nav [data-tab="Más"]').click()
+    page.locator('.subnav [data-tab="Dinero"]').click()
+    page.get_by_label('Frase de cifrado').fill('frase ficticia de prueba extensa')
+    page.get_by_role('button', name='Desbloquear Dinero').click()
+    expect(page.get_by_role('heading', name='Dinero', exact=True)).to_be_visible()
+    page.evaluate("window.fixtureOffline = true")
+    page.get_by_role('button', name='Registrar movimiento').click()
+    movement = page.locator('[data-fin-form="movement"]')
+    movement.locator('[name="amount"]').fill('12.50')
+    movement.locator('[name="concept"]').fill('Gasto ficticio sin conexión')
+    movement.locator('[name="from"]').select_option('ing')
+    movement.locator('[name="category"]').select_option('Supermercado')
+    movement.get_by_role('button', name='Guardar gasto').click()
+    page.wait_for_function("dirty && !busy && !financeVaultSaving && pendingSession.pendingWrites === 0")
+    assert page.evaluate("""async () => {
+      const record = JSON.parse((await readPendingRecovery(account)).text);
+      const finance = await decryptFinanceVault(record.data.financeVault, account, 'frase ficticia de prueba extensa');
+      return record.dirty && !Object.hasOwn(record.data,'finance') &&
+        !JSON.stringify(record).includes('Gasto ficticio sin conexión') &&
+        !JSON.stringify(record).includes('frase ficticia de prueba extensa') &&
+        finance.balances.ing === 87.5 &&
+        finance.movements.some(m => m.concept === 'Gasto ficticio sin conexión' && m.amount === 12.5);
+    }""")
+    page.reload()
+    login()
+    page.wait_for_function("!dirty && !busy && !conflict && pendingSession.pendingWrites === 0")
+    page.locator('nav [data-tab="Más"]').click()
+    page.locator('.subnav [data-tab="Dinero"]').click()
+    expect(page.get_by_role('heading', name='Dinero está cifrado')).to_be_visible()
+    page.get_by_label('Frase de cifrado').fill('frase ficticia de prueba extensa')
+    page.get_by_role('button', name='Desbloquear Dinero').click()
+    expect(page.get_by_role('heading', name='Dinero', exact=True)).to_be_visible()
+    assert page.evaluate("""async () => {
+      const cloud = JSON.parse(sessionStorage.getItem('test-cloud-row'));
+      const local = JSON.parse((await readPendingRecovery(account)).text);
+      const finance = await decryptFinanceVault(cloud.data.financeVault, account, 'frase ficticia de prueba extensa');
+      return moneyState().balances.ing === 87.5 && finance.balances.ing === 87.5 &&
+        finance.movements.filter(m => m.concept === 'Gasto ficticio sin conexión').length === 1 &&
+        !local.dirty && !Object.hasOwn(local.data,'finance') &&
+        sameFinanceVault(local.data.financeVault, cloud.data.financeVault);
+    }""")
     assert not errors, errors
     browser.close()
