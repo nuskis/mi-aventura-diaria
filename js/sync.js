@@ -26,7 +26,7 @@ const main = document.querySelector('main'),
   msg = $('authmsg');
 function status(t, retry = false) {
   $('syncstatus').textContent = t + (pendingBackupFailed ? ' · ⚠️ No se pudo guardar la copia local pendiente.' : '');
-  $('retrySync').hidden = !retry && !conflict;
+  $('retrySync').hidden = !retry && !conflict && !(pendingSession && pendingBackupFailed);
   $('retrySync').textContent = conflict ? 'Resolver conflicto' : 'Reintentar';
 }
 function backup() {
@@ -214,6 +214,7 @@ function writeCloudSnapshot(snapshot, owner, base) {
 // Confirma la revisión cifrada antes de sustituir la copia de trabajo.
 async function commitInitialFinanceVault(draft) {
   if (!ready || busy || dirty || conflict || !revision || s.financeVault ||
+      (pendingSession && (pendingSession.pendingWrites || pendingBackupFailed || pendingSession.blocked)) ||
       account !== draft.owner || revision !== draft.revision ||
       JSON.stringify(s.finance) !== draft.source)
     throw Error('Dinero ha cambiado o hay una sincronización pendiente. Empieza de nuevo.');
@@ -232,8 +233,11 @@ async function commitInitialFinanceVault(draft) {
     s.financeVault = draft.vault;
     revision = data.updated_at;
     dirty = JSON.stringify(s) !== JSON.stringify(snapshot);
-    backup();
-    status(dirty ? 'Guardando…' : 'Cifrado de Dinero activado ✓');
+    // La activación financiera confirma primero la nube; no restaura el sobre desde una copia pendiente sin confirmar.
+    if (pendingSession) await backup();
+    else backup();
+    if (generation !== sessionGeneration) throw Error('La sesión ha cambiado');
+    status(dirty ? 'Guardando…' : 'Cifrado de Dinero activado ✓', pendingBackupFailed);
     recordConfirmedVersion(snapshot, revision);
   } catch (error) {
     if (generation === sessionGeneration) status('⚠️ ' + error.message, true);
@@ -318,7 +322,7 @@ function canUpdateVisibleState() {
 }
 
 function canRefresh() {
-  return !busy && !dirty && canUpdateVisibleState();
+  return !busy && !dirty && (!pendingSession || (!pendingSession.pendingWrites && !pendingBackupFailed && !pendingSession.blocked)) && canUpdateVisibleState();
 }
 
 async function refresh() {
@@ -389,7 +393,8 @@ async function resolveWithCloud() {
 }
 
 async function restoreVersion(data) {
-  if (!ready || busy || dirty || conflict) throw Error('Espera a que termine la sincronización');
+  if (!ready || busy || dirty || conflict || (pendingSession && (pendingSession.pendingWrites || pendingBackupFailed || pendingSession.blocked)))
+    throw Error('Espera a que termine la sincronización');
   if (!valid(data)) throw Error('Formato incompatible');
   if ((s.financeVault || data.financeVault) &&
     (typeof sameFinanceVault === 'undefined' || !sameFinanceVault(s.financeVault, data.financeVault)))
