@@ -19,7 +19,8 @@ let account = null,
   pendingSession = null,
   localPendingConflict = null,
   livePendingConflict = false,
-  pendingBackupAttempt = 0;
+  pendingBackupAttempt = 0,
+  offlineNotice = false;
 // El almacenamiento nuevo es la ruta principal; la anterior se conserva para compatibilidad de pruebas.
 const pendingIndexedEnabled = true;
 function useIndexedPending() { return pendingIndexedEnabled; }
@@ -128,6 +129,7 @@ async function enter(session) {
   busy = false;
   account = session.user.id;
   pendingBackupFailed = false;
+  offlineNotice = false;
   pendingSession = null;
   localPendingConflict = null;
   livePendingConflict = false;
@@ -298,6 +300,7 @@ function browserOffline() {
   return typeof navigator !== 'undefined' && navigator.onLine === false;
 }
 function offlineStatus() {
+  offlineNotice = true;
   status(dirty ? 'Sin conexión · cambios pendientes de sincronizar' : 'Sin conexión · última versión disponible', dirty || pendingBackupFailed);
 }
 async function flush() {
@@ -340,7 +343,11 @@ async function flush() {
     else backup();
     if (generation !== sessionGeneration) return;
     if (pendingSession && livePendingConflict) status('Conflicto entre pestañas. Conserva los cambios de esta sesión antes de recargar.');
-    else status(dirty ? 'Guardando…' : 'Sincronizado ✓', pendingBackupFailed);
+    else if(browserOffline()) offlineStatus();
+    else {
+      offlineNotice=false;
+      status(dirty ? 'Guardando…' : 'Sincronizado ✓', pendingBackupFailed);
+    }
     recordConfirmedVersion(snapshot, revision);
   } catch (e) {
     if (generation !== sessionGeneration) return;
@@ -392,7 +399,11 @@ async function refresh() {
   try {
     // La consulta periódica solo descarga la revisión, no el histórico completo.
     const remote = await readCloud('updated_at');
-    if (!current() || !canRefresh() || !remote || remote.updated_at === base) return;
+    if (!current() || !canRefresh() || !remote) return;
+    if(remote.updated_at===base){
+      if(offlineNotice){offlineNotice=false;status('Sincronizado ✓');}
+      return;
+    }
     if (Date.parse(remote.updated_at) < Date.parse(base)) return;
     const row = await readCloud();
     // Una escritura local o una lectura más reciente invalida ambas consultas.
@@ -407,6 +418,7 @@ async function refresh() {
     revision = row.updated_at;
     backup();
     render();
+    offlineNotice=false;
     status('Sincronizado ✓');
     recordConfirmedVersion(s, revision);
   } catch {
