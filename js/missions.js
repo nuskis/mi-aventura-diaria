@@ -329,6 +329,7 @@ function moveActivityTomorrow(plan, item, date) {
     delete item.to;
   }
   task.date = targetDate;
+  if(task.cat==='Casa'&&task.optionalKey&&task.optionalContext)task.carryContinuation=true;
   delete task.autoGap;
   delete item.deferUntil;
   delete item.bedMakingCovered;
