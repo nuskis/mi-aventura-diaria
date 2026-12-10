@@ -110,6 +110,18 @@ function retryCalendarModule() {
   return calendarModuleRetry;
 }
 
+// JSONB puede cambiar el orden de las claves. Las listas, valores y campos
+// deben coincidir exactamente: no se fusionan dos versiones diferentes.
+function sameConfirmedState(a,b) {
+  if(a===b)return true;
+  if(!a||!b||typeof a!=='object'||typeof b!=='object')return false;
+  if(Array.isArray(a)||Array.isArray(b))
+    return Array.isArray(a)&&Array.isArray(b)&&a.length===b.length&&
+      a.every((value,index)=>sameConfirmedState(value,b[index]));
+  const keys=Object.keys(a);
+  return keys.length===Object.keys(b).length&&
+    keys.every(key=>Object.hasOwn(b,key)&&sameConfirmedState(a[key],b[key]));
+}
 async function enter(session) {
   if (!session) return;
   ready = false;
@@ -159,7 +171,14 @@ async function enter(session) {
         conflict = true;
       }
       if (pending?.dirty && valid(pending.data)) {
-        if (pending.revision === revision) {
+        if (sameConfirmedState(pending.data,row.data)) {
+          // La escritura pudo llegar a la nube aunque se perdiera su respuesta.
+          // Solo retirar la marca pendiente tras confirmar la copia local limpia.
+          const confirmedText=JSON.stringify({data:row.data,revision,dirty:false});
+          if(pendingSession)await pendingSession.write(confirmedText);
+          else localStorage.setItem(KEY+'-pending-'+account,confirmedText);
+          if(generation!==sessionGeneration)return;
+        } else if (pending.revision === revision) {
           s = pending.data;
           dirty = true;
         } else {

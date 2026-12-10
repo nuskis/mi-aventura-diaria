@@ -278,3 +278,34 @@ test('El aviso de copia pendiente permanece si la nube confirma pero falla el al
   await new Promise(resolve=>setImmediate(resolve));
   assert.doesNotMatch(harness.elements.get('syncstatus').textContent,/No se pudo guardar la copia local pendiente/);
 });
+
+
+test('Una confirmación perdida no crea conflicto si todo el contenido ya está en la nube',async()=>{
+  const pending={data:{tasks:[{id:'one',name:'Misión'}],context:'Valladolid'},revision:'2026-01-01T00:00:00.000Z',dirty:true};
+  const row={data:{context:'Valladolid',tasks:[{name:'Misión',id:'one'}]},updated_at:'2026-01-02T00:00:00.000Z'};
+  const h=createHarness(row,pending);
+  await h.enter();
+  assert.equal(vm.runInContext('ready&&!conflict&&!dirty',h.context),true);
+  assert.equal(h.writes.length,0);
+  assert.deepEqual(JSON.parse(h.storage.get('test-pending-user')),{data:row.data,revision:row.updated_at,dirty:false});
+});
+test('Igualdad confirmada exige mismos valores, campos y orden de listas',()=>{
+  const h=createHarness(null);
+  const equal=(a,b)=>{h.context.left=a;h.context.right=b;return vm.runInContext('sameConfirmedState(left,right)',h.context);};
+  assert.equal(equal({a:1,b:[{c:null,d:2}]},{b:[{d:2,c:null}],a:1}),true);
+  assert.equal(equal({a:[1,2]},{a:[2,1]}),false);
+  assert.equal(equal({a:1},{a:'1'}),false);
+  assert.equal(equal({a:null},{}),false);
+  assert.equal(equal([1],{0:1}),false);
+  assert.equal(equal({a:{x:1}},{a:{x:2}}),false);
+});
+test('Si no se confirma la copia limpia se conserva la pendiente y no se escribe en la nube',async()=>{
+  const pending={data:{tasks:['guardada']},revision:'r1',dirty:true};
+  const h=createHarness({data:{tasks:['guardada']},updated_at:'r2'},pending);
+  const set=h.context.localStorage.setItem;
+  h.context.localStorage.setItem=(key,value)=>{if(key==='test-pending-user')throw Error('Cuota agotada');set(key,value);};
+  await h.enter();
+  assert.equal(vm.runInContext('ready',h.context),false);
+  assert.equal(h.writes.length,0);
+  assert.deepEqual(JSON.parse(h.storage.get('test-pending-user')),pending);
+});
