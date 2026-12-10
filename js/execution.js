@@ -1,6 +1,14 @@
 'use strict';
 // ===== EJECUCIÓN Y TEMPORIZADORES
 // Registra pasos, pausas y tiempos reales; el plan se adapta a la ejecución.
+// Pasos que requieren estar en la vivienda habitual, no autocuidado portátil.
+function homeRoutineStep(name) {
+  return /ventan|ventilar|persianas|hacer la cama|agua de los animales|arenero/i.test(name);
+}
+function adaptableTravelRoutine(task,item) {
+  return ['morning','night'].includes(task?.routineKey?.split(':').at(-1))&&
+    !task.continuation&&!task.manualMinutes&&!item.run&&!item.actualSteps?.length&&!item.actualPauses?.length;
+}
 function executionSteps(i, d) {
   let t = s.tasks.find((t) => t.id === i.taskId),
     l = dayPreferences(d);
@@ -27,7 +35,8 @@ function executionSteps(i, d) {
   let key = t?.routineKey?.split(':').at(-1);
   if (['morning', 'night', 'shower', 'polecare'].includes(key))
     return filterShower(routineSteps(key, d).map(([name, mins]) => ({ name, mins })))
-      .filter((step) => !i.bedMakingCovered || step.name !== 'Hacer la cama');
+      .filter((step) => !i.bedMakingCovered || step.name !== 'Hacer la cama')
+      .filter(step=>!i.travelPersonalRoutine||!homeRoutineStep(step.name));
   if (key !== 'gym') return [{ name: i.name, mins: i.duration }];
   let a = l.gymDress ?? 10,
     b = l.gymOut ?? 20,
@@ -125,7 +134,12 @@ function executionStart(p, i, n, d, preparedSteps) {
   }
   if (i.run || p.items.some((x) => x.run && x.status === 'pending')) return false;
   // Reutilizar los mismos pasos con los que se comprobó el conflicto horario.
-  const steps = preparedSteps ?? executionSteps(i,d);
+  let steps = preparedSteps ?? executionSteps(i,d);
+  const leaving=typeof homeTravelCutoff==='function'&&adaptableTravelRoutine(t,i)?homeTravelCutoff(d):undefined;
+  if(leaving!==undefined&&n+steps.reduce((sum,step)=>sum+step.mins,0)>leaving){
+    steps=steps.filter(step=>!homeRoutineStep(step.name));
+    i.travelPersonalRoutine=true;
+  }
   if (!steps.length) return false;
   if(t?.treadmillMission==='remove' && treadmillOpen()?.treadmillPhase==='walking' && !treadmillAction('treadmill-stop')) return false;
   i.run = { started: n, stepStart: n, index: 0, steps, actual: [] };

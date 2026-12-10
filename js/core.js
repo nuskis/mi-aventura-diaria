@@ -787,6 +787,10 @@ function dayLoadPanel(p, d) {
     item.unscheduled && !waiting.includes(item) && !item.outing && !mandatoryActivity(item) &&
     s.tasks.some((task) => task.id === item.taskId && task.priority && !task.ventilationSource));
   let pets = p.items.filter((i) => i.status === 'pending' && i.unscheduled && mandatoryActivity(i));
+  const leaving=typeof homeTravelCutoff==='function'?homeTravelCutoff(d):undefined;
+  const travelRoutines=p.items.filter(i=>i.status==='pending'&&i.travelPersonalRoutine);
+  const travelRoutineNotice=travelRoutines.length&&leaving!==undefined
+    ? '<div class="notice"><strong>⚠️ Rutinas adaptadas al viaje</strong><p>Se mantienen los cuidados personales. Organiza los cuidados pendientes de la vivienda y de los animales antes de salir o durante tu ausencia.</p></div>':'';
   let petAlert = pets
     .map(
       (i) =>
@@ -796,7 +800,9 @@ function dayLoadPanel(p, d) {
         clock(i.from) +
         '–' +
         clock(i.to) +
-        '. No cabe en su franja habitual. Elige otra hora solo para este día.</p><button data-action="task-edit" data-id="' +
+        (leaving!==undefined
+          ? '. Salida de viaje a las '+clock(leaving)+'. Organiza su alimentación durante tu ausencia.'
+          : '. No cabe en su franja habitual. Elige otra hora solo para este día.')+'</p><button data-action="task-edit" data-id="' +
         esc(i.taskId) +
         '">Elegir hora alternativa</button></div>'
     )
@@ -820,7 +826,7 @@ function dayLoadPanel(p, d) {
       !item.gymMealDeferred && !item.outing && item !== ventilation &&
       !mandatoryActivity(item) && !waiting.includes(item) && !prioritiesWithoutSlot.includes(item) &&
       !isAutoWork(s.tasks.find((task) => task.id === item.taskId)));
-    return ventilationNotice + petAlert + priorities + waitingPanel + changes +
+    return ventilationNotice + travelRoutineNotice + petAlert + priorities + waitingPanel + changes +
       (movedMealsNotice ? fold('Alimentación en horario alternativo', movedMealsNotice) : '') +
       (optional.length ? fold('Otras tareas sin hueco (' + optional.length + ')',
         '<ul>' + optional.map((item) => '<li>' + esc(item.name) + ' · ' +
