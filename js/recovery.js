@@ -141,6 +141,21 @@ function backupPassword(repeat) {
   });
 }
 
+// Comprobar el archivo descargado sin modificar estado, historial ni revisión.
+async function verifyPortableBackup(file) {
+  const generation=sessionGeneration;
+  const envelope=JSON.parse(await file.text());
+  if(envelope?.format!=='adventure-encrypted')throw Error('Selecciona una copia cifrada de la aventura');
+  if(generation!==sessionGeneration)throw Error('La sesión ha cambiado');
+  const password=await backupPassword(false);
+  if(!password)return false;
+  const snapshot=await decryptAdventureBackup(envelope,password);
+  if(generation!==sessionGeneration)throw Error('La sesión ha cambiado');
+  if(!valid(snapshot))throw Error('Datos incompatibles');
+  alert('Copia cifrada comprobada correctamente. Los datos actuales no se han modificado. Si incluye Dinero cifrado, conserva también su frase independiente.');
+  return true;
+}
+
 async function exportEncryptedVersion(data) {
   // Captura la versión antes de abrir el diálogo y antes de derivar la clave.
   const snapshot = JSON.parse(JSON.stringify(data));
