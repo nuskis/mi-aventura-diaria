@@ -118,6 +118,39 @@ with sync_playwright() as playwright:
     page.evaluate("flush()")
     page.wait_for_function("!dirty && !busy && !pendingBackupFailed && pendingSession.pendingWrites === 0")
     assert page.evaluate("s.context === 'Otro'")
+    # Conectividad del navegador: no se envían cambios mientras está sin red.
+    writes_before = page.evaluate("window.fixtureWrites")
+    page.context.set_offline(True)
+    page.wait_for_function("navigator.onLine === false")
+    expect(page.locator('#syncstatus')).to_contain_text('Sin conexión')
+    page.evaluate("""() => {
+      s.context = 'Mataró';
+      queueSync();
+      s.context = 'Valladolid';
+      queueSync();
+    }""")
+    page.wait_for_function("dirty && !busy && pendingSession.pendingWrites === 0")
+    assert page.evaluate("""async () => {
+      const pending = JSON.parse((await readPendingRecovery(account)).text);
+      return pending.dirty && pending.data.context === 'Valladolid';
+    }""")
+    assert page.evaluate("window.fixtureWrites") == writes_before
+    page.context.set_offline(False)
+    page.wait_for_function("navigator.onLine && !dirty && !busy && !conflict && pendingSession.pendingWrites === 0")
+    assert page.evaluate("window.fixtureWrites") == writes_before + 1
+    assert page.evaluate("""async () => {
+      const cloud = JSON.parse(sessionStorage.getItem('test-cloud-row'));
+      const local = JSON.parse((await readPendingRecovery(account)).text);
+      return cloud.data.context === 'Valladolid' && !local.dirty && local.revision === cloud.updated_at;
+    }""")
+    expect(page.locator('#syncstatus')).to_contain_text('Sincronizado')
+    # Sin ediciones, comprobar la revisión al reconectar sin otra escritura.
+    writes_before = page.evaluate("window.fixtureWrites")
+    page.context.set_offline(True)
+    expect(page.locator('#syncstatus')).to_contain_text('Sin conexión')
+    page.context.set_offline(False)
+    expect(page.locator('#syncstatus')).to_contain_text('Sincronizado')
+    assert page.evaluate("window.fixtureWrites") == writes_before
     # La nube confirma el contenido, pero el navegador pierde la respuesta.
     page.evaluate("""() => {
       window.fixtureLostAck = true;

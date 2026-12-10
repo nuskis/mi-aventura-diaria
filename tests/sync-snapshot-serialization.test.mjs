@@ -3,12 +3,12 @@ import assert from 'node:assert/strict';
 import vm from 'node:vm';
 import { readFileSync } from 'node:fs';
 const source=readFileSync('js/sync.js','utf8');
-const flush=source.slice(source.indexOf('async function flush()'),source.indexOf('function recordConfirmedVersion'));
+const flush=source.slice(source.indexOf('function browserOffline()'),source.indexOf('function recordConfirmedVersion'));
 function scenario(response={data:{updated_at:'r2'}},state={tasks:[{id:'one'}]}){
   const calls={writes:[],versions:[],backups:0,strings:0,status:[]};
   const box=vm.createContext({
     s:state,ready:true,busy:false,conflict:false,dirty:true,revision:'r1',account:'owner',sessionGeneration:1,
-    conflictedLocal:null,pendingSession:null,pendingBackupFailed:false,calls,
+    conflictedLocal:null,pendingSession:null,pendingBackupFailed:false,offlineNotice:false,calls,
     JSON:{parse:JSON.parse,stringify:v=>{calls.strings++;return JSON.stringify(v);}},
     valid:()=>true,status:t=>calls.status.push(t),backup:()=>calls.backups++,
     writeCloudSnapshot:async(snapshot,owner,base)=>{calls.writes.push({snapshot,owner,base});return response;},

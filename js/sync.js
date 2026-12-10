@@ -19,7 +19,8 @@ let account = null,
   pendingSession = null,
   localPendingConflict = null,
   livePendingConflict = false,
-  pendingBackupAttempt = 0;
+  pendingBackupAttempt = 0,
+  offlineNotice = false;
 // El almacenamiento nuevo es la ruta principal; la anterior se conserva para compatibilidad de pruebas.
 const pendingIndexedEnabled = true;
 function useIndexedPending() { return pendingIndexedEnabled; }
@@ -128,6 +129,7 @@ async function enter(session) {
   busy = false;
   account = session.user.id;
   pendingBackupFailed = false;
+  offlineNotice = false;
   pendingSession = null;
   localPendingConflict = null;
   livePendingConflict = false;
@@ -292,6 +294,15 @@ async function commitInitialFinanceVault(draft) {
   }
 }
 
+// Sin conexión declarada por el navegador, conserva cambios sin intentar escribir en la nube.
+// Una conexión disponible no garantiza que Supabase responda: sigue vigente la gestión de errores.
+function browserOffline() {
+  return typeof navigator !== 'undefined' && navigator.onLine === false;
+}
+function offlineStatus() {
+  offlineNotice = true;
+  status(dirty ? 'Sin conexión · cambios pendientes de sincronizar' : 'Sin conexión · última versión disponible', dirty || pendingBackupFailed);
+}
 async function flush() {
   if (!ready || busy || conflict || !dirty) return;
   busy = true;
@@ -310,6 +321,12 @@ async function flush() {
       if (!await backup()) throw Error('Copia local pendiente no confirmada');
       if (generation !== sessionGeneration) return;
     }
+    if (browserOffline()) {
+      // La copia pendiente ya se ha confirmado antes de llegar aquí.
+      busy = false;
+      offlineStatus();
+      return;
+    }
     const { data, error } = await writeCloudSnapshot(snapshot, owner, base);
     if (generation !== sessionGeneration) return;
     if (error) {
@@ -326,7 +343,11 @@ async function flush() {
     else backup();
     if (generation !== sessionGeneration) return;
     if (pendingSession && livePendingConflict) status('Conflicto entre pestañas. Conserva los cambios de esta sesión antes de recargar.');
-    else status(dirty ? 'Guardando…' : 'Sincronizado ✓', pendingBackupFailed);
+    else if(browserOffline()) offlineStatus();
+    else {
+      offlineNotice=false;
+      status(dirty ? 'Guardando…' : 'Sincronizado ✓', pendingBackupFailed);
+    }
     recordConfirmedVersion(snapshot, revision);
   } catch (e) {
     if (generation !== sessionGeneration) return;
@@ -366,7 +387,7 @@ function canUpdateVisibleState() {
 }
 
 function canRefresh() {
-  return !busy && !dirty && (!pendingSession || (!pendingSession.pendingWrites && !pendingBackupFailed && !pendingSession.blocked)) && canUpdateVisibleState();
+  return !browserOffline() && !busy && !dirty && (!pendingSession || (!pendingSession.pendingWrites && !pendingBackupFailed && !pendingSession.blocked)) && canUpdateVisibleState();
 }
 
 async function refresh() {
@@ -378,7 +399,11 @@ async function refresh() {
   try {
     // La consulta periódica solo descarga la revisión, no el histórico completo.
     const remote = await readCloud('updated_at');
-    if (!current() || !canRefresh() || !remote || remote.updated_at === base) return;
+    if (!current() || !canRefresh() || !remote) return;
+    if(remote.updated_at===base){
+      if(offlineNotice){offlineNotice=false;status('Sincronizado ✓');}
+      return;
+    }
     if (Date.parse(remote.updated_at) < Date.parse(base)) return;
     const row = await readCloud();
     // Una escritura local o una lectura más reciente invalida ambas consultas.
@@ -393,6 +418,7 @@ async function refresh() {
     revision = row.updated_at;
     backup();
     render();
+    offlineNotice=false;
     status('Sincronizado ✓');
     recordConfirmedVersion(s, revision);
   } catch {
@@ -569,9 +595,23 @@ setInterval(() => {
 }, 1000);
 document.addEventListener('visibilitychange', alarmTick);
 setInterval(() => {
+  if (browserOffline()) {
+    // Solo reintentar localmente si falló la copia. Las ediciones nuevas llaman a queueSync.
+    if (dirty && pendingBackupFailed) flush();
+    return;
+  }
   if (dirty) flush();
   else refresh();
 }, 15000);
+window.addEventListener('offline', () => {
+  if (ready && !conflict && !busy) offlineStatus();
+});
+window.addEventListener('online', () => {
+  if (!ready || conflict) return;
+  if (dirty) flush();
+  else if (pendingSession && pendingBackupFailed) $('retrySync').onclick();
+  else refresh();
+});
 async function resumeAdventure() {
   if (!canUpdateVisibleState()) return;
   await refresh();

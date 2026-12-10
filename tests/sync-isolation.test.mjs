@@ -45,9 +45,11 @@ function createHarness(remoteRow, pending, options = {}) {
       return query;
     }
   };
+  const networkEvents = new Map();
+  const navigator = {onLine:true};
   const context = vm.createContext({
-    googleBlocks: () => [],
-    window: { supabase: { createClient: () => client }, addEventListener() {} },
+    navigator, googleBlocks: () => [],
+    window: { supabase: { createClient: () => client }, addEventListener(name,listener) { networkEvents.set(name,listener); } },
     document: { querySelector: (selector) => selector === 'main' ? element('main') : null, getElementById: () => null, addEventListener() {} },
     $: element, KEY: 'test', s: {}, valid: value => !!value && typeof value === 'object',
     fresh: () => ({}), render() {}, ritualEditing: false, ritualStep: 0,
@@ -62,7 +64,7 @@ function createHarness(remoteRow, pending, options = {}) {
   vm.runInContext('useIndexedPending = () => false', context);
   context.catchUpOverdueRun = () => false;
   context.save = () => vm.runInContext('queueSync()', context);
-  return { context, writes, reads, storage, elements, setDay: (day) => { mockDay = day; }, enter: () => vm.runInContext("enter({user:{id:'user'}})", context) };
+  return { context, writes, reads, storage, elements, setConnection: online => { navigator.onLine=online; return networkEvents.get(online?'online':'offline')?.(); }, setDay: (day) => { mockDay = day; }, enter: () => vm.runInContext("enter({user:{id:'user'}})", context) };
 }
 
 test('Remote state loads without writing when no pending changes exist', async () => {
@@ -308,4 +310,34 @@ test('Si no se confirma la copia limpia se conserva la pendiente y no se escribe
   assert.equal(vm.runInContext('ready',h.context),false);
   assert.equal(h.writes.length,0);
   assert.deepEqual(JSON.parse(h.storage.get('test-pending-user')),pending);
+});
+
+
+test('La sesión abierta guarda ediciones sin red y sincroniza al recuperar conexión',async()=>{
+  const h=createHarness({data:{tasks:['original']},updated_at:'2026-01-01T00:00:00.000Z'});
+  await h.enter();
+  h.setConnection(false);
+  assert.match(h.elements.get('syncstatus').textContent,/Sin conexión/);
+  h.context.s.tasks.push('primera');vm.runInContext('queueSync()',h.context);
+  h.context.s.tasks.push('segunda');vm.runInContext('queueSync()',h.context);
+  await vm.runInContext('refresh()',h.context);
+  assert.equal(h.writes.length,0);assert.equal(h.reads.length,1);
+  assert.deepEqual(JSON.parse(h.storage.get('test-pending-user')).data.tasks,['original','primera','segunda']);
+  assert.equal(vm.runInContext('dirty&&!busy',h.context),true);
+  h.setConnection(true);
+  await new Promise(resolve=>setImmediate(resolve));
+  assert.equal(h.writes.length,1);
+  assert.deepEqual(h.writes[0].data.tasks,['original','primera','segunda']);
+  assert.equal(vm.runInContext('!dirty&&!busy&&!conflict',h.context),true);
+  assert.match(h.elements.get('syncstatus').textContent,/Sincronizado/);
+});
+test('Reconectar sin ediciones comprueba la revisión y retira el aviso de desconexión',async()=>{
+  const h=createHarness({data:{tasks:['original']},updated_at:'2026-01-01T00:00:00.000Z'});
+  await h.enter();
+  h.setConnection(false);
+  h.setConnection(true);
+  await new Promise(resolve=>setImmediate(resolve));
+  assert.equal(h.writes.length,0);
+  assert.deepEqual(h.reads,['data,updated_at','updated_at']);
+  assert.match(h.elements.get('syncstatus').textContent,/Sincronizado/);
 });
