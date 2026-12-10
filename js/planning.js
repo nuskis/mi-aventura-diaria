@@ -1620,6 +1620,12 @@ function allocateDay(p, start, d, gymDeferred) {
     delete i.adjustedMainMeal;
     let dependency = activityDependencies(p, i, d, gymDeferred);
     if (dependency.blocked) {
+      // Una misión flexible nueva puede no tener horas todavía. Conserva una
+      // referencia válida sin reservar tiempo ni alterar el motivo de espera.
+      if(!Number.isFinite(i.start)||!Number.isFinite(i.end)){
+        i.start=Math.max(cursor,i.deferUntil||0,i.kind==='window'?(i.from??0):0);
+        i.end=i.start+i.duration;
+      }
       i.unscheduled = true;
       continue;
     }
