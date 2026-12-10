@@ -670,6 +670,8 @@ function activityWaitingReason(plan, item, date) {
       item.kind === 'fixed' || item.outing || mandatoryActivity(item)) return '';
   const task = s.tasks.find((entry) => entry.id === item.taskId);
   if (!task || task.ventilationSource || isAutoWork(task)) return '';
+  if(typeof domesticLocationMismatch==='function'&&domesticLocationMismatch(task,date))
+    return 'Cuando vuelvas a '+task.optionalContext+'.';
   const prerequisite = continuationBlocker(item);
   if (prerequisite?.id && s.tasks.some((entry) => entry.id === prerequisite.id && !entry.done))
     return 'Después de terminar «' + prerequisite.name + '».';

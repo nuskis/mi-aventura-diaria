@@ -112,6 +112,9 @@ function executionConflict(p, i, n, end, d) {
 function executionStart(p, i, n, d, preparedSteps) {
   if (continuationBlocker(i)) return false;
   let t = s.tasks.find((t) => t.id === i.taskId);
+  if(typeof domesticLocationMismatch==='function'&&domesticLocationMismatch(t,d)){
+    alert('⚠️ Esta tarea está pendiente para cuando vuelvas a '+t.optionalContext+'.');return false;
+  }
   if(typeof textileReturnReady==='function'&&!textileReturnReady(t,d))return false;
   if(typeof treadmillMissionAllowed==='function'&&!treadmillMissionAllowed(t,d)) return false;
   if (typeof surfaceTaskReady === 'function' && !surfaceTaskReady(t, d)) {

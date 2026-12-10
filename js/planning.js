@@ -1296,9 +1296,14 @@ function completedFallbackBreakfast(plan, date) {
     s.tasks.some((task) => task.id === item.taskId && task.routineKey === 'routine:' + date + ':postbreakfast'));
 }
 // Devuelve las restricciones temporales y bloqueos derivados de otras actividades.
+// Una tarea doméstica vinculada a una vivienda no puede ejecutarse en otra.
+function domesticLocationMismatch(task,date) {
+  return !!(task?.cat==='Casa'&&task.optionalContext&&task.optionalContext!==dayPreferences(date).context);
+}
 function activityDependencies(p, i, d, gymDeferred = false, planningMinute = null) {
   if (continuationBlocker(i)) return { blocked: true, earliest: 0 };
   const task = s.tasks.find((task) => task.id === i.taskId);
+  if(domesticLocationMismatch(task,d))return {blocked:true,earliest:0};
   if(typeof textileReturnReady==='function'&&!textileReturnReady(task,d))return {blocked:true,earliest:0};
   if(typeof laundryPreparationAllowed==='function'&&!laundryPreparationAllowed(task,d))return {blocked:true,earliest:0};
   if (planningMinute !== null && typeof domesticReadyForSlot === 'function') {
@@ -1615,6 +1620,12 @@ function allocateDay(p, start, d, gymDeferred) {
     delete i.adjustedMainMeal;
     let dependency = activityDependencies(p, i, d, gymDeferred);
     if (dependency.blocked) {
+      // Una misión flexible nueva puede no tener horas todavía. Conserva una
+      // referencia válida sin reservar tiempo ni alterar el motivo de espera.
+      if(!Number.isFinite(i.start)||!Number.isFinite(i.end)){
+        i.start=Math.max(cursor,i.deferUntil||0,i.kind==='window'?(i.from??0):0);
+        i.end=i.start+i.duration;
+      }
       i.unscheduled = true;
       continue;
     }
