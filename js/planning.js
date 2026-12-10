@@ -1578,7 +1578,18 @@ function allocateDay(p, start, d, gymDeferred) {
   const pending = p.items.filter(i => !preparationIds.has(i.taskId) &&
     i.status === 'pending' && i.kind !== 'fixed' && !i.run);
   let pairedTravelShower=null;
-  for (const i of sortPlanningItems(pending,d,tasksById)) {
+  const ordered = sortPlanningItems(pending,d,tasksById);
+  // Resolver la rutina antes del desayuno cuando coinciden sus prioridades.
+  // El desayuno conserva su alternativa si la rutina no encuentra hueco.
+  const routineIndex = key => ordered.findIndex(item =>
+    tasksById.get(item.taskId)?.routineKey === 'routine:' + d + ':' + key);
+  const morningIndex = routineIndex('morning');
+  const breakfastIndex = routineIndex('breakfast');
+  if (breakfastIndex >= 0 && morningIndex > breakfastIndex) {
+    const [morning] = ordered.splice(morningIndex, 1);
+    ordered.splice(breakfastIndex, 0, morning);
+  }
+  for (const i of ordered) {
     if(i===pairedTravelShower)continue;
     let task = tasksById.get(i.taskId),
       shower = task?.routineKey?.endsWith(':shower'),
