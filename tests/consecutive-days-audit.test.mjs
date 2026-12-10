@@ -57,11 +57,12 @@ test('Una continuación manual recupera el progreso al abrir el día siguiente',
   const before=e.run(`(()=>{
     const d=day();prepareAuditDay(d,'Valladolid');
     const item=addAuditTask('partial',{name:'Actividad personal ficticia',mins:30});
+    Object.assign(item,{start:285,end:315});
     item.run={started:285,stepStart:285,index:0,steps:[{name:'Terminar actividad',mins:30}],actual:[]};
     const saved=saveContinuation(s.plans[d],item,d,15,null);
     return {saved,...auditSnapshot('partial')};
   })()`);
-  assert.equal(before.saved,true);assert.equal(before.task.continuation.records.length,1);
+  assert.equal(before.saved,true);assert.equal(before.valid,true);assert.equal(before.task.continuation.records.length,1);
   e.setTime(1);
   const after=e.run(`prepareAuditDay(day(),'Valladolid');auditSnapshot('partial')`);
   t.diagnostic('CONTINUITY '+JSON.stringify({before,after}));
@@ -78,25 +79,40 @@ test('Auditar aplazamiento de tarea de vivienda hacia una jornada fuera de casa'
     const moved=moveActivityTomorrow(s.plans[d],item,d);
     return {moved,...auditSnapshot('home')};
   })()`);
-  t.diagnostic('CONTINUITY HOME '+JSON.stringify(result));
+  assert.equal(result.moved,true);
   assert.equal(result.valid,true);assert.equal(result.placements.length,1);
+  assert.equal(result.placements[0].unscheduled,true);
+  assert.match(result.placements[0].waiting,/Valladolid/);
+  e.setTime(1);
+  const away=e.run(`prepareAuditDay(day(),'Mataró');auditSnapshot('home')`);
+  e.setTime(2);
+  const returned=e.run(`prepareAuditDay(day(),'Valladolid');auditSnapshot('home')`);
+  t.diagnostic('CONTINUITY HOME '+JSON.stringify({result,away,returned}));
+  assert.equal(away.placements.length,1);
+  assert.equal(away.placements[0].unscheduled,true);
+  assert.equal(returned.valid,true);
+  assert.equal(returned.placements.length,1);
+  assert.equal(returned.placements[0].date,'2026-12-12');
+  assert.equal(returned.placements[0].unscheduled,false);
 });
 test('Auditar continuación doméstica al viajar y regresar a la vivienda',t=>{
   const e=engine();
   const initial=e.run(`(()=>{
     const d=day();prepareAuditDay(d,'Valladolid');
     const item=addAuditTask('home-partial',{cat:'Casa',name:'Recoger dormitorio',optionalContext:'Valladolid',optionalKey:'recoger-objetos-dormitorio'});
+    Object.assign(item,{start:285,end:315});
     item.run={started:285,stepStart:285,index:0,steps:[{name:'Recoger dormitorio',mins:30}],actual:[]};
     const saved=saveContinuation(s.plans[d],item,d,15,null);
     return {saved,...auditSnapshot('home-partial')};
   })()`);
-  assert.equal(initial.saved,true);
+  assert.equal(initial.saved,true);assert.equal(initial.valid,true);
   e.setTime(1);
   const away=e.run(`prepareAuditDay(day(),'Mataró');auditSnapshot('home-partial')`);
   e.setTime(2);
   const returned=e.run(`prepareAuditDay(day(),'Valladolid');auditSnapshot('home-partial')`);
   t.diagnostic('CONTINUITY RETURN '+JSON.stringify({initial,away,returned}));
   assert.equal(away.valid,true);assert.equal(returned.valid,true);
+  assert.equal(away.placements.length,0);
   assert.deepEqual(returned.task.continuation,initial.task.continuation);
   assert.equal(returned.placements.length,1);
   assert.equal(returned.placements[0].date,'2026-12-12');
