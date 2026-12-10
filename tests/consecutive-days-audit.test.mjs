@@ -79,9 +79,11 @@ test('Auditar aplazamiento de tarea de vivienda hacia una jornada fuera de casa'
     const moved=moveActivityTomorrow(s.plans[d],item,d);
     return {moved,...auditSnapshot('home')};
   })()`);
+  t.diagnostic('CONTINUITY HOME FIRST '+JSON.stringify(result));
   assert.equal(result.moved,true);
   assert.equal(result.valid,true);assert.equal(result.placements.length,1);
   assert.equal(result.placements[0].unscheduled,true);
+  assert.ok(Number.isFinite(result.placements[0].start)&&Number.isFinite(result.placements[0].end));
   assert.match(result.placements[0].waiting,/Valladolid/);
   e.setTime(1);
   const away=e.run(`prepareAuditDay(day(),'Mataró');auditSnapshot('home')`);
