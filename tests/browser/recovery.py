@@ -48,7 +48,11 @@ with sync_playwright() as playwright:
     page = browser.new_page(viewport={'width': 390, 'height': 844}, is_mobile=True, has_touch=True)
     errors = []
     page.on('pageerror', lambda error: errors.append(error.stack))
-    page.on('dialog', lambda dialog: dialog.accept())
+    dialog_messages = []
+    def accept_dialog(dialog):
+        dialog_messages.append(dialog.message)
+        dialog.accept()
+    page.on('dialog', accept_dialog)
 
     calendar_retries = []
     calendar_initial = []
@@ -164,6 +168,35 @@ with sync_playwright() as playwright:
           (await readPrimaryArchive(db,'unknown')) === undefined;
       } finally { db.close(); }
     }""")
+    # La copia descargada puede verificarse sin restaurar, guardar ni cambiar la cuenta.
+    before = page.evaluate("JSON.stringify({s,revision,dirty,writes:window.fixtureWrites||0})")
+    page.get_by_role('button', name='Exportar copia cifrada', exact=True).click()
+    password_dialog = page.locator('#backup-password')
+    password_dialog.get_by_label('Contraseña', exact=True).fill('frase ficticia de copia')
+    password_dialog.get_by_label('Repetir contraseña').fill('frase ficticia de copia')
+    with page.expect_download() as downloaded:
+        password_dialog.get_by_role('button', name='Continuar').click()
+    backup_path = downloaded.value.path()
+    page.locator('#verify-backup-file').set_input_files(backup_path)
+    expect(password_dialog).to_be_visible()
+    password_dialog.get_by_label('Contraseña', exact=True).fill('frase incorrecta')
+    password_dialog.get_by_role('button', name='Continuar').click()
+    page.wait_for_function("!document.getElementById('backup-password').open")
+    # Esperar al resultado de la comprobación, no solo al cierre del diálogo.
+    from time import monotonic
+    until = monotonic() + 10
+    while not any('No se pudo comprobar la copia' in message for message in dialog_messages):
+        assert monotonic() < until, dialog_messages
+        page.wait_for_timeout(50)
+    page.locator('#verify-backup-file').set_input_files(backup_path)
+    expect(password_dialog).to_be_visible()
+    password_dialog.get_by_label('Contraseña', exact=True).fill('frase ficticia de copia')
+    password_dialog.get_by_role('button', name='Continuar').click()
+    until = monotonic() + 10
+    while not any('Copia cifrada comprobada correctamente' in message for message in dialog_messages):
+        assert monotonic() < until, dialog_messages
+        page.wait_for_timeout(50)
+    assert page.evaluate("JSON.stringify({s,revision,dirty,writes:window.fixtureWrites||0})") == before
     # Una pestaña anterior puede volver a escribir el archivo original. Se incorpora
     # su copia de seguridad sin sustituir el historial principal ni borrarla.
     assert page.evaluate("""async () => {
