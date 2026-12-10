@@ -95,6 +95,13 @@ for(const spec of cases)test('Auditoría integral: '+spec.name,t=>{
     assert.deepEqual(day.collisions,[],'Sin solapamientos entre misiones');
     assert.deepEqual(day.calendarCollisions,[],'Sin solapamientos con agenda');
   }
+  if(spec.name==='weekday')for(const state of [result.first,result.repeated])
+    assert.equal(state.work,420,'Recupera el objetivo laboral después de validar concentración');
+  if(spec.name==='gym-and-pole')for(const state of [result.first,result.repeated]){
+    assert.ok(state.work>=372&&state.work<=420,'Conserva o mejora la previsión sin superar el objetivo');
+    assert.ok(state.important.some(i=>i.key==='gym'&&!i.unscheduled),'Mantiene el gimnasio');
+    assert.ok(state.important.some(i=>i.key==='lunch'&&!i.unscheduled),'Mantiene la comida');
+  }
   if(spec.name==='meeting-heavy')for(const state of [result.first,result.repeated]){
     const lunch=state.important.find(i=>i.key==='lunch');
     assert.ok(lunch&&!lunch.unscheduled,'La comida recupera un hueco cercano');
