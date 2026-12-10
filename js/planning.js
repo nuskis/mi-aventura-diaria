@@ -1591,11 +1591,18 @@ function allocateDay(p, start, d, gymDeferred) {
       }
     }
     if (key === 'gym' && gymDeferred) continue;
+    const adaptableRoutine=typeof adaptableTravelRoutine==='function'&&adaptableTravelRoutine(task,i);
+    const routineDeparture=adaptableRoutine&&typeof homeTravelCutoff==='function'?homeTravelCutoff(d):undefined;
+    // Cada asignación vuelve a probar la rutina completa; cancelar el viaje recupera los pasos.
+    if(adaptableRoutine&&(i.travelPersonalRoutine||routineDeparture!==undefined)){
+      delete i.travelPersonalRoutine;
+      i.duration=executionSteps(i,d).reduce((sum,step)=>sum+step.mins,0);
+    }
     if (key === 'postbreakfast') i.name = (gymDeferred ? 'Desayuno' : task.name) +
       (i.mealRecipe ? ' · ' + i.mealRecipe : '');
     const prep = preparationByMeal.get(i.taskId);
     const prepDuration = prep?.status === 'pending' && !prep.run ? prep.duration : 0;
-    const totalDuration = i.duration + prepDuration;
+    let totalDuration = i.duration + prepDuration;
     let auto = isAutoWork(task),
       margin = 0,
       morning = auto
@@ -1695,6 +1702,14 @@ function allocateDay(p, start, d, gymDeferred) {
       c = lower;
       for (const [a,b] of occupied.slice().sort((x,y) => x[0]-y[0]))
         if (c < b && c + totalDuration > a) c = b;
+    }
+    if(routineDeparture!==undefined&&c+totalDuration>routineDeparture){
+      i.travelPersonalRoutine=true;
+      i.duration=executionSteps(i,d).reduce((sum,step)=>sum+step.mins,0);
+      totalDuration=i.duration+prepDuration;
+      c=Math.max(earliestStart,i.deferUntil||0);
+      for(const [a,b] of occupied.slice().sort((x,y)=>x[0]-y[0]))
+        if(c<b&&c+totalDuration>a)c=b;
     }
     if(task?.optionalKey==='poner-una-lavadora' && typeof laundryAttendanceSlot==='function') {
       let found=false;
