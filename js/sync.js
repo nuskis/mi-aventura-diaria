@@ -292,6 +292,14 @@ async function commitInitialFinanceVault(draft) {
   }
 }
 
+// Sin conexión declarada por el navegador, conserva cambios sin intentar escribir en la nube.
+// Una conexión disponible no garantiza que Supabase responda: sigue vigente la gestión de errores.
+function browserOffline() {
+  return typeof navigator !== 'undefined' && navigator.onLine === false;
+}
+function offlineStatus() {
+  status(dirty ? 'Sin conexión · cambios pendientes de sincronizar' : 'Sin conexión · última versión disponible', dirty || pendingBackupFailed);
+}
 async function flush() {
   if (!ready || busy || conflict || !dirty) return;
   busy = true;
@@ -309,6 +317,12 @@ async function flush() {
     if (pendingSession) {
       if (!await backup()) throw Error('Copia local pendiente no confirmada');
       if (generation !== sessionGeneration) return;
+    }
+    if (browserOffline()) {
+      // La copia pendiente ya se ha confirmado antes de llegar aquí.
+      busy = false;
+      offlineStatus();
+      return;
     }
     const { data, error } = await writeCloudSnapshot(snapshot, owner, base);
     if (generation !== sessionGeneration) return;
@@ -366,7 +380,7 @@ function canUpdateVisibleState() {
 }
 
 function canRefresh() {
-  return !busy && !dirty && (!pendingSession || (!pendingSession.pendingWrites && !pendingBackupFailed && !pendingSession.blocked)) && canUpdateVisibleState();
+  return !browserOffline() && !busy && !dirty && (!pendingSession || (!pendingSession.pendingWrites && !pendingBackupFailed && !pendingSession.blocked)) && canUpdateVisibleState();
 }
 
 async function refresh() {
@@ -569,9 +583,23 @@ setInterval(() => {
 }, 1000);
 document.addEventListener('visibilitychange', alarmTick);
 setInterval(() => {
+  if (browserOffline()) {
+    // Solo reintentar localmente si falló la copia. Las ediciones nuevas llaman a queueSync.
+    if (dirty && pendingBackupFailed) flush();
+    return;
+  }
   if (dirty) flush();
   else refresh();
 }, 15000);
+window.addEventListener('offline', () => {
+  if (ready && !conflict && !busy) offlineStatus();
+});
+window.addEventListener('online', () => {
+  if (!ready || conflict) return;
+  if (dirty) flush();
+  else if (pendingSession && pendingBackupFailed) $('retrySync').onclick();
+  else refresh();
+});
 async function resumeAdventure() {
   if (!canUpdateVisibleState()) return;
   await refresh();
