@@ -7,6 +7,7 @@ root = Path(__file__).resolve().parents[2]
 origin = 'http://localhost:8765'
 fixture = """
 window.fixtureOffline = false;
+window.fixtureLostAck = false;
 window.fixtureWrites = 0;
 window.supabase = {createClient: () => {
   // La nube ficticia debe conservar su revisión al recargar la página.
@@ -32,6 +33,7 @@ window.supabase = {createClient: () => {
           if (filters.updated_at !== row.updated_at) return {data:null};
           row = structuredClone(update);
           sessionStorage.setItem(cloudKey, JSON.stringify(row));
+          if (window.fixtureLostAck) return {error:{message:'Confirmación perdida ficticia'}};
           return {data:{updated_at:row.updated_at}};
         },
       };
@@ -116,6 +118,29 @@ with sync_playwright() as playwright:
     page.evaluate("flush()")
     page.wait_for_function("!dirty && !busy && !pendingBackupFailed && pendingSession.pendingWrites === 0")
     assert page.evaluate("s.context === 'Otro'")
+    # La nube confirma el contenido, pero el navegador pierde la respuesta.
+    page.evaluate("""() => {
+      window.fixtureLostAck = true;
+      s.context = 'Mataró';
+      queueSync();
+    }""")
+    page.wait_for_function("dirty && !busy && pendingSession.pendingWrites === 0")
+    assert page.evaluate("""async () => {
+      const pending = JSON.parse((await readPendingRecovery(account)).text);
+      const cloud = JSON.parse(sessionStorage.getItem('test-cloud-row'));
+      return pending.dirty && pending.revision !== cloud.updated_at &&
+        pending.data.context === 'Mataró' && cloud.data.context === 'Mataró';
+    }""")
+    page.reload()
+    login()
+    page.wait_for_function("!dirty && !busy && !conflict && pendingSession.pendingWrites === 0")
+    assert page.evaluate("""async () => {
+      const pending = JSON.parse((await readPendingRecovery(account)).text);
+      return s.context === 'Mataró' && !pending.dirty &&
+        pending.revision === revision && window.fixtureWrites === 0;
+    }""")
+    page.evaluate("s.context = 'Otro'; queueSync()")
+    page.wait_for_function("!dirty && !busy && !conflict && pendingSession.pendingWrites === 0")
     # Dos copias locales divergentes: abrir el diálogo y conservar las tres versiones.
     page.evaluate("""async () => {
       const current = await readPendingRecovery(account);
