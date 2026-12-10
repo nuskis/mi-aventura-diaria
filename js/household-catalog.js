@@ -1718,10 +1718,12 @@ function laundryAttendanceSlot(plan,date,finish,occupied=[],mode='air') {
 // Hueco provisional, sin crear una misión de secado antes del fin real del lavado.
 function laundryAttendanceWindow(plan,date,finish,occupied=[],mode='air') {
   const delay=mode==='dryer'?180:60, attendance=mode==='mixed'?15:10;
-  if(!plan||!Number.isFinite(finish)||finish+delay+attendance>plan.end) return null;
+  const cutoff=typeof homeTravelCutoff==='function'?homeTravelCutoff(date):undefined;
+  const limit=Math.min(plan?.end??0,cutoff??Infinity);
+  if(!plan||!Number.isFinite(finish)||finish+delay+attendance>limit) return null;
   const blocks=[...occupied,...googleBlocks(date).map(e=>[e.start,e.end]),...(plan.items||[]).filter(i=>i.kind==='fixed'&&!i.unscheduled&&i.status!=='skipped').map(i=>[i.start,i.end])];
   const ready=finish+delay;
-  for(let at=ready;at+attendance<=Math.min(plan.end,ready+60);at++)
+  for(let at=ready;at+attendance<=Math.min(limit,ready+60);at++)
     if(!blocks.some(([a,b])=>a<at+attendance&&b>at)) return [at,at+attendance];
   return null;
 }
