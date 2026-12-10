@@ -695,6 +695,11 @@ function activityWaitingReason(plan, item, date) {
 }
 
 function unscheduledReason(p, i, d) {
+  const task=s.tasks.find(t=>t.id===i.taskId);
+  const leaving=typeof homeTravelTaskLatest==='function'?homeTravelTaskLatest(task,d):undefined;
+  if(leaving!==undefined&&i.status==='pending'&&i.unscheduled&&!i.run)
+    return 'Salida de viaje a las '+clock(leaving)+'. '+(mandatoryActivity(i)
+      ?'Organiza el cuidado de los animales durante tu ausencia.':'No se presupone que estés disponible en la vivienda después de salir.');
   const waiting = activityWaitingReason(p, i, d);
   if (waiting) return waiting;
   const prerequisite = continuationBlocker(i);
