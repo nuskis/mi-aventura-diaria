@@ -708,6 +708,7 @@ function eligibleTask(t, d) {
     !t.done &&
     !t.treadmillSession &&
     !optionalActivityHidden(t) &&
+    (!(typeof domesticLocationMismatch==='function'&&domesticLocationMismatch(t,d))||t.date===d) &&
     (!t.ventilationSource || t.optionalContext === (d === day() ? s.context : dayPreferences(d).context)) &&
     !t.outing &&
     (!t.autoGap || t.date === d) &&
