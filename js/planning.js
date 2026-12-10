@@ -541,21 +541,25 @@ function fillIndexedAutoGaps(p, d, start) {
     }
   }
 }
-function recoverWorkGaps(p, d, start, missing = plannedWorkTarget(p, d) - workMinutes(p, d, 1440, true)) {
+function recoverWorkGaps(p, d, start, missing = plannedWorkTarget(p, d) - workMinutes(p, d, 1440, true), validated = false) {
   if (missing <= 0) return;
   let l = dayPreferences(d),
     cfg = routineConfig(),
     end = p.end,
     cursor = Math.max(start, p.start, d === day() ? nowMinutes() : 0, p.deferWorkUntil || 0),
-    pause = cfg.microbreaks === false ? 0 : 5;
+    pause = validated || cfg.microbreaks !== false ? 5 : 0;
   let blocks = [
-    ...googleBlocks(d),
+    ...googleBlocks(d).map(e=>validated&&typeof googleIsWork==='function'&&googleIsWork(e)
+      ? {...e,start:e.start-pause,end:e.end+pause}:e),
     ...p.items
       .filter((i) => !i.unscheduled && i.status !== 'skipped')
-      .map((i) => ({
-        start: i.start,
-        end: i.end + (workTask(i) && i.status === 'pending' ? pause : 0),
-      })),
+      .map((i) => {
+        const work=workTask(i);
+        const reserved=validated&&work
+          ? Math.max(pause,s.tasks.find(t=>t.id===i.taskId)?.workPause||0)
+          : work&&i.status==='pending'?pause:0;
+        return {start:i.start-(validated&&work?pause:0),end:i.end+reserved};
+      }),
     ...Object.keys(s.restSlots || {})
       .filter((k) => k.startsWith(d + ':') && s.restSlots[k])
       .map((k) => ({ start: +k.split(':')[1], end: +k.split(':')[2] })),
@@ -604,7 +608,7 @@ function recoverWorkGaps(p, d, start, missing = plannedWorkTarget(p, d) - workMi
       a += mins + pause;
     }
   }
-  if (missing > 0) {
+  if (missing > 0 && !validated) {
     for (let i of p.items.filter(
       (i) =>
         i.status === 'pending' &&
@@ -640,7 +644,7 @@ function recoverWorkGaps(p, d, start, missing = plannedWorkTarget(p, d) - workMi
       if (missing <= 0) break;
     }
   }
-  if (missing > 0) {
+  if (missing > 0 && !validated) {
     for (let i of p.items
       .filter(
         (i) =>
@@ -1244,6 +1248,15 @@ function reschedule(p, start, d = planDate(), includeNeighbors = true) {
   }
   mergeAdjacentFocus(p);
   validateFocus20(p, d);
+  // La validación puede recortar concentración consecutiva tras haber alcanzado la previsión.
+  // Recuperar una vez en huecos libres, preservando los bloques ya validados y sus pausas.
+  if(d>=day()){
+    const remaining=plannedWorkTarget(p,d)-workMinutes(p,d,1440,true);
+    if(remaining>=5){
+      recoverWorkGaps(p,d,start,remaining,true);
+      validateFocus20(p,d);
+    }
+  }
   p.treadmillSlots = treadmillSlots(p, d, Math.max(start, d === day() ? nowMinutes() : p.start));
   syncTreadmillMissions(p,d);
   fitLeisureRoutines(p,d,start);
