@@ -1481,6 +1481,9 @@ document.addEventListener('click', async (e) => {
       setTimeout(() => URL.revokeObjectURL(url), 1000);
       return;
     }
+    case 'verify-backup':
+      $('verify-backup-file').click();
+      return;
     case 'import':
       $('file').click();
       return;
@@ -1559,6 +1562,14 @@ document.addEventListener('change', async (e) => {
   if (e.target.id === 'available') {
     available = Number(e.target.value);
     render();
+    return;
+  }
+  if(e.target.id==='verify-backup-file'){
+    const file=e.target.files[0];
+    e.target.value='';
+    if(!file)return;
+    try{await verifyPortableBackup(file);}
+    catch(error){alert('⚠️ No se pudo comprobar la copia: '+error.message);}
     return;
   }
   if (e.target.id !== 'file' || !e.target.files[0]) return;
