@@ -98,10 +98,12 @@ function selectOptionalChoices(d, cat, mins, n, ignoreTime, planningSlot) {
   let l = dayPreferences(d);
   const catalog = activityCatalog(d);
   const pole = typeof poleSchedule === 'function' ? poleSchedule(d) : null;
+  const homeUntil=typeof homeTravelCutoff==='function'?homeTravelCutoff(d):undefined;
   return rankOpportunities(
     catalog.filter(
       (x) =>
         !cycleBound(x) &&
+        (ignoreTime||x[2]!=='Casa'||homeUntil===undefined||n+x[3]<=homeUntil) &&
         (!pole || (poleTaskBounds({optionalKey:x[0]},d,pole).earliest || 0) <= n) &&
         domesticFirstProposalReady(x, d, catalog) &&
         !(typeof homeCareActivity==='function'&&homeCareActivity(x[0])&&l.context!=='Valladolid') &&

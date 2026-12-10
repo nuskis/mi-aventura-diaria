@@ -62,6 +62,8 @@ function simulate(spec){
       const calendarCollisions=[];
       for(const i of entries)for(const e of googleBlocks(date))
         if(i.start<e.end&&i.end>e.start)calendarCollisions.push([i.name,e.name,i.start,i.end,e.start,e.end]);
+      const homeCutoff=homeTravelCutoff(date);
+      const afterDeparture=homeCutoff===undefined?[]:entries.filter(i=>tasks.get(i.taskId)?.cat==='Casa'&&i.kind!=='fixed'&&i.end>homeCutoff).map(i=>i.name);
       const automaticExtras=entries.filter(i=>tasks.get(i.taskId)?.autoGap)
         .filter(i=>!travelEssentialActivity([tasks.get(i.taskId).optionalKey])).map(i=>i.name);
       const important=plan.items.filter(i=>{
@@ -72,7 +74,7 @@ function simulate(spec){
         orphaned:plan.items.filter(i=>!tasks.has(i.taskId)&&!i.reservationOnly).map(i=>i.name),
         outside:entries.filter(i=>i.start<plan.start||i.end>plan.end).map(i=>i.name),
         work:workMinutes(plan,date,1440,true),autoGap:entries.filter(i=>tasks.get(i.taskId)?.autoGap).map(i=>i.name),
-        important,automaticExtras,taskCount:s.tasks.length};
+        important,automaticExtras,homeCutoff,afterDeparture,taskCount:s.tasks.length};
     };
     const first=inspect(today),following=inspect(tomorrow);
     reschedule(s.plans[today],300,today);
@@ -94,6 +96,11 @@ for(const spec of cases)test('Auditoría integral: '+spec.name,t=>{
     assert.deepEqual(day.orphaned,[],'Misiones sin tarea');
     assert.deepEqual(day.collisions,[],'Sin solapamientos entre misiones');
     assert.deepEqual(day.calendarCollisions,[],'Sin solapamientos con agenda');
+  }
+  if(spec.name==='early-flight'||spec.name==='long-travel')for(const state of [result.first,result.repeated]){
+    assert.ok(Number.isFinite(state.homeCutoff),'Salida reconocida');
+    assert.deepEqual(state.afterDeparture,[],'No programa tareas de casa después de salir');
+    assert.ok(state.important.filter(i=>/^pet/.test(i.key)).some(i=>i.unscheduled),'Cuidados posteriores quedan pendientes, no se marcan realizados');
   }
   if(spec.name==='weekday')for(const state of [result.first,result.repeated])
     assert.equal(state.work,420,'Recupera el objetivo laboral después de validar concentración');

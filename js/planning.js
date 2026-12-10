@@ -1345,10 +1345,11 @@ function mandatoryActivity(i) {
   return isPetFeeding(i) || isPetFeeding(s.tasks.find((t) => t.id === i?.taskId));
 }
 // Busca dentro del día sin mover una comida a la franja de otra.
-function alternativePetFeedingSlot(plan, item, earliest, isBusy) {
+function alternativePetFeedingSlot(plan, item, earliest, isBusy, cutoff) {
   if (!Number.isFinite(item.from) || !Number.isFinite(item.to)) return undefined;
   let start = Math.max(earliest, item.deferUntil || 0);
-  let end = plan.end;
+  if(cutoff!==undefined&&item.from+item.duration>cutoff)return undefined;
+  let end = Math.min(plan.end,cutoff??Infinity);
   for (const other of plan.items) {
     if (other === item || other.status === 'skipped' || !mandatoryActivity(other)) continue;
     const from = other.kind === 'fixed' ? other.at : other.from;
@@ -1640,7 +1641,8 @@ function allocateDay(p, start, d, gymDeferred) {
       if (slots.length) {
         c = slots.sort((a, b) => Math.abs(a - preferred) - Math.abs(b - preferred) || a - b)[0];
       } else {
-        const alternative = alternativePetFeedingSlot(p, i, earliest, isBusy);
+        const cutoff=typeof homeTravelTaskLatest==='function'?homeTravelTaskLatest(task,d):undefined;
+        const alternative = alternativePetFeedingSlot(p, i, earliest, isBusy, cutoff);
         if (alternative !== undefined) {
           c = alternative;
           limit = c + i.duration;
@@ -1675,7 +1677,8 @@ function allocateDay(p, start, d, gymDeferred) {
         let z = Math.max(cursor, pet.from, pet.deferUntil || 0, q + i.duration);
         for (let [a, b] of other.slice().sort((x, y) => x[0] - y[0]))
           if (z < b && z + pet.duration > a) z = b;
-        if (q + i.duration <= limit && z + pet.duration <= pet.to && z + pet.duration <= p.end) {
+        if (q + i.duration <= limit && z + pet.duration <= pet.to && z + pet.duration <= p.end &&
+          z+pet.duration<=(typeof homeTravelTaskLatest==='function'?homeTravelTaskLatest(tasksById.get(pet.taskId),d)??Infinity:Infinity)) {
           occupied = other;
           pet.start = z;
           pet.end = z + pet.duration;

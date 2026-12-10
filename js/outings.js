@@ -322,8 +322,31 @@ function departureHomeKey(task) {
 function departureHomePriority(task,date) {
   return !!departureHomeKey(task)&&!!departureHomeContext(date);
 }
+// El contexto es diario: tras salir no se presupone disponibilidad de la vivienda de origen.
+function homeTravelCutoff(date) {
+  if(typeof dayPreferences!=='function')return undefined;
+  const context=dayPreferences(date).context;
+  if(!['Valladolid','Mataró'].includes(context))return undefined;
+  let cutoff=Infinity;
+  for(const offset of [0,1]){
+    const sourceDate=datePlus(date,offset);
+    for(const event of outingSources(s.plans?.[sourceDate]||{items:[]},sourceDate)){
+      if(!travelType(event.name)||travelDestinationContext(event)===context)continue;
+      const leave=event.start-outingLeadMinutes(outingPreferences(event))+offset*1440;
+      if(leave<1440)cutoff=Math.min(cutoff,Math.max(0,leave));
+    }
+  }
+  return Number.isFinite(cutoff)?cutoff:undefined;
+}
+function homeTravelTaskLatest(task,date) {
+  if(!task||task.cat!=='Casa'||task.kind==='fixed')return undefined;
+  if(task.optionalContext&&task.optionalContext!==dayPreferences(date).context)return undefined;
+  return homeTravelCutoff(date);
+}
 function departureHomeLatest(task,date) {
-  return departureHomeKey(task)?departureHomeContext(date)?.limit:undefined;
+  const prior=departureHomeKey(task)?departureHomeContext(date)?.limit:undefined;
+  const leaving=homeTravelTaskLatest(task,date);
+  return prior===undefined?leaving:leaving===undefined?prior:Math.min(prior,leaving);
 }
 function syncDepartureHome(plan,date) {
   if(date<day())return;
@@ -463,7 +486,9 @@ function fitPetFeedingAroundPreparation(plan, segments, reserved, existing, date
   for (const item of petItems) {
     if (continuationBlocker(item)) continue;
     const start = Math.max(earliest, item.from, item.deferUntil || 0);
-    const end = Math.min(plan.end, item.to);
+    const cutoff=homeTravelTaskLatest(s.tasks.find(t=>t.id===item.taskId),date);
+    const end = Math.min(plan.end, item.to, cutoff??Infinity);
+    if(start+item.duration>end&&cutoff!==undefined&&item.from+item.duration>cutoff)continue;
     const preferred = item.from + 30;
     const slots = [];
     const isBusy = (start, end) => hard.some((block) => overlapsOutingBlock(block, start, end));
@@ -476,7 +501,7 @@ function fitPetFeedingAroundPreparation(plan, segments, reserved, existing, date
     const boundary = (at) => Number(preparations.some((step) => at + item.duration === step.at));
     const at = fullGap.sort((a, b) => distance(a) - distance(b))[0] ??
       slots.sort((a, b) => boundary(b) - boundary(a) || distance(a) - distance(b))[0] ??
-      alternativePetFeedingSlot(plan, item, earliest, isBusy);
+      alternativePetFeedingSlot(plan, item, earliest, isBusy, cutoff);
     if (at === undefined) continue;
     item.outingMealAt = at;
     const meal = { name: item.name, start: at, end: at + item.duration };
