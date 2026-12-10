@@ -13,6 +13,7 @@ const cases=[
   {name:'weekday',work:true,training:'Sí'},
   {name:'gym-and-pole',work:true,training:'Sí',events:[{name:'Pole dance',start:1110,end:1170}]},
   {name:'early-flight',work:false,training:'Si encuentro tiempo',events:[{name:'Vuelo a Barcelona',start:420,end:510,travel:true}]},
+  {name:'very-early-flight',work:false,training:'Hoy descanso',events:[{name:'Vuelo a Barcelona',start:380,end:510,travel:true}]},
   {name:'long-travel',work:false,training:'Hoy descanso',events:[{name:'Tren a Mataró',start:690,end:1110,travel:true}]},
   {name:'low-energy',work:false,training:'Si encuentro tiempo',energy:'Agotada'},
   {name:'limited-energy',work:false,training:'Si encuentro tiempo',energy:'Baja'},
@@ -66,6 +67,10 @@ function simulate(spec){
       const afterDeparture=homeCutoff===undefined?[]:entries.filter(i=>tasks.get(i.taskId)?.cat==='Casa'&&i.kind!=='fixed'&&i.end>homeCutoff).map(i=>i.name);
       const automaticExtras=entries.filter(i=>tasks.get(i.taskId)?.autoGap)
         .filter(i=>!travelEssentialActivity([tasks.get(i.taskId).optionalKey])).map(i=>i.name);
+      const routines=plan.items.filter(i=>['morning','night'].includes(tasks.get(i.taskId)?.routineKey?.split(':').at(-1)))
+        .map(i=>({key:tasks.get(i.taskId).routineKey.split(':').at(-1),start:i.start,end:i.end,unscheduled:!!i.unscheduled,
+          personal:!!i.travelPersonalRoutine,steps:executionSteps(i,date).map(step=>step.name),
+          duration:i.duration,stepMinutes:executionSteps(i,date).reduce((sum,step)=>sum+step.mins,0)}));
       const important=plan.items.filter(i=>{
         const t=tasks.get(i.taskId);
         return t?.routineKey||t?.mealMoment||t?.mealPreparationFor||t?.packingFor||t?.unpackingFor||t?.departureHomeFor||t?.laundryStart;
@@ -74,7 +79,7 @@ function simulate(spec){
         orphaned:plan.items.filter(i=>!tasks.has(i.taskId)&&!i.reservationOnly).map(i=>i.name),
         outside:entries.filter(i=>i.start<plan.start||i.end>plan.end).map(i=>i.name),
         work:workMinutes(plan,date,1440,true),autoGap:entries.filter(i=>tasks.get(i.taskId)?.autoGap).map(i=>i.name),
-        important,automaticExtras,homeCutoff,afterDeparture,taskCount:s.tasks.length};
+        important,automaticExtras,homeCutoff,afterDeparture,routines,taskCount:s.tasks.length};
     };
     const first=inspect(today),following=inspect(tomorrow);
     reschedule(s.plans[today],300,today);
@@ -102,6 +107,17 @@ for(const spec of cases)test('Auditoría integral: '+spec.name,t=>{
     assert.deepEqual(state.afterDeparture,[],'No programa tareas de casa después de salir');
     assert.ok(state.important.filter(i=>/^pet/.test(i.key)).some(i=>i.unscheduled),'Cuidados posteriores quedan pendientes, no se marcan realizados');
   }
+  if(['early-flight','very-early-flight','long-travel'].includes(spec.name))for(const state of [result.first,result.repeated]){
+    const night=state.routines.find(r=>r.key==='night');
+    assert.ok(night&&!night.unscheduled&&night.personal,'Rutina de noche adaptada');
+    assert.ok(!night.steps.some(name=>/arenero|agua de los animales|ventanas|persianas/i.test(name)));
+    assert.ok(night.steps.includes('Cepillarme los dientes y el pelo'));
+    const morning=state.routines.find(r=>r.key==='morning');
+    assert.ok(morning&&!morning.unscheduled);
+    assert.equal(morning.personal,spec.name==='very-early-flight');
+    for(const routine of state.routines)assert.equal(routine.duration,routine.stepMinutes,'Duración coherente con sus pasos');
+  }
+  if(spec.cancel)assert.ok(result.cancelled.today.routines.every(r=>!r.personal),'Cancelar recupera rutina completa');
   if(spec.name==='weekday')for(const state of [result.first,result.repeated])
     assert.equal(state.work,420,'Recupera el objetivo laboral después de validar concentración');
   if(spec.name==='gym-and-pole')for(const state of [result.first,result.repeated]){
