@@ -76,7 +76,7 @@ function weeklyRecipeSuggestions(days) {
 function weeklyRecipeFitsDay(entry, dayPlan) {
   const weekday = new Date(dayPlan.date + 'T12:00:00').getDay();
   return (entry.recipe[2] <= 35 || weekday === 0 || weekday === 6) &&
-    dayPlan.meals.some(({ moment }) => moment === entry.moment);
+    dayPlan.meals.some(({ moment, locked }) => moment === entry.moment && !locked);
 }
 
 function shoppingWeeklyRecipes() {

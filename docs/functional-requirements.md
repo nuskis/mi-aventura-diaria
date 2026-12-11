@@ -91,3 +91,24 @@ silenciosa en desconexiones, cierres de sesión, restauraciones y conflictos ent
 Criterios de validación: clase a las 18:30 en Valladolid implica salir a las 17:55 y llegar a las 18:25; en Mataró, salir a las 18:10 y llegar a las 18:25. La vuelta comienza al finalizar la clase. La ducha pendiente queda antes de salir, incluso con lavado del pelo; los productos pendientes, después de la última clase de ese día. Probar también alta tardía, cancelación, dos entrenamientos, dos clases, conflictos de horario y días sin clase. Si no cabe una dependencia, no situarla en una franja incompatible. Para otros contextos no se han definido tiempos de trayecto y no deben inventarse.
 
 Estado: implementación en 0.17.89, pendiente de validación de entrega. Reutilizar el sistema de salidas, las ventanas de las rutinas y las dependencias existentes.
+
+
+## Alimentación, despensa y compra · decisiones consolidadas (10–11 de diciembre de 2026)
+
+- Objetivo: definición y entrenamiento de fuerza, con el plan nutricional de Alberto como referencia de cantidades y composición; ampliar el recetario con equivalencias nutricionales verificadas, no asumir que una alternativa orientativa es equivalente. Mantener almuerzo y merienda automáticos. Repartir el plátano entre preentreno y desayuno posterior y ajustar la cantidad al cambiar el preentreno.
+- Horizonte móvil: hoy y los dos días siguientes. Conservar recetas planificadas salvo cambio de entrenamiento o modificación expresa; adaptar solo comidas pendientes, proteger las realizadas, en curso y ya preparadas. Permitir cambios manuales. Si se come fuera, sustituir únicamente esa comida, sin compensaciones ni cambios en el resto del menú.
+- Recetario: cantidades y preparación por ración, selección entre recetas nutricionalmente compatibles, priorizar favoritas incluso si se repiten; estados normal, favorita y descartada, reversibles y sin valoraciones obligatorias. Priorizar ingredientes disponibles. Ajustar complejidad al tiempo, energía y carga de trabajo; distinguir preparación activa de cocción y permitir otras actividades solo cuando sea seguro.
+- Despensa independiente por ubicación (Valladolid y Mataró). Registrar cantidades de ingredientes principales, disponibilidad de básicos y caducidad opcional de perecederos. Incorporar compras tras confirmar cantidades adquiridas, descontar al completar una preparación o receta una sola vez, permitir correcciones manuales; evitar dobles descuentos al consumir una ración preparada.
+- Agrupar preparaciones de días próximos cuando coincidan ingredientes y sea práctico. Registrar raciones sobrantes, su ubicación y conservación; asignarlas a una próxima comida compatible, evitando programar otra cocina. Antes de viajar, priorizar perecederos y proponer congelar sobrantes aptos; no modificar automáticamente comidas ya preparadas ni asumir conservación segura.
+- Compra: primero buscar alternativas compatibles con las existencias, después proponer únicamente ingredientes necesarios; agrupar necesidades de próximos días, respetar vivienda, viajes y horarios, programar la compra en un hueco adecuado. Reutilizar lista y planificación existentes, confirmar cantidades reales compradas. Evitar duplicados y no confundir disponibilidad con cantidad suficiente.
+
+### Entregas y aceptación
+
+1. Estabilidad: mantener selecciones automáticas por fecha y momento al avanzar el horizonte o reajustar agenda; conservar elecciones manuales compatibles y comidas/preparaciones registradas; cambiar solo las pendientes incompatibles por entrenamiento o las modificadas expresamente. No cambiar el catálogo nutricional en esta entrega.
+2. Modelo nutricional y recetario: comprobar equivalencias con la referencia de Alberto, cantidades, reparto de plátano y preferencias. No incorporar equivalencias sin base suficiente.
+3. Despensa por vivienda: unidades, cantidades, disponibilidad, caducidad opcional, confirmación de compras y consumo idempotente.
+4. Sobras, preparaciones conjuntas y perecederos: proteger conservación, ubicación y avances.
+5. Selección inteligente: combinar compatibilidad, existencias, preferencias, energía y tiempos reales.
+6. Compra automática: necesidades netas, agrupación y hueco compatible, sin duplicados.
+
+La preferencia habitual es de tres días; el selector existente de duración puede mantenerse como ajuste manual. Los bloques posteriores requieren su propia implementación y validación. No se declaran entregados por estar documentados.

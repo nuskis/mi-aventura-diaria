@@ -44,7 +44,41 @@ function mealPlanPriorityProducts() {
   return new Set(Array.isArray(s.mealPlanUseFirst) ? s.mealPlanUseFirst : []);
 }
 
-function proposedMealPlan() {
+// Se distingue una elección automática persistida de una elección manual.
+function mealPlanProgress(date, moment) {
+  const keys = {before:'prebreakfast',after:'postbreakfast',breakfast:'breakfast'};
+  const task = s.tasks.find(t => t.mealMoment === moment && t.date === date ||
+    t.routineKey === 'routine:' + date + ':' + (keys[moment] || moment));
+  if (!task) return {};
+  const items = s.plans?.[date]?.items || [];
+  const item = items.find(i => i.taskId === task.id);
+  const prep = s.tasks.find(t => t.date === date && t.mealPreparationFor === task.id);
+  const prepItem = prep && items.find(i => i.taskId === prep.id);
+  const locked = Boolean(task.done || task.continuation || item?.run ||
+    item?.status === 'done' || item?.status === 'skipped' || item?.actualSteps?.length ||
+    prep?.done || prep?.continuation || prepItem?.run || prepItem?.status === 'done' ||
+    prepItem?.actualSteps?.length);
+  return {locked, title:item?.mealRecipe || prep?.name?.match(/^Preparar(?: para llevar)? · (.+)$/)?.[1]};
+}
+
+// Solo se escribe al confirmar una propuesta visible; las consultas del planificador son puras.
+function rememberMealPlan(days) {
+  const previous = s.mealPlanAutomatic || {};
+  const next = Object.fromEntries(Object.entries(previous).filter(([date]) => date >= day()));
+  for (const {date, meals} of days) {
+    const choices = {...next[date]};
+    for (const {moment, selected} of meals) {
+      if (selected) choices[moment] = selected.recipe[0];
+      else delete choices[moment];
+    }
+    next[date] = choices;
+  }
+  if (JSON.stringify(previous) === JSON.stringify(next)) return false;
+  s.mealPlanAutomatic = next;
+  return true;
+}
+
+function proposedMealPlan({regenerate = false} = {}) {
   const seed = Number.isInteger(s.mealPlanSeed) ? s.mealPlanSeed : 2166136261;
   const useFirst = mealPlanPriorityProducts();
   const recentProductDay = new Map();
@@ -53,12 +87,19 @@ function proposedMealPlan() {
     const saved = s.mealPlan?.[date] || {};
     const scheduledTraining = mealPlanTraining(date);
     const training = saved.mode === 'training' || (saved.mode !== 'rest' && scheduledTraining);
-    const moments = training ? mealPlanMoments.filter((moment) => moment !== 'breakfast')
-      : mealPlanMoments.filter((moment) => !['before', 'after'].includes(moment));
+    const moments = mealPlanMoments.filter(moment => mealPlanProgress(date,moment).locked ||
+      (training ? moment !== 'breakfast' : !['before','after'].includes(moment)));
 
     const mealsForDay = new Map();
     const meals = moments.map((moment) => {
       const chosen = saved.meals?.[moment];
+      const progress = mealPlanProgress(date,moment);
+      if (progress.locked) {
+        const index = recipesByMoment[moment].findIndex(recipe => recipe[0] === progress.title);
+        const selected = index < 0 ? null : {recipe:recipesByMoment[moment][index],index};
+        mealsForDay.set(moment,selected);
+        return {moment,options:selected?[selected]:[],selected,locked:true};
+      }
       const options = mealPlanOptions(moment, training).filter(({ index }) => {
         const entry = weeklyRecipeEntry(moment, index);
         return !entry || index === chosen || savedWeeklyRecipe(entry);
@@ -81,7 +122,9 @@ function proposedMealPlan() {
       const ordinary = options.filter(({ index }) => !weeklyRecipeEntry(moment, index));
       const reference = ordinary.filter(({recipe}) => recipe[5]?.startsWith('Referencia 1.0'));
       const automatic = reference.length ? reference : ordinary;
-      const selected = manual ?? (pairedAfter ? options.find(({ index }) => index === 0) : undefined) ??
+      const stableTitle = s.mealPlanAutomatic?.[date]?.[moment] ?? progress.title;
+      const stable = regenerate ? undefined : options.find(({recipe}) => recipe[0] === stableTitle);
+      const selected = manual ?? (pairedAfter ? options.find(({ index }) => index === 0) : undefined) ?? stable ??
         automatic
           .map((option) => ({ option, score: score(option) }))
           .sort((a, b) => b.score - a.score)[0]?.option;
@@ -100,7 +143,8 @@ function proposedMealPlan() {
 function mealPlanIngredients(days) {
   const products = new Map();
   for (const { meals } of days) {
-    for (const { selected } of meals) {
+    for (const { selected, locked } of meals) {
+      if (locked) continue;
       for (const [product, amount] of selected?.recipe[3] || []) {
         const key = shoppingProductKey(product);
         if (!products.has(key)) products.set(key, { product, amounts: new Map() });
@@ -114,18 +158,19 @@ function mealPlanIngredients(days) {
 
 function mealPlanMarkup(days, excluded) {
   const fields = days.map(({ date, scheduledTraining, mode, meals }) => {
-    const select = (moment, label, options, selected) => '<label><span>' + label + '</span>' +
+    const select = (moment, label, options, selected, locked = false) => '<label><span>' + label + '</span>' +
       '<select aria-label="' + esc(label + ' · ' + spanishDate(date)) + '" data-meal-date="' + date +
-      '" data-meal-field="' + moment + '">' +
+      '" data-meal-field="' + moment + '"' + (locked ? ' disabled' : '') + '>' +
       options.map(([value, name]) => '<option value="' + value + '"' +
         (value === selected ? ' selected' : '') + '>' + esc(name) + '</option>').join('') + '</select></label>';
     return '<fieldset class="meal-plan-day"><legend>' + spanishDate(date) + '</legend>' +
       select('mode', 'Tipo de día', [['auto', 'Según agenda · ' + (scheduledTraining ? 'Entreno' : 'Descanso')],
         ['training', 'Entreno para este menú'], ['rest', 'Descanso para este menú']], mode) +
-      meals.map(({ moment, options, selected }) => {
+      meals.map(({ moment, options, selected, locked }) => {
         return select(moment, recipeMoments[moment],
           [['none', 'Sin receta'], ...options.map(({ recipe, index }) => [String(index), recipe[0]])],
-          selected ? String(selected.index) : 'none') +
+          selected ? String(selected.index) : 'none', locked) +
+          (locked ? '<small class="muted">Comida o preparación registrada · se conserva.</small>' : '') +
           (selected ? recipeDetails(selected.recipe, 'meal-ingredients', 'Ingredientes de ' + selected.recipe[0]) : '');
       }).join('') + '</fieldset>';
   }).join('');
@@ -177,6 +222,7 @@ function updateMealPlanChoice(select) {
   const excluded = new Set([...document.querySelectorAll('[name="mealProduct"]:not(:checked):not(:disabled)')]
     .map((input) => shoppingProductKey(input.value)));
   const panel = select.closest('.meal-plan');
+  if (mealPlanMoments.includes(field) && mealPlanProgress(date,field).locked) return;
   if (field === 'pantry') {
     const priority = mealPlanPriorityProducts();
     if (select.checked) priority.add(select.value);
@@ -185,7 +231,9 @@ function updateMealPlanChoice(select) {
       excluded.delete(select.value);
     }
     s.mealPlanUseFirst = [...priority];
-    panel.querySelector('[data-meal-content]').innerHTML = mealPlanMarkup(proposedMealPlan(), excluded);
+    const days = proposedMealPlan();
+  rememberMealPlan(days);
+  panel.querySelector('[data-meal-content]').innerHTML = mealPlanMarkup(days, excluded);
     panel.querySelector('[data-meal-status]').textContent = 'Menú actualizado con lo que quieres aprovechar.';
     queueSync();
     return;
@@ -194,7 +242,9 @@ function updateMealPlanChoice(select) {
     const length = Number(select.value);
     if (!mealPlanLengths.includes(length)) return;
     s.mealPlanLength = length;
-    panel.querySelector('[data-meal-content]').innerHTML = mealPlanMarkup(proposedMealPlan(), excluded);
+    const days = proposedMealPlan();
+  rememberMealPlan(days);
+  panel.querySelector('[data-meal-content]').innerHTML = mealPlanMarkup(days, excluded);
     panel.querySelector('[data-meal-status]').textContent = '';
     queueSync();
     return;
@@ -204,7 +254,9 @@ function updateMealPlanChoice(select) {
   const saved = s.mealPlan[date] ??= { mode: 'auto', meals: {} };
   if (field === 'mode') saved.mode = select.value;
   else (saved.meals ??= {})[field] = select.value === 'none' ? 'none' : Number(select.value);
-  panel.querySelector('[data-meal-content]').innerHTML = mealPlanMarkup(proposedMealPlan(), excluded);
+  const days = proposedMealPlan();
+  rememberMealPlan(days);
+  panel.querySelector('[data-meal-content]').innerHTML = mealPlanMarkup(days, excluded);
   panel.querySelector('[data-meal-date="' + date + '"][data-meal-field="' + field + '"]')?.focus({ preventScroll: true });
   panel.querySelector('[data-meal-status]').textContent = field === 'mode'
     ? 'Menú actualizado. Revisa qué te falta antes de decidir si necesitas comprar.' : '';
@@ -216,8 +268,10 @@ function regenerateMealPlan(button) {
   const excluded = new Set([...panel.querySelectorAll('[name="mealProduct"]:not(:checked):not(:disabled)')]
     .map((input) => shoppingProductKey(input.value)));
   s.mealPlanSeed = Math.floor(Math.random() * 4294967296);
-  panel.querySelector('[data-meal-content]').innerHTML = mealPlanMarkup(proposedMealPlan(), excluded);
-  panel.querySelector('[data-meal-status]').textContent = 'Menú generado. Se conservan las recetas que elegiste.';
+  const days = proposedMealPlan({regenerate:true});
+  rememberMealPlan(days);
+  panel.querySelector('[data-meal-content]').innerHTML = mealPlanMarkup(days, excluded);
+  panel.querySelector('[data-meal-status]').textContent = 'Menú generado. Se conservan las elecciones manuales y las comidas registradas.';
   queueSync();
 }
 

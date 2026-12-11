@@ -51,3 +51,32 @@ test('Las cantidades de referencia se muestran en la preparación y en la comida
   assert.match(meal,/Yogur bífidus/);
   assert.equal(run(box,`mealPlanMarkup(proposedMealPlan(),new Set()).includes('Preparación')`),true);
 });
+
+
+test('Las recetas automáticas persisten al avanzar el horizonte y cambiar prioridades de ingredientes',()=>{
+  const box=scenario();
+  vm.runInContext("s.mealPlanLength=3;rememberMealPlan(proposedMealPlan())",box);
+  const before=run(box,"s.mealPlanAutomatic");
+  box.day=()=> '2026-12-10';
+  vm.runInContext("s.mealPlanUseFirst=['plátano'];rememberMealPlan(proposedMealPlan())",box);
+  const after=run(box,"s.mealPlanAutomatic");
+  assert.deepEqual(after['2026-12-10'],before['2026-12-10']);
+  assert.deepEqual(after['2026-12-11'],before['2026-12-11']);
+  assert.ok(after['2026-12-12']);assert.equal(after[date],undefined);
+});
+test('La consulta es pura; el menú adopta una receta ya planificada y conserva elecciones manuales',()=>{
+  const box=scenario();
+  vm.runInContext("s.tasks=[{id:'meal',routineKey:'routine:'+day()+':lunch'}];s.plans[day()]={items:[{taskId:'meal',status:'pending',mealRecipe:recipesByMoment.lunch[3][0]}]}",box);
+  assert.equal(run(box,"proposedMealPlan()[0].meals.find(m=>m.moment==='lunch').selected.index"),3);
+  assert.equal(vm.runInContext("s.mealPlanAutomatic",box),undefined);
+  vm.runInContext("s.mealPlan={[day()]:{meals:{lunch:2}}};rememberMealPlan(proposedMealPlan())",box);
+  assert.equal(run(box,"proposedMealPlan({regenerate:true})[0].meals.find(m=>m.moment==='lunch').selected.index"),2);
+});
+test('Una comida preparada o realizada conserva su receta incluso al cambiar entreno y no exige otra compra',()=>{
+  const box=scenario(true);
+  vm.runInContext("s.tasks=[{id:'meal',routineKey:'routine:'+day()+':lunch'},{id:'prep',date:day(),mealPreparationFor:'meal',done:true}];s.plans[day()]={items:[{taskId:'meal',status:'pending',mealRecipe:recipesByMoment.lunch[3][0]}]};s.mealPlan={[day()]:{meals:{lunch:2}}}",box);
+  const selected=run(box,"proposedMealPlan({regenerate:true})[0].meals.find(m=>m.moment==='lunch')");
+  assert.equal(selected.locked,true);assert.equal(selected.selected.index,3);
+  assert.deepEqual(run(box,"mealPlanIngredients([{meals:[proposedMealPlan()[0].meals.find(m=>m.moment==='lunch')]}])"),[]);
+  assert.match(run(box,"mealPlanMarkup(proposedMealPlan(),new Set())"),/data-meal-field="lunch" disabled/);
+});
