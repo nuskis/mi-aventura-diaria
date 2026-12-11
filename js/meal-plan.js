@@ -82,8 +82,11 @@ function fallbackBreakfast(date) {
 
 function breakfastMoments(date, training) {
   const anchor = protectedBreakfast(date);
-  if (anchor === 'breakfast' || anchor === 'before' || (anchor === 'after' && (!training || fallbackBreakfast(date))))
-    return [anchor];
+  const after = mealPlanProgress(date,'after');
+  const afterConsumed = after.task?.done || after.item?.status === 'done' || after.item?.run ||
+    after.item?.actualSteps?.length || after.task?.continuation;
+  if (anchor === 'breakfast' || anchor === 'before' ||
+      (anchor === 'after' && (!training || afterConsumed || fallbackBreakfast(date)))) return [anchor];
   return training ? ['before','after'] : ['breakfast'];
 }
 
@@ -128,7 +131,9 @@ function proposedMealPlan({regenerate = false} = {}) {
           ? ['breakfast','after','before'].flatMap(key => recipesByMoment[key]).find(recipe => recipe[0] === progress.title) : undefined;
         const selected = index >= 0 ? {recipe:catalog[index],index} : historical ? {recipe:historical,index:-1} : null;
         mealsForDay.set(moment,selected);
-        return {moment,options:selected?[selected]:[],selected,locked:true};
+        const ordinaryTitle = ['before','after'].includes(moment) && recipesByMoment.breakfast.some(r => r[0] === progress.title);
+        return {moment,options:selected?[selected]:[],selected,locked:true,
+          ...(ordinaryTitle ? {label:recipeMoments.breakfast} : {})};
       }
       const options = mealPlanOptions(moment, training).filter(({ index }) => {
         const entry = weeklyRecipeEntry(moment, index);
@@ -196,8 +201,8 @@ function mealPlanMarkup(days, excluded) {
     return '<fieldset class="meal-plan-day"><legend>' + spanishDate(date) + '</legend>' +
       select('mode', 'Tipo de día', [['auto', 'Según agenda · ' + (scheduledTraining ? 'Entreno' : 'Descanso')],
         ['training', 'Entreno para este menú'], ['rest', 'Descanso para este menú']], mode) +
-      meals.map(({ moment, options, selected, locked }) => {
-        return select(moment, recipeMoments[moment],
+      meals.map(({ moment, options, selected, locked, label }) => {
+        return select(moment, label || recipeMoments[moment],
           [['none', 'Sin receta'], ...options.map(({ recipe, index }) => [String(index), recipe[0]])],
           selected ? String(selected.index) : 'none', locked) +
           (locked ? '<small class="muted">Comida o preparación registrada · se conserva.</small>' : '') +

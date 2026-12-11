@@ -104,3 +104,10 @@ test('Cancelar después de preparar el postentreno conserva la toma y no propone
   assert.deepEqual(meals.map(m=>m.moment),['after','brunch','lunch','snack','dinner']);
   assert.equal(meals[0].locked,true);
 });
+
+
+test('No reaparece el preentreno tras completar el desayuno posterior sin preentreno registrado',()=>{
+  const box=scenario(true);
+  vm.runInContext("s.tasks=[{id:'b',routineKey:'routine:'+day()+':postbreakfast',done:true}];s.plans[day()]={items:[{taskId:'b',status:'done',mealRecipe:recipesByMoment.after[0][0]}]}",box);
+  assert.deepEqual(run(box,"proposedMealPlan()[0].meals.map(m=>m.moment)"),['after','brunch','lunch','snack','dinner']);
+});

@@ -1328,8 +1328,9 @@ function activityDependencies(p, i, d, gymDeferred = false, planningMinute = nul
   if (breakfast) return { blocked: false, earliest: breakfast.end };
   const pole = typeof poleSchedule === 'function' ? poleSchedule(d) : null;
   let earliest = typeof poleTaskBounds === 'function' ? poleTaskBounds(task, d, pole).earliest || 0 : 0;
-  const protectedFallback = typeof fallbackBreakfast === 'function' && fallbackBreakfast(d);
-  const rules = key === 'gym' && protectedFallback ? [{keys:['postbreakfast']}] :
+  const protectedFallback = ['gym','postbreakfast'].includes(key) && typeof fallbackBreakfast === 'function' && fallbackBreakfast(d);
+  const ordinaryBreakfast = key === 'gym' && typeof protectedBreakfast === 'function' && protectedBreakfast(d) === 'breakfast';
+  const rules = ordinaryBreakfast ? [{keys:['breakfast']}] : key === 'gym' && protectedFallback ? [{keys:['postbreakfast']}] :
     (gymDeferred || protectedFallback) && key === 'postbreakfast' ? routineDependencyRules.breakfast
     : gymDeferred && key === 'shower' ? [] : pole && key === 'postbreakfast' ? [{keys:['gym']}] : routineDependencyRules[key] || [];
   for (let rule of rules) {
@@ -1415,7 +1416,7 @@ function basePlanningPriority(i) {
   return k === 'prebreakfast'
     ? 98
     : k === 'postbreakfast'
-      ? 89
+      ? (typeof fallbackBreakfast === 'function' && fallbackBreakfast(t.date || day()) ? 99 : 89)
       : k === 'teeth' &&
           (training ||
             s.tasks.some(
