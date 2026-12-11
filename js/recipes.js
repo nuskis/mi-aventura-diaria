@@ -147,7 +147,7 @@ function findRecipeByTitle(title) {
 function parseRecipeAmount(amount) {
   const sourceText = String(amount ?? '');
   const normalized = sourceText.trim().toLowerCase();
-  const match = normalized.match(/^(\d+(?:[.,]\d+)?|[½¼¾])(?:\s*[-–—]\s*(\d+(?:[.,]\d+)?|[½¼¾]))?\s+(cucharadas? de postre|cucharaditas?|cucharadas?|unidades?|piezas?|tazas?|pizcas?|dientes?|ml|g)(?=\s|\(|$)(.*)$/);
+  const match = normalized.match(/^(\d+(?:[.,]\d+)?|[½¼¾])(?:\s*[-–—]\s*(\d+(?:[.,]\d+)?|[½¼¾]))?\s+(cucharadas? de postre|cucharaditas?|cucharadas?|unidad(?:es)?|piezas?|tazas?|pizcas?|dientes?|ml|g)(?=\s|\(|$)(.*)$/);
   const empty = { sourceText, min: null, max: null, unit: null, kind: 'unspecified', states: [], qualifier: sourceText };
   if (!match) return empty;
   const number = value => ({'½':0.5,'¼':0.25,'¾':0.75})[value] ?? Number(value.replace(',', '.'));
