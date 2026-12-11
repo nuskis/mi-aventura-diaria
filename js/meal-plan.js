@@ -180,7 +180,7 @@ function mealPlanIngredients(days) {
   for (const { meals } of days) {
     for (const { selected, locked } of meals) {
       if (locked) continue;
-      for (const [product, amount] of selected?.recipe[3] || []) {
+      for (const { product, sourceText: amount } of recipeIngredients(selected?.recipe)) {
         const key = shoppingProductKey(product);
         if (!products.has(key)) products.set(key, { product, amounts: new Map() });
         const amounts = products.get(key).amounts;
