@@ -509,3 +509,7 @@ Se retiran seis propuestas redundantes: reservar aficiones, reservar descanso, r
 
 - Mostrar el ritual pendiente antes del horario, también cuando el arranque prepara la jornada automáticamente. Sugerir Mataró en el ritual para trayectos a Barcelona sin confirmación previa; reconocer el sufijo del número de vuelo y conservar solo los viajes recientes al actualizar Google Calendar. Respetar la confirmación manual y no cambiar la ubicación por una sugerencia. Se reutiliza el reajuste del plan existente, sin migración de datos.
 - Regresiones de inferencia y visibilidad del ritual; validación de integración en CI.
+
+## Alimentación: estabilidad del menú (0.17.124)
+
+- Requisitos consolidados en functional-requirements.md. Primera entrega: persistir propuestas automáticas por fecha, momento y título sin confundirlas con elecciones manuales por índice. Adoptar las recetas ya programadas si son compatibles. Consultas puras, conservar registros de consumo o preparación, evitar incluirlos en necesidades de compra. Regeneración expresa mantiene elecciones manuales compatibles y registros protegidos. No se modifica la composición nutricional ni se implementa todavía la despensa. Validación en CI.

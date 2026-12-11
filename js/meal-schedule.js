@@ -168,8 +168,8 @@ function syncMealSchedule(plan, date, proposal) {
     if (!item || item.status !== 'pending') continue;
     let prep = s.tasks.find((entry) => entry.date === date && entry.mealPreparationFor === task.id);
     let prepItem = prep && plan.items.find((entry) => entry.taskId === prep.id);
-    const lockedPrep = prepItem && (prepItem.run || prepItem.status === 'done' || prep.continuation);
-    if (item.run || task.continuation || lockedPrep) {
+    const lockedPrep = prep?.done || prep?.continuation || prepItem?.run || prepItem?.status === 'done' || prepItem?.actualSteps?.length;
+    if (item.run || task.continuation || item.actualSteps?.length || lockedPrep) {
       if (prep) keep.add(prep.id);
       if (item.mealRecipe && !item.name?.startsWith('Desayuno · ')) item.name = task.name + ' · ' + item.mealRecipe;
       continue;
@@ -203,7 +203,10 @@ function syncMealSchedule(plan, date, proposal) {
   const redundant = new Set(plan.items.filter((item) => item.status === 'pending' && !item.run)
     .map((item) => s.tasks.find((task) => task.id === item.taskId))
     .filter((task) => task?.date === date && (task.mealMoment || task.mealPreparationFor) &&
-      !task.continuation && !keep.has(task.id)).map(({ id }) => id));
+      !task.done && !task.continuation && !keep.has(task.id) &&
+      !plan.items.some(item => item.taskId === task.id && item.actualSteps?.length) &&
+      !(task.mealMoment && s.tasks.some(prep => prep.mealPreparationFor === task.id &&
+        (prep.done || prep.continuation || plan.items.some(i => i.taskId === prep.id && (i.run || i.status === 'done' || i.actualSteps?.length)))))).map(({ id }) => id));
   plan.items = plan.items.filter((item) => !redundant.has(item.taskId));
   s.tasks = s.tasks.filter((task) => !redundant.has(task.id));
 }
