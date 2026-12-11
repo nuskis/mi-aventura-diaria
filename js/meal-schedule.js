@@ -171,7 +171,7 @@ function syncMealSchedule(plan, date, proposal) {
     const lockedPrep = prep?.done || prep?.continuation || prepItem?.run || prepItem?.status === 'done' || prepItem?.actualSteps?.length;
     if (item.run || task.continuation || item.actualSteps?.length || lockedPrep) {
       if (prep) keep.add(prep.id);
-      if (item.mealRecipe && !item.name?.startsWith('Desayuno · ')) item.name = task.name + ' · ' + item.mealRecipe;
+      // El nombre, la receta y los pasos reales de una comida protegida no se reescriben.
       continue;
     }
     const recipe = wanted.get(moment);

@@ -112,3 +112,7 @@ Estado: implementación en 0.17.89, pendiente de validación de entrega. Reutili
 6. Compra automática: necesidades netas, agrupación y hueco compatible, sin duplicados.
 
 La preferencia habitual es de tres días; el selector existente de duración puede mantenerse como ajuste manual. Los bloques posteriores requieren su propia implementación y validación. No se declaran entregados por estar documentados.
+
+### Cambio de entrenamiento después del desayuno · 11 de diciembre de 2026
+
+- Si ya se ha tomado el desayuno completo y se decide entrenar posteriormente, conservarlo con su receta e identidad. No reclasificarlo como preentreno ni añadir otro desayuno; continuar con las demás tomas habituales. Conservar también el desayuno completo preparado o iniciado. Si se cancela el entrenamiento tras preparar o iniciar el desayuno posterior, mantener esa toma sin duplicarla. Las demás comidas pendientes siguen las reglas nutricionales vigentes, sin compensaciones automáticas.

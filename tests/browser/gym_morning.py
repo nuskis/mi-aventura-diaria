@@ -118,3 +118,29 @@ with sync_playwright() as playwright:
     }""")
     assert not errors, errors
     print('Móvil: secuencia de gimnasio, reunión protegida, desayuno alternativo y nueva franja con confirmación')
+
+    # Desayunar primero y decidir entrenar después no reescribe el historial.
+    page.evaluate("""() => {
+      s=fresh(); const d=day();
+      s.dayPreferences={[d]:{training:'No',workToday:false}};
+      buildDay(d,360,1320,dayPreferences(d));
+      const task=s.tasks.find(t=>t.routineKey==='routine:'+d+':breakfast');
+      const item=s.plans[d].items.find(i=>i.taskId===task.id);
+      task.done=true;item.status='done';item.start=380;item.end=390;
+      window.originalBreakfast=JSON.stringify(item);
+      window.breakfastId=task.id;
+      Object.assign(s.dayPreferences[d],{training:'Sí',gymFrom:'08:00',gymTo:'11:00'});
+      buildDay(d,360,1320,dayPreferences(d));
+    }""")
+    assert page.evaluate("""() => {
+      const d=day(),items=s.plans[d].items;
+      const breakfast=s.tasks.find(t=>t.id===window.breakfastId);
+      const gym=items.find(i=>s.tasks.some(t=>t.id===i.taskId&&t.routineKey==='routine:'+d+':gym'));
+      return breakfast.routineKey==='routine:'+d+':breakfast' &&
+        JSON.stringify(items.find(i=>i.taskId===breakfast.id))===window.originalBreakfast &&
+        !s.tasks.some(t=>['prebreakfast','postbreakfast'].some(k=>t.routineKey==='routine:'+d+':'+k)) &&
+        gym&&!gym.unscheduled&&gym.start>=390 &&
+        proposedMealPlan()[0].meals.filter(m=>['before','after','breakfast'].includes(m.moment)).length===1;
+    }"""), page.evaluate("s.plans[day()].items")
+    assert not errors, errors
+    print('Desayuno completo protegido al añadir entrenamiento: mismo historial y ninguna toma duplicada')

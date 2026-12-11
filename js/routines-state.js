@@ -545,54 +545,23 @@ function ensureRoutine(d, l, work) {
             s.tasks.find((t) => t.id === i.taskId)?.routineKey === 'routine:' + d + ':' + x[0]
         )
     );
-  if (templates.some((x) => x[0] === 'prebreakfast')) {
-    let old = s.tasks.find(
-      (t) =>
-        t.routineKey === 'routine:' + d + ':breakfast' &&
-        (t.name === 'Desayuno' || t.name === 'Desayuno completo después del gimnasio')
-    );
-    let item = s.plans?.[d]?.items.find(
-      (i) =>
-        i.taskId === old?.id &&
-        (i.run || i.status === 'done') &&
-        s.plans?.[d]?.items.some(
-          (g) =>
-            g.status === 'pending' &&
-            s.tasks.find((t) => t.id === g.taskId)?.routineKey === 'routine:' + d + ':gym'
-        )
-    );
-    if (
-      old &&
-      item &&
-      !s.tasks.some(
-        (t) =>
-          t.routineKey === 'routine:' + d + ':prebreakfast' &&
-          (t.done || s.plans?.[d]?.items.some((i) => i.taskId === t.id && i.run))
-      )
-    ) {
-      let duplicate = s.tasks.find((t) => t.routineKey === 'routine:' + d + ':prebreakfast');
-      if (duplicate) {
-        s.tasks = s.tasks.filter((t) => t.id !== duplicate.id);
-        for (let p of Object.values(s.plans || {}))
-          p.items = p.items.filter((i) => i.taskId !== duplicate.id);
-      }
-      old.routineKey = 'routine:' + d + ':prebreakfast';
-      old.name = item.name = 'Desayuno ligero antes del gimnasio';
-    }
+  // Las tomas completas iniciadas, preparadas o terminadas mantienen su identidad.
+  const breakfastAnchor = typeof protectedBreakfast === 'function' ? protectedBreakfast(d) : null;
+  const breakfastKeys = {before:'prebreakfast',after:'postbreakfast',breakfast:'breakfast'};
+  if (breakfastAnchor && typeof breakfastMoments === 'function') {
+    const training = templates.some(x => x[0] === 'prebreakfast');
+    const wanted = new Set(breakfastMoments(d,training).map(moment => breakfastKeys[moment]));
+    templates = templates.filter(x => !Object.values(breakfastKeys).includes(x[0]) || wanted.has(x[0]));
   }
-  existing = new Map(
-    s.tasks.filter((t) => (t.date || day()) === d).map((t) => [t.name.toLowerCase(), t])
-  );
-  if (templates.some((x) => x[0] === 'postbreakfast')) {
-    let old = s.tasks.find(
-      (t) =>
-        t.routineKey === 'routine:' + d + ':breakfast' &&
-        !t.done &&
-        !s.plans?.[d]?.items.some((i) => i.taskId === t.id && i.run)
-    );
-    if (old && !s.tasks.some((t) => t.routineKey === 'routine:' + d + ':postbreakfast'))
+  if (templates.some(x => x[0] === 'postbreakfast') && !breakfastAnchor) {
+    const old = s.tasks.find(t => t.routineKey === 'routine:' + d + ':breakfast' && !t.done &&
+      !s.plans?.[d]?.items.some(i => i.taskId === t.id && (i.run || i.status !== 'pending')));
+    if (old && !s.tasks.some(t => t.routineKey === 'routine:' + d + ':postbreakfast'))
       old.routineKey = 'routine:' + d + ':postbreakfast';
   }
+  existing = new Map(
+    s.tasks.filter(t => (t.date || day()) === d).map(t => [t.name.toLowerCase(), t])
+  );
   let expected = new Set(templates.map((x) => x[0]));
   let add = (key, name, cat, mins, from, to, habit) => {
     let rid = 'routine:' + d + ':' + key,
@@ -603,6 +572,8 @@ function ensureRoutine(d, l, work) {
     if (old) {
       old.routineKey = rid;
       if (h) old.habitId = h.id;
+      if (Object.values(breakfastKeys).includes(key) && typeof mealPlanProgress === 'function' &&
+          mealPlanProgress(d,Object.keys(breakfastKeys).find(moment => breakfastKeys[moment] === key)).locked) return;
       if ((key === 'personal' && old.keepDate) || old.continuation || (key === 'gym' && old.gymAlternative) || (key.startsWith('pet') && old.petTimeOverride))
         return;
       if (
@@ -675,6 +646,8 @@ function ensureRoutine(d, l, work) {
           !isAutoWork(t) &&
           !t.continuation &&
           !expected.has(t.routineKey.split(':').at(-1)) &&
+          !(typeof mealPlanProgress === 'function' && Object.entries(breakfastKeys).some(([moment,key]) =>
+            t.routineKey === 'routine:' + d + ':' + key && mealPlanProgress(d,moment).locked)) &&
           !(typeof lightTravelDay==='function'&&['tidy','finance','social'].includes(t.routineKey.split(':').at(-1))&&lightTravelDay(d)&&
             travelProtectedRoutine(t,d)) &&
           !s.plans?.[d]?.items.some((i) => i.taskId === t.id && (i.run || i.status === 'skipped'))
