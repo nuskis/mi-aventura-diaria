@@ -547,7 +547,7 @@ document.addEventListener('submit', (e) => {
       if(!['Valladolid','Mataró','De viaje','Otro','Viaje'].includes(v.context))return;
       s.context = v.context==='Viaje'?'De viaje':v.context;
       const date=day();
-      (s.dayPreferences??={})[date]={...s.dayPreferences[date],context:s.context};
+      (s.dayPreferences??={})[date]={...s.dayPreferences[date],context:s.context,contextConfirmed:true};
       if(s.logs?.[date]?.morning)s.logs[date].morning.context=s.context;
       const plan = s.plans?.[day()];
       if (plan) reschedule(plan, nowMinutes(), day());

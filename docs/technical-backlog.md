@@ -504,3 +504,8 @@ Se retiran seis propuestas redundantes: reservar aficiones, reservar descanso, r
 
 - La agenda podía comparar dos identificadores ausentes como iguales y acceder a `treadmillPhase` de una sesión inexistente, impidiendo renderizar la jornada. Se comprueba la existencia de la reserva y de la sesión antes de generar controles de retirada. Se mantiene la colocación de reservas futuras y los controles de sesiones activas. No se modifican datos, sincronización ni reglas de planificación.
 - Regresión sobre la función real: reserva futura sin sesión, reserva inexistente, sesión activa y distinta, retirada, sesión cerrada y restricciones de ubicación y fecha. La validación de integración corresponde al CI de la PR.
+
+## Incidencia: ritual y sugerencia de ubicación (0.17.123)
+
+- Mostrar el ritual pendiente antes del horario, también cuando el arranque prepara la jornada automáticamente. Sugerir Mataró en el ritual para trayectos a Barcelona sin confirmación previa; reconocer el sufijo del número de vuelo y conservar solo los viajes recientes al actualizar Google Calendar. Respetar la confirmación manual y no cambiar la ubicación por una sugerencia. Se reutiliza el reajuste del plan existente, sin migración de datos.
+- Regresiones de inferencia y visibilidad del ritual; validación de integración en CI.

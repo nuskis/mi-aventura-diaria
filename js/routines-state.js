@@ -97,17 +97,17 @@ let ritualStep = 0,
   ritualEditing = false;
 function ritual() {
   let l = dayPreferences(day());
-  if (l.sleep && !ritualEditing)
+  if (s.logs?.[day()]?.morning?.sleep && !ritualEditing)
     return `<div class="notice"><strong>✓ Ritual guardado. Tu jornada está organizada.</strong><p>${esc(l.context || s.context)} · Sueño: ${esc(l.sleep)} · Energía: ${esc(l.energy)} · Motivación: ${esc(l.motivation || 'Normal')}</p><button type="button" data-action="ritual-view-plan" class="primary">Ver mi horario ↓</button> <button type="button" data-action="ritual-edit">Revisar respuestas</button></div>`;
   let choices = (key, values, selected) =>
     `<div class="ritual-options">${values.map((x) => `<label class="ritual-choice"><input type="radio" name="${key}" value="${esc(x)}" ${x === selected ? 'checked' : ''} required><span>${esc(x)}</span></label>`).join('')}</div>`;
-  const inferredLocation = typeof travelLocationInference === 'function' ? travelLocationInference(day()) : null;
+  const inferredLocation = typeof travelLocationInference === 'function' ? travelLocationInference(day(), true) : null;
   let steps = [
     [
-      inferredLocation?.context ? 'Ubicación detectada: '+inferredLocation.context : '¿Dónde comienza tu aventura?',
+      inferredLocation?.context ? 'Ubicación sugerida: '+inferredLocation.context : '¿Dónde comienza tu aventura?',
       (inferredLocation?.uncertain ? '<p class="notice">⚠️ No he podido identificar el destino final del último viaje. Confirma tu ubicación.</p>' : '') +
-      (inferredLocation?.context ? '<small>Según tu viaje. Puedes corregirla si ha cambiado.</small>' : '') +
-      choices('context', ['Valladolid', 'Mataró', 'De viaje','Otro'], inferredLocation?.uncertain ? '' : l.context || s.context),
+      (inferredLocation?.context ? '<small>Según tu viaje. Confirma o corrige la ubicación al guardar el ritual.</small>' : '') +
+      choices('context', ['Valladolid', 'Mataró', 'De viaje','Otro'], inferredLocation?.uncertain ? '' : inferredLocation?.context || l.context || s.context),
     ],
     [
       '¿Cómo has dormido?',
@@ -765,6 +765,7 @@ function saveRitual(f, v) {
   let l = {
     ...old,
     context: v.context,
+    end: v.end,
     sleep: v.sleep,
     energy: v.energy,
     mood: old.mood || 'Normal',
@@ -780,6 +781,8 @@ function saveRitual(f, v) {
   };
   (s.logs[d] ??= {}).morning = l;
   s.context = v.context;
+  // La ubicación confirmada prevalece sobre la previsión de la jornada.
+  (s.dayPreferences ??= {})[d] = {...s.dayPreferences[d], context:v.context, contextConfirmed:true};
   if (appointment && !existing)
     s.tasks.push({
       id: uid(),

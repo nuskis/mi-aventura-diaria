@@ -165,7 +165,8 @@ with sync_playwright() as playwright:
     card.get_by_role('button', name='Elegir otra actividad').click()
     expect(page.locator('#today-alternatives')).to_be_visible()
     card.get_by_role('button', name='Cerrar alternativas').click()
-    expect(page.locator('#ritual-form')).to_be_hidden()
+    expect(page.locator('#ritual-form')).to_be_visible()
+    assert page.locator('#ritual-form').bounding_box()['y'] < card.bounding_box()['y']
     brief.get_by_role('button', name='Ajustar mi mañana').click()
     expect(page.locator('#ritual-form')).to_be_visible()
     assert page.evaluate("!s.logs[day()]?.morning")
