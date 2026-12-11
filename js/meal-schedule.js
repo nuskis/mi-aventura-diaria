@@ -99,6 +99,8 @@ function fitTravelMealPacking(plan,date,start) {
     Object.assign(prep,{mins:duration,to:departure});
     Object.assign(entry,{name:'Preparar para llevar · '+recipe[0],duration,to:departure,start:at,end:at+duration,unscheduled:false,
       travelMealNotice:'Preparar para llevar. Comprueba que puedes conservar los alimentos de forma segura durante el viaje.'});
+    if ([0.5,1].includes(meal.mealBananaUnits)) entry.mealBananaUnits=meal.mealBananaUnits;
+    else delete entry.mealBananaUnits;
     meal.name=task.name+' · '+recipe[0]+' · Para llevar';
     meal.travelMealNotice='Para llevar: comer cuando sea posible durante el viaje. No se reserva una hora ficticia dentro del transporte.';
   }
@@ -109,7 +111,7 @@ function scheduledMealProposal(date) {
 }
 
 function mealScheduleSignature(proposal) {
-  return JSON.stringify(proposal?.meals.map(({ moment, selected }) => [moment, selected?.recipe[0]]) || []);
+  return JSON.stringify(proposal?.meals.map(({ moment, selected }) => [moment, selected?.recipe[0], ...([0.5,1].includes(selected?.bananaUnits) ? [selected.bananaUnits] : [])]) || []);
 }
 
 function refreshVisibleMealSchedule(date) {
@@ -135,6 +137,7 @@ function syncMealSchedule(plan, date, proposal) {
   if (arguments.length < 3) proposal = scheduledMealProposal(date);
   plan.mealSignature = mealScheduleSignature(proposal);
   const wanted = new Map((proposal?.meals || []).map(({ moment, selected }) => [moment, selected?.recipe]));
+  const bananaUnits = new Map((proposal?.meals || []).map(({ moment, selected }) => [moment, selected?.bananaUnits]));
   const targets = new Map();
   const travelBlocks=travelMealBlocks(date);
   for (const [moment, key] of Object.entries(mealRoutineKeys)) {
@@ -142,10 +145,14 @@ function syncMealSchedule(plan, date, proposal) {
     if (task) targets.set(moment, task);
   }
   // Una preferencia de menú puede diferir del entreno fijado en agenda.
-  if (wanted.get('breakfast') && !targets.has('breakfast') && targets.has('after'))
+  if (wanted.get('breakfast') && !targets.has('breakfast') && targets.has('after')) {
     wanted.set('after', wanted.get('breakfast'));
-  if (!wanted.has('breakfast') && targets.has('breakfast'))
+    bananaUnits.set('after',bananaUnits.get('breakfast'));
+  }
+  if (!wanted.has('breakfast') && targets.has('breakfast')) {
     wanted.set('breakfast', wanted.get('after'));
+    bananaUnits.set('breakfast',bananaUnits.get('after'));
+  }
 
   const keep = new Set();
   for (const [moment, window] of Object.entries(extraMealWindows)) {
@@ -181,6 +188,9 @@ function syncMealSchedule(plan, date, proposal) {
     const recipeName = recipe?.[0];
     item.name = recipeName ? task.name + ' · ' + recipeName : task.name;
     item.mealRecipe = recipeName;
+    const units = bananaUnits.get(moment);
+    if ([0.5,1].includes(units)) item.mealBananaUnits = units;
+    else delete item.mealBananaUnits;
     if (!recipeName || noCookRecipes.has(recipeName)) continue;
     const minutes = recipe[2];
     const label = 'Preparar · ' + recipeName;
@@ -196,6 +206,8 @@ function syncMealSchedule(plan, date, proposal) {
     if (prepItem?.status === 'pending') {
       Object.assign(prep, { name: label, mins: minutes, to: task.to });
       Object.assign(prepItem, { name: label, duration: minutes, to: task.to });
+      if ([0.5,1].includes(units)) prepItem.mealBananaUnits = units;
+      else delete prepItem.mealBananaUnits;
     }
     keep.add(prep.id);
   }
@@ -220,5 +232,5 @@ function scheduledMealIngredients(item) {
   if (!title) return notice+adjusted;
   const recipe = findRecipeByTitle(title);
   if (!recipe) return notice+adjusted;
-  return notice+adjusted+recipeDetails(recipe, 'meal-ingredients', 'Ingredientes');
+  return notice+adjusted+recipeDetails(breakfastWithBanana(recipe,item.mealBananaUnits), 'meal-ingredients', 'Ingredientes');
 }

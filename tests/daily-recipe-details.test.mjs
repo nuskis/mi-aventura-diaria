@@ -111,3 +111,51 @@ test('No reaparece el preentreno tras completar el desayuno posterior sin preent
   vm.runInContext("s.tasks=[{id:'b',routineKey:'routine:'+day()+':postbreakfast',done:true}];s.plans[day()]={items:[{taskId:'b',status:'done',mealRecipe:recipesByMoment.after[0][0]}]}",box);
   assert.deepEqual(run(box,"proposedMealPlan()[0].meals.map(m=>m.moment)"),['after','brunch','lunch','snack','dinner']);
 });
+
+test('El desayuno de referencia usa medio plátano con preentreno y uno entero sin él, sin modificar el catálogo',()=>{
+  const box=scenario(true);
+  const amount=()=>run(box,"recipeBananaUnits(proposedMealPlan()[0].meals.find(m=>m.moment==='after').selected.recipe)");
+  assert.equal(amount(),0.5);
+  vm.runInContext("s.mealPlan={[day()]:{meals:{before:1}}}",box);
+  assert.equal(amount(),1);
+  assert.match(run(box,"mealPlanMarkup(proposedMealPlan(),new Set())"),/Añade un plátano entero y la canela/);
+  vm.runInContext("s.mealPlan[day()].meals.before='none'",box);
+  assert.equal(amount(),1);
+  assert.equal(run(box,"recipeBananaUnits(recipesByMoment.after[0])"),0.5);
+  vm.runInContext("s.mealPlan[day()].meals.before=0",box);
+  assert.equal(amount(),0.5);
+});
+test('Si se omite el preentreno registrado, el desayuno pendiente utiliza un plátano entero',()=>{
+  const box=scenario(true);
+  vm.runInContext("s.tasks=[{id:'p',routineKey:'routine:'+day()+':prebreakfast'}];s.plans[day()]={items:[{taskId:'p',status:'skipped',mealRecipe:recipesByMoment.before[0][0]}]}",box);
+  assert.equal(run(box,"proposedMealPlan()[0].meals.find(m=>m.moment==='after').selected.bananaUnits"),1);
+});
+test('Cancelar el gimnasio después del preentreno mantiene medio plátano en el desayuno pendiente y no lo añade a la compra dos veces',()=>{
+  const box=scenario(false);
+  vm.runInContext("s.tasks=[{id:'p',routineKey:'routine:'+day()+':prebreakfast',done:true}];s.plans[day()]={items:[{taskId:'p',status:'done',mealRecipe:recipesByMoment.before[0][0]}]}",box);
+  assert.equal(run(box,"proposedMealPlan()[0].meals.find(m=>m.moment==='breakfast').selected.bananaUnits"),0.5);
+  assert.deepEqual(run(box,"[...mealPlanIngredients([{meals:proposedMealPlan()[0].meals.filter(m=>['before','breakfast'].includes(m.moment))}]).find(i=>i.product==='Plátano').amounts]"),[['½ unidad',1]]);
+});
+test('Cambiar el preentreno conserva una receta posterior elegida y el desayuno ya preparado',()=>{
+  const box=scenario(true);
+  vm.runInContext("s.mealPlan={[day()]:{meals:{before:0,after:1}}}",box);
+  assert.equal(run(box,"proposedMealPlan()[0].meals.find(m=>m.moment==='after').selected.index"),1);
+  vm.runInContext("s.tasks=[{id:'b',routineKey:'routine:'+day()+':postbreakfast'},{id:'p',date:day(),mealPreparationFor:'b',done:true}];s.plans[day()]={items:[{taskId:'b',status:'pending',mealRecipe:recipesByMoment.after[0][0],mealBananaUnits:1},{taskId:'p',status:'done',mealBananaUnits:1}]}",box);
+  assert.equal(run(box,"proposedMealPlan()[0].meals.find(m=>m.moment==='after').selected.bananaUnits"),1);
+});
+test('Menú, agenda y preparación comparten cantidades y la firma cambia aunque no cambie el título',()=>{
+  const box=scenario(true);
+  box.uid=()=> 'prep-new';box.nowMinutes=()=>480;
+  box.planItem=t=>({taskId:t.id,name:t.name,duration:t.mins,status:'pending'});
+  vm.runInContext("s.tasks=[{id:'b',name:'Desayuno después de entrenar',date:day(),routineKey:'routine:'+day()+':postbreakfast',to:720}];s.plans[day()]={items:[{taskId:'b',status:'pending'}]};s.mealPlan={[day()]:{meals:{before:0,brunch:'none',snack:'none'}}};syncMealSchedule(s.plans[day()],day())",box);
+  const signature=run(box,"s.plans[day()].mealSignature");
+  assert.equal(run(box,"s.plans[day()].items[0].mealBananaUnits"),0.5);
+  vm.runInContext("s.mealPlan[day()].meals.before=1;syncMealSchedule(s.plans[day()],day())",box);
+  assert.notEqual(run(box,"s.plans[day()].mealSignature"),signature);
+  assert.equal(run(box,"s.plans[day()].items[0].mealBananaUnits"),1);
+  assert.equal(run(box,"s.plans[day()].items[1].mealBananaUnits"),1);
+  assert.match(run(box,"scheduledMealIngredients(s.plans[day()].items[0])"),/Plátano · 1 unidad/);
+  assert.equal(run(box,"scheduledMealIngredients(s.plans[day()].items[0])"),run(box,"scheduledMealIngredients(s.plans[day()].items[1])"));
+  vm.runInContext("s.plans[day()].items[1].status='done';s.mealPlan[day()].meals.before=0;syncMealSchedule(s.plans[day()],day())",box);
+  assert.equal(run(box,"s.plans[day()].items[0].mealBananaUnits"),1);
+});
