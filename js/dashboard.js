@@ -184,7 +184,9 @@ function today() {
     done = p?.items.filter((i) => i.status === 'done').length || 0,
     hab = s.habits.filter((h) => habitDays(h).includes(d)).length;
   const brief = morningBrief(p, d, i);
+  const ritualPending = !l?.sleep || ritualEditing;
   return (
+    (ritualPending ? panel('Ritual de la mañana', ritual()) : '') +
     `<div class="today-focus">
       ${i || brief ? `<section class="panel lunar-command" aria-label="Actividad actual">${i ? currentActivityCard(i, d) : ''}${brief}</section>` : ''}
       <section class="panel today-upcoming" aria-label="Lo que queda hoy">${nextActivity(p, i, d)}</section>
@@ -201,11 +203,7 @@ function today() {
     missionFinder() +
     opportunityPanel(d) +
     starterRoutine() +
-    (l?.sleep
-      ? fold('Ritual de la mañana · completado', ritual())
-      : (p && nowMinutes() < morningBriefEnd) || nowMinutes() >= 1260
-        ? fold('Ritual de la mañana · sin registrar', ritual())
-        : panel('Ritual de la mañana', ritual())) +
+    (!ritualPending ? fold('Ritual de la mañana · completado', ritual()) : '') +
     `<details class="fold" id="today-plan"><summary>Horario e historial</summary><div class="fold-body">${s.plans?.[d] ? '' : googleDay(d)}${planner()}</div></details>` +
     fold(
       'Misiones pendientes sin programar',

@@ -203,3 +203,26 @@ test('A journey continuing after midnight does not imply arrival before the next
   assert.equal(f.infer().uncertain,true);
   assert.equal(f.infer('2026-12-12').context,'Mataró');
 });
+
+
+test('Barcelona con número de vuelo sugiere Mataró solo en el ritual y no confirma la ubicación',()=>{
+  const f=locationFixture([{...flight,name:'Flight to Barcelona (XX 1234)'}]);
+  f.s.context='Valladolid';
+  f.s.dayPreferences['2026-12-11']={context:'Valladolid'};
+  const suggestion=()=>vm.runInContext("travelLocationInference('2026-12-11',true)",f.box);
+  assert.equal(suggestion().context,'Mataró');
+  assert.equal(f.infer(),null);
+  assert.equal(f.s.context,'Valladolid');
+  assert.equal(f.s.dayPreferences['2026-12-11'].context,'Valladolid');
+  f.s.dayPreferences['2026-12-11'].contextConfirmed=true;
+  assert.equal(suggestion(),null);
+  delete f.s.dayPreferences['2026-12-11'];
+  f.s.logs['2026-12-11']={morning:{context:'Valladolid',sleep:'Bien'}};
+  assert.equal(suggestion(),null);
+});
+test('La conexión posterior y el destino explícito prevalecen sobre la sugerencia de Barcelona',()=>{
+  const f=locationFixture([flight,{...flight,name:'Tren a Valladolid',start:700,end:760}]);
+  assert.equal(vm.runInContext("travelLocationInference('2026-12-11',true).context",f.box),'Valladolid');
+  const saved=locationFixture([flight],{['google:'+flight.name]:{travel:{destinationContext:'Otro'}}});
+  assert.equal(vm.runInContext("travelLocationInference('2026-12-11',true).context",saved.box),'Otro');
+});

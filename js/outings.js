@@ -212,18 +212,20 @@ function findOutingEvent(key, date) {
 }
 
 // La terminal no equivale al destino final. Solo se reconocen nombres inequívocos.
-function travelDestinationContext(event) {
+function travelDestinationContext(event, suggestBarcelona = false) {
   const saved=outingPreferences(event).travel?.destinationContext;
   if(['Valladolid','Mataró','De viaje','Otro'].includes(saved))return saved;
   const title=String(event.name||'').trim().normalize('NFD').replace(/\p{Diacritic}/gu,'').toLowerCase();
-  const match=title.match(/\b(?:a|to|hasta)\s+(valladolid|mataro)\s*$/);
-  return match?.[1]==='valladolid'?'Valladolid':match?.[1]==='mataro'?'Mataró':null;
+  const match=title.match(/\b(?:a|to|hasta)\s+(valladolid|mataro|barcelona)\s*(?:\([a-z0-9]{2}\s*\d+\))?\s*$/);
+  return match?.[1]==='valladolid'?'Valladolid':match?.[1]==='mataro'||(suggestBarcelona&&match?.[1]==='barcelona')?'Mataró':null;
 }
 
 // Se infiere la ubicación de jornadas posteriores, no la ubicación física en tiempo real.
 // Una respuesta guardada prevalece y el histórico no se reconstruye.
-function travelLocationInference(date) {
-  if(date<day()||s.logs?.[date]?.morning?.context||s.dayPreferences?.[date]?.context)return null;
+function travelLocationInference(date, forRitual = false) {
+  // La previsión preparada no es una confirmación física del destino de hoy.
+  const prepared = s.dayPreferences?.[date];
+  if(date<day()||s.logs?.[date]?.morning?.context||prepared?.contextConfirmed||(!forRitual&&prepared?.context))return null;
   const candidates=new Set((s.googleAgenda?.blocks||[]).filter(event=>
     event.date<date&&!event.continues&&!event.allDay&&travelType(event.name)).map(event=>event.date));
   for(let offset=1;offset<=31;offset++){
@@ -237,7 +239,7 @@ function travelLocationInference(date) {
         // Una conexión posterior prevalece; destinos distintos a la misma hora requieren confirmar.
         const last=Math.max(...events.map(event=>event.end+(outingPreferences(event).return||0)));
         const final=events.filter(event=>event.end+(outingPreferences(event).return||0)===last);
-        const destinations=new Set(final.map(travelDestinationContext));
+        const destinations=new Set(final.map(event=>travelDestinationContext(event,forRitual)));
         const context=destinations.size===1&&last<=offset*1440?[...destinations][0]:null;
         return {context,uncertain:!context,sourceDate};
       }

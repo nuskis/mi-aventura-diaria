@@ -307,6 +307,7 @@ async function googleImport(selected = [...gSelected], modes = { ...gModes }) {
   }
   let owner = account,
     from = day(),
+    travelHistoryFrom = datePlus(from, -31),
     until = datePlus(from, 31),
     token = gToken;
   gBusy = true;
@@ -319,7 +320,7 @@ async function googleImport(selected = [...gSelected], modes = { ...gModes }) {
       let events = await googlePages(
         'calendars/' + encodeURIComponent(id) + '/events',
         {
-          timeMin: new Date(from + 'T00:00:00').toISOString(),
+          timeMin: new Date(travelHistoryFrom + 'T00:00:00').toISOString(),
           timeMax: new Date(until + 'T00:00:00').toISOString(),
           singleEvents: 'true',
           showDeleted: 'false',
@@ -329,7 +330,8 @@ async function googleImport(selected = [...gSelected], modes = { ...gModes }) {
         token
       );
       for (let e of events) {
-        let b = googleEventBlocks({ ...e, calendarKey: id }, from, until, modes[id]);
+        // Solo los viajes anteriores se conservan para sugerir la ubicación del ritual.
+        let b = googleEventBlocks({ ...e, calendarKey: id }, travelType(e.summary) ? travelHistoryFrom : from, until, modes[id]);
         blocks.push(...b);
         let date = String(e.start?.date || e.start?.dateTime || 'sin fecha').slice(0, 10),
           type = e.eventType || 'default',
