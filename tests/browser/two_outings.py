@@ -176,6 +176,8 @@ with sync_playwright() as playwright:
       queueSync = () => { window.resumeSaves++; };
       ready = true;
       render();
+      // El primer render puede guardar el menú inicial. Medir solo el evento de reanudación.
+      window.resumeSaves = 0;
     }""")
     page.clock.set_fixed_time(datetime(2026, 12, 5, 12, 15, tzinfo=timezone.utc))
     page.evaluate("window.dispatchEvent(new Event('focus'))")
