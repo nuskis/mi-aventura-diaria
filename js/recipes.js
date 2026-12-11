@@ -146,98 +146,8 @@ function findRecipeByTitle(title) {
 // la fuente visible y no se presume el peso de una unidad ni el estado de un alimento.
 function parseRecipeAmount(amount) {
   const sourceText = String(amount ?? '');
-  const normalized = sourceText.trim().toLowerCase().replace(/(\d)([½¼¾])/g, '$1 $2');
-  const numberPattern = '(?:\\d+(?:[.,]\\d+)?|[½¼¾])';
-  const unitPattern = 'cucharadas? de postre|cucharaditas?|cucharadas?|unidades?|piezas?|tazas?|pizcas?|dientes?|ml|g';
-  const match = normalized.match(new RegExp('^(' + numberPattern + ')(?:\\s*[-–—]\\s*(' + numberPattern + '))?\\s+(' + unitPattern + ')(?=\\s|\\(|$)(.*)
-function recipeDetails(recipe, className = 'meal-ingredients', summary = 'Ingredientes y preparación') {
-  const [, , minutes, , steps, note, source] = recipe;
-  return '<details class="' + esc(className) + '"><summary>' + esc(summary) + '</summary>' +
-    '<p class="muted">1 ración · ' + minutes + ' min aprox.</p>' +
-    (note ? '<p class="muted">' + esc(note) + '</p>' : '') +
-    '<ul>' + recipeIngredients(recipe).map(({ product, sourceText }) => '<li>' + esc(product) + ' · ' + esc(sourceText) + '</li>').join('') +
-    '</ul><strong>Preparación</strong><ol>' + steps.map(step => '<li>' + esc(step) + '</li>').join('') +
-    '</ol>' + recipeSourceLink(source) + '</details>';
-}
-
-function recipeSourceLink(url) {
-  return url ? '<p><a href="' + esc(url) + '" target="_blank" rel="noopener noreferrer">Ver receta que sirvió de inspiración</a></p>' : '';
-}
-
-function recipeCard(recipe, moment, index) {
-  const [name, dayType, minutes, ingredients, steps, note, source] = recipe;
-  const time = String(Math.floor(minutes / 60)).padStart(2, '0') + ':' + String(minutes % 60).padStart(2, '0');
-  return '<details class="recipe-card" data-recipe-moment="' + moment + '" data-recipe-day="' + dayType + '">' +
-    '<summary><strong>' + esc(name) + '</strong> <small>' + time + ' · ' + recipeDayTypes[dayType] + '</small></summary>' +
-    '<p class="muted">1 ración</p>' + (note ? '<p>' + esc(note) + '</p>' : '') +
-    '<ol>' + steps.map((step) => '<li>' + esc(step) + '</li>').join('') + '</ol>' +
-    recipeSourceLink(source) + '<form data-form="recipe-ingredients" data-moment="' + moment + '" data-index="' + index + '">' +
-    '<fieldset><legend>Marca los ingredientes que te faltan</legend>' +
-    ingredients.map(([product, amount], ingredientIndex) =>
-      '<label><input type="checkbox" name="ingredients" value="' + ingredientIndex + '"> ' +
-      esc(product) + ' · ' + esc(amount) + '</label>').join('') +
-    '</fieldset><button type="submit">Añadir a Compra</button><p role="status" class="muted" data-recipe-status></p></form></details>';
-}
-
-function shoppingRecipes() {
-  return '<details class="recipe-book"><summary>Recetario</summary><div class="recipe-filters">' +
-    '<div><label for="recipe-moment">Momento</label><select id="recipe-moment" data-recipe-filter="moment"><option value="">Todos</option>' +
-    Object.entries(recipeMoments).map(([id, label]) => '<option value="' + id + '">' + label + '</option>').join('') +
-    '</select></div><div><label for="recipe-day">Tipo de día</label><select id="recipe-day" data-recipe-filter="day"><option value="">Todos</option>' +
-    '<option value="training">Entreno</option><option value="rest">Descanso</option></select></div></div>' +
-    Object.entries(recipesByMoment).map(([moment, recipes]) =>
-      '<section data-recipe-group><h3>' + recipeMoments[moment] + '</h3>' +
-      recipes.map((recipe, index) => {
-        const weekly = weeklyRecipeEntry(moment, index);
-        return !weekly || savedWeeklyRecipe(weekly) ? recipeCard(recipe, moment, index) : '';
-      }).join('') + '</section>').join('') +
-    '<p data-recipe-empty hidden>No hay recetas con estos filtros.</p></details>';
-}
-
-function filterShoppingRecipes(book) {
-  const moment = book.querySelector('[data-recipe-filter="moment"]').value;
-  const dayType = book.querySelector('[data-recipe-filter="day"]').value;
-  for (const card of book.querySelectorAll('[data-recipe-moment]')) {
-    card.hidden = (moment && card.dataset.recipeMoment !== moment) ||
-      (dayType && ![dayType, 'both'].includes(card.dataset.recipeDay));
-  }
-  for (const group of book.querySelectorAll('[data-recipe-group]')) {
-    group.hidden = !group.querySelector('.recipe-card:not([hidden])');
-  }
-  book.querySelector('[data-recipe-empty]').hidden = !!book.querySelector('.recipe-card:not([hidden])');
-}
-
-function addRecipeIngredients(form) {
-  const recipe = Object.hasOwn(recipesByMoment, form.dataset.moment)
-    ? recipesByMoment[form.dataset.moment][Number(form.dataset.index)] : null;
-  const [, , , ingredients] = recipe || [];
-  const selected = new FormData(form).getAll('ingredients');
-  if (!ingredients || !selected.length) {
-    form.querySelector('[data-recipe-status]').textContent = 'Marca al menos un ingrediente.';
-    return;
-  }
-  const filters = [...form.closest('.recipe-book').querySelectorAll('[data-recipe-filter]')].map((select) => select.value);
-  const added = selected.reduce((count, index) => {
-    const product = ingredients[Number(index)]?.[0];
-    return count + Number(!!product && addShoppingProduct(product));
-  }, 0);
-  if (!added) {
-    form.querySelector('[data-recipe-status]').textContent = 'Los ingredientes seleccionados ya están pendientes.';
-    return;
-  }
-  save();
-  const book = document.querySelector('.recipe-book');
-  book.open = true;
-  book.querySelectorAll('[data-recipe-filter]').forEach((select, index) => { select.value = filters[index]; });
-  filterShoppingRecipes(book);
-  const updatedForm = [...book.querySelectorAll('form')].find((candidate) =>
-    candidate.dataset.moment === form.dataset.moment && candidate.dataset.index === form.dataset.index);
-  updatedForm.closest('details').open = true;
-  updatedForm.querySelector('button').focus({ preventScroll: true });
-  updatedForm.querySelector('[data-recipe-status]').textContent =
-    added === 1 ? '1 ingrediente añadido a Compra.' : added + ' ingredientes añadidos a Compra.';
-}
-));
+  const normalized = sourceText.trim().toLowerCase();
+  const match = normalized.match(/^(\d+(?:[.,]\d+)?|[½¼¾])(?:\s*[-–—]\s*(\d+(?:[.,]\d+)?|[½¼¾]))?\s+(cucharadas? de postre|cucharaditas?|cucharadas?|unidades?|piezas?|tazas?|pizcas?|dientes?|ml|g)(?=\s|\(|$)(.*)$/);
   const empty = { sourceText, min: null, max: null, unit: null, kind: 'unspecified', states: [], qualifier: sourceText };
   if (!match) return empty;
   const number = value => ({'½':0.5,'¼':0.25,'¾':0.75})[value] ?? Number(value.replace(',', '.'));
@@ -267,11 +177,11 @@ function recipeIngredients(recipe) {
 
 // La misma ficha se consulta desde Hoy, Agenda y el menú, sin duplicar datos.
 function recipeDetails(recipe, className = 'meal-ingredients', summary = 'Ingredientes y preparación') {
-  const [, , minutes, ingredients, steps, note, source] = recipe;
+  const [, , minutes, , steps, note, source] = recipe;
   return '<details class="' + esc(className) + '"><summary>' + esc(summary) + '</summary>' +
     '<p class="muted">1 ración · ' + minutes + ' min aprox.</p>' +
     (note ? '<p class="muted">' + esc(note) + '</p>' : '') +
-    '<ul>' + ingredients.map(([name, amount]) => '<li>' + esc(name) + ' · ' + esc(amount) + '</li>').join('') +
+    '<ul>' + recipeIngredients(recipe).map(({ product, sourceText }) => '<li>' + esc(product) + ' · ' + esc(sourceText) + '</li>').join('') +
     '</ul><strong>Preparación</strong><ol>' + steps.map(step => '<li>' + esc(step) + '</li>').join('') +
     '</ol>' + recipeSourceLink(source) + '</details>';
 }
