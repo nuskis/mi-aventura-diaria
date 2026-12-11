@@ -515,3 +515,9 @@ Se retiran seis propuestas redundantes: reservar aficiones, reservar descanso, r
 - Requisitos consolidados en functional-requirements.md. Primera entrega: persistir propuestas automáticas por fecha, momento y título sin confundirlas con elecciones manuales por índice. Adoptar las recetas ya programadas si son compatibles. Consultas puras, conservar registros de consumo o preparación, evitar incluirlos en necesidades de compra. Regeneración expresa mantiene elecciones manuales compatibles y registros protegidos. No se modifica la composición nutricional ni se implementa todavía la despensa. Validación en CI.
 
 - 0.17.125: proteger el desayuno completo al cambiar el entrenamiento, incluidos los desayunos alternativos ya registrados y la preparación iniciada. Pruebas de menú y navegador. Pendiente del bloque nutricional: ajustar cantidades de plátano y validar equivalencias; no estimar compensaciones por un cambio de entrenamiento.
+
+
+## Alimentación: cantidades estructuradas (0.17.126)
+
+- Se consolidan las decisiones del bloque 2 en los requisitos funcionales. Se introduce una interpretación conservadora del catálogo antiguo: límites numéricos, unidad, estado explícito, tipo de cantidad y aclaración original. Las cantidades no reconocidas permanecen indeterminadas; no se convierte un alimento a gramos ni se calcula nutrición sin información suficiente. Las fichas diarias y el cálculo de necesidades de compra leen la misma representación, pero conservan sus textos y comportamiento previos. No se alteran índices, recetas, elecciones, datos de usuario ni esquema de Supabase.
+- Pruebas sobre cantidades exactas, rangos, fracciones, estados combinados, aproximaciones y aclaraciones; regresión sobre todo el catálogo. Validación en CI. Pendiente: reparto de plátano, conversiones verificadas, equivalencias, raciones, redistribución y recetario ampliado. Las alternativas anteriores siguen siendo orientativas, no se ha validado su equivalencia.

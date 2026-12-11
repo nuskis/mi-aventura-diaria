@@ -142,13 +142,46 @@ function findRecipeByTitle(title) {
   return Object.values(recipesByMoment).flat().find(recipe => recipe[0] === title);
 }
 
+// Interpretación conservadora de cantidades antiguas. El texto original sigue siendo
+// la fuente visible y no se presume el peso de una unidad ni el estado de un alimento.
+function parseRecipeAmount(amount) {
+  const sourceText = String(amount ?? '');
+  const normalized = sourceText.trim().toLowerCase();
+  const match = normalized.match(/^(\d+(?:[.,]\d+)?|[½¼¾])(?:\s*[-–—]\s*(\d+(?:[.,]\d+)?|[½¼¾]))?\s+(cucharadas? de postre|cucharaditas?|cucharadas?|unidad(?:es)?|piezas?|tazas?|pizcas?|dientes?|ml|g)(?=\s|\(|$)(.*)$/);
+  const empty = { sourceText, min: null, max: null, unit: null, kind: 'unspecified', states: [], qualifier: sourceText };
+  if (!match) return empty;
+  const number = value => ({'½':0.5,'¼':0.25,'¾':0.75})[value] ?? Number(value.replace(',', '.'));
+  const [, first, last, unitText, remainder] = match;
+  const min = number(first), max = last ? number(last) : min;
+  if (!Number.isFinite(min) || !Number.isFinite(max) || min <= 0 || max < min) return empty;
+  const units = {'unidades':'unidad','piezas':'pieza','tazas':'taza','pizcas':'pizca','dientes':'diente','cucharaditas':'cucharadita','cucharadas':'cucharada','cucharadas de postre':'cucharada de postre'};
+  const qualifier = remainder.trim();
+  const states = [];
+  if (/\ben seco\b/.test(qualifier)) states.push('dry');
+  if (/\bcrud[oa]s?\b/.test(qualifier)) states.push('raw');
+  if (/\b(?:cocinad[oa]s?|cocid[oa]s?|precocinad[oa]s?)\b/.test(qualifier)) states.push('cooked');
+  if (/\bescurrid[oa]s?\b/.test(qualifier)) states.push('drained');
+  if (/\bcongelad[oa]s?\b/.test(qualifier)) states.push('frozen');
+  if (/\blimpi[oa]s?\b/.test(qualifier)) states.push('cleaned');
+  // Las aclaraciones no reconocidas pueden incluir otros ingredientes o condiciones.
+  // Se conservan como tales, sin tratarlas como una cantidad exacta sin reservas.
+  const onlyState = /^(?:(?:en seco|crud[oa]s?|cocinad[oa]s?|cocid[oa]s?|precocinad[oa]s?|escurrid[oa]s?|congelad[oa]s?|limpi[oa]s?)\s*)+$/.test(qualifier);
+  const kind = /aprox|orientativ/.test(qualifier) ? 'estimated' :
+    qualifier && !onlyState ? 'qualified' : last ? 'range' : 'exact';
+  return { sourceText, min, max, unit: units[unitText] || unitText, kind, states, qualifier };
+}
+
+function recipeIngredients(recipe) {
+  return (recipe?.[3] || []).map(([product, amount]) => ({ product, ...parseRecipeAmount(amount) }));
+}
+
 // La misma ficha se consulta desde Hoy, Agenda y el menú, sin duplicar datos.
 function recipeDetails(recipe, className = 'meal-ingredients', summary = 'Ingredientes y preparación') {
-  const [, , minutes, ingredients, steps, note, source] = recipe;
+  const [, , minutes, , steps, note, source] = recipe;
   return '<details class="' + esc(className) + '"><summary>' + esc(summary) + '</summary>' +
     '<p class="muted">1 ración · ' + minutes + ' min aprox.</p>' +
     (note ? '<p class="muted">' + esc(note) + '</p>' : '') +
-    '<ul>' + ingredients.map(([name, amount]) => '<li>' + esc(name) + ' · ' + esc(amount) + '</li>').join('') +
+    '<ul>' + recipeIngredients(recipe).map(({ product, sourceText }) => '<li>' + esc(product) + ' · ' + esc(sourceText) + '</li>').join('') +
     '</ul><strong>Preparación</strong><ol>' + steps.map(step => '<li>' + esc(step) + '</li>').join('') +
     '</ol>' + recipeSourceLink(source) + '</details>';
 }

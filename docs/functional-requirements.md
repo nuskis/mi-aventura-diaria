@@ -116,3 +116,17 @@ La preferencia habitual es de tres días; el selector existente de duración pue
 ### Cambio de entrenamiento después del desayuno · 11 de diciembre de 2026
 
 - Si ya se ha tomado el desayuno completo y se decide entrenar posteriormente, conservarlo con su receta e identidad. No reclasificarlo como preentreno ni añadir otro desayuno; continuar con las demás tomas habituales. Conservar también el desayuno completo preparado o iniciado. Si se cancela el entrenamiento tras preparar o iniciar el desayuno posterior, mantener esa toma sin duplicarla. Las demás comidas pendientes siguen las reglas nutricionales vigentes, sin compensaciones automáticas.
+
+
+### Modelo nutricional y recetario · decisiones del 11 de diciembre de 2026
+
+- Un único perfil de definición, referencia 1.1; no añadir selector de fases. Calcular equivalencias por energía y macronutrientes, con atención especial a proteínas, según toma, entrenamiento y conjunto del día. Los valores son estimaciones, no una prescripción actual ni una garantía clínica. Mantener explícitas las incertidumbres y no declarar compatible una receta si faltan datos suficientes.
+- Ajustar automáticamente cantidades de ingredientes principales respetando el sentido culinario; si no resulta compatible, no incorporarla al menú automático. Sustituir ingredientes automáticamente cuando sean compatibles culinaria y nutricionalmente, actualizando cantidades y preparación a la vez. Priorizar ingredientes habituales y permitir nuevos si se aprovechan en varias recetas.
+- Recetario inicial amplio, ampliación progresiva a partir de recetas reales de webs de cocina, con enlace a la fuente y adaptación propia. Conservar las recetas originales de referencia y el historial de elecciones. No promover alternativas sin verificar.
+- Ficha con ingredientes, cantidades y preparación visibles; información nutricional desplegable. Una ración por defecto, comensales editables y recálculo de ingredientes sin alterar la referencia individual. No confundir comensales con raciones sobrantes o preparación conjunta.
+- Modelar cantidades, unidades y estados (crudo, seco, cocinado, congelado, escurrido, etc.). Conversiones aproximadas cuando haya factores adecuados; distinguir estimación, rango y cantidad no determinada. No sumar estados diferentes ni deducir peso por unidad sin datos suficientes. Mantener las cantidades y aclaraciones originales.
+- Equipamiento de cocina por vivienda: registrar disponibilidad y adaptar método de cocción y receta, o buscar alternativa si no resulta viable.
+- Almuerzo y merienda automáticos mediante redistribución de alimentos de las otras tomas, manteniendo un aporte diario similar; no sumar indiscriminadamente tentempiés al plan. Proteger lo consumido, en curso y preparado y no aplicar compensaciones por comidas fuera. No reducir automáticamente la alimentación por falta de datos o por un cambio de entrenamiento.
+- Días complicados: incluir recetas rápidas, alimentos listos para consumir, conservas, congelados y platos preparados compatibles; usar información de etiquetas cuando exista. Tener en cuenta energía, carga y tiempo de cocina.
+
+Secuencia de entrega: modelo de cantidades; coherencia del plátano entre tomas; cálculo y equivalencias; raciones y fichas; redistribución diaria; ampliación de recetas; integración y regresiones. No incorporar datos privados ni documentos nutricionales originales al repositorio público.
