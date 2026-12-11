@@ -1292,8 +1292,12 @@ const routineDependencyRules = {
   teeth: [{ keys: ['postbreakfast', 'breakfast'], delay: 30 }],
 };
 function completedFallbackBreakfast(plan, date) {
-  return plan.items.find((item) => (item.name === 'Desayuno' || item.name?.startsWith('Desayuno · ')) && item.status === 'done' &&
-    s.tasks.some((task) => task.id === item.taskId && task.routineKey === 'routine:' + date + ':postbreakfast'));
+  return plan.items.find(item => item.status === 'done' &&
+    s.tasks.some(task => task.id === item.taskId &&
+      (task.routineKey === 'routine:' + date + ':breakfast' ||
+       (task.routineKey === 'routine:' + date + ':postbreakfast' &&
+        (item.name === 'Desayuno' || item.name?.startsWith('Desayuno · ') ||
+          (typeof fallbackBreakfast === 'function' && fallbackBreakfast(date)))))));
 }
 // Devuelve las restricciones temporales y bloqueos derivados de otras actividades.
 // Una tarea doméstica vinculada a una vivienda no puede ejecutarse en otra.
@@ -1324,7 +1328,10 @@ function activityDependencies(p, i, d, gymDeferred = false, planningMinute = nul
   if (breakfast) return { blocked: false, earliest: breakfast.end };
   const pole = typeof poleSchedule === 'function' ? poleSchedule(d) : null;
   let earliest = typeof poleTaskBounds === 'function' ? poleTaskBounds(task, d, pole).earliest || 0 : 0;
-  const rules = gymDeferred && key === 'postbreakfast' ? routineDependencyRules.breakfast
+  const protectedFallback = ['gym','postbreakfast'].includes(key) && typeof fallbackBreakfast === 'function' && fallbackBreakfast(d);
+  const ordinaryBreakfast = key === 'gym' && typeof protectedBreakfast === 'function' && protectedBreakfast(d) === 'breakfast';
+  const rules = ordinaryBreakfast ? [{keys:['breakfast']}] : key === 'gym' && protectedFallback ? [{keys:['postbreakfast']}] :
+    (gymDeferred || protectedFallback) && key === 'postbreakfast' ? routineDependencyRules.breakfast
     : gymDeferred && key === 'shower' ? [] : pole && key === 'postbreakfast' ? [{keys:['gym']}] : routineDependencyRules[key] || [];
   for (let rule of rules) {
     let predecessor = rule.keys
@@ -1339,7 +1346,7 @@ function activityDependencies(p, i, d, gymDeferred = false, planningMinute = nul
     if (!predecessor) continue;
     if (predecessor.unscheduled || !Number.isFinite(predecessor.end)) {
       // Si falla la rutina de mañana, el desayuno puede ocupar un hueco propio.
-      if ((key === 'breakfast' || (gymDeferred && key === 'postbreakfast')) && rule.keys.includes('morning')) continue;
+      if ((key === 'breakfast' || ((gymDeferred || protectedFallback) && key === 'postbreakfast')) && rule.keys.includes('morning')) continue;
       return { blocked: true, earliest };
     }
     earliest = Math.max(earliest, predecessor.end + (rule.delay || 0));
@@ -1409,7 +1416,7 @@ function basePlanningPriority(i) {
   return k === 'prebreakfast'
     ? 98
     : k === 'postbreakfast'
-      ? 89
+      ? (typeof fallbackBreakfast === 'function' && fallbackBreakfast(t.date || day()) ? 99 : 89)
       : k === 'teeth' &&
           (training ||
             s.tasks.some(
@@ -1524,7 +1531,8 @@ function alternativeMainMealSlot(item,task,prep,prepDuration,earliest,limit,occu
 function allocateDay(p, start, d, gymDeferred) {
   const tasksById = indexTasksById(s.tasks);
   const preparationIds = new Set(s.tasks.filter(task=>task.mealPreparationFor).map(task=>task.id));
-  const breakfastEaten = !!completedFallbackBreakfast(p, d);
+  const breakfastEaten = !!completedFallbackBreakfast(p, d) ||
+    (typeof protectedBreakfast === 'function' && ['breakfast','before'].includes(protectedBreakfast(d)));
   const pole = typeof poleSchedule === 'function' ? poleSchedule(d) : null;
   let cursor = Math.max(start, p.start, d === day() ? nowMinutes() : 0),
     occupied = [
@@ -1603,7 +1611,7 @@ function allocateDay(p, start, d, gymDeferred) {
       delete i.travelPersonalRoutine;
       i.duration=executionSteps(i,d).reduce((sum,step)=>sum+step.mins,0);
     }
-    if (key === 'postbreakfast') i.name = (gymDeferred ? 'Desayuno' : task.name) +
+    if (key === 'postbreakfast' && !(typeof mealPlanProgress === 'function' && mealPlanProgress(d,'after').locked)) i.name = (gymDeferred ? 'Desayuno' : task.name) +
       (i.mealRecipe ? ' · ' + i.mealRecipe : '');
     const prep = preparationByMeal.get(i.taskId);
     const prepDuration = prep?.status === 'pending' && !prep.run ? prep.duration : 0;

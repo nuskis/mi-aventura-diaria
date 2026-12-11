@@ -58,7 +58,36 @@ function mealPlanProgress(date, moment) {
     item?.status === 'done' || item?.status === 'skipped' || item?.actualSteps?.length ||
     prep?.done || prep?.continuation || prepItem?.run || prepItem?.status === 'done' ||
     prepItem?.actualSteps?.length);
-  return {locked, title:item?.mealRecipe || prep?.name?.match(/^Preparar(?: para llevar)? · (.+)$/)?.[1]};
+  return {locked, skipped:item?.status === 'skipped', title:item?.mealRecipe || prep?.name?.match(/^Preparar(?: para llevar)? · (.+)$/)?.[1], item, task};
+}
+
+// El desayuno completo ya registrado no se reclasifica como preentreno.
+function protectedBreakfast(date) {
+  const ordinary = mealPlanProgress(date,'breakfast');
+  if (ordinary.locked && !ordinary.skipped) return 'breakfast';
+  const after = mealPlanProgress(date,'after');
+  if (after.locked && !after.skipped) return 'after';
+  // Compatibilidad con desayunos completos reclasificados por versiones anteriores.
+  const before = mealPlanProgress(date,'before');
+  if (before.locked && !before.skipped && recipesByMoment.breakfast.some(r => r[0] === before.title)) return 'before';
+  return null;
+}
+
+function fallbackBreakfast(date) {
+  const after = mealPlanProgress(date,'after');
+  return after.locked && !after.skipped &&
+    (recipesByMoment.breakfast.some(r => r[0] === after.title) ||
+      /^Desayuno(?: · |$)/.test(after.item?.name || ''));
+}
+
+function breakfastMoments(date, training) {
+  const anchor = protectedBreakfast(date);
+  const after = mealPlanProgress(date,'after');
+  const afterConsumed = after.task?.done || after.item?.status === 'done' || after.item?.run ||
+    after.item?.actualSteps?.length || after.task?.continuation;
+  if (anchor === 'breakfast' || anchor === 'before' ||
+      (anchor === 'after' && (!training || afterConsumed || fallbackBreakfast(date)))) return [anchor];
+  return training ? ['before','after'] : ['breakfast'];
 }
 
 // Solo se escribe al confirmar una propuesta visible; las consultas del planificador son puras.
@@ -87,18 +116,24 @@ function proposedMealPlan({regenerate = false} = {}) {
     const saved = s.mealPlan?.[date] || {};
     const scheduledTraining = mealPlanTraining(date);
     const training = saved.mode === 'training' || (saved.mode !== 'rest' && scheduledTraining);
+    const breakfast = breakfastMoments(date,training);
     const moments = mealPlanMoments.filter(moment => mealPlanProgress(date,moment).locked ||
-      (training ? moment !== 'breakfast' : !['before','after'].includes(moment)));
+      !['before','after','breakfast'].includes(moment) || breakfast.includes(moment));
 
     const mealsForDay = new Map();
     const meals = moments.map((moment) => {
       const chosen = saved.meals?.[moment];
       const progress = mealPlanProgress(date,moment);
       if (progress.locked) {
-        const index = recipesByMoment[moment].findIndex(recipe => recipe[0] === progress.title);
-        const selected = index < 0 ? null : {recipe:recipesByMoment[moment][index],index};
+        const catalog = recipesByMoment[moment];
+        const index = catalog.findIndex(recipe => recipe[0] === progress.title);
+        const historical = index < 0 && ['before','after','breakfast'].includes(moment)
+          ? ['breakfast','after','before'].flatMap(key => recipesByMoment[key]).find(recipe => recipe[0] === progress.title) : undefined;
+        const selected = index >= 0 ? {recipe:catalog[index],index} : historical ? {recipe:historical,index:-1} : null;
         mealsForDay.set(moment,selected);
-        return {moment,options:selected?[selected]:[],selected,locked:true};
+        const ordinaryTitle = ['before','after'].includes(moment) && recipesByMoment.breakfast.some(r => r[0] === progress.title);
+        return {moment,options:selected?[selected]:[],selected,locked:true,
+          ...(ordinaryTitle ? {label:recipeMoments.breakfast} : {})};
       }
       const options = mealPlanOptions(moment, training).filter(({ index }) => {
         const entry = weeklyRecipeEntry(moment, index);
@@ -166,8 +201,8 @@ function mealPlanMarkup(days, excluded) {
     return '<fieldset class="meal-plan-day"><legend>' + spanishDate(date) + '</legend>' +
       select('mode', 'Tipo de día', [['auto', 'Según agenda · ' + (scheduledTraining ? 'Entreno' : 'Descanso')],
         ['training', 'Entreno para este menú'], ['rest', 'Descanso para este menú']], mode) +
-      meals.map(({ moment, options, selected, locked }) => {
-        return select(moment, recipeMoments[moment],
+      meals.map(({ moment, options, selected, locked, label }) => {
+        return select(moment, label || recipeMoments[moment],
           [['none', 'Sin receta'], ...options.map(({ recipe, index }) => [String(index), recipe[0]])],
           selected ? String(selected.index) : 'none', locked) +
           (locked ? '<small class="muted">Comida o preparación registrada · se conserva.</small>' : '') +

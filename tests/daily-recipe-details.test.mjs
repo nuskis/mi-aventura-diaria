@@ -80,3 +80,34 @@ test('Una comida preparada o realizada conserva su receta incluso al cambiar ent
   assert.deepEqual(run(box,"mealPlanIngredients([{meals:[proposedMealPlan()[0].meals.find(m=>m.moment==='lunch')]}])"),[]);
   assert.match(run(box,"mealPlanMarkup(proposedMealPlan(),new Set())"),/data-meal-field="lunch" disabled/);
 });
+
+
+test('Desayuno habitual completo ya registrado: entrenar después no añade pre ni postentreno',()=>{
+  const box=scenario(true);
+  vm.runInContext("s.tasks=[{id:'b',routineKey:'routine:'+day()+':breakfast',done:true}];s.plans[day()]={items:[{taskId:'b',status:'done',mealRecipe:recipesByMoment.breakfast[0][0]}]}",box);
+  const meals=run(box,"proposedMealPlan()[0].meals");
+  assert.deepEqual(meals.map(m=>m.moment),['breakfast','brunch','lunch','snack','dinner']);
+  assert.equal(meals[0].locked,true);assert.equal(meals[0].selected.index,0);
+});
+test('El desayuno de respaldo registrado bajo postentreno conserva su receta de descanso',()=>{
+  const box=scenario(true);
+  vm.runInContext("s.tasks=[{id:'b',routineKey:'routine:'+day()+':postbreakfast',done:true}];s.plans[day()]={items:[{taskId:'b',status:'done',name:'Desayuno',mealRecipe:recipesByMoment.breakfast[0][0]}]}",box);
+  const meals=run(box,"proposedMealPlan()[0].meals");
+  assert.deepEqual(meals.map(m=>m.moment),['after','brunch','lunch','snack','dinner']);
+  assert.equal(meals[0].selected.recipe[0],'Porridge de plátano y crema de cacahuete');
+  assert.equal(meals[0].locked,true);
+});
+test('Cancelar después de preparar el postentreno conserva la toma y no propone desayuno duplicado',()=>{
+  const box=scenario(false);
+  vm.runInContext("s.tasks=[{id:'b',routineKey:'routine:'+day()+':postbreakfast'},{id:'p',date:day(),mealPreparationFor:'b',done:true}];s.plans[day()]={items:[{taskId:'b',status:'pending',mealRecipe:recipesByMoment.after[0][0]}]}",box);
+  const meals=run(box,"proposedMealPlan()[0].meals");
+  assert.deepEqual(meals.map(m=>m.moment),['after','brunch','lunch','snack','dinner']);
+  assert.equal(meals[0].locked,true);
+});
+
+
+test('No reaparece el preentreno tras completar el desayuno posterior sin preentreno registrado',()=>{
+  const box=scenario(true);
+  vm.runInContext("s.tasks=[{id:'b',routineKey:'routine:'+day()+':postbreakfast',done:true}];s.plans[day()]={items:[{taskId:'b',status:'done',mealRecipe:recipesByMoment.after[0][0]}]}",box);
+  assert.deepEqual(run(box,"proposedMealPlan()[0].meals.map(m=>m.moment)"),['after','brunch','lunch','snack','dinner']);
+});
