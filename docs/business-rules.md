@@ -223,3 +223,9 @@ Se retiran seis propuestas redundantes: reservar aficiones, reservar descanso, r
 ### Desayuno protegido al cambiar el entrenamiento (0.17.125)
 
 - Un desayuno completo realizado, iniciado o preparado conserva su identidad y no genera otra toma completa. Si ya era el desayuno alternativo de una sesión sin hueco, conservar la receta de descanso incluso si se acepta una nueva franja. Un preentreno ya registrado no se elimina al cancelar el gimnasio. Los ingredientes y cantidades de referencia no se modifican en esta versión.
+
+
+### Reparto del plátano en el desayuno (0.17.127)
+
+- En los dos porridge de referencia, reservar media unidad para el desayuno si el preentreno del mismo día incluye media unidad y no está omitido; de lo contrario, una unidad. Si se cancela el entrenamiento después del preentreno registrado, el desayuno de descanso pendiente utiliza la media unidad restante. No modificar otros tentempiés ni forzar una receta posterior distinta para cumplir esta regla. No equivale todavía a validar nutricionalmente el menú.
+- Mantener la cantidad planificada en la entrada de comida y su preparación, e incluirla en la firma de menú para actualizar agenda, pasos y necesidades de compra conjuntamente. Proteger comida o preparación iniciada/realizada. Si una toma ya protegida impide el reparto, no compensar ni reescribir cantidades. Registros antiguos sin cantidad guardada conservan la ficha original; no se deduce el consumo real ni se cambia el histórico.

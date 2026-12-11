@@ -175,6 +175,29 @@ function recipeIngredients(recipe) {
   return (recipe?.[3] || []).map(([product, amount]) => ({ product, ...parseRecipeAmount(amount) }));
 }
 
+// La adaptación solo afecta a los dos desayunos de referencia, no al catálogo ni a otras tomas.
+function referenceBananaBreakfast(recipe) {
+  return ['Porridge de plátano con huevos revueltos','Porridge de plátano y crema de cacahuete'].includes(recipe?.[0]);
+}
+
+function recipeBananaUnits(recipe) {
+  const item = recipeIngredients(recipe).find(i => i.product === 'Plátano');
+  return item?.unit === 'unidad' && item.min === item.max && item.kind === 'exact' ? item.min : undefined;
+}
+
+function breakfastWithBanana(recipe, units) {
+  if (!referenceBananaBreakfast(recipe) || ![0.5,1].includes(units)) return recipe;
+  const amount = units === 0.5 ? '½ unidad' : '1 unidad';
+  const portion = units === 0.5 ? 'medio plátano' : 'un plátano entero';
+  const ingredients = recipe[3].map(([name,value]) => [name,name === 'Plátano' ? amount : value]);
+  const steps = recipe[4].map(step => step.startsWith('Añade el medio plátano reservado')
+    ? 'Añade ' + portion + ' y la canela.'
+    : step.startsWith('Corta el plátano y añádelo') 
+      ? 'Corta ' + portion + ' y añádelo con la canela y la cucharada de crema de cacahuete.' : step);
+  const note = recipe[5].replace('plátano repartido con el preentreno','cantidad de plátano según el preentreno');
+  return [recipe[0],recipe[1],recipe[2],ingredients,steps,note,recipe[6]];
+}
+
 // La misma ficha se consulta desde Hoy, Agenda y el menú, sin duplicar datos.
 function recipeDetails(recipe, className = 'meal-ingredients', summary = 'Ingredientes y preparación') {
   const [, , minutes, , steps, note, source] = recipe;

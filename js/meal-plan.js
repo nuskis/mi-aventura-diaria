@@ -58,7 +58,7 @@ function mealPlanProgress(date, moment) {
     item?.status === 'done' || item?.status === 'skipped' || item?.actualSteps?.length ||
     prep?.done || prep?.continuation || prepItem?.run || prepItem?.status === 'done' ||
     prepItem?.actualSteps?.length);
-  return {locked, skipped:item?.status === 'skipped', title:item?.mealRecipe || prep?.name?.match(/^Preparar(?: para llevar)? · (.+)$/)?.[1], item, task};
+  return {locked, skipped:item?.status === 'skipped', title:item?.mealRecipe || prep?.name?.match(/^Preparar(?: para llevar)? · (.+)$/)?.[1], bananaUnits:prepItem?.mealBananaUnits ?? item?.mealBananaUnits, item, task};
 }
 
 // El desayuno completo ya registrado no se reclasifica como preentreno.
@@ -129,7 +129,9 @@ function proposedMealPlan({regenerate = false} = {}) {
         const index = catalog.findIndex(recipe => recipe[0] === progress.title);
         const historical = index < 0 && ['before','after','breakfast'].includes(moment)
           ? ['breakfast','after','before'].flatMap(key => recipesByMoment[key]).find(recipe => recipe[0] === progress.title) : undefined;
-        const selected = index >= 0 ? {recipe:catalog[index],index} : historical ? {recipe:historical,index:-1} : null;
+        const recipe = index >= 0 ? catalog[index] : historical;
+        const selected = recipe ? {recipe:breakfastWithBanana(recipe,progress.bananaUnits),index:index >= 0 ? index : -1,
+          ...(referenceBananaBreakfast(recipe) && [0.5,1].includes(progress.bananaUnits) ? {bananaUnits:progress.bananaUnits} : {})} : null;
         mealsForDay.set(moment,selected);
         const ordinaryTitle = ['before','after'].includes(moment) && recipesByMoment.breakfast.some(r => r[0] === progress.title);
         return {moment,options:selected?[selected]:[],selected,locked:true,
@@ -141,7 +143,6 @@ function proposedMealPlan({regenerate = false} = {}) {
       });
       if (chosen === 'none') return { moment, options, selected: null };
       const manual = options.find(({ index }) => index === chosen);
-      const pairedAfter = moment === 'after' && mealsForDay.get('before')?.index === 0;
       const score = ({ recipe, index }) => {
         let value = 5 * mealPlanRandom(seed, date + ':' + moment + ':' + index);
         value -= 3 * (recipeCounts.get(recipe[0]) || 0);
@@ -159,10 +160,18 @@ function proposedMealPlan({regenerate = false} = {}) {
       const automatic = reference.length ? reference : ordinary;
       const stableTitle = s.mealPlanAutomatic?.[date]?.[moment] ?? progress.title;
       const stable = regenerate ? undefined : options.find(({recipe}) => recipe[0] === stableTitle);
-      const selected = manual ?? (pairedAfter ? options.find(({ index }) => index === 0) : undefined) ?? stable ??
+      let selected = manual ?? stable ??
         automatic
           .map((option) => ({ option, score: score(option) }))
           .sort((a, b) => b.score - a.score)[0]?.option;
+      if (selected && ['after','breakfast'].includes(moment) && referenceBananaBreakfast(selected.recipe)) {
+        // Si el preentreno se omite o no lleva plátano, el desayuno conserva la unidad completa.
+        // Si ya se tomó el preentreno y se cancela el gimnasio, solo se adapta el desayuno pendiente.
+        const before = mealPlanProgress(date,'before');
+        const prior = mealsForDay.get('before');
+        const units = !before.skipped && recipeBananaUnits(prior?.recipe) === 0.5 ? 0.5 : 1;
+        selected = {...selected,recipe:breakfastWithBanana(selected.recipe,units),bananaUnits:units};
+      }
       if (selected) {
         const [name, , , ingredients] = selected.recipe;
         recipeCounts.set(name, (recipeCounts.get(name) || 0) + 1);
