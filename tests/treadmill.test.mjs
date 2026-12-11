@@ -88,3 +88,27 @@ assert.equal(vm.runInContext('treadmillIntegratedMinutes(session,day())',context
 context.session.treadmillHistory={'2026-12-06':42};context.session.done=true;
 assert.equal(vm.runInContext("treadmillIntegratedMinutes(session,'2026-12-06')",context),42);
 });
+
+// La agenda también muestra reservas futuras que aún no tienen sesión asociada.
+test('La agenda de caminadora no falla si no existe una sesión activa',()=>{
+  const isolated=vm.createContext({s:{context:'Valladolid',tasks:[]},day:()=> '2026-12-07'});
+  vm.runInContext(source.slice(source.indexOf('function treadmillGoal(')),isolated);
+  const control=(slot,setup,date='2026-12-07')=>isolated.treadmillAgendaControl(slot,setup,date);
+  const reservation={setup:537,start:540,remove:605,minutes:60};
+  assert.equal(control(reservation,false),'');
+  assert.match(control(reservation,true),/treadmill-setup/);
+  assert.equal(control(undefined,false),'');
+  assert.equal(control(undefined,true),'');
+  isolated.s.tasks=[{id:'active',treadmillSession:true,treadmillPhase:'walking'}];
+  assert.match(control({sessionId:'active'},false),/treadmill-stop/);
+  assert.equal(control({sessionId:'other'},false),'');
+  assert.equal(control(reservation,false),'');
+  assert.equal(control(reservation,true),'');
+  isolated.s.tasks[0].treadmillPhase='remove';
+  assert.match(control({sessionId:'active'},false),/treadmill-remove/);
+  isolated.s.tasks[0].done=true;
+  assert.equal(control(reservation,false),'');
+  assert.equal(control(reservation,true,'2026-12-08'),'');
+  isolated.s.context='Mataró';
+  assert.equal(control(reservation,true),'');
+});

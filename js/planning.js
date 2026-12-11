@@ -2030,10 +2030,11 @@ function treadmillActiveReservation(plan,date,now,session) {
   return remove===null?[]:[{remove,sessionId:session.id,minutes:forecast.minutes}];
 }
 function treadmillAgendaControl(slot, setup, date) {
-  if(date!==day() || s.context!=='Valladolid') return '';
+  if(!slot || date!==day() || s.context!=='Valladolid') return '';
   const session=treadmillOpen();
   if(setup && !session) return '<button data-action="treadmill-setup" data-mins="'+slot.minutes+'" data-setup="'+slot.setup+'">Colocar ahora</button>';
-  if(!setup && session?.id===slot.sessionId) {
+  // Una reserva futura todavía no tiene una sesión asociada.
+  if(!setup && session && session.id===slot.sessionId) {
     if(session.treadmillPhase==='remove') return '<button data-action="treadmill-remove">Ya está retirada</button>';
     if(session.treadmillPhase==='walking') return '<button data-action="treadmill-stop">Terminar caminata</button>';
   }
