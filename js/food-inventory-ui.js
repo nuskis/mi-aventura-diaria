@@ -43,6 +43,7 @@ function openInventoryProduct(date,id) {
     '<input type="hidden" name="home" value="'+esc(home)+'"><input type="hidden" name="product" value="'+esc(id)+'">'+
     '<label>Seguimiento<select name="tracking">'+foodOptions(foodTrackingLabels,entry.tracking)+'</select></label>'+
     '<label>Disponibilidad<select name="availability">'+foodOptions(foodAvailabilityLabels,entry.availability)+'</select></label>'+
+    '<label><input type="checkbox" name="quantityConfirmed"'+(entry.quantityConfirmed?' checked':'')+'> He registrado toda la cantidad que tengo de este alimento</label>'+
     '<small>Las cantidades registradas se conservan al cambiar el seguimiento.</small>'+
     '<div class="actions"><button type="button" data-action="food-editor-close">Cancelar</button>'+
     '<button type="button" data-action="food-product-remove" data-home="'+esc(home)+'" data-product="'+esc(id)+'">Quitar alimento</button>'+
