@@ -250,6 +250,7 @@ const legacyOpportunityCatalog = [
     1,
   ],
   ['ventilar-las-habitaciones', 'Ventilar las habitaciones', 'Casa', 5, 'habitual', 1],
+  ['hacer-la-cama-colaboracion', 'Hacer la cama si está libre', 'Casa', 3, 'optional', 0],
   ['fregar-los-platos', 'Fregar los platos', 'Casa', 10, 'habitual', 1],
   ['sacar-la-basura', 'Sacar la basura', 'Casa', 10, 'habitual', 1],
   ['limpiar-el-arenero', 'Limpiar el arenero', 'Casa', 10, 'habitual', 1],

@@ -4,6 +4,7 @@ function activityTime(x) {
   if (x[0] === 'sacar-la-basura' && !s.activityPrefs?.[x[0]]?.time) return 'evening';
   let custom = s.activityPrefs?.[x[0]]?.time;
   if (['any', 'morning', 'day', 'evening'].includes(custom)) return custom;
+  if (x[0] === 'hacer-la-cama-colaboracion') return 'day';
   if (/desmaquillar|nocturna|reducir-el-uso-del-movil-antes-de-dormir/.test(x[0])) return 'evening';
   if (
     /serum|limpiar-el-rostro|crema-hidratante|rutina-facial-de-manana|proteccion-solar|maquillarme-ligeramente|ponerme-perfume/.test(
@@ -103,6 +104,8 @@ function selectOptionalChoices(d, cat, mins, n, ignoreTime, planningSlot) {
     catalog.filter(
       (x) =>
         !cycleBound(x) &&
+        (x[0] !== 'hacer-la-cama-colaboracion' ||
+          (typeof isCollaborativeDwelling === 'function' && isCollaborativeDwelling(l.context))) &&
         (ignoreTime||x[2]!=='Casa'||homeUntil===undefined||n+x[3]<=homeUntil) &&
         (!pole || (poleTaskBounds({optionalKey:x[0]},d,pole).earliest || 0) <= n) &&
         domesticFirstProposalReady(x, d, catalog) &&
@@ -120,7 +123,7 @@ function selectOptionalChoices(d, cat, mins, n, ignoreTime, planningSlot) {
         !s.optionalDisabled?.includes(x[0]) &&
         (x[4] !== 'conditional' || laundryReady(x, d, n)) &&
         !(x[0]==='planchar-ropa-pendiente' && !s.laundryIroning?.[l.context]) &&
-        !(l.context !== 'Valladolid' && x[2] === 'Casa' && x[4] !== 'habitual') &&
+        !(l.context !== 'Valladolid' && x[2] === 'Casa' && x[4] !== 'habitual' && x[0] !== 'hacer-la-cama-colaboracion') &&
         !(l.context === 'De viaje' && x[2] === 'Casa') &&
         (!['Baja', 'Agotada'].includes(l.energy) || x[3] <= 15) &&
         !s.tasks.some((t) => ((t.date || day()) === d || (!t.done && (t.continuation || t.carryContinuation))) && equivalentActivity(x, t)) &&

@@ -71,6 +71,15 @@ with sync_playwright() as playwright:
         byId('fixed')?.at === 660 && byId('fixed')?.start === 660 &&
         s.tasks.find(t=>t.id==='priority')?.priority === true;
     }""")
+    assert page.evaluate("""() => {
+      const d = day();
+      const morning = baseRoutineSteps('morning', d).map(x => x[0]);
+      const templates = routineTemplates(d, dayPreferences(d));
+      return !morning.includes('Hacer la cama') &&
+        morning.includes('Abrir ventanas para ventilar estancias libres') &&
+        morning.includes('Cerrar ventanas abiertas') &&
+        templates.some(t => t[0] === 'kitchen' && t[1].includes('lavavajillas'));
+    }""")
     assert not errors, errors
     print('Ritual visible, sugerencia sin confirmar, confirmación y conservación de jornada en curso')
     browser.close()

@@ -59,3 +59,7 @@ function getDwellingProfile(context) {
 function dwellingProfileForDate(date) {
   return getDwellingProfile(dayPreferences(date).context);
 }
+
+function isCollaborativeDwelling(context) {
+  return getDwellingProfile(context)?.householdMode === 'collaboration';
+}

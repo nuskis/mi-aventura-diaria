@@ -233,3 +233,9 @@ Se retiran seis propuestas redundantes: reservar aficiones, reservar descanso, r
 
 ### Base de viviendas (0.17.128)
 La resolución de perfiles utiliza la ubicación de la fecha, no la ubicación global. Valladolid y Mataró disponen de perfiles separados; viaje, otro y valores desconocidos no implican recursos disponibles. El perfil inicial es de solo lectura y no escribe preferencias ni introduce una migración. No activa todavía nuevos filtros de misiones, horarios, lavandería, caminadora, ocio o alimentación. Su integración funcional se hará por bloques con pruebas de regresión; las decisiones aprobadas constan en requisitos.
+
+
+### Rutina matinal de colaboración (0.17.129)
+- En la vivienda de colaboración, la rutina matinal no incluye hacer la cama. Abrir persianas y ventilar únicamente estancias libres, cerrar las ventanas abiertas dentro de la misma rutina. No registrar ocupación ni crear una tarea por cada estancia.
+- Hacer la cama si está libre es una propuesta de colaboración de 3 minutos sin frecuencia obligatoria, por defecto en horario diurno, únicamente en esa vivienda. Omitir usa el flujo existente; las propuestas automáticas intactas no se recuperan como deuda de días anteriores.
+- Una recogida de cocina incluye el lavavajillas cuando sea necesario, usando el bloque diario de 10 minutos y su ventana flexible. Aún no se vincula a la finalización de cada comida. No se crea ciclo de lavavajillas ni se cambia Valladolid. Quedan pendientes las restantes tareas de colaboración y lavandería.
