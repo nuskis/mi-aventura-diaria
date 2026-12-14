@@ -165,3 +165,10 @@ function dwellingGymSettings(context, prepared, morning) {
 function dwellingHasTreadmill(context) {
   return getDwellingProfile(context)?.treadmill === true;
 }
+
+ // La alternativa aceptada pertenece al día, no cambia las preferencias de la vivienda.
+function afternoonGymDay(date, plan = s.plans?.[date]) {
+  const preferences = dayPreferences(date);
+  return dwellingDailyGym(preferences.context) &&
+    (plan?.gymAfternoon === true || parseClock(preferences.gymFrom) >= 720);
+}

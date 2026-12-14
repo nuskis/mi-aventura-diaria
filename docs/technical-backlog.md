@@ -556,3 +556,8 @@ Se retiran seis propuestas redundantes: reservar aficiones, reservar descanso, r
 - 0.17.131: CI de sintaxis, navegador y sincronización superada e integrada en main.
 - Configuración inicial de gimnasio por vivienda y decisión diaria en Mataró, cambios de ubicación sin arrastrar valores predeterminados y caminadora con sesiones independientes. CI pendiente.
 - Pendiente alternativa automática de tarde y validación de desayuno sin duplicados, comidas y objetivo laboral; alternativa manual actual conservada. Validar escenarios de cambio de ubicación con sesión pendiente, posibles registros históricos sin ubicación y comportamiento real de navegador.
+
+
+## Alternativa de tarde (0.17.133)
+- 0.17.132: estabilizada la prueba de continuación mediante reloj y jornada controlados; las tres ejecuciones de CI superadas e integración en main.
+- Ensayo aislado de gimnasio de tarde, desayuno y trabajo mediante motor común. Ventana provisional desde las 14:00; protege compromisos, desayuno, ducha y comidas principales. Mantiene decisión del día; la preferencia de gimnasio no se sobrescribe. Pruebas de navegador añadidas. Pendiente CI, nutrición de preentreno vespertino y comprobación con datos reales.

@@ -407,14 +407,16 @@ function routineTemplates(d, l) {
       ['tidy', 'Recogida básica de casa', 'Casa', 10, 1080, 1320]
     );
   else if (!travel) a.push(['tidy', 'Recogida básica de casa', 'Casa', 10, 1080, 1320]);
+  const afternoon = typeof afternoonGymDay === 'function' && afternoonGymDay(d);
+  const autoAfternoon = afternoon && s.plans?.[d]?.gymAfternoon === true;
   if (trainingExpected(d, l))
     a.push([
       'gym',
       'Ir al gimnasio',
       'Salud',
       (l.gymMins || 90) + (l.gymOut ?? 20) + (l.gymBack ?? 20) + (l.gymDress ?? 10),
-      Math.max(0, parseClock(l.gymFrom || '07:00') - (l.gymOut ?? 20) - (l.gymDress ?? 10)),
-      Math.min(1440, parseClock(l.gymTo || '09:00') + (l.gymBack ?? 20)),
+      autoAfternoon ? 840 : Math.max(0, parseClock(l.gymFrom || '07:00') - (l.gymOut ?? 20) - (l.gymDress ?? 10)),
+      autoAfternoon ? 1440 : Math.min(1440, parseClock(l.gymTo || '09:00') + (l.gymBack ?? 20)),
       'Gimnasio',
     ]);
   const pole = typeof poleSchedule === 'function' ? poleSchedule(d) : null;
@@ -446,9 +448,9 @@ function routineTemplates(d, l) {
   if (trainingMealCondition(d, l, a)) {
     let b = a.find((x) => x[0] === 'breakfast');
     b[0] = 'postbreakfast';
-    b[1] = 'Desayuno completo después del gimnasio';
-    b[5] = 1440;
-    a.push(['prebreakfast', 'Desayuno ligero antes del gimnasio', 'Salud', 10, 300, 1440]);
+    b[1] = afternoon ? 'Desayuno' : 'Desayuno completo después del gimnasio';
+    b[5] = afternoon ? 780 : 1440;
+    if (!afternoon) a.push(['prebreakfast', 'Desayuno ligero antes del gimnasio', 'Salud', 10, 300, 1440]);
   }
   if (!trainingMealCondition(d, l, a)) a = a.filter((x) => x[0] !== 'gym');
   let meals = [
@@ -549,7 +551,8 @@ function ensureRoutine(d, l, work) {
     templates = templates.filter(
       (x) =>
         x[0].startsWith('pet') ||
-        (x[0] === 'gym' && l.training === 'Sí') ||
+        (x[0] === 'gym' && (l.training === 'Sí' ||
+          typeof dwellingDailyGym === 'function' && dwellingDailyGym(l.context) && trainingExpected(d,l))) ||
         (pole && x[0] === 'shower') || x[0] === 'polecare' ||
         Math.max(nowMinutes(), x[4]) + (['read','personal'].includes(x[0]) ? Math.min(5,x[3]) : x[3]) <= x[5] ||
         s.plans?.[d]?.items.some(

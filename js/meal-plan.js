@@ -87,6 +87,7 @@ function breakfastMoments(date, training) {
     after.item?.actualSteps?.length || after.task?.continuation;
   if (anchor === 'breakfast' || anchor === 'before' ||
       (anchor === 'after' && (!training || afterConsumed || fallbackBreakfast(date)))) return [anchor];
+  if (training && typeof afternoonGymDay === 'function' && afternoonGymDay(date)) return ['after'];
   return training ? ['before','after'] : ['breakfast'];
 }
 
@@ -178,7 +179,8 @@ function proposedMealPlan({regenerate = false} = {}) {
         for (const [ingredient] of ingredients) recentProductDay.set(shoppingProductKey(ingredient), offset);
       }
       mealsForDay.set(moment, selected);
-      return { moment, options, selected };
+      return { moment, options, selected,
+        ...(moment === 'after' && typeof afternoonGymDay === 'function' && afternoonGymDay(date) ? {label:recipeMoments.breakfast} : {}) };
     });
     return { date, scheduledTraining, mode: saved.mode || 'auto', meals };
   });

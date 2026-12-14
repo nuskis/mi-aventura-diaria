@@ -1198,6 +1198,81 @@ function fitLeisureRoutines(p, d, start) {
   }
 }
 
+function planWorkAroundActivities(p, start, d) {
+  replan(p, start, d);
+  rebuildWork(p, start, d);
+  const missingWork = adjustWorkPauses(p,d,start);
+  if (missingWork > 0) {
+    recoverWorkGaps(p,d,start,missingWork);
+    if (workMinutes(p,d,1440,true) < plannedWorkTarget(p,d)) recoverWorkPriority(p,d,start);
+  }
+  mergeAdjacentFocus(p);
+  validateFocus20(p, d);
+  // La validación puede recortar concentración consecutiva tras haber alcanzado la previsión.
+  // Recuperar una vez en huecos libres, preservando los bloques ya validados y sus pausas.
+  if(d>=day()){
+    const remaining=plannedWorkTarget(p,d)-workMinutes(p,d,1440,true);
+    if(remaining>=5){
+      recoverWorkGaps(p,d,start,remaining,true);
+      validateFocus20(p,d);
+    }
+  }
+}
+
+// Prueba la alternativa en memoria. Si no cabe, la jornada original no se modifica.
+function tryAfternoonGym(plan, start, date) {
+  if (date < day() || typeof afternoonGymDay !== 'function' ||
+    !dwellingDailyGym(dayPreferences(date).context) || afternoonGymDay(date,plan) ||
+    s.plans?.[date] !== plan || (typeof lightTravelDay === 'function' && lightTravelDay(date))) return false;
+  const gym = plan.items.find(item => item.status === 'pending' && !item.run && item.unscheduled &&
+    s.tasks.some(task => task.id === item.taskId && task.routineKey === 'routine:' + date + ':gym'));
+  const task = s.tasks.find(entry => entry.id === gym?.taskId);
+  if (!task || task.gymAlternative || task.manualMinutes || task.continuation ||
+      task.keepDate || gym.deferUntil || gym.actualSteps?.length || gym.actualPauses?.length) return false;
+  const preferences = dayPreferences(date);
+  if (preferences.gymFrom !== '07:00' || preferences.gymTo !== '12:00') return false;
+  if (Math.max(840,start,date === day() ? nowMinutes() : 0) + gym.duration > plan.end) return false;
+  // No sustituir un preentreno que ya se ha preparado o iniciado.
+  const before = typeof mealPlanProgress === 'function' && mealPlanProgress(date,'before');
+  if (before?.locked && !before.skipped && !before.task?.done) return false;
+  const protectedIds = new Set(plan.items.filter(item => {
+    const entry = s.tasks.find(t => t.id === item.taskId);
+    return item.status === 'pending' && !item.unscheduled && !isAutoWork(entry) &&
+      !entry?.autoGap && !['prebreakfast','read','personal','social'].includes(entry?.routineKey?.split(':').at(-1));
+  }).map(item => item.id));
+  const baseline = workMinutes(plan,date,1440,true);
+  const target = plannedWorkTarget(plan,date);
+  const original = s;
+  let accepted = null;
+  try {
+    s = JSON.parse(JSON.stringify(original));
+    const trial = s.plans[date];
+    trial.gymAfternoon = true;
+    const candidate = trial.items.find(item => item.id === gym.id);
+    const candidateTask = s.tasks.find(entry => entry.id === task.id);
+    Object.assign(candidate,{from:840,to:trial.end});
+    Object.assign(candidateTask,{from:840,to:1440});
+    const breakfast = trial.items.find(item => s.tasks.some(entry => entry.id === item.taskId &&
+      entry.routineKey === 'routine:' + date + ':postbreakfast'));
+    if (breakfast?.status === 'pending' && !breakfast.run) {
+      // La receta protegida sigue siendo la misma; únicamente se reserva su hora habitual.
+      breakfast.to = Math.min(breakfast.to ?? 780,780);
+    }
+    planWorkAroundActivities(trial,start,date);
+    const lost = [...protectedIds].some(id => !trial.items.some(item => item.id === id && !item.unscheduled));
+    const essentialLost = trial.items.some(item => item.status === 'pending' && item.unscheduled &&
+      s.tasks.some(entry => entry.id === item.taskId && ['breakfast','postbreakfast','lunch','dinner','shower'].includes(entry.routineKey?.split(':').at(-1))));
+    if (!candidate.unscheduled && candidate.start >= 840 && !lost && !essentialLost &&
+        workMinutes(trial,date,1440,true) >= Math.min(target,baseline)) {
+      accepted = {tasks:s.tasks,plan:trial};
+    }
+  } finally { s = original; }
+  if (!accepted) return false;
+  s.tasks = accepted.tasks;
+  Object.assign(plan,accepted.plan);
+  return true;
+}
+
 function reschedule(p, start, d = planDate(), includeNeighbors = true) {
   const automaticIds = new Set(s.tasks.filter(task => task.autoGap || isAutoWork(task)).map(task => task.id));
   const previous = new Map(p.items.filter((item) => item.status === 'pending' && !item.run &&
@@ -1248,24 +1323,8 @@ function reschedule(p, start, d = planDate(), includeNeighbors = true) {
   syncTextileReturns(p,d);
   syncLaundryStart(p, d);
   restoreBedMakingDuration(p,d);
-  replan(p, start, d);
-  rebuildWork(p, start, d);
-  const missingWork = adjustWorkPauses(p,d,start);
-  if (missingWork > 0) {
-    recoverWorkGaps(p,d,start,missingWork);
-    if (workMinutes(p,d,1440,true) < plannedWorkTarget(p,d)) recoverWorkPriority(p,d,start);
-  }
-  mergeAdjacentFocus(p);
-  validateFocus20(p, d);
-  // La validación puede recortar concentración consecutiva tras haber alcanzado la previsión.
-  // Recuperar una vez en huecos libres, preservando los bloques ya validados y sus pausas.
-  if(d>=day()){
-    const remaining=plannedWorkTarget(p,d)-workMinutes(p,d,1440,true);
-    if(remaining>=5){
-      recoverWorkGaps(p,d,start,remaining,true);
-      validateFocus20(p,d);
-    }
-  }
+  planWorkAroundActivities(p, start, d);
+  tryAfternoonGym(p, start, d);
   p.treadmillSlots = treadmillSlots(p, d, Math.max(start, d === day() ? nowMinutes() : p.start));
   syncTreadmillMissions(p,d);
   fitLeisureRoutines(p,d,start);
@@ -1340,7 +1399,10 @@ function activityDependencies(p, i, d, gymDeferred = false, planningMinute = nul
   let earliest = typeof poleTaskBounds === 'function' ? poleTaskBounds(task, d, pole).earliest || 0 : 0;
   const protectedFallback = ['gym','postbreakfast'].includes(key) && typeof fallbackBreakfast === 'function' && fallbackBreakfast(d);
   const ordinaryBreakfast = key === 'gym' && typeof protectedBreakfast === 'function' && protectedBreakfast(d) === 'breakfast';
-  const rules = ordinaryBreakfast ? [{keys:['breakfast']}] : key === 'gym' && protectedFallback ? [{keys:['postbreakfast']}] :
+  const afternoon = typeof afternoonGymDay === 'function' && afternoonGymDay(d,p);
+  const rules = afternoon && key === 'gym' ? [{keys:['breakfast','postbreakfast']}] :
+    afternoon && key === 'postbreakfast' ? routineDependencyRules.breakfast :
+    ordinaryBreakfast ? [{keys:['breakfast']}] : key === 'gym' && protectedFallback ? [{keys:['postbreakfast']}] :
     (gymDeferred || protectedFallback) && key === 'postbreakfast' ? routineDependencyRules.breakfast
     : gymDeferred && key === 'shower' ? [] : pole && key === 'postbreakfast' ? [{keys:['gym']}] : routineDependencyRules[key] || [];
   for (let rule of rules) {
@@ -1426,7 +1488,8 @@ function basePlanningPriority(i) {
   return k === 'prebreakfast'
     ? 98
     : k === 'postbreakfast'
-      ? (typeof fallbackBreakfast === 'function' && fallbackBreakfast(t.date || day()) ? 99 : 89)
+      ? ((typeof afternoonGymDay === 'function' && afternoonGymDay(t.date || day())) ||
+          (typeof fallbackBreakfast === 'function' && fallbackBreakfast(t.date || day())) ? 99 : 89)
       : k === 'teeth' &&
           (training ||
             s.tasks.some(
@@ -1541,6 +1604,7 @@ function alternativeMainMealSlot(item,task,prep,prepDuration,earliest,limit,occu
 function allocateDay(p, start, d, gymDeferred) {
   const tasksById = indexTasksById(s.tasks);
   const preparationIds = new Set(s.tasks.filter(task=>task.mealPreparationFor).map(task=>task.id));
+  const afternoon = typeof afternoonGymDay === 'function' && afternoonGymDay(d,p);
   const breakfastEaten = !!completedFallbackBreakfast(p, d) ||
     (typeof protectedBreakfast === 'function' && ['breakfast','before'].includes(protectedBreakfast(d)));
   const pole = typeof poleSchedule === 'function' ? poleSchedule(d) : null;
@@ -1607,7 +1671,7 @@ function allocateDay(p, start, d, gymDeferred) {
         : null;
     const key = task?.routineKey?.split(':').at(-1);
     if (key === 'prebreakfast') {
-      i.gymMealDeferred = gymDeferred || breakfastEaten;
+      i.gymMealDeferred = gymDeferred || breakfastEaten || afternoon;
       if (i.gymMealDeferred) {
         i.unscheduled = true;
         continue;
@@ -1621,7 +1685,7 @@ function allocateDay(p, start, d, gymDeferred) {
       delete i.travelPersonalRoutine;
       i.duration=executionSteps(i,d).reduce((sum,step)=>sum+step.mins,0);
     }
-    if (key === 'postbreakfast' && !(typeof mealPlanProgress === 'function' && mealPlanProgress(d,'after').locked)) i.name = (gymDeferred ? 'Desayuno' : task.name) +
+    if (key === 'postbreakfast' && !(typeof mealPlanProgress === 'function' && mealPlanProgress(d,'after').locked)) i.name = (gymDeferred || afternoon ? 'Desayuno' : task.name) +
       (i.mealRecipe ? ' · ' + i.mealRecipe : '');
     const prep = preparationByMeal.get(i.taskId);
     const prepDuration = prep?.status === 'pending' && !prep.run ? prep.duration : 0;
@@ -1659,6 +1723,7 @@ function allocateDay(p, start, d, gymDeferred) {
       limit = Math.min(
         p.end,
         task?.routineKey?.endsWith(':teeth') ? p.end : i.kind === 'window' ? i.to : p.end,
+        afternoon && key === 'postbreakfast' ? 780 : p.end,
         typeof poleTaskBounds === 'function' ? poleTaskBounds(task, d, pole).latest ?? p.end : p.end,
         typeof departureHomeLatest === 'function' ? departureHomeLatest(task,d) ?? p.end : p.end
       );
