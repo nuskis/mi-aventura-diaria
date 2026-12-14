@@ -61,6 +61,18 @@ const dwellingProfiles = Object.freeze({
     treadmill: true,
     pantryMode: 'personal-quantity-shared-availability',
     leisureMode: 'more-unplanned-time',
+    facialRoutine: false,
+    excludedHobbies: Object.freeze([
+      'montar-miniaturas', 'montar-puzzles', 'personalizar-mis-espacios', 'disenar-rincones-verdes',
+    ]),
+    personalLeisure: Object.freeze(['jugar-a-un-videojuego']),
+    portablePlantHobbies: Object.freeze([
+      'aprender-sobre-mis-plantas', 'propagar-plantas', 'trasplantar-plantas',
+    ]),
+    standaloneCare: Object.freeze([
+      'lavarme-el-pelo', 'aplicar-mascarilla-capilar', 'depilarme-cuando-quiera',
+      'maquillarme-ligeramente',
+    ]),
   }),
 });
 
@@ -90,4 +102,32 @@ function collaborationMinutes(context, energy) {
 function dwellingLaundryResource(context, resource) {
   const available = getDwellingProfile(context)?.laundry?.[resource];
   return typeof available === 'boolean' ? available : undefined;
+}
+
+function dwellingAutomaticActivityAllowed(context, activity) {
+  const profile = getDwellingProfile(context);
+  const [key, , category] = activity;
+  if (category === 'Hobbies' && profile?.excludedHobbies?.includes(key)) return false;
+  if (category === 'Salud' && profile?.facialRoutine === false &&
+    /^(limpiar-el-rostro|aplicar-serum|aplicar-crema-hidratante|rutina-facial-de-manana|rutina-facial-de-noche)$|tatuaj|piercing/.test(key)) return false;
+  return true;
+}
+
+function dwellingStandaloneCare(context, key) {
+  return getDwellingProfile(context)?.standaloneCare?.includes(key) === true;
+}
+
+function dwellingPersonalLeisure(context, key) {
+  return getDwellingProfile(context)?.personalLeisure?.includes(key) === true;
+}
+
+function dwellingPlantHobby(context, activity) {
+  return activity[2] === 'Hobbies' &&
+    getDwellingProfile(context)?.portablePlantHobbies?.includes(activity[0]) === true;
+}
+
+function dwellingCareSteps(context, steps) {
+  return getDwellingProfile(context)?.facialRoutine === false
+    ? steps.filter(([name]) => name !== 'Cuidado facial')
+    : steps;
 }

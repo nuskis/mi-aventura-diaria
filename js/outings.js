@@ -92,7 +92,9 @@ function poleShowerSteps(date, steps) {
 function poleTaskBounds(task, date, schedule = poleSchedule(date)) {
   if (!schedule) return {};
   const key = task?.routineKey?.split(':').at(-1);
-  if (key === 'shower' || task?.optionalKey === 'lavarme-el-pelo') return { latest: schedule.leave };
+  if (key === 'shower' || task?.optionalKey === 'lavarme-el-pelo' ||
+    (task?.optionalKey === 'aplicar-mascarilla-capilar' && typeof dwellingStandaloneCare === 'function' &&
+      dwellingStandaloneCare(dayPreferences(date).context, task.optionalKey))) return { latest: schedule.leave };
   if (key === 'polecare' || key === 'night' || poleSkinActivities.test(task?.optionalKey || ''))
     return { earliest: Math.max(1200, schedule.back) };
   return {};

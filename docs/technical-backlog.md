@@ -544,3 +544,9 @@ Se retiran seis propuestas redundantes: reservar aficiones, reservar descanso, r
 ## Colaboración doméstica y lavandería (0.17.130)
 - 0.17.129: CI de JavaScript, navegador y sincronización aislada superada; integrada en main.
 - Catálogo básico por perfil, tope inicial de colaboración, sin escalada por antigüedad; propuesta ocasional de lavadora con reserva de atención y restricciones de equipamiento. Pendiente comprobar duración real del secado interior, ajuste de tope con uso real y política general de ocio. Las tareas manuales y ciclos en curso conservan sus mecanismos. CI de esta entrega pendiente.
+
+
+## Autocuidado y aficiones por vivienda (0.17.131)
+- 0.17.130: corregida dependencia en prueba aislada; CI de sintaxis, regresión, navegador y sincronización superada e integrada en main.
+- Perfiles de actividades automáticas y ocio personal, exclusión de cuidado facial específico de ducha y polecare, selección de autocuidado disponible con límites de pole dance, aficiones sin mantenimiento de otra vivienda. Pruebas de perfiles, propuestas y rutinas. CI pendiente.
+- Pendientes: gimnasio y caminadora, tiempo libre general, alimentación y recogida de cocina ligada a uso; ajustar las frecuencias y duraciones a uso real sin nuevos cuestionarios.
