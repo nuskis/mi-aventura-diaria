@@ -590,3 +590,8 @@ Dependencias: el catálogo y las unidades preceden a las necesidades y movimient
 
 ### Bloque A · navegación (0.17.135)
 - Rama independiente desde main 0.17.133 con documentación funcional consolidada; no integra el prototipo 0.17.134. Nuevo acceso Comidas, subpantallas Alimentación y Compra, enlaces cruzados y mantenimiento del estado existente. Prueba móvil actualizada para ambas vistas y envío de ingredientes. Sin migración, sin cambiar lógica de menú, compra ni sincronización. CI pendiente. Bloque B revisará catálogo y despensa antes de implementar cantidades y movimientos.
+
+
+### Bloque B · primera entrega de catálogo y despensa (0.17.136)
+- 0.17.135 CI de JavaScript y sincronización superada, integrada en main.
+- Catálogo común de ingredientes, alta múltiple en la vivienda actual, seguimiento editable, disponibilidad y cantidades por registro con conservación y caducidad opcional. Módulos separados de catálogo, datos e interfaz; validación del campo opcional en estado persistido. Pruebas unitarias de identidad, aislamiento, cantidades, fechas y edición. No se alteran recetas ni compras antiguas. CI pendiente; siguiente: necesidades estructuradas y por vivienda, reposición y revisión de desconocidos. La certeza y completitud de las cantidades se deberá distinguir antes de cualquier descuento automático.

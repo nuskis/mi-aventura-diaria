@@ -96,3 +96,7 @@ Si Chromium procede del sistema, indica su ruta en
 
 En **Editar misión**, la duración se introduce en formato horas:minutos
 (`04:00` para cuatro horas). La duración persistida se mantiene en minutos.
+
+
+### Alimentación y despensa
+- food.js compone Alimentación; food-catalog.js utiliza el catálogo de Compra y nombres de ingredientes existentes, sin cambiar los índices de recetas. food-inventory.js gestiona registros físicos por vivienda; food-inventory-ui.js contiene su presentación y editores. foodInventory es un campo opcional del estado sincronizado, sin nuevas tablas ni migración. Cada producto mantiene seguimiento, disponibilidad y registros de cantidades independientes por conservación/estado/caducidad. Las necesidades y compras no son existencias; se integrarán en entregas posteriores.

@@ -283,3 +283,8 @@ Invariantes de aceptación:
 
 ### Navegación de Alimentación y Compra (0.17.135)
 - Acceso común «Comidas» con subpantallas independientes «Alimentación» y «Compra». Entrada predeterminada Alimentación; los enlaces directos de compra desde Hoy, ejecución y Alimentación mantienen su destino. Se conserva la barra de seis accesos. Menú, recetario y recetas semanales pasan a Alimentación; lista, catálogo y planificación de salida permanecen en Compra. Sin cambios de datos ni de lógica nutricional o de compra. El prototipo 0.17.134 no se incluye: será revisado en el bloque B. CI pendiente.
+
+
+### Catálogo y existencias físicas (0.17.136)
+- Base de catálogo genérico que reúne productos alimentarios de Compra y recetas por nombre normalizado, sin fusionar categorías nutricionalmente distintas ni incorporar productos de hogar. Propuesta inicial de seguimiento y conservación editable; no se infiere que un producto compartido tenga cantidad suficiente. La despensa se abre en Alimentación para la ubicación de hoy; alta múltiple desde catálogo o nombre libre, disponibilidad sin cantidad y corrección manual de seguimiento. Cantidades por registro independiente con unidad, estado, ubicación de conservación y caducidad opcional; edición no duplica el registro, cantidades distintas se conservan. No se inventan caducidades. Estado opcional y validado, sin migrar ni convertir lista antigua en existencias.
+- La disponibilidad declarada no constituye un inventario exacto; las cantidades registradas pueden ser parciales. Se conservan al cambiar seguimiento, no se usan aún para cubrir necesidades ni se actualizan por compra o consumo. Pendiente completar cálculo estructurado, comprobaciones de suficiencia, formatos de compra y movimientos. CI pendiente.
