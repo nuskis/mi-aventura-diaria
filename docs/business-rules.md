@@ -229,3 +229,7 @@ Se retiran seis propuestas redundantes: reservar aficiones, reservar descanso, r
 
 - En los dos porridge de referencia, reservar media unidad para el desayuno si el preentreno del mismo día incluye media unidad y no está omitido; de lo contrario, una unidad. Si se cancela el entrenamiento después del preentreno registrado, el desayuno de descanso pendiente utiliza la media unidad restante. No modificar otros tentempiés ni forzar una receta posterior distinta para cumplir esta regla. No equivale todavía a validar nutricionalmente el menú.
 - Mantener la cantidad planificada en la entrada de comida y su preparación, e incluirla en la firma de menú para actualizar agenda, pasos y necesidades de compra conjuntamente. Proteger comida o preparación iniciada/realizada. Si una toma ya protegida impide el reparto, no compensar ni reescribir cantidades. Registros antiguos sin cantidad guardada conservan la ficha original; no se deduce el consumo real ni se cambia el histórico.
+
+
+### Base de viviendas (0.17.128)
+La resolución de perfiles utiliza la ubicación de la fecha, no la ubicación global. Valladolid y Mataró disponen de perfiles separados; viaje, otro y valores desconocidos no implican recursos disponibles. El perfil inicial es de solo lectura y no escribe preferencias ni introduce una migración. No activa todavía nuevos filtros de misiones, horarios, lavandería, caminadora, ocio o alimentación. Su integración funcional se hará por bloques con pruebas de regresión; las decisiones aprobadas constan en requisitos.
