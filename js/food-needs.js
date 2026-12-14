@@ -95,12 +95,11 @@ function formatFoodShortages(shortages){
       (state?' · '+foodStates[state]:'');
   }).join(' + ');
 }
-function foodNeedsPanel(date){
-  const needs=calculateFoodNeeds(proposedMealPlan());
+function foodNeedsPanel(date,needs=calculateFoodNeeds(proposedMealPlan())){
   const home=foodHome(date);
   const sections=[...new Set(needs.map(entry=>entry.home))].sort((a,b)=>Number(b===home)-Number(a===home));
   return '<details class="fold"><summary>Necesidades del menú</summary>'+
-    '<p class="muted">Cálculo automático según existencias y comidas pendientes. Todavía no añade ni marca productos en la lista.</p>'+
+    '<p class="muted">Los faltantes confirmados de esta vivienda aparecen automáticamente en la lista. Revisa las existencias desconocidas antes de comprar.</p>'+
     (sections.map(location=>{
       const entries=needs.filter(entry=>entry.home===location);
       return '<h3>'+esc(location||'Ubicación sin confirmar')+'</h3>'+

@@ -31,17 +31,24 @@ const shoppingCatalog = {
 };
 
 function shoppingProductKey(name) {
-  return name.trim().toLocaleLowerCase('es').normalize('NFD').replace(/\p{M}/gu, '');
+  return name.trim().toLocaleLowerCase('es').normalize('NFD').replace(/\p{M}/gu, '').replace(/\s+/g,' ');
 }
 
 function addShoppingProduct(name) {
   name = name.trim();
   if (!name || name.length > 120) return false;
   const products = s.shoppingList ??= [];
-  const matches = products.filter((item) => shoppingProductKey(item.name) === shoppingProductKey(name));
-  if (matches.some((item) => !item.checked)) return false;
-  if (matches.length) matches[0].checked = false;
-  else products.push({ id: uid(), name, checked: false });
+  const home=typeof shoppingHome==='function'?shoppingHome(day()):null;
+  const matches=products.filter(item=>(item.home||null)===home&&shoppingProductKey(item.name)===shoppingProductKey(name));
+  if(matches.some(item=>!item.checked))return false;
+  if(matches.length){
+    const item=matches[0];
+    if(item.origin==='automatic'){
+      // Una adición manual no desmarca un producto que ya está en el carrito.
+      item.origin='manual';return true;
+    }
+    item.checked=false;
+  }else products.push({id:uid(),name,checked:false,...(home?{home}:{}),origin:'manual'});
   return true;
 }
 
@@ -74,7 +81,8 @@ function filterShoppingCatalog(input) {
 }
 
 function shoppingSuggestion(date) {
-  if (dayPreferences(date).context !== 'Valladolid' || !s.shoppingList?.some((item) => !item.checked)) return '';
+  const products=typeof shoppingProductsAt==='function'?shoppingProductsAt(date):s.shoppingList||[];
+  if (dayPreferences(date).context !== 'Valladolid' || !products.some(item=>!item.checked)) return '';
   const weekday = new Date(date + 'T12:00:00').getDay();
   if (!weekday || s.tasks.some((task) => task.shoppingStore && task.date === date)) return '';
   const monday = datePlus(date, 1 - weekday);
@@ -98,29 +106,38 @@ function shoppingSuggestionLink(date) {
 function shoppingProductTile(item) {
   const id = esc(item.id);
   const name = esc(item.name);
-  return '<li class="shopping-tile"><label><input type="checkbox" data-action="shopping-check" data-id="' +
-    id + '"' + (item.checked ? ' checked' : '') + '><span>' + name +
-    '</span></label><button data-action="shopping-remove" data-id="' + id + '" aria-label="Quitar ' +
-    name + '">×</button></li>';
+  const automatic=item.origin==='automatic';
+  const action=automatic?'shopping-auto-check':'shopping-check';
+  const product=automatic?' data-product="'+esc(foodProductId(item.name))+'" data-home="'+esc(item.home)+'"':'';
+  return '<li class="shopping-tile"><label><input type="checkbox" data-action="'+action+'" data-id="'+id+'"'+product+
+    (item.checked?' checked':'')+'><span>'+name+'</span></label>'+
+    (item.needText?'<small>'+esc(item.needText)+'</small>':'')+
+    (item.automaticNeed&&!automatic?'<small>También necesario para el menú o reposición</small>':'')+
+    (automatic?'':'<button data-action="shopping-remove" data-id="'+id+'" aria-label="Quitar '+name+'">×</button>')+'</li>';
 }
 
 function shoppingPanel(date) {
   const suggested = shoppingSuggestion(date);
-  const products = s.shoppingList || [];
+  const dynamic=typeof dynamicShoppingRows==='function';
+  const needs=dynamic?calculateFoodNeeds(proposedMealPlan()):[];
+  const products=dynamic?dynamicShoppingRows(date,needs):s.shoppingList||[];
+  const home=dynamic?shoppingHome(date):null;
   const pending = products.filter((item) => !item.checked);
   const bought = products.filter((item) => item.checked);
   const tiles = (items) => '<ul class="shopping-grid">' + items.map(shoppingProductTile).join('') + '</ul>';
   return '<section class="panel shopping-page"><header class="shopping-heading"><h2>Lista de la compra</h2>' +
     '<button data-action="shopping-open">Hacer la compra hoy</button></header>' +
+    (home?'<p class="muted">'+esc(home)+'</p>':'')+
     (suggested ? '<p class="muted">Compra sugerida en ' + esc(shoppingStores[suggested].name) + '.</p>' : '') +
     (pending.length ? tiles(pending) : '<p class="muted">No hay productos pendientes.</p>') +
     (bought.length ? fold('Comprados', tiles(bought)) : '') +
-    (typeof foodNeedsPanel === 'function' ? foodNeedsPanel(date) : '') +
+    (dynamic?legacyShoppingPanel(date):'')+
+    (typeof foodNeedsPanel === 'function' ? foodNeedsPanel(date,needs) : '') +
     '<form class="shopping-add" data-form="shopping-product"><label>Producto' +
     '<input name="name" type="search" data-shopping-search maxlength="120" autocomplete="off" required></label>' +
     '<button class="primary">Añadir producto</button></form>' +
     '<details class="fold" data-shopping-catalog><summary>Catálogo de productos</summary><div class="fold-body">' +
-    renderShoppingCatalog(products) +
+    renderShoppingCatalog(products.filter(item=>!item.virtual)) +
     '<p class="muted" data-shopping-empty hidden>Sin resultados. Puedes añadir el producto que has escrito.</p></div></details>' +
     '<p class="muted">Consulta las recetas y las necesidades del menú en <button type="button" data-tab="Alimentación">Alimentación</button>.</p></section>';
 }

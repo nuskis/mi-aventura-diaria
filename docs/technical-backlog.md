@@ -599,3 +599,7 @@ Dependencias: el catálogo y las unidades preceden a las necesidades y movimient
 
 ### Bloque C · cálculo de necesidades (0.17.137)
 - Dependiente de 0.17.136, en rama separada. Motor de necesidades por fecha y vivienda, asignación de cantidades virtual sin mutar existencias, tratamiento conservador de incertidumbre, caducidad y congelador. Vista desplegable en Compra, sin alterar lista previa. Confirmación opcional de completitud de cantidades en editor de alimento. Pruebas unitarias de cálculo, no duplicación y separación de viviendas. Pendiente CI e integración de lista dinámica, revisión y formatos.
+
+
+### Bloque C · lista dinámica (0.17.138)
+- Derivación de necesidades confirmadas en la lista de la vivienda actual, convivencia con añadidos manuales y selección persistida de automáticos. Asignación explícita de productos antiguos sin vivienda; conservan estado. Pruebas unitarias de cálculo puro, cambios de menú, duplicados, marcas y separación. La incorporación manual desde menú y recetario continúa como acción explícita; faltan revisión rápida, formatos habituales, confirmación de compra y consumo. CI pendiente.
