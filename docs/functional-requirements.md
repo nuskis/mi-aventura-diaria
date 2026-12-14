@@ -130,3 +130,28 @@ La preferencia habitual es de tres días; el selector existente de duración pue
 - Días complicados: incluir recetas rápidas, alimentos listos para consumir, conservas, congelados y platos preparados compatibles; usar información de etiquetas cuando exista. Tener en cuenta energía, carga y tiempo de cocina.
 
 Secuencia de entrega: modelo de cantidades; coherencia del plátano entre tomas; cálculo y equivalencias; raciones y fichas; redistribución diaria; ampliación de recetas; integración y regresiones. No incorporar datos privados ni documentos nutricionales originales al repositorio público.
+
+
+## Segunda vivienda · requisitos consolidados (14 de diciembre de 2026)
+
+- Mataró es una segunda vivienda con colaboración doméstica reducida; no se trata como viaje permanente. Mantener el ritual actual, aplicar preferencias según ubicación de la fecha, conservar las decisiones manuales y el histórico. Valladolid mantiene sus reglas actuales. Viaje y otros contextos no heredan recursos de una vivienda sin confirmación.
+- Rutinas básicas en Mataró: ventilar únicamente estancias libres durante la mañana y cerrar las ventanas abiertas; no crear pendientes por estancias no ventiladas. Recoger pertenencias y dejar limpia la cocina después de usarla. Hacer la cama sale de la rutina matinal y pasa a colaboración ocasional.
+- Colaboración ocasional: hacer la cama, limpieza de cocina y platos, colada, basura, baño, barrer/aspirar/fregar, polvo, cambio de sábanas y toallas, compra y recogida. Aprovechar huecos sin periodicidad estricta ni acumulación durante ausencias. Usar Omitir existente si no procede; no añadir estados de realización por terceros. No imponer tareas fuera de esta lista. Proteger descanso, necesidades y ocio.
+- Lavandería: lavadora y tendedero interior, sin secadora, tendedero exterior ni planchado automático. Proponer lavado ocasional cuando haya hueco, sin revisión independiente del cesto ni frecuencia obligatoria. Tras iniciarlo, reutilizar ciclo hasta guardar; aplazar si sigue húmeda. Conservar ubicación, progreso y dependencias.
+- Ocio: mantener todas las aficiones habituales salvo puzles, miniaturas y decoración en propuestas automáticas de Mataró. Incluir videojuegos y cuidado de plantas como afición, sin imponer responsabilidades de plantas de Valladolid. Historial común. Mantener aficiones individuales y más tiempo sin planificar. Ante un plan improvisado, reajustar necesidades y compromisos y liberar propuestas opcionales intactas que ya no quepan, sin crear deuda mañana ni descartar progreso o decisiones manuales.
+- Autocuidado disponible: ducha e hidratación, pelo, depilación, uñas, higiene dental y maquillaje. No proponer automáticamente rutina facial ni cuidado específico de tatuajes/piercings. Mantener restricciones de productos por pole dance.
+- Cocina: placa, horno, microondas, freidora de aire, tostadora, cafetera, báscula, ollas/sartenes, nevera, congelador y lavavajillas; no batidora ni robot. Adaptar métodos o buscar recetas compatibles. Cargar/descargar lavavajillas dentro de recogida de cocina cuando proceda, sin ciclo independiente. Valladolid mantiene lavado a mano.
+- Alimentación: ración individual por defecto; comensales modificables desde receta, sin preguntar en ritual. Recalcular ingredientes, compra y preparación cuando corresponda; conservar referencia nutricional individual. Despensa por vivienda: cantidades para alimentos personales, disponibilidad para compartidos, sin afirmar suficiencia exacta. Mantener decisiones de alimentación anteriores.
+- Powerlifting en Mataró: decisión diaria en ritual, días variables, 120 minutos de entrenamiento, 20 de ida y 20 de vuelta; conservar preparación y ducha habituales. Priorizar mañana, buscar tarde si no cabe, permitir cambio manual. No cambiar las preferencias de Valladolid. No duplicar entrenamientos, conservar comidas registradas y compatibilidad con pole dance.
+- Trabajo y caminadora: mismas reglas, objetivos y recursos en las dos viviendas, con historial común. No sumar sesiones de una vivienda a otra ni cambiar de ubicación una sesión activa.
+
+### Entregas y aceptación
+1. Base común de perfiles por vivienda y recursos, sin migración ni cambios de planificación en esta entrega.
+2. Rutinas y colaboración doméstica, ventilación, cocina y ciclo de lavandería.
+3. Autocuidado y aficiones disponibles.
+4. Powerlifting por vivienda, caminadora y compatibilidad con pole dance.
+5. Protección de tiempo libre, liberación de propuestas opcionales y reajustes.
+6. Alimentación, equipamiento, despensa y compra; integrar con los bloques nutricionales pendientes.
+7. Regresiones de ambas viviendas, cambio de fecha/ubicación, progreso y decisiones manuales, navegador y publicación.
+
+Los perfiles iniciales son reglas de configuración, no inventarios de existencias reales ni datos de actividad. No se declaran entregadas las reglas por estar documentadas.

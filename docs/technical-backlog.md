@@ -526,3 +526,10 @@ Se retiran seis propuestas redundantes: reservar aficiones, reservar descanso, r
 ## Alimentación: reparto de plátano (0.17.127)
 
 - Adaptar únicamente los dos desayunos de referencia a la media unidad del preentreno seleccionado o registrado, salvo omisión. Mantener el título e índice, clonar la ficha con cantidad y paso coherentes, usarla en necesidades de compra. Persistir la cantidad planificada en agenda y preparación para conservarla al comenzar o completar. La firma incluye el cambio de cantidad; no fuerza la sustitución del desayuno manual o estable. Sin migración, sin modificar recetas base ni historial; registros anteriores sin cantidad explícita conservan la ficha anterior. No ajustar otras tomas ni declarar equivalencia nutricional. Pruebas sobre cambios, cancelación, omisión, preparación y sincronización; validar CI.
+
+
+## Perfiles de vivienda (0.17.128)
+- Se consolida la auditoría funcional de segunda vivienda y se incorpora el módulo `js/dwelling-profiles.js`, con resolución por fecha y pruebas aisladas de separación, recursos y ausencia de mutaciones.
+- No se cambia el motor de planificación ni el formato persistido. La configuración de Valladolid permanece vigente; los valores no definidos no se rellenan con supuestos.
+- Detectados filtros específicos de Valladolid en actividades, lavandería y caminadora. Sustituirlos progresivamente por las políticas de perfil, sin activar todos de golpe. Pendientes: integración efectiva por bloques, validación de conservación de avances, cambios de ubicación y navegador. 
+- Validación integral de esta entrega pendiente de CI; no constituye una publicación hasta integrar y comprobar GitHub Pages.
