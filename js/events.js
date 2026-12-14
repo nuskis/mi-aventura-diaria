@@ -26,6 +26,12 @@ document.addEventListener('submit', (e) => {
     addWeeklyRecipeToMenu(f, new FormData(f).get('date'));
     return;
   }
+  if (f.dataset.form === 'food-quick-add') {
+    const home=foodHome(day());
+    if(registerAvailableFoods(home,new FormData(f).getAll('food')))save();
+    reopenInventory();
+    return;
+  }
   if (f.dataset.form === 'meal-plan-shopping') {
     addMealPlanShopping(f);
     return;
@@ -38,6 +44,16 @@ document.addEventListener('submit', (e) => {
     name = (v.name || '').trim(),
     id = uid();
   switch (f.dataset.form) {
+    case 'food-custom-add':
+      if(!registerAvailableFoods(foodHome(day()),[name])){alert('⚠️ El alimento ya está registrado o no es válido.');return;}
+      save();reopenInventory();return;
+    case 'food-product-edit':
+    case 'food-lot-edit': {
+      if(v.home!==foodHome(day())){alert('⚠️ La vivienda ha cambiado. Abre de nuevo la despensa.');return;}
+      const success=f.dataset.form==='food-product-edit'?updateInventoryProduct(v.home,v.product,v.tracking,v.availability):saveInventoryLot(v.home,v.product,v);
+      if(!success){alert('⚠️ Revisa los datos de existencias.');return;}
+      $('food-editor')?.close();save();reopenInventory();return;
+    }
     case 'shopping-product':
       if (!addShoppingProduct(name)) return;
       break;
@@ -665,6 +681,20 @@ document.addEventListener('click', async (e) => {
     case 'meal-plan-generate':
       regenerateMealPlan(b);
       return;
+    case 'food-product-edit':
+      openInventoryProduct(day(),b.dataset.product);return;
+    case 'food-lot-edit':
+      openInventoryLot(day(),b.dataset.product,b.dataset.lot);return;
+    case 'food-editor-close':
+      $('food-editor')?.close();return;
+    case 'food-product-remove':
+    case 'food-lot-remove': {
+      const home=foodHome(day());
+      if(home!==b.dataset.home||!confirm('¿Quitar este registro de la despensa?'))return;
+      const success=a==='food-product-remove'?removeInventoryProduct(home,b.dataset.product):removeInventoryLot(home,b.dataset.product,b.dataset.lot);
+      if(success){$('food-editor')?.close();save();reopenInventory();}
+      return;
+    }
     case 'shopping-open':
       openShoppingEditor(day());
       return;

@@ -24,6 +24,20 @@ function validFinanceVault(vault) {
     bytes(vault.ciphertext) && vault.ciphertext.length >= 16;
 }
 
+function validFoodInventory(inventory) {
+  if(!inventory||typeof inventory!=='object'||Array.isArray(inventory))return false;
+  return Object.entries(inventory).every(([home,entries])=>
+    ['Valladolid','Mataró'].includes(home)&&Array.isArray(entries)&&
+    entries.every(entry=>entry&&typeof entry.id==='string'&&entry.id.length>0&&typeof entry.name==='string'&&
+      ['quantity','basic','shared'].includes(entry.tracking)&&['unknown','available','low','unavailable'].includes(entry.availability)&&
+      Array.isArray(entry.lots)&&entry.lots.every(lot=>lot&&typeof lot.id==='string'&&Number.isFinite(lot.quantity)&&lot.quantity>0&&
+        ['g','ml','unidad','pieza'].includes(lot.unit)&&['pantry','fridge','freezer'].includes(lot.storage)&&
+        ['','dry','raw','cooked','drained','cooked,drained','frozen','cleaned'].includes(lot.state)&&typeof lot.expiry==='string'&&
+        (!lot.expiry||/^\d{4}-\d{2}-\d{2}$/.test(lot.expiry)))&&
+      new Set(entry.lots.map(lot=>lot.id)).size===entry.lots.length)&&
+    new Set(entries.map(entry=>entry.id)).size===entries.length);
+}
+
 function valid(v) {
   v = repairState(v);
   const str = (x) => typeof x === 'string',
@@ -33,6 +47,7 @@ function valid(v) {
     bool = (x) => typeof x === 'boolean';
   return (
     v &&
+    (!Object.hasOwn(v, 'foodInventory') || validFoodInventory(v.foodInventory)) &&
     (!Object.hasOwn(v, 'financeVault') || (!Object.hasOwn(v, 'finance') && validFinanceVault(v.financeVault))) &&
     (!v.plans ||
       (typeof v.plans === 'object' &&
