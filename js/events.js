@@ -704,6 +704,12 @@ document.addEventListener('click', async (e) => {
     case 'shopping-catalog-add':
       if (!addShoppingProduct(b.dataset.name)) return;
       break;
+    case 'shopping-auto-check':
+      if(b.dataset.home!==shoppingHome(day())||!setAutomaticShoppingChecked(day(),b.dataset.product,b.checked)){render();return;}
+      break;
+    case 'shopping-assign-home':
+      if(!assignLegacyShoppingProduct(day(),id)){alert('⚠️ Ya hay un producto con ese nombre en esta vivienda. Revisa ambas entradas.');return;}
+      break;
     case 'shopping-check': {
       const product = s.shoppingList?.find((item) => item.id === id);
       if (!product) return;

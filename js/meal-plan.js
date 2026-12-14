@@ -220,7 +220,8 @@ function mealPlanMarkup(days, excluded) {
           (selected ? recipeDetails(selected.recipe, 'meal-ingredients', 'Ingredientes de ' + selected.recipe[0]) : '');
       }).join('') + '</fieldset>';
   }).join('');
-  const pending = new Set((s.shoppingList || []).filter((item) => !item.checked).map((item) => shoppingProductKey(item.name)));
+  const products=typeof shoppingProductsAt==='function'?shoppingProductsAt(day()):s.shoppingList||[];
+  const pending = new Set(products.filter((item) => !item.checked).map((item) => shoppingProductKey(item.name)));
   const useFirst = mealPlanPriorityProducts();
   const ingredients = mealPlanIngredients(days).map(({ product, amounts }) => {
     const key = shoppingProductKey(product);
