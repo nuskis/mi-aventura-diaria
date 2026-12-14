@@ -144,3 +144,32 @@ with sync_playwright() as playwright:
     }"""), page.evaluate("s.plans[day()].items")
     assert not errors, errors
     print('Desayuno completo protegido al añadir entrenamiento: mismo historial y ninguna toma duplicada')
+
+    # Mataró: si la mañana está ocupada, probar tarde sin desplazar el desayuno.
+    page.evaluate("""() => {
+      s=fresh(); const d=day();
+      s.context='Mataró';
+      s.dayPreferences={[d]:{context:'Mataró',training:'Sí',workToday:false}};
+      s.tasks.push({id:'busyMorning',name:'Compromiso de mañana',cat:'Organización',mins:180,
+        kind:'fixed',date:d,at:540,done:false,priority:false});
+      buildDay(d,360,1320,dayPreferences(d));
+    }""")
+    assert page.evaluate("""() => {
+      const d=day(), p=s.plans[d], find=key=>p.items.find(i=>s.tasks.some(t=>t.id===i.taskId&&
+        t.routineKey==='routine:'+d+':'+key));
+      const gym=find('gym'), breakfast=find('postbreakfast'), shower=find('shower');
+      const before=find('prebreakfast');
+      return p.gymAfternoon===true && gym && !gym.unscheduled && gym.start>=840 && gym.duration===170 &&
+        breakfast && !breakfast.unscheduled && breakfast.end<=780 &&
+        (!before || before.gymMealDeferred) && shower && !shower.unscheduled && shower.start>=gym.end &&
+        p.items.find(i=>i.taskId==='busyMorning').start===540 &&
+        proposedMealPlan()[0].meals.filter(m=>['before','after','breakfast'].includes(m.moment)).length===1;
+    }"""), page.evaluate("s.plans[day()]")
+    page.evaluate("reschedule(s.plans[day()],360,day(),false)")
+    assert page.evaluate("""() => {
+      const d=day(), p=s.plans[d], gym=p.items.find(i=>s.tasks.some(t=>t.id===i.taskId&&t.routineKey==='routine:'+d+':gym'));
+      return p.gymAfternoon===true && gym && !gym.unscheduled && gym.start>=840 &&
+        dayPreferences(d).gymFrom==='07:00' && dayPreferences(d).gymTo==='12:00';
+    }""")
+    assert not errors, errors
+    print('Mataró: alternativa de tarde, desayuno en su ventana, horario habitual intacto')

@@ -192,6 +192,7 @@ document.addEventListener('submit', (e) => {
         priorities: new FormData(f).getAll('priorityArea'),
       };
       (s.dayPreferences ??= {})[d] = l;
+      if (s.plans?.[d]) delete s.plans[d].gymAfternoon;
       if (l.training === 'Sí' && s.routineOmissions)
         s.routineOmissions = s.routineOmissions.filter((x) => x !== 'routine:' + d + ':gym');
       try {
