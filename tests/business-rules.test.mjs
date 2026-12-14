@@ -303,7 +303,8 @@ test('Domestic extras count scheduled and completed chores but not essential car
   const chore=['salon-clean-lights','Lámparas','Casa',10,'periodic',90];
   const litter=['cambiar-la-arena-completamente','Arena','Casa',25,'periodic',3];
   const state={tasks:[{id:'one',optionalKey:chore[0]},{id:'pet',optionalKey:litter[0]}]};
-  const used=loadFunction('js/activities.js','domesticUsedMinutes',{s:state,discretionaryDomestic:discretionary,
+  const counts=loadFunction('js/activities.js','countsDomesticAllowance',{discretionaryDomestic:discretionary});
+  const used=loadFunction('js/activities.js','domesticUsedMinutes',{s:state,countsDomesticAllowance:counts,
     baseActivityCatalog:()=>[chore,litter],pauseMinutes:()=>0});
   const box=vm.createContext({s:state,discretionaryDomestic:discretionary,domesticUsedMinutes:used,domesticDailyAllowance:()=>15});
   vm.runInContext(readFileSync('js/activities.js','utf8'),box);
