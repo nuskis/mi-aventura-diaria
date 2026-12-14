@@ -115,6 +115,7 @@ function shoppingPanel(date) {
     (suggested ? '<p class="muted">Compra sugerida en ' + esc(shoppingStores[suggested].name) + '.</p>' : '') +
     (pending.length ? tiles(pending) : '<p class="muted">No hay productos pendientes.</p>') +
     (bought.length ? fold('Comprados', tiles(bought)) : '') +
+    (typeof foodNeedsPanel === 'function' ? foodNeedsPanel(date) : '') +
     '<form class="shopping-add" data-form="shopping-product"><label>Producto' +
     '<input name="name" type="search" data-shopping-search maxlength="120" autocomplete="off" required></label>' +
     '<button class="primary">Añadir producto</button></form>' +
