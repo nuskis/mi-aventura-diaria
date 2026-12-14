@@ -57,7 +57,7 @@ function renderNavigation(nav, activeTab, group) {
 function render() {
   if (tab === 'Hoy') prepareVisibleMorning();
   if (!conflict && (tab === 'Hoy' || tab === 'Agenda')) refreshVisibleMealSchedule(planDate());
-  if (ready && !conflict && ['Hoy','Agenda','Compra'].includes(tab) && typeof rememberMealPlan === 'function' &&
+  if (ready && !conflict && ['Hoy','Agenda','Alimentación','Compra'].includes(tab) && typeof rememberMealPlan === 'function' &&
       rememberMealPlan(proposedMealPlan())) queueSync();
   let oldTab = $('app').dataset.screen,
     open =
@@ -91,6 +91,7 @@ function render() {
       Mundo: world,
       Personaje: character,
       Ajustes: settings,
+      Alimentación: () => foodPanel(day()),
       Compra: () => shoppingPanel(day()),
       Dinero: () => financeAccessGranted() ? money() : moneyPinScreen(),
     }[tab]();

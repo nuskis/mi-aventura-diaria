@@ -115,14 +115,13 @@ function shoppingPanel(date) {
     (suggested ? '<p class="muted">Compra sugerida en ' + esc(shoppingStores[suggested].name) + '.</p>' : '') +
     (pending.length ? tiles(pending) : '<p class="muted">No hay productos pendientes.</p>') +
     (bought.length ? fold('Comprados', tiles(bought)) : '') +
-    shoppingMealPlan() +
     '<form class="shopping-add" data-form="shopping-product"><label>Producto' +
     '<input name="name" type="search" data-shopping-search maxlength="120" autocomplete="off" required></label>' +
     '<button class="primary">Añadir producto</button></form>' +
     '<details class="fold" data-shopping-catalog><summary>Catálogo de productos</summary><div class="fold-body">' +
     renderShoppingCatalog(products) +
     '<p class="muted" data-shopping-empty hidden>Sin resultados. Puedes añadir el producto que has escrito.</p></div></details>' +
-    shoppingWeeklyRecipes() + shoppingRecipes() + '</section>';
+    '<p class="muted">Consulta las recetas y las necesidades del menú en <button type="button" data-tab="Alimentación">Alimentación</button>.</p></section>';
 }
 
 const shoppingReviewMinutes = 5;

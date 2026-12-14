@@ -31,12 +31,13 @@ with sync_playwright() as playwright:
       render();
     }""")
     expect(page.get_by_role('heading', name='Lista de la compra')).to_have_count(0)
-    page.locator('nav [data-tab="Compra"]').click()
+    page.locator('nav [data-tab="Comidas"]').click()
+    page.locator('.subnav [data-tab="Compra"]').click()
     expect(page.get_by_role('heading', name='Lista de la compra')).to_be_visible()
     assert page.locator('nav [data-tab]').evaluate_all("(tabs) => tabs.map(tab => tab.dataset.tab)") == [
-        'Hoy', 'Agenda', 'Progreso', 'Aventura', 'Compra', 'Más',
+        'Hoy', 'Agenda', 'Progreso', 'Aventura', 'Comidas', 'Más',
     ]
-    expect(page.locator('nav [data-tab="Compra"]')).to_have_attribute('aria-current', 'page')
+    expect(page.locator('nav [data-tab="Comidas"]')).to_have_attribute('aria-current', 'page')
     page.set_viewport_size({'width': 320, 'height': 820})
     nav = page.locator('#nav')
     assert nav.evaluate('el => el.scrollWidth <= el.clientWidth')
@@ -61,6 +62,11 @@ with sync_playwright() as playwright:
       s.dayPreferences = { '2026-12-09': {training: 'Sí'}, '2026-12-10': {training: 'Hoy descanso'} };
       render();
     }""")
+    expect(page.locator('.meal-plan')).to_have_count(0)
+    page.locator('.subnav [data-tab="Alimentación"]').click()
+    expect(page.get_by_role('heading', name='Alimentación', exact=True)).to_be_visible()
+    expect(page.get_by_role('heading', name='Lista de la compra')).to_have_count(0)
+    expect(page.locator('nav [data-tab="Comidas"]')).to_have_attribute('aria-current', 'page')
     page.get_by_text('Plan de comidas', exact=True).click()
     plan = page.locator('.meal-plan')
     length = plan.get_by_label('¿Cuántos días quieres planificar?')
@@ -95,6 +101,8 @@ with sync_playwright() as playwright:
     products.evaluate_all("(boxes) => boxes.forEach(box => { box.checked = box.value === 'Plátano'; })")
     expect(plan.locator('[name="mealProduct"][value="Plátano"]')).to_have_count(1)
     plan.get_by_role('button', name='Añadir seleccionados a Compra').click()
+    expect(plan.locator('[data-meal-status]')).to_contain_text('1 ingrediente añadido')
+    page.locator('.subnav [data-tab="Compra"]').click()
     expect(page.locator('.shopping-tile').get_by_text('Plátano', exact=True)).to_have_count(1)
     assert page.evaluate("s.shoppingList.length === 1 && s.tasks.length === 0")
     page.get_by_role('button', name='Quitar Plátano', exact=True).click()
@@ -102,6 +110,7 @@ with sync_playwright() as playwright:
       s.dayPreferences['2026-12-09'].training = 'Hoy descanso';
       render();
     }""")
+    page.locator('.subnav [data-tab="Alimentación"]').click()
     page.get_by_text('Plan de comidas', exact=True).click()
     expect(length).to_have_value('2')
     expect(plan.get_by_label('Antes de entrenar · 09/12/2026')).to_have_count(0)
@@ -119,12 +128,15 @@ with sync_playwright() as playwright:
     recipe.get_by_role('button', name='Añadir a Compra').click()
     expect(recipe.get_by_role('status')).to_have_text('1 ingrediente añadido a Compra.')
     expect(page.get_by_label('Momento', exact=True)).to_have_value('before')
-    expect(page.get_by_role('checkbox', name='Plátano', exact=True)).to_be_visible()
-    expect(page.locator('.shopping-tile').get_by_text('Café', exact=True)).to_have_count(0)
+    assert page.evaluate("s.shoppingList.length === 1 && s.shoppingList[0].name === 'Plátano'")
     recipe.get_by_role('checkbox', name='Plátano · ½ unidad').check()
     recipe.get_by_role('button', name='Añadir a Compra').click()
     expect(recipe.get_by_role('status')).to_have_text('Los ingredientes seleccionados ya están pendientes.')
+    page.locator('.subnav [data-tab="Compra"]').click()
+    expect(page.get_by_role('checkbox', name='Plátano', exact=True)).to_be_visible()
+    expect(page.locator('.shopping-tile').get_by_text('Café', exact=True)).to_have_count(0)
     page.get_by_role('button', name='Quitar Plátano', exact=True).click()
+    page.locator('.subnav [data-tab="Alimentación"]').click()
     page.get_by_text('Recetas de la semana', exact=True).click()
     weekly = page.locator('.weekly-recipes')
     card = weekly.locator('section').first
@@ -149,6 +161,8 @@ with sync_playwright() as playwright:
     assert page.locator('.meal-plan select option:checked').all_text_contents().count(title) == 1
     page.get_by_text('Recetario', exact=True).click()
     expect(page.locator('.recipe-book').get_by_text(title, exact=True)).to_be_visible()
+    page.get_by_role('button', name='Abrir lista de la compra').click()
+    expect(page.locator('.meal-plan')).to_have_count(0)
     page.get_by_label('Producto', exact=True).fill('Producto de prueba')
     page.get_by_role('button', name='Añadir producto', exact=True).click()
     expect(page.get_by_text('Compra sugerida en Froiz.')).to_be_visible()
@@ -212,7 +226,8 @@ with sync_playwright() as playwright:
         fixed.start === 765 && snack && !snack.unscheduled;
     }""")
     expect(page.get_by_label('Producto', exact=True)).to_have_count(0)
-    page.locator('nav [data-tab="Compra"]').click()
+    page.locator('nav [data-tab="Comidas"]').click()
+    page.locator('.subnav [data-tab="Compra"]').click()
     expect(product).to_be_visible()
     assert page.evaluate('document.documentElement.scrollWidth <= innerWidth')
     page.evaluate("""() => {
@@ -241,4 +256,4 @@ with sync_playwright() as playwright:
         plan.items.some(i => i.taskId === 'future-fixed' && i.start === 765);
     }""")
     assert not errors, errors
-    print('Móvil: lista persistida, sugerencia semanal y compra con ida, tienda y vuelta')
+    print('Móvil: navegación Comidas, menú y lista separados, ingredientes compartidos y compra planificada')
