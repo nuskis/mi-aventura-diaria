@@ -50,7 +50,7 @@ document.addEventListener('submit', (e) => {
     case 'food-product-edit':
     case 'food-lot-edit': {
       if(v.home!==foodHome(day())){alert('⚠️ La vivienda ha cambiado. Abre de nuevo la despensa.');return;}
-      const success=f.dataset.form==='food-product-edit'?updateInventoryProduct(v.home,v.product,v.tracking,v.availability):saveInventoryLot(v.home,v.product,v);
+      const success=f.dataset.form==='food-product-edit'?updateInventoryProduct(v.home,v.product,v.tracking,v.availability,v.quantityConfirmed==='on'):saveInventoryLot(v.home,v.product,v);
       if(!success){alert('⚠️ Revisa los datos de existencias.');return;}
       $('food-editor')?.close();save();reopenInventory();return;
     }

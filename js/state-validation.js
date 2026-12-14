@@ -30,6 +30,7 @@ function validFoodInventory(inventory) {
     ['Valladolid','Mataró'].includes(home)&&Array.isArray(entries)&&
     entries.every(entry=>entry&&typeof entry.id==='string'&&entry.id.length>0&&typeof entry.name==='string'&&
       ['quantity','basic','shared'].includes(entry.tracking)&&['unknown','available','low','unavailable'].includes(entry.availability)&&
+      (!Object.hasOwn(entry,'quantityConfirmed')||typeof entry.quantityConfirmed==='boolean')&&
       Array.isArray(entry.lots)&&entry.lots.every(lot=>lot&&typeof lot.id==='string'&&Number.isFinite(lot.quantity)&&lot.quantity>0&&
         ['g','ml','unidad','pieza'].includes(lot.unit)&&['pantry','fridge','freezer'].includes(lot.storage)&&
         ['','dry','raw','cooked','drained','cooked,drained','frozen','cleaned'].includes(lot.state)&&typeof lot.expiry==='string'&&
