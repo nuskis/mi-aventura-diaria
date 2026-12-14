@@ -38,6 +38,12 @@ document.addEventListener('submit', (e) => {
     name = (v.name || '').trim(),
     id = uid();
   switch (f.dataset.form) {
+    case 'pantry-entry': {
+      if (!savePantryEntry(pantryLocation(day()),v)) {alert('⚠️ Revisa el alimento, la cantidad y la unidad.');return;}
+      save();
+      document.querySelector('[data-pantry]')?.setAttribute('open','');
+      return;
+    }
     case 'shopping-product':
       if (!addShoppingProduct(name)) return;
       break;
@@ -680,6 +686,11 @@ document.addEventListener('click', async (e) => {
       product.checked = b.checked;
       break;
     }
+    case 'pantry-remove':
+      if (!removePantryEntry(pantryLocation(day()),b.dataset.name)) return;
+      save();
+      document.querySelector('[data-pantry]')?.setAttribute('open','');
+      return;
     case 'shopping-remove':
       s.shoppingList = (s.shoppingList || []).filter((item) => item.id !== id);
       break;

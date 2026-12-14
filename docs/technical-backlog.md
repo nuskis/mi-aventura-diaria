@@ -561,3 +561,8 @@ Se retiran seis propuestas redundantes: reservar aficiones, reservar descanso, r
 ## Alternativa de tarde (0.17.133)
 - 0.17.132: estabilizada la prueba de continuación mediante reloj y jornada controlados; las tres ejecuciones de CI superadas e integración en main.
 - Ensayo aislado de gimnasio de tarde, desayuno y trabajo mediante motor común. Ventana provisional desde las 14:00; protege compromisos, desayuno, ducha y comidas principales. Mantiene decisión del día; la preferencia de gimnasio no se sobrescribe. Pruebas de navegador añadidas. Pendiente CI, nutrición de preentreno vespertino y comprobación con datos reales.
+
+
+## Prioridad alimentación y compra (0.17.134)
+- Se prioriza alimentación sobre tiempo libre. 0.17.133 CI superada e integrada en main.
+- Primera entrega de despensa manual por vivienda y cantidades en lista; descuentos conservadores en necesidades exactas de un único contexto. Pruebas unitarias; CI pendiente. Sin migrar compras antiguas ni registrar cantidades supuestas. Pendiente completar inventario, consumo, nutrición de referencia, raciones, sobras, recetas compatibles y automatización de compras.
