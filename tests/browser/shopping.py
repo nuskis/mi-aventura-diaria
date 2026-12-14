@@ -291,16 +291,18 @@ with sync_playwright() as playwright:
     }""")
     page.locator('nav [data-tab="Comidas"]').click()
     page.locator('.subnav [data-tab="Compra"]').click()
-    salt = page.locator('.shopping-tile').filter(has_text='Sal')
+    salt = page.locator('.shopping-tile').filter(has=page.get_by_role('checkbox', name='Sal', exact=True))
     expect(salt).to_contain_text('Reponer básico')
-    salt.get_by_role('checkbox', name='Sal', exact=True).check()
+    salt.get_by_role('checkbox', name='Sal', exact=True).click()
+    assert page.evaluate("shoppingProductsAt(day()).some(item=>item.name==='Sal'&&item.checked)")
     page.evaluate("""() => {
       updateInventoryProduct('Valladolid','sal','basic','available');
       render();
     }""")
     page.get_by_text('Comprados', exact=True).click()
     expect(salt.get_by_role('checkbox', name='Sal', exact=True)).to_be_checked()
-    salt.get_by_role('checkbox', name='Sal', exact=True).uncheck()
+    salt.get_by_role('checkbox', name='Sal', exact=True).click()
+    assert page.evaluate("!shoppingProductsAt(day()).some(item=>item.name==='Sal')")
     expect(salt).to_have_count(0)
     page.evaluate("""() => {
       s.dayPreferences[day()].context = 'Mataró';
