@@ -81,7 +81,7 @@ function foodNeedResult(group){
   return result;
 }
 function calculateFoodNeeds(days){
-  return collectFoodNeeds(days).map(foodNeedResult);
+  return collectFoodNeeds(days).map(typeof reviewedFoodNeed==='function'?reviewedFoodNeed:foodNeedResult);
 }
 function formatFoodShortages(shortages){
   const totals=new Map();

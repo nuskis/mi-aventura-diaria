@@ -16,6 +16,9 @@ function shoppingNeedFor(date,id,needs=calculateFoodNeeds(proposedMealPlan())){
 function shoppingNeedText(need){
   return need.shortages.length?formatFoodShortages(need.shortages):need.note;
 }
+function shoppingPackPlan(need){
+  return typeof plannedFoodPacks==='function'?plannedFoodPacks(need):null;
+}
 function dynamicShoppingRows(date,needs=calculateFoodNeeds(proposedMealPlan())){
   const home=shoppingHome(date),existing=shoppingProductsAt(date);
   const automatic=home?needs.filter(need=>need.home===home&&need.status==='buy'):[];
@@ -24,11 +27,11 @@ function dynamicShoppingRows(date,needs=calculateFoodNeeds(proposedMealPlan())){
     const need=byProduct.get(foodProductId(item.name));
     byProduct.delete(foodProductId(item.name));
     return {...item,needText:item.checked?item.neededText:need?shoppingNeedText(need):undefined,
-      automaticNeed:!!need};
+      packPlan:item.checked?item.packPlan:shoppingPackPlan(need),automaticNeed:!!need};
   });
   for(const need of byProduct.values()){
     rows.push({id:'need:'+need.id,name:need.name,home,checked:false,origin:'automatic',
-      automaticNeed:true,needText:shoppingNeedText(need),virtual:true});
+      automaticNeed:true,needText:shoppingNeedText(need),packPlan:shoppingPackPlan(need),virtual:true});
   }
   return rows;
 }
@@ -46,7 +49,7 @@ function setAutomaticShoppingChecked(date,product,checked){
   const need=shoppingNeedFor(date,product);
   if(!need)return false;
   (s.shoppingList??=[]).push({id:uid(),name:need.name,home,origin:'automatic',checked:true,
-    neededText:shoppingNeedText(need),neededQuantities:need.shortages.map(value=>({...value}))});
+    neededText:shoppingNeedText(need),neededQuantities:need.shortages.map(value=>({...value})),packPlan:shoppingPackPlan(need)});
   return true;
 }
 function setManualShoppingChecked(date,item,checked){
@@ -54,10 +57,12 @@ function setManualShoppingChecked(date,item,checked){
   if(checked&&!item.checked){
     const need=shoppingNeedFor(date,foodProductId(item.name));
     if(need){
+      item.packPlan=shoppingPackPlan(need);
       item.neededText=shoppingNeedText(need);
       item.neededQuantities=need.shortages.map(value=>({...value}));
     }
   }else if(!checked){
+    delete item.packPlan;
     delete item.neededText;
     delete item.neededQuantities;
   }

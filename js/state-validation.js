@@ -31,6 +31,7 @@ function validFoodInventory(inventory) {
     entries.every(entry=>entry&&typeof entry.id==='string'&&entry.id.length>0&&typeof entry.name==='string'&&
       ['quantity','basic','shared'].includes(entry.tracking)&&['unknown','available','low','unavailable'].includes(entry.availability)&&
       (!Object.hasOwn(entry,'quantityConfirmed')||typeof entry.quantityConfirmed==='boolean')&&
+      (!Object.hasOwn(entry,'menuReview')||(entry.menuReview&&['enough','buy'].includes(entry.menuReview.decision)&&typeof entry.menuReview.signature==='string'))&&
       Array.isArray(entry.lots)&&entry.lots.every(lot=>lot&&typeof lot.id==='string'&&Number.isFinite(lot.quantity)&&lot.quantity>0&&
         ['g','ml','unidad','pieza'].includes(lot.unit)&&['pantry','fridge','freezer'].includes(lot.storage)&&
         ['','dry','raw','cooked','drained','cooked,drained','frozen','cleaned'].includes(lot.state)&&typeof lot.expiry==='string'&&
@@ -39,6 +40,13 @@ function validFoodInventory(inventory) {
     new Set(entries.map(entry=>entry.id)).size===entries.length);
 }
 
+function validFoodPurchaseFormats(formats) {
+  return formats&&typeof formats==='object'&&!Array.isArray(formats)&&
+    Object.entries(formats).every(([home,entries])=>['Valladolid','Mataró'].includes(home)&&Array.isArray(entries)&&
+      entries.every(entry=>entry&&typeof entry.product==='string'&&entry.product.length>0&&Number.isFinite(entry.quantity)&&entry.quantity>0&&
+        ['g','ml','unidad','pieza'].includes(entry.unit)&&['','dry','raw','cooked','drained','cooked,drained','frozen','cleaned'].includes(entry.state))&&
+      new Set(entries.map(entry=>entry.product)).size===entries.length);
+}
 function valid(v) {
   v = repairState(v);
   const str = (x) => typeof x === 'string',
@@ -49,6 +57,7 @@ function valid(v) {
   return (
     v &&
     (!Object.hasOwn(v, 'foodInventory') || validFoodInventory(v.foodInventory)) &&
+    (!Object.hasOwn(v, 'foodPurchaseFormats') || validFoodPurchaseFormats(v.foodPurchaseFormats)) &&
     (!Object.hasOwn(v, 'financeVault') || (!Object.hasOwn(v, 'finance') && validFinanceVault(v.financeVault))) &&
     (!v.plans ||
       (typeof v.plans === 'object' &&
