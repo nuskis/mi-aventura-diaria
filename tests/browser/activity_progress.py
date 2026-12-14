@@ -1,3 +1,4 @@
+from datetime import datetime, timezone
 from pathlib import Path
 from os import environ
 from mimetypes import guess_type
@@ -6,7 +7,7 @@ root = Path(__file__).resolve().parents[2]
 origin = 'http://mi-aventura.test'
 with sync_playwright() as playwright:
     browser = playwright.chromium.launch(executable_path=environ.get('PLAYWRIGHT_CHROMIUM_EXECUTABLE'), args=['--no-sandbox'])
-    page = browser.new_page(viewport={'width': 390, 'height': 844}, is_mobile=True, has_touch=True)
+    page = browser.new_page(viewport={'width': 390, 'height': 844}, is_mobile=True, has_touch=True, timezone_id='Europe/Madrid')
     errors = []
     page.on('pageerror', lambda error: errors.append(str(error)))
     def asset(route):
@@ -20,6 +21,8 @@ with sync_playwright() as playwright:
         else:
             route.fulfill(status=404)
     page.route('**/*', asset)
+    # La prueba de continuación necesita un hueco controlado, no depende de la hora del runner.
+    page.clock.set_fixed_time(datetime(2026, 12, 14, 9, 0, tzinfo=timezone.utc))
     page.goto(origin)
     page.evaluate("""() => {
       const d = day();
@@ -29,6 +32,8 @@ with sync_playwright() as playwright:
         done: false, priority: false, autoGap: true, optionalKey: 'dormitorio-clear-left',
         optionalContext: 'Valladolid' };
       s = fresh();
+      s.routineConfig = {...routineConfig(), enabled:false, work:false, petMeals:false};
+      s.dayPreferences = {[d]:{context:'Valladolid', training:'Hoy descanso', workToday:false}};
       const next = { id: 'later', name: 'Leer', cat: 'Hobbies', mins: 10, date: d,
         done: false, priority: false };
       s.tasks = [task, next];
@@ -67,7 +72,10 @@ with sync_playwright() as playwright:
     page.locator('nav [data-tab="Agenda"]').click()
     closet = page.locator('.slot').filter(has_text='Guardar ropa en el armario')
     closet.get_by_role('button', name='✓ Hecho', exact=True).click()
-    assert page.evaluate("""() => !s.plans[day()].items.find(i => i.taskId === 'bedroom').unscheduled""")
+    assert page.evaluate("""() => {
+      const item = s.plans[day()].items.find(i => i.taskId === 'bedroom');
+      return !continuationBlocker(item) && !item.unscheduled && item.duration === 7;
+    }"""), page.evaluate("""() => ({plan:s.plans[day()], tasks:s.tasks})""")
     assert page.evaluate('document.documentElement.scrollWidth <= innerWidth')
     assert not errors, errors
     print('Escritorio: Hecho y Hecho en parte juntos. Móvil: avance y desbloqueo por dependencia')
