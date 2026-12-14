@@ -34,11 +34,12 @@ function registerAvailableFoods(home,names) {
   }
   return added;
 }
-function updateInventoryProduct(home,id,tracking,availability) {
+function updateInventoryProduct(home,id,tracking,availability,quantityConfirmed) {
   const entry=inventoryProduct(home,id);
   if(!entry||!Object.hasOwn(foodTrackingLabels,tracking)||!Object.hasOwn(foodAvailabilityLabels,availability))return false;
   entry.tracking=tracking;
   entry.availability=availability;
+  if(typeof quantityConfirmed==='boolean')entry.quantityConfirmed=quantityConfirmed;
   return true;
 }
 function validInventoryExpiry(value) {
@@ -65,7 +66,7 @@ function removeInventoryLot(home,id,lotId) {
   const entry=inventoryProduct(home,id);
   if(!entry||!entry.lots.some(lot=>lot.id===lotId))return false;
   entry.lots=entry.lots.filter(lot=>lot.id!==lotId);
-  if(!entry.lots.length)entry.availability='unknown';
+  if(!entry.lots.length){entry.availability='unknown';entry.quantityConfirmed=false;}
   return true;
 }
 function removeInventoryProduct(home,id) {

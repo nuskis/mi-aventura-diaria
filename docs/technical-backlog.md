@@ -595,3 +595,7 @@ Dependencias: el catálogo y las unidades preceden a las necesidades y movimient
 ### Bloque B · primera entrega de catálogo y despensa (0.17.136)
 - 0.17.135 CI de JavaScript y sincronización superada, integrada en main.
 - Catálogo común de ingredientes, alta múltiple en la vivienda actual, seguimiento editable, disponibilidad y cantidades por registro con conservación y caducidad opcional. Módulos separados de catálogo, datos e interfaz; validación del campo opcional en estado persistido. Pruebas unitarias de identidad, aislamiento, cantidades, fechas y edición. No se alteran recetas ni compras antiguas. CI pendiente; siguiente: necesidades estructuradas y por vivienda, reposición y revisión de desconocidos. La certeza y completitud de las cantidades se deberá distinguir antes de cualquier descuento automático.
+
+
+### Bloque C · cálculo de necesidades (0.17.137)
+- Dependiente de 0.17.136, en rama separada. Motor de necesidades por fecha y vivienda, asignación de cantidades virtual sin mutar existencias, tratamiento conservador de incertidumbre, caducidad y congelador. Vista desplegable en Compra, sin alterar lista previa. Confirmación opcional de completitud de cantidades en editor de alimento. Pruebas unitarias de cálculo, no duplicación y separación de viviendas. Pendiente CI e integración de lista dinámica, revisión y formatos.
