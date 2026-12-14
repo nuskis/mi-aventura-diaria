@@ -79,7 +79,7 @@ with sync_playwright() as playwright:
     eggs.get_by_role('button', name='Añadir cantidad').click()
     editor = page.locator('#food-editor')
     editor.get_by_label('Cantidad', exact=True).fill('6')
-    expect(editor.get_by_label('Unidad', exact=True)).to_have_value('unidad')
+    expect(editor.get_by_role('combobox', name='Unidad', exact=True)).to_have_value('unidad')
     editor.get_by_role('button', name='Guardar cantidad').click()
     expect(eggs).to_contain_text('6 unidad')
     eggs.get_by_role('button', name='Editar cantidad').click()
