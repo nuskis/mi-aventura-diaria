@@ -712,8 +712,7 @@ document.addEventListener('click', async (e) => {
       break;
     case 'shopping-check': {
       const product = s.shoppingList?.find((item) => item.id === id);
-      if (!product) return;
-      product.checked = b.checked;
+      if (!setManualShoppingChecked(day(),product,b.checked)) {render();return;}
       break;
     }
     case 'shopping-remove':

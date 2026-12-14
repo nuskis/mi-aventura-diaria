@@ -282,5 +282,38 @@ with sync_playwright() as playwright:
       return plan.items.some(i => i.name.startsWith('Desayuno · ')) &&
         plan.items.some(i => i.taskId === 'future-fixed' && i.start === 765);
     }""")
+    # Reposición automática, marcas persistidas y lista separada por vivienda.
+    page.evaluate("""() => {
+      s.dayPreferences[day()].context = 'Valladolid';
+      registerAvailableFoods('Valladolid',['Sal']);
+      updateInventoryProduct('Valladolid','sal','basic','low');
+      render();
+    }""")
+    page.locator('nav [data-tab="Comidas"]').click()
+    page.locator('.subnav [data-tab="Compra"]').click()
+    salt = page.locator('.shopping-tile').filter(has_text='Sal')
+    expect(salt).to_contain_text('Reponer básico')
+    salt.get_by_role('checkbox', name='Sal', exact=True).check()
+    page.evaluate("""() => {
+      updateInventoryProduct('Valladolid','sal','basic','available');
+      render();
+    }""")
+    page.get_by_text('Comprados', exact=True).click()
+    expect(salt.get_by_role('checkbox', name='Sal', exact=True)).to_be_checked()
+    salt.get_by_role('checkbox', name='Sal', exact=True).uncheck()
+    expect(salt).to_have_count(0)
+    page.evaluate("""() => {
+      s.dayPreferences[day()].context = 'Mataró';
+      render();
+    }""")
+    expect(page.locator('.shopping-tile').filter(has_text='Producto de prueba')).to_have_count(0)
+    page.evaluate("""() => {
+      s.shoppingList.push({id:'legacy-test',name:'Producto antiguo',checked:false});
+      render();
+    }""")
+    page.get_by_text('Productos anteriores sin vivienda (1)', exact=True).click()
+    page.get_by_role('button', name='Asignar a Mataró').click()
+    expect(page.get_by_role('checkbox', name='Producto antiguo', exact=True)).to_be_visible()
+    assert page.evaluate("shoppingProductsAt(day()).some(item=>item.home==='Mataró'&&item.name==='Producto antiguo')")
     assert not errors, errors
     print('Móvil: navegación Comidas, menú y lista separados, ingredientes compartidos y compra planificada')

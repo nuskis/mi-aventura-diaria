@@ -62,3 +62,16 @@ test('Legacy products require explicit assignment; new items stay in their home'
   `);
   assert.deepEqual(JSON.parse(result),{before:1,assigned:true,other:['Leche']});
 });
+
+test('Manual product keeps quantity snapshot after marking and changing the menu',()=>{
+  const run=fixture();
+  const result=run(`
+    registerAvailableFoods('Valladolid',['Huevos']);
+    updateInventoryProduct('Valladolid','huevos','quantity','unavailable');
+    const proposedMealPlan=()=>[{date:'2026-12-14',meals:[{moment:'lunch',selected:{recipe:['Test','both',5,[['Huevos','2 unidades']]]}}]}];
+    addShoppingProduct('Huevos');
+    setManualShoppingChecked('2026-12-14',s.shoppingList[0],true);
+    JSON.stringify(dynamicShoppingRows('2026-12-14',[]))
+  `);
+  assert.equal(JSON.parse(result)[0].neededQuantities[0].amount,2);
+});

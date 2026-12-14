@@ -49,6 +49,21 @@ function setAutomaticShoppingChecked(date,product,checked){
     neededText:shoppingNeedText(need),neededQuantities:need.shortages.map(value=>({...value}))});
   return true;
 }
+function setManualShoppingChecked(date,item,checked){
+  if(!item||item.origin==='automatic'||(item.home||null)!==shoppingHome(date))return false;
+  if(checked&&!item.checked){
+    const need=shoppingNeedFor(date,foodProductId(item.name));
+    if(need){
+      item.neededText=shoppingNeedText(need);
+      item.neededQuantities=need.shortages.map(value=>({...value}));
+    }
+  }else if(!checked){
+    delete item.neededText;
+    delete item.neededQuantities;
+  }
+  item.checked=checked;
+  return true;
+}
 function assignLegacyShoppingProduct(date,id){
   const home=shoppingHome(date),item=(s.shoppingList||[]).find(value=>value.id===id&&!value.home);
   if(!home||!item||shoppingProductsAt(date).some(value=>foodProductId(value.name)===foodProductId(item.name)))return false;
