@@ -131,3 +131,37 @@ function dwellingCareSteps(context, steps) {
     ? steps.filter(([name]) => name !== 'Cuidado facial')
     : steps;
 }
+
+function dwellingGymDefaults(context) {
+  const gym = getDwellingProfile(context)?.gym;
+  const daily = gym?.policy === 'daily';
+  return {
+    gymFrom: '07:00',
+    gymTo: daily ? '12:00' : '09:00',
+    gymMins: gym?.trainingMinutes ?? 90,
+    gymOut: gym?.outboundMinutes ?? 20,
+    gymBack: gym?.returnMinutes ?? 20,
+    gymDress: 10,
+    gymAfter: 15,
+  };
+}
+
+function dwellingDailyGym(context) {
+  return getDwellingProfile(context)?.gym?.policy === 'daily';
+}
+
+// Solo los ajustes explícitos de la vivienda correspondiente sustituyen sus valores iniciales.
+function dwellingGymSettings(context, prepared, morning) {
+  const defaults = dwellingGymDefaults(context);
+  const fields = Object.keys(defaults);
+  for (const saved of [prepared, morning]) {
+    if (!saved || saved.context !== context) continue;
+    if (saved === morning && saved.gymSettingsContext !== context) continue;
+    for (const field of fields) if (saved[field] !== undefined) defaults[field] = saved[field];
+  }
+  return defaults;
+}
+
+function dwellingHasTreadmill(context) {
+  return getDwellingProfile(context)?.treadmill === true;
+}

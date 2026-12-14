@@ -312,7 +312,7 @@ function baseRoutineSteps(key, d) {
       ['Desmaquillarme si procede', 3],
       ['Cepillarme los dientes y el pelo', 5],
       ['Ponerme el pijama', 2],
-      ['Revisar agenda y decidir gimnasio de mañana', 5],
+      [typeof dwellingDailyGym === 'function' && dwellingDailyGym(l.context) ? 'Revisar agenda de mañana' : 'Revisar agenda y decidir gimnasio de mañana', 5],
     ];
   return [];
 }
@@ -339,6 +339,11 @@ function gymTrainingWindowIssue(from, to, minutes) {
 
 function trainingExpected(date, preferences) {
   const weekday = new Date(date + 'T12:00:00').getDay();
+  if (typeof dwellingDailyGym === 'function' && dwellingDailyGym(preferences.context))
+    return preferences.training === 'Sí' ||
+      (preferences.gymDecisionRecorded === true && preferences.training === 'Si encuentro tiempo' &&
+        !['Agotada','Baja'].includes(preferences.energy) &&
+        !gymTrainingWindowIssue(preferences.gymFrom, preferences.gymTo, preferences.gymMins));
   return preferences.training === 'Sí' ||
     (preferences.training === 'Si encuentro tiempo' &&
       !gymTrainingWindowIssue(preferences.gymFrom, preferences.gymTo, preferences.gymMins) &&
@@ -582,7 +587,7 @@ function ensureRoutine(d, l, work) {
       if (h) old.habitId = h.id;
       if (Object.values(breakfastKeys).includes(key) && typeof mealPlanProgress === 'function' &&
           mealPlanProgress(d,Object.keys(breakfastKeys).find(moment => breakfastKeys[moment] === key)).locked) return;
-      if ((key === 'personal' && old.keepDate) || old.continuation || (key === 'gym' && old.gymAlternative) || (key.startsWith('pet') && old.petTimeOverride))
+      if ((key === 'personal' && old.keepDate) || old.continuation || (key === 'gym' && (old.gymAlternative || old.manualMinutes)) || (key.startsWith('pet') && old.petTimeOverride))
         return;
       if (
         ([
@@ -743,8 +748,14 @@ function saveRitual(f, v) {
     return false;
   }
   let old = dayPreferences(d);
+  const changedDwelling = old.context !== v.context;
+  const gymSettings = changedDwelling && typeof dwellingGymSettings === 'function'
+    ? dwellingGymSettings(v.context, s.dayPreferences?.[d], null) : {};
   let l = {
     ...old,
+    ...gymSettings,
+    gymSettingsContext: v.context,
+    gymDecisionRecorded: true,
     context: v.context,
     end: v.end,
     sleep: v.sleep,
@@ -873,7 +884,7 @@ function dayPreferences(d) {
   let c = routineConfig(),
     w = routineWork(d);
   const inferred = typeof travelLocationInference === 'function' ? travelLocationInference(d) : null;
-  return {
+  const preferences = {
     context: inferred?.context || (s.context === 'Viaje' ? 'De viaje' : s.context),
     energy: 'Media',
     training: 'Si encuentro tiempo',
@@ -893,6 +904,13 @@ function dayPreferences(d) {
     ...s.dayPreferences?.[d],
     ...s.logs[d]?.morning,
   };
+  if (typeof dwellingDailyGym === 'function' && dwellingDailyGym(preferences.context)) {
+    const prepared = s.dayPreferences?.[d], morning = s.logs[d]?.morning;
+    Object.assign(preferences, dwellingGymSettings(preferences.context, prepared, morning));
+    preferences.gymDecisionRecorded = [prepared, morning].some(saved =>
+      saved?.context === preferences.context && typeof saved.training === 'string');
+  }
+  return preferences;
 }
 var preparedNotice = {};
 function prepareDay(d) {

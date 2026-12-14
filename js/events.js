@@ -181,6 +181,7 @@ document.addEventListener('submit', (e) => {
         workEnd: v.workEnd,
         wake: v.wake,
         end: v.end,
+        gymSettingsContext: v.context,
         gymFrom: v.gymFrom,
         gymTo: v.gymTo,
         gymMins: gm,
@@ -1514,6 +1515,16 @@ document.addEventListener('input', (e) => {
   }
 });
 document.addEventListener('change', async (e) => {
+  if (e.target.matches('[data-form="prepare-day"] [name="context"]') && typeof dwellingGymDefaults === 'function') {
+    const defaults = dwellingGymSettings(e.target.value, s.dayPreferences?.[planDate()], null);
+    for (const [field, value] of Object.entries(defaults)) {
+      const input = e.target.form.elements.namedItem(field);
+      if (!input) continue;
+      if (field === 'gymMins') input.innerHTML = durationOptions(value);
+      else input.value = typeof value === 'number' ? durationText(value) : value;
+    }
+    return;
+  }
   if (e.target.matches('[data-meal-field]')) {
     updateMealPlanChoice(e.target);
     return;
