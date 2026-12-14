@@ -550,3 +550,9 @@ Se retiran seis propuestas redundantes: reservar aficiones, reservar descanso, r
 - 0.17.130: corregida dependencia en prueba aislada; CI de sintaxis, regresión, navegador y sincronización superada e integrada en main.
 - Perfiles de actividades automáticas y ocio personal, exclusión de cuidado facial específico de ducha y polecare, selección de autocuidado disponible con límites de pole dance, aficiones sin mantenimiento de otra vivienda. Pruebas de perfiles, propuestas y rutinas. CI pendiente.
 - Pendientes: gimnasio y caminadora, tiempo libre general, alimentación y recogida de cocina ligada a uso; ajustar las frecuencias y duraciones a uso real sin nuevos cuestionarios.
+
+
+## Deporte por vivienda (0.17.132)
+- 0.17.131: CI de sintaxis, navegador y sincronización superada e integrada en main.
+- Configuración inicial de gimnasio por vivienda y decisión diaria en Mataró, cambios de ubicación sin arrastrar valores predeterminados y caminadora con sesiones independientes. CI pendiente.
+- Pendiente alternativa automática de tarde y validación de desayuno sin duplicados, comidas y objetivo laboral; alternativa manual actual conservada. Validar escenarios de cambio de ubicación con sesión pendiente, posibles registros históricos sin ubicación y comportamiento real de navegador.
