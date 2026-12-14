@@ -1,0 +1,49 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import vm from 'node:vm';
+import { readFileSync } from 'node:fs';
+
+const date='2026-01-02';
+function fixture(context) {
+  const box=vm.createContext({s:{tasks:[],plans:{},activityPrefs:{}},date,day:()=>date,
+    dayPreferences:()=>({context,energy:'Media',priorities:[]}),
+    weatherDay:()=>({rain:0,max:25}),googleBlocks:()=>[],esc:String,
+    nowMinutes:()=>600});
+  for (const script of ['dwelling-profiles','household-catalog','activities'])
+    vm.runInContext(readFileSync('js/'+script+'.js','utf8'),box);
+  return {box,run:code=>JSON.parse(JSON.stringify(vm.runInContext(code,box)))};
+}
+test('Collaboration allows basic tasks without importing Valladolid responsibilities',()=>{
+  const {run}=fixture('Mataró');
+  for(const key of ['hacer-la-cama-colaboracion','limpiar-el-inodoro','poner-una-lavadora','guardar-la-colada','cambiar-las-sabanas'])
+    assert.equal(run(`collaborationActivityAllowed('Mataró', '${key}')`),true);
+  for(const key of ['limpiar-el-arenero','limpiar-radiadores','organizar-el-armario','planchar-ropa-pendiente','vaciar-secadora'])
+    assert.equal(run(`collaborationActivityAllowed('Mataró', '${key}')`),false);
+  assert.equal(run('domesticDailyAllowance(date)'),20);
+  assert.equal(run("collaborationMinutes('Mataró','Baja')"),0);
+  assert.equal(run("collaborationMinutes('Mataró','Alta')"),30);
+  assert.equal(run("collaborationMinutes('Valladolid','Media')"),null);
+});
+test('Indoor rack only, no drying mode using a dryer, and no new wash before storing laundry',()=>{
+  const {box,run}=fixture('Mataró');
+  assert.equal(run('laundryRackRecommendation(date)'),'inside');
+  assert.equal(run("laundryRackAvailable('Mataró','outside')"),false);
+  assert.equal(run("laundryRackAvailable('Valladolid','outside')"),true);
+  assert.equal(run("setLaundryDryingMode({optionalKey:'poner-una-lavadora',optionalContext:'Mataró',laundryType:'towels'},'dryer',true)"),false);
+  assert.equal(run("setLaundryDryingMode({optionalKey:'poner-una-lavadora',optionalContext:'Mataró',laundryType:'towels'},'air',true)"),true);
+  box.s.laundryRacks={'Mataró':{inside:false,outside:true}};
+  assert.equal(run('laundryRackRecommendation(date)'),null);
+  box.s.laundryRacks['Mataró'].inside=true;
+  box.s.plans[date]={end:900,items:[]};
+  const task="{optionalKey:'poner-una-lavadora',optionalContext:'Mataró',mins:10}";
+  assert.equal(run(`laundryStartAllowed(${task},date,600)`),true);
+  box.s.tasks.push({id:'wash',done:true,doneDate:date,optionalContext:'Mataró',optionalKey:'poner-una-lavadora',laundryDryingMode:'air'});
+  assert.equal(run(`laundryStartAllowed(${task},date,600)`),false);
+  assert.equal(run('laundryNextPhase(laundryState(date))'),'tender-la-ropa');
+});
+test('Automatic collaboration counts laundry and rubbish but not active cycle followups',()=>{
+  const {run}=fixture('Mataró');
+  for(const key of ['poner-una-lavadora','sacar-la-basura','hacer-la-cama-colaboracion'])
+    assert.equal(run(`countsDomesticAllowance(opportunityCatalog.find(x=>x[0]==='${key}'),date)`),true);
+  assert.equal(run("countsDomesticAllowance(opportunityCatalog.find(x=>x[0]==='tender-la-ropa'),date)"),false);
+});

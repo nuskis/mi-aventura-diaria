@@ -490,6 +490,8 @@ function fillIndexedAutoGaps(p, d, start) {
         roomStreak = 0;
         continue;
       }
+      const context = dayPreferences(d).context;
+      const collaborative = typeof isCollaborativeDwelling === 'function' && isCollaborativeDwelling(context);
       let candidates = optionalChoices(d, null, slotEnd - n, n, false, p).filter(
           (x) => !used.has(x[0]) && !s.autoGapDismissed?.[d]?.includes(x[0])
         ).filter(domesticAllowanceFilter(d, p))
@@ -497,9 +499,11 @@ function fillIndexedAutoGaps(p, d, start) {
         choices = candidates.filter(
           (x) =>
             x[4] !== 'conditional' &&
-            !/poner-una-lavadora|regar-las-plantas|recoger-la-ropa-seca|hacer-la-compra|comprar-/.test(
-              x[0]
-            )
+            !/regar-las-plantas|recoger-la-ropa-seca|hacer-la-compra|comprar-/.test(x[0]) &&
+            (x[0] !== 'poner-una-lavadora' || (collaborative &&
+              !s.tasks.some(task => task.optionalKey === 'poner-una-lavadora' && task.optionalContext === context && !task.done &&
+                (task.date === d || Object.values(s.plans || {}).some(plan => plan.items.some(item => item.taskId === task.id && item.run)))) &&
+              laundryFitsPlanningSlot(p,d,{optionalKey:x[0],laundryDryingMode:'air'},n+x[3],blocks.map(e=>[e.start,e.end]).concat(p.items.filter(i=>!i.unscheduled&&i.status!=='skipped').map(i=>[i.start,i.end])))))
         );
       let ready = candidates.find(
         (x) => Object.hasOwn(laundryDependencies, x[0]) && laundryReady(x, d, n)
@@ -523,7 +527,8 @@ function fillIndexedAutoGaps(p, d, start) {
         from: n,
         to: n + x[3],
         optionalKey: x[0],
-        optionalContext: dayPreferences(d).context,
+        optionalContext: context,
+        ...(x[0] === 'poner-una-lavadora' ? {laundryDryingMode:'air'} : {}),
         autoGap: true,
         done: false,
         priority: false,
@@ -532,6 +537,10 @@ function fillIndexedAutoGaps(p, d, start) {
       let i = planItem(t);
       Object.assign(i, { start: n, end: n + x[3], unscheduled: false });
       p.items.push(i);
+      if (x[0] === 'poner-una-lavadora') {
+        const window = plannedLaundryAttendance(p,d,blocks.map(e=>[e.start,e.end])).find(e=>e.item===i)?.window;
+        if (window) {const block={start:window[0],end:window[1]};attendance.push(block);blocks.push(block);}
+      }
       used.add(x[0]);
       lastCat = x[2];
       const nextRoom = domesticRoom(x);

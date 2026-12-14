@@ -539,3 +539,8 @@ Se retiran seis propuestas redundantes: reservar aficiones, reservar descanso, r
 - Base 0.17.128: CI de sintaxis, regresión, navegador y sincronización aislada superada; integrada en main.
 - Retirar cama de la mañana en vivienda de colaboración, limitar texto de ventilación/persianas a estancias libres y conservar cierre; propuesta ocasional de cama, bloque de recogida de cocina adaptado al lavavajillas. No migrar datos ni tocar ejecuciones activas.
 - Pendientes: resto de colaboración flexible, equipamiento y ciclo de lavandería, recogida tras uso real de cocina, autocuidado, ocio, deporte y demás reglas aprobadas. Validación de esta entrega pendiente de CI.
+
+
+## Colaboración doméstica y lavandería (0.17.130)
+- 0.17.129: CI de JavaScript, navegador y sincronización aislada superada; integrada en main.
+- Catálogo básico por perfil, tope inicial de colaboración, sin escalada por antigüedad; propuesta ocasional de lavadora con reserva de atención y restricciones de equipamiento. Pendiente comprobar duración real del secado interior, ajuste de tope con uso real y política general de ocio. Las tareas manuales y ciclos en curso conservan sus mecanismos. CI de esta entrega pendiente.
