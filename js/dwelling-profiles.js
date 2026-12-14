@@ -14,6 +14,19 @@ const dwellingProfiles = Object.freeze({
   }),
   Mataró: Object.freeze({
     householdMode: 'collaboration',
+    collaborationActivities: Object.freeze([
+      'hacer-la-cama-colaboracion', 'guardar-ropa-en-el-armario',
+      'sacar-la-basura', 'poner-una-lavadora',
+      'limpiar-el-fregadero', 'cocina-clear-counter', 'limpiar-encimeras',
+      'limpiar-la-vitroceramica', 'barrer-la-cocina', 'fregar-el-suelo-de-la-cocina',
+      'bano-clear-sink', 'limpiar-el-lavabo', 'limpiar-el-inodoro',
+      'limpiar-la-ducha-o-banera', 'limpiar-el-espejo-del-bano', 'bano-vacuum',
+      'limpiar-el-suelo-del-bano', 'bano-empty-bin', 'bano-hang-towels',
+      'aspirar-el-dormitorio', 'dormitorio-mop', 'aspirar-el-salon',
+      'fregar-el-suelo-del-salon', 'quitar-el-polvo-del-dormitorio',
+      'quitar-el-polvo-del-salon', 'cambiar-las-sabanas', 'cambiar-las-toallas',
+      'tender-la-ropa', 'recoger-la-ropa-seca', 'doblar-la-colada', 'guardar-la-colada',
+    ]),
     kitchen: Object.freeze({
       hob: true,
       oven: true,
@@ -62,4 +75,19 @@ function dwellingProfileForDate(date) {
 
 function isCollaborativeDwelling(context) {
   return getDwellingProfile(context)?.householdMode === 'collaboration';
+}
+
+function collaborationActivityAllowed(context, key) {
+  return getDwellingProfile(context)?.collaborationActivities?.includes(key) === true;
+}
+
+function collaborationMinutes(context, energy) {
+  if (!isCollaborativeDwelling(context)) return null;
+  // Tope inicial conservador, no objetivo de limpieza.
+  return ({ Agotada: 0, Baja: 0, Media: 20, Alta: 30 })[energy] ?? 20;
+}
+
+function dwellingLaundryResource(context, resource) {
+  const available = getDwellingProfile(context)?.laundry?.[resource];
+  return typeof available === 'boolean' ? available : undefined;
 }

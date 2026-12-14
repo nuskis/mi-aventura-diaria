@@ -97,7 +97,11 @@ function optionalChoices(d, cat, mins, n = d === day() ? nowMinutes() : 0, ignor
 }
 function selectOptionalChoices(d, cat, mins, n, ignoreTime, planningSlot) {
   let l = dayPreferences(d);
-  const catalog = activityCatalog(d);
+  const collaboration = typeof isCollaborativeDwelling === 'function' && isCollaborativeDwelling(l.context);
+  const catalog = activityCatalog(d).map(x =>
+    collaboration && x[2] === 'Casa' && x[4] !== 'conditional'
+      ? [x[0], x[1], x[2], x[3], 'optional', x[5]]
+      : x);
   const pole = typeof poleSchedule === 'function' ? poleSchedule(d) : null;
   const homeUntil=typeof homeTravelCutoff==='function'?homeTravelCutoff(d):undefined;
   return rankOpportunities(
@@ -108,7 +112,8 @@ function selectOptionalChoices(d, cat, mins, n, ignoreTime, planningSlot) {
           (typeof isCollaborativeDwelling === 'function' && isCollaborativeDwelling(l.context))) &&
         (ignoreTime||x[2]!=='Casa'||homeUntil===undefined||n+x[3]<=homeUntil) &&
         (!pole || (poleTaskBounds({optionalKey:x[0]},d,pole).earliest || 0) <= n) &&
-        domesticFirstProposalReady(x, d, catalog) &&
+        (collaboration || domesticFirstProposalReady(x, d, catalog)) &&
+        (!collaboration || x[2] !== 'Casa' || collaborationActivityAllowed(l.context, x[0])) &&
         !(typeof homeCareActivity==='function'&&homeCareActivity(x[0])&&l.context!=='Valladolid') &&
         !(x[0]==='revisar-el-estado-de-las-plantas'&&typeof domesticPendingEquivalent==='function'&&domesticPendingEquivalent(x,d,l.context)) &&
         !(typeof textileStillRemoved==='function'&&textileStillRemoved(x[0],d,l.context)) &&
@@ -123,7 +128,7 @@ function selectOptionalChoices(d, cat, mins, n, ignoreTime, planningSlot) {
         !s.optionalDisabled?.includes(x[0]) &&
         (x[4] !== 'conditional' || laundryReady(x, d, n)) &&
         !(x[0]==='planchar-ropa-pendiente' && !s.laundryIroning?.[l.context]) &&
-        !(l.context !== 'Valladolid' && x[2] === 'Casa' && x[4] !== 'habitual' && x[0] !== 'hacer-la-cama-colaboracion') &&
+        !(!collaboration && l.context !== 'Valladolid' && x[2] === 'Casa' && x[4] !== 'habitual') &&
         !(l.context === 'De viaje' && x[2] === 'Casa') &&
         (!['Baja', 'Agotada'].includes(l.energy) || x[3] <= 15) &&
         !s.tasks.some((t) => ((t.date || day()) === d || (!t.done && (t.continuation || t.carryContinuation))) && equivalentActivity(x, t)) &&
@@ -142,6 +147,8 @@ function discretionaryDomestic(activity) {
 function domesticDailyAllowance(date) {
   const preferences = dayPreferences(date);
   let allowance = ({Agotada:0,Baja:15,Media:45,Alta:90})[preferences.energy] ?? 45;
+  const collaborationLimit = typeof collaborationMinutes === 'function' ? collaborationMinutes(preferences.context, preferences.energy) : null;
+  if (collaborationLimit !== null) return collaborationLimit;
   if (preferences.context !== 'Valladolid') return allowance;
   // Solo usamos ubicaciones registradas explícitamente, nunca el valor global de hoy para ayer.
   const recordedContext = offset => {
@@ -156,13 +163,17 @@ function domesticDailyAllowance(date) {
     allowance = Math.min(allowance,45);
   return allowance;
 }
-function domesticUsedMinutes(plan) {
+function countsDomesticAllowance(activity, date) {
+  const collaboration = date && typeof isCollaborativeDwelling === 'function' && isCollaborativeDwelling(dayPreferences(date).context);
+  return collaboration ? activity[2] === 'Casa' && activity[4] !== 'conditional' : discretionaryDomestic(activity);
+}
+function domesticUsedMinutes(plan, date) {
   const catalog = baseActivityCatalog();
   const used = (plan?.items || []).reduce((total, item) => {
     if (item.status === 'skipped' || (item.unscheduled && item.status !== 'done')) return total;
     const task = s.tasks.find(t => t.id === item.taskId);
     const entry = catalog.find(x => x[0] === task?.optionalKey);
-    if (!entry || !discretionaryDomestic(entry)) return total;
+    if (!entry || !countsDomesticAllowance(entry, date)) return total;
     const actual = item.status === 'done' && Number.isFinite(item.start) && Number.isFinite(item.end) &&
       !item.resolvedWithoutTime ? Math.max(0,item.end-item.start-pauseMinutes(item.actualPauses,item.start,item.end)) : item.duration;
     return total + Math.max(0,Number(actual) || 0);
@@ -172,8 +183,8 @@ function domesticUsedMinutes(plan) {
 // El presupuesto de una tanda de candidatos es común; se recalcula al cambiar el plan.
 function domesticAllowanceFilter(date, plan) {
   let remaining;
-  return activity => !discretionaryDomestic(activity) ||
-    activity[3] <= (remaining ??= domesticDailyAllowance(date) - domesticUsedMinutes(plan));
+  return activity => !countsDomesticAllowance(activity, date) ||
+    activity[3] <= (remaining ??= domesticDailyAllowance(date) - domesticUsedMinutes(plan, date));
 }
 function domesticExtraFits(activity, date, plan) {
   return domesticAllowanceFilter(date, plan)(activity);

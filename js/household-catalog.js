@@ -1343,7 +1343,7 @@ function opportunityScore(x, d) {
   if (x[4] === 'conditional') return 100000;
   // La preferencia del ritual orienta las propuestas de los huecos, tras las dependencias.
   const dayPriority = dayPreferences(d).priorities.includes(x[2]) ? 150 : 0;
-  if (x[2] === 'Casa' && Number(x[5]) > 0) {
+  if (x[2] === 'Casa' && Number(x[5]) > 0 && !(typeof isCollaborativeDwelling === 'function' && isCollaborativeDwelling(dayPreferences(d).context))) {
     let freq = Number(x[5]),
       late = age === null ? 0 : Math.max(0, age - freq);
     return dayPriority + Math.min(
@@ -1744,6 +1744,7 @@ function assignLaundryType(task,type,date) {
 // La etiqueta de la prenda siempre prevalece. Sin confirmación se tiende.
 function laundryDryingEligible(type) {return ['towels','sheets','household','pets'].includes(type);}
 function laundryDryingAdvice(type,date) {
+  if(typeof dwellingLaundryResource==='function' && dwellingLaundryResource(dayPreferences(date).context,'dryer')===false)return 'Tender en el interior.';
   if(!laundryDryingEligible(type))return 'Tender (secadora no recomendada para este tipo).';
   const weather=typeof weatherDay==='function'?weatherDay(date):null;
   if(!weather)return 'Tender o confirmar secadora según etiquetas; previsión no disponible.';
@@ -1752,17 +1753,23 @@ function laundryDryingAdvice(type,date) {
 function setLaundryDryingMode(task,mode,confirmed=false) {
   if(!task||task.done||task.optionalKey!=='poner-una-lavadora'||!['air','dryer','mixed'].includes(mode))return false;
   if(Object.values(s.plans||{}).some(p=>p.items.some(i=>i.taskId===task.id&&i.run)))return false;
-  if(mode!=='air'&&(!confirmed||!laundryDryingEligible(task.laundryType)))return false;
+  if(mode!=='air'&&(!confirmed||!laundryDryingEligible(task.laundryType)||
+    (typeof dwellingLaundryResource==='function' && dwellingLaundryResource(task.optionalContext,'dryer')===false)))return false;
   task.laundryDryingMode=mode;return true;
 }
 function laundryDryingControls(item,date) {
   const task=s.tasks.find(t=>t.id===item.taskId);
   if(task?.optionalKey!=='poner-una-lavadora'||item.run||item.status!=='pending'||date!==day())return '';
-  return laundryRackControls(date)+'<small>'+esc(laundryDryingAdvice(task.laundryType,date))+'</small><div class="actions">'+[['air','Tender'],['dryer','Lavado + secado'],['mixed','Separar y secar']].filter(([key])=>key==='air'||laundryDryingEligible(task.laundryType)).map(([key,label])=>'<button data-action="laundry-drying" data-id="'+esc(task.id)+'" data-mode="'+key+'">'+label+((task.laundryDryingMode||'air')===key?' ✓':'')+'</button>').join('')+'</div>';
+  const dryerAvailable = typeof dwellingLaundryResource !== 'function' || dwellingLaundryResource(dayPreferences(date).context,'dryer') !== false;
+  return laundryRackControls(date)+'<small>'+esc(laundryDryingAdvice(task.laundryType,date))+'</small><div class="actions">'+[['air','Tender'],['dryer','Lavado + secado'],['mixed','Separar y secar']].filter(([key])=>key==='air'||(dryerAvailable&&laundryDryingEligible(task.laundryType))).map(([key,label])=>'<button data-action="laundry-drying" data-id="'+esc(task.id)+'" data-mode="'+key+'">'+label+((task.laundryDryingMode||'air')===key?' ✓':'')+'</button>').join('')+'</div>';
 }
 
 // Disponibilidad declarada por la usuaria; la humedad exterior no equivale a humedad interior.
-function laundryRackAvailable(context,rack) {return s.laundryRacks?.[context]?.[rack]!==false;}
+function laundryRackAvailable(context,rack) {
+  const resource = rack === 'inside' ? 'indoorRack' : 'outdoorRack';
+  if (typeof dwellingLaundryResource === 'function' && dwellingLaundryResource(context, resource) === false) return false;
+  return s.laundryRacks?.[context]?.[rack] !== false;
+}
 function laundryRackRecommendation(date) {
   const context=dayPreferences(date).context,w=typeof weatherDay==='function'?weatherDay(date):null;
   if(laundryRackAvailable(context,'outside')&&w&&w.rain<30&&w.max>=12)return 'outside';
@@ -1780,9 +1787,11 @@ function laundryPreparationAllowed(task,date) {
   return !!laundryRackRecommendation(date);
 }
 function laundryRackControls(date) {
-  if(date!==day()||dayPreferences(date).context!=='Valladolid')return '';
+  if(date!==day())return '';
   const ctx=dayPreferences(date).context;
-  return '<details><summary>Disponibilidad de lavandería</summary><div class="actions">'+[['inside','Tendedero interior'],['outside','Tendedero exterior']].map(([key,label])=>'<button data-action="laundry-rack" data-rack="'+key+'">'+label+' · '+(laundryRackAvailable(ctx,key)?'Disponible':'Ocupado')+'</button>').join('')+'<button data-action="laundry-ironing">Planchado '+(s.laundryIroning?.[ctx]?'pendiente':'no necesario')+'</button></div></details>';
+  const collaboration=typeof isCollaborativeDwelling==='function' && isCollaborativeDwelling(ctx);
+  if(ctx!=='Valladolid'&&!collaboration)return '';
+  return '<details><summary>Disponibilidad de lavandería</summary><div class="actions">'+[['inside','Tendedero interior'],['outside','Tendedero exterior']].filter(([key])=>!collaboration||key==='inside').map(([key,label])=>'<button data-action="laundry-rack" data-rack="'+key+'">'+label+' · '+(laundryRackAvailable(ctx,key)?'Disponible':'Ocupado')+'</button>').join('')+(collaboration?'':'<button data-action="laundry-ironing">Planchado '+(s.laundryIroning?.[ctx]?'pendiente':'no necesario')+'</button>')+'</div></details>';
 }
 function confirmLaundryCompletion(task,date) {
   if(!task)return true;
