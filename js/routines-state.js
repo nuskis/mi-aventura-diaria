@@ -266,6 +266,7 @@ function routineSteps(key, d) {
 function baseRoutineSteps(key, d) {
   let l = dayPreferences(d),
     home = l.context === 'Valladolid',
+    collaboration = typeof isCollaborativeDwelling === 'function' && isCollaborativeDwelling(l.context),
     travel = ['Viaje', 'De viaje', 'Otro'].includes(l.context);
   if (key === 'polecare') return typeof poleCareSteps === 'undefined' ? [] : poleCareSteps;
   if (key === 'shower') {
@@ -280,13 +281,13 @@ function baseRoutineSteps(key, d) {
   }
   if (key === 'morning')
     return [
-      ['Abrir persianas', 1],
+      [collaboration ? 'Abrir persianas de estancias libres' : 'Abrir persianas', 1],
       ['Beber agua', 1],
-      ['Abrir ventanas para ventilar', 3],
+      [collaboration ? 'Abrir ventanas para ventilar estancias libres' : 'Abrir ventanas para ventilar', 3],
       ['Preparar café', 3],
       ['Tomar café tranquilamente', 15],
-      ['Hacer la cama', 3],
-      ['Cerrar ventanas', 2],
+      ...(!collaboration ? [['Hacer la cama', 3]] : []),
+      [collaboration ? 'Cerrar ventanas abiertas' : 'Cerrar ventanas', 2],
       ['Lavarme la cara', 2],
       ['Peinarme', 3],
       ['Revisar mi agenda', 3],
@@ -391,6 +392,11 @@ function routineTemplates(d, l) {
   if (home)
     a.push(
       ['kitchen', 'Recoger cocina y platos', 'Casa', 10, 540, 1260],
+      ['tidy', 'Recogida básica de casa', 'Casa', 10, 1080, 1320]
+    );
+  else if (typeof isCollaborativeDwelling === 'function' && isCollaborativeDwelling(l.context))
+    a.push(
+      ['kitchen', 'Recoger cocina y lavavajillas si hace falta', 'Casa', 10, 540, 1260],
       ['tidy', 'Recogida básica de casa', 'Casa', 10, 1080, 1320]
     );
   else if (!travel) a.push(['tidy', 'Recogida básica de casa', 'Casa', 10, 1080, 1320]);

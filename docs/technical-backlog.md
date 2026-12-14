@@ -533,3 +533,9 @@ Se retiran seis propuestas redundantes: reservar aficiones, reservar descanso, r
 - No se cambia el motor de planificación ni el formato persistido. La configuración de Valladolid permanece vigente; los valores no definidos no se rellenan con supuestos.
 - Detectados filtros específicos de Valladolid en actividades, lavandería y caminadora. Sustituirlos progresivamente por las políticas de perfil, sin activar todos de golpe. Pendientes: integración efectiva por bloques, validación de conservación de avances, cambios de ubicación y navegador. 
 - Validación integral de esta entrega pendiente de CI; no constituye una publicación hasta integrar y comprobar GitHub Pages.
+
+
+## Convivencia: primera entrega (0.17.129)
+- Base 0.17.128: CI de sintaxis, regresión, navegador y sincronización aislada superada; integrada en main.
+- Retirar cama de la mañana en vivienda de colaboración, limitar texto de ventilación/persianas a estancias libres y conservar cierre; propuesta ocasional de cama, bloque de recogida de cocina adaptado al lavavajillas. No migrar datos ni tocar ejecuciones activas.
+- Pendientes: resto de colaboración flexible, equipamiento y ciclo de lavandería, recogida tras uso real de cocina, autocuidado, ocio, deporte y demás reglas aprobadas. Validación de esta entrega pendiente de CI.
