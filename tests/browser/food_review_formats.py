@@ -1,0 +1,63 @@
+from datetime import datetime, timezone
+from pathlib import Path
+from os import environ
+from mimetypes import guess_type
+from playwright.sync_api import sync_playwright, expect
+root = Path(__file__).resolve().parents[2]
+origin = 'http://mi-aventura.test'
+with sync_playwright() as playwright:
+    browser = playwright.chromium.launch(executable_path=environ.get('PLAYWRIGHT_CHROMIUM_EXECUTABLE'), args=['--no-sandbox'])
+    page = browser.new_page(viewport={'width': 390, 'height': 844}, is_mobile=True, has_touch=True)
+    errors = []
+    page.on('pageerror', lambda error: errors.append(str(error)))
+    def asset(route):
+        url = route.request.url
+        if not url.startswith(origin + '/'):
+            route.abort()
+            return
+        path = root / (url.removeprefix(origin + '/').split('?')[0] or 'index.html')
+        if path.is_file():
+            route.fulfill(path=path, content_type=guess_type(path)[0])
+        else:
+            route.fulfill(status=404)
+    page.route('**/*', asset)
+    page.clock.set_fixed_time(datetime(2026, 12, 9, 10, tzinfo=timezone.utc))
+    page.goto(origin)
+    # Se aísla la interfaz de compra con una necesidad determinista.
+    page.evaluate("""() => {
+      s=fresh();
+      s.context='Mataró';
+      document.querySelector('main').hidden=false;
+      document.querySelector('#authbox').hidden=true;
+      proposedMealPlan=()=>[{date:day(),meals:[{moment:'lunch',selected:{recipe:['Test','both',5,[['Pasta integral','180 g en seco']]]}}]}];
+      tab='Compra';
+      render();
+    }""")
+    page.get_by_text('Revisar antes de comprar (1)', exact=True).click()
+    review=page.locator('[data-food-review]')
+    review.locator('select').select_option('buy')
+    review.get_by_role('button',name='Guardar comprobaciones').click()
+    pasta=page.locator('.shopping-tile').filter(has=page.get_by_role('checkbox',name='Pasta integral',exact=True))
+    expect(pasta).to_contain_text('cantidad por confirmar')
+    assert page.evaluate("inventoryProduct('Mataró','pasta integral').lots.length===0")
+    review.locator('select').select_option('reset')
+    review.get_by_role('button',name='Guardar comprobaciones').click()
+    expect(pasta).to_have_count(0)
+    page.evaluate("""() => {
+      updateInventoryProduct('Mataró','pasta integral','quantity','unavailable');
+      render();
+    }""")
+    expect(pasta).to_contain_text('180 g')
+    pasta.get_by_role('button',name='Formato habitual').click()
+    editor=page.locator('#food-format-editor')
+    editor.locator('[name="quantity"]').fill('500')
+    editor.locator('[name="unit"]').select_option('g')
+    editor.locator('[name="state"]').select_option('dry')
+    editor.get_by_role('button',name='Guardar formato').click()
+    expect(pasta).to_contain_text('1 envase de 500 g')
+    pasta.get_by_role('checkbox',name='Pasta integral',exact=True).click()
+    page.get_by_text('Comprados',exact=True).click()
+    expect(pasta).to_contain_text('1 envase de 500 g')
+    assert page.evaluate("s.shoppingList[0].packPlan.total===500 && valid(s)")
+    assert not errors, errors
+    print('Compra: revisión agrupada, cantidad desconocida, formato compatible y propuesta conservada')
