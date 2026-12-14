@@ -268,7 +268,8 @@ function baseRoutineSteps(key, d) {
     home = l.context === 'Valladolid',
     collaboration = typeof isCollaborativeDwelling === 'function' && isCollaborativeDwelling(l.context),
     travel = ['Viaje', 'De viaje', 'Otro'].includes(l.context);
-  if (key === 'polecare') return typeof poleCareSteps === 'undefined' ? [] : poleCareSteps;
+  const careForLocation = steps => typeof dwellingCareSteps === 'function' ? dwellingCareSteps(l.context, steps) : steps;
+  if (key === 'polecare') return typeof poleCareSteps === 'undefined' ? [] : careForLocation(poleCareSteps);
   if (key === 'shower') {
     const steps = [
       ['Ducharme', 8],
@@ -277,7 +278,8 @@ function baseRoutineSteps(key, d) {
       ['Peinarme', 3],
       ['Vestirme', 3],
     ];
-    return typeof poleShowerSteps === 'function' ? poleShowerSteps(d, steps) : steps;
+    const availableSteps = careForLocation(steps);
+    return typeof poleShowerSteps === 'function' ? poleShowerSteps(d, availableSteps) : availableSteps;
   }
   if (key === 'morning')
     return [

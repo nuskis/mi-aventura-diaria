@@ -107,14 +107,17 @@ function selectOptionalChoices(d, cat, mins, n, ignoreTime, planningSlot) {
   return rankOpportunities(
     catalog.filter(
       (x) =>
-        !cycleBound(x) &&
+        (!cycleBound(x) || (typeof dwellingStandaloneCare === 'function' && dwellingStandaloneCare(l.context, x[0]))) &&
+        (typeof dwellingAutomaticActivityAllowed !== 'function' || dwellingAutomaticActivityAllowed(l.context, x)) &&
         (x[0] !== 'hacer-la-cama-colaboracion' ||
           (typeof isCollaborativeDwelling === 'function' && isCollaborativeDwelling(l.context))) &&
         (ignoreTime||x[2]!=='Casa'||homeUntil===undefined||n+x[3]<=homeUntil) &&
         (!pole || (poleTaskBounds({optionalKey:x[0]},d,pole).earliest || 0) <= n) &&
+        (!pole || !collaboration || n + x[3] <= (poleTaskBounds({optionalKey:x[0]},d,pole).latest ?? Infinity)) &&
         (collaboration || domesticFirstProposalReady(x, d, catalog)) &&
         (!collaboration || x[2] !== 'Casa' || collaborationActivityAllowed(l.context, x[0])) &&
-        !(typeof homeCareActivity==='function'&&homeCareActivity(x[0])&&l.context!=='Valladolid') &&
+        !(typeof homeCareActivity==='function'&&homeCareActivity(x[0])&&l.context!=='Valladolid' &&
+          !(typeof dwellingPlantHobby==='function'&&dwellingPlantHobby(l.context,x))) &&
         !(x[0]==='revisar-el-estado-de-las-plantas'&&typeof domesticPendingEquivalent==='function'&&domesticPendingEquivalent(x,d,l.context)) &&
         !(typeof textileStillRemoved==='function'&&textileStillRemoved(x[0],d,l.context)) &&
         !(x[0]==='poner-una-lavadora' && typeof laundryStartAllowed==='function' && !laundryStartAllowed({optionalKey:x[0],optionalContext:l.context,mins:x[3]},d,n)) &&
@@ -263,7 +266,10 @@ function choosePersonalLeisure(plan, date) {
   const candidates=activityCatalog(date).filter(activity=>{
     const [key,, ,mins,type]=activity;
     const music=['escuchar-mis-discos-favoritos','descubrir-nuevos-grupos-de-metal','escuchar-musica-sin-hacer-otra-cosa'].includes(key);
-    return (portable.has(key)||(!lightTravel&&!low&&preferences.context==='Valladolid'&&homeOnly.has(key))) &&
+    const localLeisure = !lightTravel && !low && (preferences.context==='Valladolid' && homeOnly.has(key) ||
+      typeof dwellingPersonalLeisure === 'function' && dwellingPersonalLeisure(preferences.context,key));
+    return (portable.has(key)||localLeisure) &&
+      (typeof dwellingAutomaticActivityAllowed !== 'function' || dwellingAutomaticActivityAllowed(preferences.context,activity)) &&
       type!=='conditional' && (music?Math.min(mins,5):mins)<=item.duration &&
       (!low||music) && !s.optionalDisabled?.includes(key) &&
       !s.tasks.some(other=>other.id!==task.id &&
