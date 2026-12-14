@@ -34,14 +34,17 @@ function shoppingProductKey(name) {
   return name.trim().toLocaleLowerCase('es').normalize('NFD').replace(/\p{M}/gu, '');
 }
 
-function addShoppingProduct(name) {
+function addShoppingProduct(name, neededText = '') {
   name = name.trim();
   if (!name || name.length > 120) return false;
   const products = s.shoppingList ??= [];
   const matches = products.filter((item) => shoppingProductKey(item.name) === shoppingProductKey(name));
   if (matches.some((item) => !item.checked)) return false;
-  if (matches.length) matches[0].checked = false;
-  else products.push({ id: uid(), name, checked: false });
+  if (matches.length) {
+    matches[0].checked = false;
+    if (neededText) matches[0].neededText = neededText;
+    else delete matches[0].neededText;
+  } else products.push({ id: uid(), name, checked: false, ...(neededText ? {neededText} : {}) });
   return true;
 }
 
@@ -100,7 +103,7 @@ function shoppingProductTile(item) {
   const name = esc(item.name);
   return '<li class="shopping-tile"><label><input type="checkbox" data-action="shopping-check" data-id="' +
     id + '"' + (item.checked ? ' checked' : '') + '><span>' + name +
-    '</span></label><button data-action="shopping-remove" data-id="' + id + '" aria-label="Quitar ' +
+    '</span></label>' + (item.neededText ? '<small>'+esc(item.neededText)+'</small>' : '') + '<button data-action="shopping-remove" data-id="' + id + '" aria-label="Quitar ' +
     name + '">×</button></li>';
 }
 
@@ -115,6 +118,7 @@ function shoppingPanel(date) {
     (suggested ? '<p class="muted">Compra sugerida en ' + esc(shoppingStores[suggested].name) + '.</p>' : '') +
     (pending.length ? tiles(pending) : '<p class="muted">No hay productos pendientes.</p>') +
     (bought.length ? fold('Comprados', tiles(bought)) : '') +
+    (typeof pantryPanel === 'function' ? pantryPanel(date) : '') +
     shoppingMealPlan() +
     '<form class="shopping-add" data-form="shopping-product"><label>Producto' +
     '<input name="name" type="search" data-shopping-search maxlength="120" autocomplete="off" required></label>' +

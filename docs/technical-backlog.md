@@ -561,3 +561,28 @@ Se retiran seis propuestas redundantes: reservar aficiones, reservar descanso, r
 ## Alternativa de tarde (0.17.133)
 - 0.17.132: estabilizada la prueba de continuación mediante reloj y jornada controlados; las tres ejecuciones de CI superadas e integración en main.
 - Ensayo aislado de gimnasio de tarde, desayuno y trabajo mediante motor común. Ventana provisional desde las 14:00; protege compromisos, desayuno, ducha y comidas principales. Mantiene decisión del día; la preferencia de gimnasio no se sobrescribe. Pruebas de navegador añadidas. Pendiente CI, nutrición de preentreno vespertino y comprobación con datos reales.
+
+
+## Prioridad alimentación y compra (0.17.134)
+- Se prioriza alimentación sobre tiempo libre. 0.17.133 CI superada e integrada en main.
+- Primera entrega de despensa manual por vivienda y cantidades en lista; descuentos conservadores en necesidades exactas de un único contexto. Pruebas unitarias; CI pendiente. Sin migrar compras antiguas ni registrar cantidades supuestas. Pendiente completar inventario, consumo, nutrición de referencia, raciones, sobras, recetas compatibles y automatización de compras.
+
+## Replanificación del bloque Alimentación y Compra (14 de diciembre de 2026)
+
+- 0.17.133 integrada y desplegada según GitHub Pages; 0.17.134 (PR #104, commit 220f57c) superó CI de JavaScript y sincronización aislada, se mantiene sin integrar hasta adaptar su diseño a los requisitos revisados. La consolidación de documentación no cambia el código ni la versión.
+- Fuente de alcance: functional-requirements.md, auditoría de 27 decisiones, y las invariantes de business-rules.md. Las decisiones más recientes prevalecen. El tiempo libre general sigue aplazado.
+
+| Bloque | Entrega y comprobación |
+| --- | --- |
+| A. Arquitectura y navegación | Separar vistas de Alimentación y Compra bajo acceso común; revisar datos persistidos, validación, sincronización, compatibilidad de navegación móvil y estrategia de migración sin pérdida. |
+| B. Catálogo y despensa | Identidad genérica, unidades/estados, seguimiento automático editable, alta rápida por vivienda, conservación/lotes y caducidad opcional. Diferenciar desconocido de cero y disponibilidad de suficiencia. Mantener correcciones manuales. |
+| C. Cantidades y compra dinámica | Necesidades estructuradas por fecha/vivienda, origen manual/menú/reposición, formatos habituales, reservas sin descontar existencias, revisión de desconocidos. Recalcular sin duplicados y proteger compra en curso. |
+| D. Confirmación y consumo | Finalizar compra con diferencias, incorporar cantidades reales, transacciones idempotentes, movimientos y correcciones; descontar preparación/consumo una sola vez. Probar reintentos, cancelación, cambio de ubicación y sincronización. |
+| E. Referencia nutricional y recetario | Obtener fuente 1.1 autorizada antes de validar cantidades; equivalencias de energía/macros, alternativas, almuerzo y merienda, preentreno tarde. Fichas de receta, favoritas/descartadas, sin resumen diario ni gestión de marcas. |
+| F. Raciones y conservación | Comensales, raciones futuras, sobras reales, descongelación segura, viajes y perecederos. Consumo de raciones sin repetir descuentos; protección de comidas preparadas. |
+| G. Planificador de comidas | Selección inicial compatible con contexto y duración total, hasta tres alternativas bajo confirmación, comer fuera/a domicilio/omitir, recogida tras comida; ampliar recetario solo con equivalencias verificadas. |
+| H. Compras y movilidad | Comercios por vivienda, necesidades reales en vez de frecuencias, elección aprendida, rutas compatibles y precios estimados/presupuesto flexible; no inventar configuración ni disponibilidad. |
+| I. Tickets opcionales | Evaluar tecnología y privacidad, extraer cantidades/precios, revisión de excepciones, deduplicación, sin conexión con Finanzas. Si no es viable conservar registro manual. |
+| J. Validación integral | Regresión de ambas viviendas, viajes, compras parciales, confirmaciones repetidas, recetas/agenda, inventario, estado de comidas, dispositivos y sincronización; validar cada incremento antes de integrar y publicar. |
+
+Dependencias: el catálogo y las unidades preceden a las necesidades y movimientos; la fuente nutricional se puede recuperar en paralelo, pero es condición para ampliar el menú automático. No declarar una fase entregada por estar documentada.

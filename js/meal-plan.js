@@ -222,14 +222,17 @@ function mealPlanMarkup(days, excluded) {
   }).join('');
   const pending = new Set((s.shoppingList || []).filter((item) => !item.checked).map((item) => shoppingProductKey(item.name)));
   const useFirst = mealPlanPriorityProducts();
+  const context = typeof pantryLocation === 'function' ? pantryLocation(day()) : null;
+  const sameDwelling = context && days.every(entry=>pantryLocation(entry.date)===context);
   const ingredients = mealPlanIngredients(days).map(({ product, amounts }) => {
     const key = shoppingProductKey(product);
     const alreadyPending = pending.has(key);
-    const checked = !alreadyPending && !excluded.has(key) && !useFirst.has(key);
+    const need = sameDwelling ? pantryNeed(product,amounts,context) : null;
+    const checked = !alreadyPending && !excluded.has(key) && !useFirst.has(key) && !need?.covered;
     const quantities = [...amounts].map(([amount, count]) => count > 1 ? count + ' × ' + amount : amount);
     return '<label><input type="checkbox" name="mealProduct" value="' + esc(product) + '"' +
       (checked ? ' checked' : '') + (alreadyPending ? ' disabled' : '') + '> ' +
-      esc(product) + ' <small>' + esc(alreadyPending ? 'Ya en Compra' : quantities.join(' + ')) + '</small></label>';
+      esc(product) + ' <small>' + esc(alreadyPending ? 'Ya en Compra' : need ? need.text+(need.note?' · '+need.note:'') : quantities.join(' + ')) + '</small></label>';
   });
   return '<div class="meal-plan-days">' + fields + '</div>' +
     '<form data-form="meal-plan-shopping"><fieldset><legend>Qué falta comprar</legend>' +
@@ -323,11 +326,20 @@ function regenerateMealPlan(button) {
 
 function addMealPlanShopping(form) {
   const selected = new FormData(form).getAll('mealProduct');
-  const current = new Set(mealPlanIngredients(proposedMealPlan()).map(({ product }) => product));
+  const days = proposedMealPlan();
+  const current = new Map(mealPlanIngredients(days).map(({ product, amounts }) => [product,amounts]));
+  const context = typeof pantryLocation === 'function' ? pantryLocation(day()) : null;
+  const sameDwelling = context && days.every(entry=>pantryLocation(entry.date)===context);
   const excluded = new Set([...form.querySelectorAll('[name="mealProduct"]:not(:checked):not(:disabled)')]
     .map((input) => shoppingProductKey(input.value)));
   let added = 0;
-  for (const product of selected) if (current.has(product) && addShoppingProduct(product)) added++;
+  for (const product of selected) {
+    if (!current.has(product)) continue;
+    const amounts = current.get(product);
+    const neededText = sameDwelling ? pantryNeed(product,amounts,context).text :
+      [...amounts].map(([amount,count])=>count>1?count+' × '+amount:amount).join(' + ');
+    if (addShoppingProduct(product,neededText)) added++;
+  }
   if (added) save();
   const panel = document.querySelector('.meal-plan');
   panel.open = true;
