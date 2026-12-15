@@ -32,6 +32,15 @@ document.addEventListener('submit', (e) => {
     reopenInventory();
     return;
   }
+  if(f.dataset.form==='food-review'){
+    const values=new FormData(f);
+    if(values.get('home')!==foodHome(day()))return;
+    const decisions=new Map([...values].filter(([key,value])=>key.startsWith('review:')&&value)
+      .map(([key,value])=>[key.slice(7),value]));
+    if(reviewFoodNeeds(day(),decisions))save();
+    document.querySelector('[data-food-review]')?.setAttribute('open','');
+    return;
+  }
   if (f.dataset.form === 'meal-plan-shopping') {
     addMealPlanShopping(f);
     return;
@@ -54,6 +63,9 @@ document.addEventListener('submit', (e) => {
       if(!success){alert('⚠️ Revisa los datos de existencias.');return;}
       $('food-editor')?.close();save();reopenInventory();return;
     }
+    case 'food-format':
+      if(v.home!==shoppingHome(day())||!saveFoodFormat(v.home,v.product,v)){alert('⚠️ Revisa el formato de compra.');return;}
+      $('food-format-editor')?.close();save();return;
     case 'shopping-product':
       if (!addShoppingProduct(name)) return;
       break;
@@ -704,6 +716,15 @@ document.addEventListener('click', async (e) => {
     case 'shopping-catalog-add':
       if (!addShoppingProduct(b.dataset.name)) return;
       break;
+    case 'food-format-open':
+      openFoodFormat(day(),b.dataset.product);return;
+    case 'food-format-close':
+      $('food-format-editor')?.close();return;
+    case 'food-format-remove':
+      if(b.dataset.home===shoppingHome(day())&&removeFoodFormat(b.dataset.home,b.dataset.product)){
+        $('food-format-editor')?.close();save();
+      }
+      return;
     case 'shopping-auto-check':
       if(b.dataset.home!==shoppingHome(day())||!setAutomaticShoppingChecked(day(),b.dataset.product,b.checked)){render();return;}
       break;

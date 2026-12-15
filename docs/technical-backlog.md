@@ -603,3 +603,7 @@ Dependencias: el catálogo y las unidades preceden a las necesidades y movimient
 
 ### Bloque C · lista dinámica (0.17.138)
 - Derivación de necesidades confirmadas en la lista de la vivienda actual, convivencia con añadidos manuales y selección persistida de automáticos. Asignación explícita de productos antiguos sin vivienda; conservan estado. Pruebas unitarias de cálculo puro, cambios de menú, duplicados, marcas y separación. La incorporación manual desde menú y recetario continúa como acción explícita; faltan revisión rápida, formatos habituales, confirmación de compra y consumo. CI pendiente.
+
+
+### Bloque C · revisión y formatos (0.17.139)
+- Revisión agrupada con suficiencia acotada al menú y existencias; cálculo de faltantes sin inferir cantidades y restablecimiento. Formatos editables por vivienda y producto, conversión conservadora y propuesta congelada al marcar. Validación de campos opcionales, pruebas de alcance, cambios, compatibilidad y snapshot. Sin cambios en Supabase ni en datos de menús. Pendiente CI y validación de navegador; siguiente, confirmación real de compra y consumo idempotente.

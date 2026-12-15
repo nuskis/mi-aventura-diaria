@@ -15,7 +15,7 @@ function inventoryPanel(date) {
     groups.get(product.category).push(product);
   }
   return '<details class="fold" data-food-inventory><summary>Despensa · '+esc(home)+'</summary>'+
-    '<p class="muted">Selecciona los alimentos que tienes. Añade cantidades solo cuando las conozcas. Las existencias aún no recalculan la compra.</p>'+
+    '<p class="muted">Selecciona los alimentos que tienes. Añade cantidades solo cuando las conozcas. La lista se actualiza según las existencias confirmadas y las necesidades del menú.</p>'+
     (entries.length?'<div class="inventory-entries">'+entries.map(entry=>{
       const attrs=' data-product="'+esc(entry.id)+'"';
       return '<section class="panel inventory-entry"><div class="shopping-heading"><strong>'+esc(entry.name)+'</strong>'+

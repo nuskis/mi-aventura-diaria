@@ -111,7 +111,9 @@ function shoppingProductTile(item) {
   const product=automatic?' data-product="'+esc(foodProductId(item.name))+'" data-home="'+esc(item.home)+'"':'';
   return '<li class="shopping-tile"><label><input type="checkbox" data-action="'+action+'" data-id="'+id+'"'+product+
     (item.checked?' checked':'')+'><span>'+name+'</span></label>'+
-    (item.needText?'<small>'+esc(item.needText)+'</small>':'')+
+    (item.needText?'<small>Necesidad: '+esc(item.needText)+'</small>':'')+
+    (item.packPlan&&typeof foodPackText==='function'?'<small>Comprar: '+esc(foodPackText(item.packPlan))+'</small>':'')+
+    (typeof foodFormatButton==='function'?foodFormatButton(day(),item):'')+
     (item.automaticNeed&&!automatic?'<small>También necesario para el menú o reposición</small>':'')+
     (automatic?'':'<button data-action="shopping-remove" data-id="'+id+'" aria-label="Quitar '+name+'">×</button>')+'</li>';
 }
@@ -132,6 +134,7 @@ function shoppingPanel(date) {
     (pending.length ? tiles(pending) : '<p class="muted">No hay productos pendientes.</p>') +
     (bought.length ? fold('Comprados', tiles(bought)) : '') +
     (dynamic?legacyShoppingPanel(date):'')+
+    (typeof foodReviewPanel==='function'?foodReviewPanel(date,needs):'')+
     (typeof foodNeedsPanel === 'function' ? foodNeedsPanel(date,needs) : '') +
     '<form class="shopping-add" data-form="shopping-product"><label>Producto' +
     '<input name="name" type="search" data-shopping-search maxlength="120" autocomplete="off" required></label>' +

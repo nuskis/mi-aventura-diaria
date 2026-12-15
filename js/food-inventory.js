@@ -37,6 +37,7 @@ function registerAvailableFoods(home,names) {
 function updateInventoryProduct(home,id,tracking,availability,quantityConfirmed) {
   const entry=inventoryProduct(home,id);
   if(!entry||!Object.hasOwn(foodTrackingLabels,tracking)||!Object.hasOwn(foodAvailabilityLabels,availability))return false;
+  delete entry.menuReview;
   entry.tracking=tracking;
   entry.availability=availability;
   if(typeof quantityConfirmed==='boolean')entry.quantityConfirmed=quantityConfirmed;
@@ -59,12 +60,14 @@ function saveInventoryLot(home,id,values) {
   if(values.lotId&&!previous)return false;
   const lot={id:previous?.id||uid(),quantity,unit:values.unit,storage:values.storage,state:values.state||'',expiry};
   if(previous)Object.assign(previous,lot);else entry.lots.push(lot);
+  delete entry.menuReview;
   entry.availability='available';
   return true;
 }
 function removeInventoryLot(home,id,lotId) {
   const entry=inventoryProduct(home,id);
   if(!entry||!entry.lots.some(lot=>lot.id===lotId))return false;
+  delete entry.menuReview;
   entry.lots=entry.lots.filter(lot=>lot.id!==lotId);
   if(!entry.lots.length){entry.availability='unknown';entry.quantityConfirmed=false;}
   return true;
