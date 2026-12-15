@@ -140,6 +140,7 @@ function proposedMealPlan({regenerate = false} = {}) {
           ...(ordinaryTitle ? {label:recipeMoments.breakfast} : {})};
       }
       const options = mealPlanOptions(moment, training).filter(({ index }) => {
+        if(typeof recipeAllowed==='function'&&!recipeAllowed(date,moment,recipesByMoment[moment][index]))return false;
         const entry = weeklyRecipeEntry(moment, index);
         return !entry || index === chosen || savedWeeklyRecipe(entry);
       });
@@ -147,6 +148,7 @@ function proposedMealPlan({regenerate = false} = {}) {
       const manual = options.find(({ index }) => index === chosen);
       const score = ({ recipe, index }) => {
         let value = 5 * mealPlanRandom(seed, date + ':' + moment + ':' + index);
+        if(typeof recipePreference==='function'&&recipePreference(recipe)==='favorite')value+=4;
         value -= 3 * (recipeCounts.get(recipe[0]) || 0);
         for (const [product] of recipe[3]) {
           const key = shoppingProductKey(product);
@@ -158,8 +160,11 @@ function proposedMealPlan({regenerate = false} = {}) {
         return value;
       };
       const ordinary = options.filter(({ index }) => !weeklyRecipeEntry(moment, index));
-      const reference = ordinary.filter(({recipe}) => recipe[5]?.startsWith('Referencia 1.0'));
-      const automatic = reference.length ? reference : ordinary;
+      const reference = ordinary.filter(({recipe}) => /^Referencia 1\.[01]/.test(recipe[5]||''));
+      const requiresPlan=recipesByMoment[moment].some(recipe=>/^Referencia 1\.[01]/.test(recipe[5]||'')&&
+        (recipe[1]==='both'||recipe[1]===(training?'training':'rest')));
+      const automatic = (requiresPlan ? reference : ordinary).filter(({recipe})=>
+        typeof recipePreference!=='function'||recipePreference(recipe)!=='discarded');
       const stableTitle = s.mealPlanAutomatic?.[date]?.[moment] ?? progress.title;
       const stable = regenerate ? undefined : options.find(({recipe}) => recipe[0] === stableTitle);
       let selected = manual ?? stable ??
@@ -219,6 +224,8 @@ function mealPlanMarkup(days, excluded) {
         return select(moment, label || recipeMoments[moment],
           [['none', 'Sin receta'], ...options.map(({ recipe, index }) => [String(index), recipe[0]])],
           selected ? String(selected.index) : 'none', locked) +
+          (typeof noRecipeNotice==='function'?noRecipeNotice(row,date):'')+
+          (typeof alternativePanel==='function'?alternativePanel(row,date):'')+
           (typeof batchMenuControl==='function'?batchMenuControl(row,date):'')+
           (locked ? '<small class="muted">Comida o preparación registrada · se conserva.</small>' : '') +
           (selected ? recipeDetails(selected.recipe, 'meal-ingredients', 'Ingredientes de ' + selected.recipe[0]) : '');
