@@ -202,6 +202,7 @@ function breakfastWithBanana(recipe, units) {
 function recipeDetails(recipe, className = 'meal-ingredients', summary = 'Ingredientes y preparación') {
   const [, , minutes, , steps, note, source] = recipe;
   return '<details class="' + esc(className) + '"><summary>' + esc(summary) + '</summary>' +
+    (typeof nutritionDetails==='function'?nutritionDetails(recipe):'')+
     '<p class="muted">1 ración · ' + minutes + ' min aprox.</p>' +
     (note ? '<p class="muted">' + esc(note) + '</p>' : '') +
     '<ul>' + recipeIngredients(recipe).map(({ product, sourceText }) => '<li>' + esc(product) + ' · ' + esc(sourceText) + '</li>').join('') +
@@ -218,6 +219,7 @@ function recipeCard(recipe, moment, index) {
   const time = String(Math.floor(minutes / 60)).padStart(2, '0') + ':' + String(minutes % 60).padStart(2, '0');
   return '<details class="recipe-card" data-preference="'+(typeof recipePreference==='function'?recipePreference(recipe):'neutral')+'" data-recipe-moment="' + moment + '" data-recipe-day="' + dayType + '">' +
     '<summary><strong>' + esc(name) + '</strong> <small>' + time + ' · ' + recipeDayTypes[dayType] + '</small></summary>' +
+    (typeof nutritionDetails==='function'?nutritionDetails(recipe):'')+
     (typeof preferenceButtons==='function'?preferenceButtons(recipe,moment,index):'')+
     '<p class="muted">1 ración</p>' + (note ? '<p>' + esc(note) + '</p>' : '') +
     '<ol>' + steps.map((step) => '<li>' + esc(step) + '</li>').join('') + '</ol>' +

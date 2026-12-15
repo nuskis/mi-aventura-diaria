@@ -8,7 +8,7 @@ const foodUnits = ['g','ml','unidad','pieza'];
 const foodStates = {'':'Sin especificar',dry:'En seco',raw:'Crudo',cooked:'Cocinado',drained:'Escurrido','cooked,drained':'Cocido y escurrido',frozen:'Congelado',cleaned:'Limpio'};
 const basicFoodKeys = new Set(['cafe','canela','aceite de oliva virgen extra','vinagre','sal','pimienta negra','perejil','oregano','albahaca','pimenton','hierbas provenzales']);
 const unitFoodKeys = new Set(['huevos','platano','manzana','limon','tomate','tomates cherry','lubina','dorada','yogur bifidus','yogur natural desnatado','yogur de proteinas']);
-const fridgeFoodKeys = new Set(['huevos','leche semidesnatada','brotes tiernos','espinacas','lechuga','fresas','champiñones','setas','esparragos verdes','brocoli','judias verdes','zanahoria'].map(shoppingProductKey));
+const fridgeFoodKeys = new Set(['salmón fresco','bacalao fresco','pimiento rojo','huevos','leche semidesnatada','brotes tiernos','espinacas','lechuga','fresas','champiñones','setas','esparragos verdes','brocoli','judias verdes','zanahoria'].map(shoppingProductKey));
 function foodProductId(name) {
   return typeof name === 'string' ? shoppingProductKey(name).replace(/\s+/g,' ') : '';
 }
