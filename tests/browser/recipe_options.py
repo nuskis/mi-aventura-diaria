@@ -47,3 +47,16 @@ with sync_playwright() as playwright:
     assert page.evaluate('s.mealPlan[day()].meals.lunch!==0 && valid(s)')
     assert not errors, errors
     print('Favorita, filtro y cambio puntual de receta en móvil')
+    book.locator('[data-recipe-filter="preference"]').select_option('')
+    original=page.evaluate("recipesByMoment.lunch[s.mealPlan[day()].meals.lunch][0]")
+    card=book.locator('.recipe-card').filter(has=page.get_by_text(original,exact=True))
+    if not card.locator('button[data-value="discarded"]').is_visible():
+        card.locator('summary').click()
+    card.get_by_role('button',name='No volver a sugerir').click()
+    assert page.evaluate("title=>proposedMealPlan()[0].meals.find(m=>m.moment==='lunch').selected.recipe[0]!==title",original)
+    book.locator('[data-recipe-filter="preference"]').select_option('discarded')
+    expect(book.locator('.recipe-card:not([hidden])')).to_have_count(1)
+    card.get_by_role('button',name='Volver a sugerir').click()
+    expect(book.locator('.recipe-card:not([hidden])')).to_have_count(0)
+    assert not errors, errors
+    print('Exclusión reversible con sustitución de receta pendiente')

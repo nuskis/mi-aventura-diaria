@@ -70,7 +70,10 @@ function changeRecipePreference(button) {
   const filters=[...book.querySelectorAll('[data-recipe-filter]')].map(field=>field.value);
   const prefs=s.recipePreferences??={};
   if(recipePreference(recipe)===value)delete prefs[recipe[0]];
-  else prefs[recipe[0]]=value;
+  else {
+    prefs[recipe[0]]=value;
+    if(value==='discarded')replacePendingRecipe(moment,recipe);
+  }
   save();
   const updated=document.querySelector('.recipe-book');
   if(!updated)return;
@@ -79,6 +82,12 @@ function changeRecipePreference(button) {
   filterShoppingRecipes(updated);
   const card=updated.querySelector('[data-moment="'+moment+'"][data-index="'+index+'"]')?.closest('.recipe-card');
   if(card&&!card.hidden)card.open=true;
+  const notice=updated.querySelector('[data-preference-status]');
+  if(notice&&recipePreference(recipe)==='discarded'){
+    const missing=proposedMealPlan().some(entry=>entry.meals.some(row=>row.moment===moment&&noRecipeNotice(row,entry.date)));
+    notice.textContent=missing?'Receta excluida. Hay comidas sin alternativa automática. Revisa tu menú.':
+      'Receta excluida. Se conservan las preparaciones iniciadas y las comidas ya hechas.';
+  }
 }
 
 function recipeStockScore(recipe,date) {
@@ -129,4 +138,33 @@ function chooseAlternative(button) {
   (saved.separateCooking??={})[moment]=recipesByMoment[moment][Number(index)][0];
   field.value=index;
   updateMealPlanChoice(field);
+}
+
+function hasPreparedServing(date,moment,title) {
+  return typeof savedServing==='function'&&Boolean(savedServing(date,moment,foodHome(date),title));
+}
+
+function replacePendingRecipe(moment,recipe) {
+  const title=recipe[0];
+  const dates=new Set([...Object.keys(s.mealPlan||{}),...Object.keys(s.mealPlanAutomatic||{})]);
+  for(const date of dates){
+    if(date<day()||mealPlanProgress(date,moment).locked||hasPreparedServing(date,moment,title))continue;
+    const saved=s.mealPlan?.[date];
+    if(recipesByMoment[moment][saved?.meals?.[moment]]?.[0]===title){
+      delete saved.meals[moment];
+      if(saved.separateCooking?.[moment]===title)delete saved.separateCooking[moment];
+    }
+    const automatic=s.mealPlanAutomatic?.[date];
+    if(automatic?.[moment]===title)delete automatic[moment];
+  }
+}
+
+function recipeAllowed(date,moment,recipe) {
+  return recipePreference(recipe)!=='discarded'||hasPreparedServing(date,moment,recipe[0]);
+}
+
+function noRecipeNotice(row,date) {
+  if(row.locked||row.selected||s.mealPlan?.[date]?.meals?.[row.moment]==='none')return '';
+  const excluded=recipesByMoment[row.moment].some(recipe=>recipePreference(recipe)==='discarded');
+  return excluded?'<p role="status">Sin receta automática disponible. Revisa las recetas excluidas en el recetario.</p>':'';
 }

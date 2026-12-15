@@ -230,7 +230,7 @@ function recipeCard(recipe, moment, index) {
 }
 
 function shoppingRecipes() {
-  return '<details class="recipe-book"><summary>Recetario</summary><div class="recipe-filters">' +
+  return '<details class="recipe-book"><summary>Recetario</summary><p role="status" data-preference-status></p><div class="recipe-filters">' +
     '<div><label for="recipe-moment">Momento</label><select id="recipe-moment" data-recipe-filter="moment"><option value="">Todos</option>' +
     Object.entries(recipeMoments).map(([id, label]) => '<option value="' + id + '">' + label + '</option>').join('') +
     '</select></div><div><label for="recipe-day">Tipo de día</label><select id="recipe-day" data-recipe-filter="day"><option value="">Todos</option>' +

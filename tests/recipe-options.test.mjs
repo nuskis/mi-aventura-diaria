@@ -51,3 +51,25 @@ test('Stock is evaluated in the right home and respects frozen ingredients',()=>
   assert.ok(run("product.lots[0].storage='fridge';recipeStockScore(r,day())>0"));
   assert.equal(run("dayPreferences=()=>({context:'Valladolid'});recipeStockScore(r,day())"),0);
 });
+test('Exclusion replaces pending manual and automatic choices but preserves preparation',()=>{
+  const run=fixture();
+  run(`
+    const date=day(),recipe=recipesByMoment.lunch[0],title=recipe[0];
+    s.mealPlan={[date]:{meals:{lunch:0}}};
+    s.mealPlanAutomatic={[date]:{lunch:title}};
+    s.recipePreferences={[title]:'discarded'};
+    replacePendingRecipe('lunch',recipe);
+  `);
+  assert.ok(run("meal('lunch').selected.recipe[0]!==title&&s.mealPlan[date].meals.lunch===undefined&&!s.mealPlanAutomatic[date].lunch"));
+  run(`
+    s.mealPlan[date].meals.lunch=0;
+    s.tasks=[{id:'m',routineKey:'routine:'+date+':lunch'},{id:'p',date,mealPreparationFor:'m',name:'Preparar · '+title}];
+    s.plans={[date]:{items:[{taskId:'m',mealRecipe:title},{taskId:'p',run:{}}]}};
+    replacePendingRecipe('lunch',recipe);
+  `);
+  assert.ok(run("meal('lunch').locked&&meal('lunch').selected.recipe[0]===title&&s.mealPlan[date].meals.lunch===0"));
+});
+test('Excluding all reference choices never falls back to an unverified dish',()=>{
+  const run=fixture();
+  assert.ok(run("s.recipePreferences=Object.fromEntries(recipesByMoment.lunch.filter(planRecipe).map(r=>[r[0],'discarded']));!meal('lunch').selected&&noRecipeNotice(meal('lunch'),day())"));
+});
