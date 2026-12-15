@@ -114,6 +114,7 @@ function proposedMealPlan({regenerate = false} = {}) {
   const useFirst = mealPlanPriorityProducts();
   const recentProductDay = new Map();
   const recipeCounts = new Map();
+  const remainingLots=new Map();
   const dates=mealPlanDates();
   const baskets=typeof menuProductsByHome==='function'?menuProductsByHome(dates,regenerate):null;
   const days=dates.map((date, offset) => {
@@ -173,8 +174,8 @@ function proposedMealPlan({regenerate = false} = {}) {
       const stable = regenerate ? undefined : options.find(({recipe}) => recipe[0] === stableTitle);
       let selected = manual ?? stable ??
         automatic
-          .map(option=>({option,score:score(option),added:basket?extraShoppingProducts(option.recipe,date,basket):0}))
-          .sort((a,b)=>a.added-b.added||b.score-a.score)[0]?.option;
+          .map(option=>({option,score:score(option),opened:basket?openedPackScore(option.recipe,date,remainingLots):0,added:basket?extraShoppingProducts(option.recipe,date,basket):0}))
+          .sort((a,b)=>a.added-b.added||b.opened-a.opened||b.score-a.score)[0]?.option;
       if (selected && ['after','breakfast'].includes(moment) && referenceBananaBreakfast(selected.recipe)) {
         // Si el preentreno se omite o no lleva plátano, el desayuno conserva la unidad completa.
         // Si ya se tomó el preentreno y se cancela el gimnasio, solo se adapta el desayuno pendiente.
@@ -185,7 +186,10 @@ function proposedMealPlan({regenerate = false} = {}) {
       }
       if (selected) {
         const [name, , , ingredients] = selected.recipe;
-        if(basket)addMealProducts(basket,selected.recipe);
+        if(basket){
+          addMealProducts(basket,selected.recipe);
+          openedPackScore(selected.recipe,date,remainingLots,true);
+        }
         recipeCounts.set(name, (recipeCounts.get(name) || 0) + 1);
         for (const [ingredient] of ingredients) recentProductDay.set(shoppingProductKey(ingredient), offset);
       }

@@ -40,3 +40,27 @@ function extraShoppingProducts(recipe,date,basket) {
   }
   return added.size;
 }
+
+// Simular consumos en orden sin modificar las existencias reales.
+function openedPackScore(recipe,date,remaining,commit=false) {
+  const home=foodHome(date);
+  if(!home)return 0;
+  let score=0;
+  for(const demand of recipeIngredients(recipe)){
+    if(!['exact','range'].includes(demand.kind))continue;
+    const entry=inventoryProduct(home,foodProductId(demand.product));
+    if(entry?.tracking!=='quantity'||!['available','low'].includes(entry.availability))continue;
+    let required=(demand.min+demand.max)/2;
+    const lots=entry.lots.filter(lot=>usableFoodLot(lot,{...demand,date})).sort(compareFoodLots);
+    for(const lot of lots){
+      const available=remaining.get(lot)??lot.quantity;
+      const used=Math.min(available,required);
+      if(used<=0)continue;
+      if(lot.opened||lot.packaged&&available<lot.quantity)score+=used/available;
+      if(commit)remaining.set(lot,available-used);
+      required-=used;
+      if(required<=1e-8)break;
+    }
+  }
+  return score;
+}

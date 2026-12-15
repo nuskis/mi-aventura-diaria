@@ -31,6 +31,11 @@ function collectFoodNeeds(days) {
   }
   return [...groups.values()].sort((a,b)=>(a.home||'').localeCompare(b.home||'','es')||a.name.localeCompare(b.name,'es'));
 }
+// A igualdad de caducidad se termina primero el envase abierto.
+function compareFoodLots(a,b) {
+  return (a.expiry||'9999-12-31').localeCompare(b.expiry||'9999-12-31')||
+    Number(Boolean(b.opened))-Number(Boolean(a.opened));
+}
 function usableFoodLot(lot,demand){
   if(lot.expiry&&lot.expiry<demand.date)return false;
   const state=demand.states.slice().sort().join(',');
@@ -54,8 +59,7 @@ function foodNeedResult(group){
   if(entry.availability==='unavailable'&&entry.lots.length)
     return {...result,note:'Existencia agotada y cantidades registradas: comprobar'};
   const confirmed=entry.availability==='unavailable'||entry.quantityConfirmed===true;
-  const lots=entry.lots.map(lot=>({...lot,remaining:lot.quantity})).sort((a,b)=>
-    (a.expiry||'9999-12-31').localeCompare(b.expiry||'9999-12-31'));
+  const lots=entry.lots.map(lot=>({...lot,remaining:lot.quantity})).sort(compareFoodLots);
   let uncertain=false;
   for(const demand of demands.slice().sort((a,b)=>a.date.localeCompare(b.date))){
     if(!['exact','range'].includes(demand.kind)||!foodUnits.includes(demand.unit)||!Number.isFinite(demand.max)){

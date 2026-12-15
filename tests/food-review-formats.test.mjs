@@ -42,3 +42,29 @@ test('A marked line preserves its original pack proposal after format changes',(
   run("saveFoodFormat('Valladolid','pasta integral',{quantity:1000,unit:'g',state:'dry'})");
   assert.equal(run("dynamicShoppingRows('2026-12-14')[0].packPlan.total"),500);
 });
+test('Choose least surplus before fewest packs and allow mixed sizes',()=>{
+  const run=fixture();
+  run("const pack=(goal,...sizes)=>bestFoodPacks(goal,{quantity:sizes[0],sizes:sizes.slice(1),unit:'g',state:''})");
+  assert.equal(run("pack(600,300,750).count"),2);
+  assert.equal(run("pack(600,300,600,750).count"),1);
+  assert.equal(run("pack(780,500,300).total"),800);
+  assert.equal(run("pack(780,500,300).surplus"),20);
+  assert.equal(run("pack(780,500,300).parts.length"),2);
+  assert.equal(run("pack(0.3,0.1,0.2).surplus"),0);
+  assert.equal(run("saveFoodFormat('Mataró','pasta integral',{quantity:300,secondSize:750,thirdSize:300,unit:'g',state:'dry'})"),true);
+  assert.equal(run("foodFormatAt('Mataró','pasta integral').sizes.length"),1);
+  assert.ok(run('validFoodPurchaseFormats(s.foodPurchaseFormats)'));
+});
+test('Compare pack choices with exhaustive enumeration for small baskets',()=>{
+  const run=fixture();
+  const pack=run("(goal,a,b,c)=>bestFoodPacks(goal,{quantity:a,sizes:[b,c],unit:'g',state:''})");
+  for(let a=1;a<=5;a++)for(let b=a+1;b<=8;b++)for(let c=b+1;c<=10;c++)for(let goal=1;goal<=32;goal++){
+    let total=Infinity,count=Infinity;
+    for(let i=0;i<=Math.ceil(goal/a);i++)for(let j=0;j<=Math.ceil(goal/b);j++){
+      const k=Math.max(0,Math.ceil((goal-i*a-j*b)/c)),n=i+j+k,sum=i*a+j*b+k*c;
+      if(sum<total||sum===total&&n<count){total=sum;count=n;}
+    }
+    const plan=pack(goal,a,b,c);
+    assert.deepEqual([plan.total,plan.count],[total,count]);
+  }
+});

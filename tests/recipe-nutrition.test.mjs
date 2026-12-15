@@ -56,3 +56,15 @@ test('A weekly suggestion chosen for one date does not spread to tomorrow',()=>{
     proposedMealPlan().filter(d=>d.meals.some(m=>m.moment==='lunch'&&m.selected?.index===weekly.index)).length===1
   `));
 });
+test('Do not repeatedly count an opened package already allocated to another day',()=>{
+  const run=fixture();
+  run(`
+    const entry=ensureInventoryProduct('Mataró','Fresas'),remaining=new Map();
+    entry.availability='available';
+    entry.lots=[{id:'one',quantity:100,unit:'g',state:'',storage:'fridge',expiry:'',opened:true}];
+    const dish=findRecipeByTitle('Yogur con fresas');
+  `);
+  assert.equal(run('openedPackScore(dish,day(),remaining,true)'),1);
+  assert.equal(run('openedPackScore(dish,datePlus(day(),1),remaining)'),0);
+  assert.equal(run('entry.lots[0].quantity'),100);
+});
