@@ -88,7 +88,17 @@ function allowConsumptionUndo(task) {
   return false;
 }
 
-function consumptionControls(item,title) {
+function portionTotals(recipe,count) {
+  if(count<=1)return '';
+  return '<p>Para '+count+' raciones</p><ul>'+recipeIngredients(recipe).map(ingredient=>{
+    const amount=ingredient.kind==='exact'?
+      Number((ingredient.max*count).toPrecision(10))+' '+ingredient.unit+' '+ingredient.qualifier:
+      count+' × ('+ingredient.sourceText+')';
+    return '<li>'+esc(ingredient.product+' · '+amount.trim())+'</li>';
+  }).join('')+'</ul>';
+}
+
+function consumptionControls(item,title,recipe) {
   const task=s.tasks.find(row=>row.id===item.taskId);
   const meal=consumptionMeal(task);
   if(!meal)return '';
@@ -103,9 +113,10 @@ function consumptionControls(item,title) {
       receipt.review.map(note=>'<p>Revisar · '+esc(note)+'</p>').join('')+
       '<small>Para corregir las raciones, deshaz la misión que registró el consumo.</small></details>';
   }
-  if(item.status!=='pending')return '';
+  if(item.status!=='pending'||(!task.mealPreparationFor&&s.tasks.some(row=>row.mealPreparationFor===meal.id&&row.done)))return '';
   const count=consumptionServings(meal,title);
   return '<details class="fold"><summary>'+(count?'Raciones a preparar · '+count:'Sobras · sin descuento')+'</summary>'+
+    portionTotals(recipe,count)+
     '<form data-form="food-portions" data-id="'+esc(meal.id)+'" data-title="'+esc(title)+'">'+
     '<label>Raciones (0 si son sobras)<input type="number" name="count" min="0" step="1" required value="'+count+'"></label>'+
     '<button>Guardar raciones</button></form></details>';

@@ -54,3 +54,7 @@ test('Shopping scales portions and excludes leftovers',()=>{
   assert.equal(run("collectFoodNeeds(days).find(row=>row.id==='fresas').demands[0].max"),300);
   assert.equal(run("meal.foodPortions.count=0;collectFoodNeeds(days).length"),0);
 });
+test('Serving totals reflect exact amounts without altering the source recipe',()=>{
+  const run=fixture();
+  assert.ok(run("const esc=String,recipe=findRecipeByTitle(title);portionTotals(recipe,2).includes('200 g')&&recipeIngredients(recipe)[1].max===100"));
+});
