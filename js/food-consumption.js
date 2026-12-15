@@ -70,9 +70,12 @@ function recordFoodConsumption(task,item,date) {
     (item.name||task.name).match(/^Preparar(?: para llevar)? · (.+)$/)?.[1]:item.mealRecipe;
   const recipe=findRecipeByTitle(title);
   if(!recipe)return;
-  const count=consumptionServings(meal,title);
   const home=foodHome(date);
+  const batch=typeof effectiveBatch==='function'?effectiveBatch(meal,title,date,home):null;
+  const count=batch?.servings??consumptionServings(meal,title);
   const receipt={owner:task.id,title,home,date,count,changes:[],review:[]};
+  if(batch?.role==='cook')receipt.extraFor=batch.date;
+  if(batch?.ready)receipt.fromDate=batch.date;
   if(count&&!home)receipt.review.push('Vivienda sin confirmar');
   else if(count){
     const adjusted=breakfastWithBanana(recipe,item.mealBananaUnits);
@@ -117,8 +120,11 @@ function consumptionControls(item,title,recipe) {
       '<small>Para corregir las raciones, deshaz la misión que registró el consumo.</small></details>';
   }
   if(item.status!=='pending'||(!task.mealPreparationFor&&s.tasks.some(row=>row.mealPreparationFor===meal.id&&row.done)))return '';
-  const count=consumptionServings(meal,title);
-  return '<details class="fold"><summary>'+(count?'Raciones a preparar · '+count:'Sobras · sin descuento')+'</summary>'+
+  const batch=meal.mealBatch?.title===title?meal.mealBatch:null;
+  const count=meal.foodPortions?.title===title?consumptionServings(meal,title):
+    batch?.role==='cook'?2:batch?.ready?0:1;
+  const note=batch&&typeof batchNotice==='function'?batchNotice({batch,servings:count}):'';
+  return note+'<details class="fold"><summary>'+(count?'Raciones a preparar · '+count:'Sobras · sin descuento')+'</summary>'+
     portionTotals(recipe,count)+
     '<form data-form="food-portions" data-id="'+esc(meal.id)+'" data-title="'+esc(title)+'">'+
     '<label>Raciones (0 si son sobras)<input type="number" name="count" min="0" step="1" required value="'+count+'"></label>'+

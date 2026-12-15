@@ -53,7 +53,7 @@ function fitTravelMealPacking(plan,date,start) {
   const tasks=new Map(s.tasks.map(task=>[task.id,task]));
   for(const meal of plan.items.slice()){
     const task=tasks.get(meal.taskId);
-    if(!task||!meal.mealRecipe||meal.status!=='pending'||meal.run||!meal.unscheduled||
+    if(!task||meal.savedServing||!meal.mealRecipe||meal.status!=='pending'||meal.run||!meal.unscheduled||
       task.continuation||task.manualMinutes||!Number.isFinite(task.from)||!Number.isFinite(task.to))continue;
     const moment=task.mealMoment||task.routineKey?.split(':').at(-1);
     if(!['breakfast','brunch','lunch','snack','dinner'].includes(moment))continue;
@@ -111,7 +111,7 @@ function scheduledMealProposal(date) {
 }
 
 function mealScheduleSignature(proposal) {
-  return JSON.stringify(proposal?.meals.map(({ moment, selected }) => [moment, selected?.recipe[0], ...([0.5,1].includes(selected?.bananaUnits) ? [selected.bananaUnits] : [])]) || []);
+  return JSON.stringify(proposal?.meals.map(({ moment, selected, batch, servings }) => [moment, selected?.recipe[0], ...(batch?[batch,servings]:[]), ...([0.5,1].includes(selected?.bananaUnits) ? [selected.bananaUnits] : [])]) || []);
 }
 
 function refreshVisibleMealSchedule(date) {
@@ -191,7 +191,11 @@ function syncMealSchedule(plan, date, proposal) {
     const units = bananaUnits.get(moment);
     if ([0.5,1].includes(units)) item.mealBananaUnits = units;
     else delete item.mealBananaUnits;
-    if (!recipeName || noCookRecipes.has(recipeName)) continue;
+    const row=proposal?.meals.find(value=>value.moment===moment);
+    if(row?.batch)task.mealBatch={...row.batch,title:recipeName,servings:row.servings};
+    else delete task.mealBatch;
+    item.savedServing=Boolean(row?.batch?.ready);
+    if (!recipeName || item.savedServing || noCookRecipes.has(recipeName)) continue;
     const minutes = recipe[2];
     const label = 'Preparar · ' + recipeName;
     if (!prep) {

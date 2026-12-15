@@ -10,10 +10,10 @@ function collectFoodNeeds(days) {
   }
   for(const {date,meals} of days){
     const home=foodHome(date);
-    for(const {moment,selected,locked} of meals){
+    for(const {moment,selected,locked,servings} of meals){
       if(locked||!selected)continue;
       const meal=typeof consumptionServings==='function'&&typeof mealPlanProgress==='function'?mealPlanProgress(date,moment).task:null;
-      const count=meal?consumptionServings(meal,selected.recipe[0]):1;
+      const count=servings??(meal?consumptionServings(meal,selected.recipe[0]):1);
       if(!count||meal?.foodReceipt)continue;
       for(const ingredient of recipeIngredients(selected.recipe)){
         if(count!==1&&ingredient.max!=null){ingredient.max*=count;ingredient.min*=count;}
