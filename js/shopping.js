@@ -133,6 +133,7 @@ function shoppingPanel(date) {
     (suggested ? '<p class="muted">Compra sugerida en ' + esc(shoppingStores[suggested].name) + '.</p>' : '') +
     (pending.length ? tiles(pending) : '<p class="muted">No hay productos pendientes.</p>') +
     (bought.length ? fold('Comprados', tiles(bought)) : '') +
+    (home&&bought.length?'<button type="button" class="primary" data-action="checkout-open">Finalizar compra</button>':'')+
     (dynamic?legacyShoppingPanel(date):'')+
     (typeof foodReviewPanel==='function'?foodReviewPanel(date,needs):'')+
     (typeof foodNeedsPanel === 'function' ? foodNeedsPanel(date,needs) : '') +
