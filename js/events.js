@@ -66,6 +66,7 @@ document.addEventListener('submit', (e) => {
     case 'food-format':
       if(v.home!==shoppingHome(day())||!saveFoodFormat(v.home,v.product,v)){alert('⚠️ Revisa el formato de compra.');return;}
       $('food-format-editor')?.close();save();return;
+    case 'checkout': submitCheckout(f,v);return;
     case 'shopping-product':
       if (!addShoppingProduct(name)) return;
       break;
@@ -707,6 +708,8 @@ document.addEventListener('click', async (e) => {
       if(success){$('food-editor')?.close();save();reopenInventory();}
       return;
     }
+    case 'checkout-open': openCheckout(day());return;
+    case 'checkout-close': document.getElementById('checkout-editor')?.close();return;
     case 'shopping-open':
       openShoppingEditor(day());
       return;

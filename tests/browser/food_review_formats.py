@@ -61,3 +61,16 @@ with sync_playwright() as playwright:
     assert page.evaluate("s.shoppingList[0].packPlan.total===500 && valid(s)")
     assert not errors, errors
     print('Compra: revisión agrupada, cantidad desconocida, formato compatible y propuesta conservada')
+    checkout=page.get_by_role('button',name='Finalizar compra',exact=True)
+    checkout.click()
+    dialog=page.locator('#checkout-editor')
+    expect(dialog.locator('[name="quantity0"]')).to_have_value('500')
+    dialog.get_by_role('button',name='Cancelar').click()
+    assert page.evaluate("s.shoppingList.length===1 && inventoryProduct('Mataró','pasta integral').lots.length===0")
+    checkout.click()
+    dialog.locator('[name="quantity0"]').fill('400')
+    dialog.get_by_role('button',name='Confirmar compra').click()
+    expect(dialog).not_to_be_visible()
+    assert page.evaluate("s.shoppingList.length===0 && inventoryProduct('Mataró','pasta integral').lots[0].quantity===400 && valid(s)")
+    assert not errors, errors
+    print('Compra confirmada con cantidad real y cancelación previa')
