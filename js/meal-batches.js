@@ -91,6 +91,7 @@ function planMealBatches(days) {
         const title=batchTitle(row),moment=row.moment;
         const target=next.meals.find(other=>other.moment===moment);
         if(!title||row.batch||target?.batch||repeat!==(title!==batchTitle(target)))continue;
+        if(repeat&&typeof planRecipe==='function'&&!planRecipe(row.selected.recipe))continue;
         if(s.mealPlan?.[current.date]?.separateCooking?.[moment]||row.servings<2)continue;
         const progress=mealPlanProgress(current.date,moment);
         const task=progress.task;

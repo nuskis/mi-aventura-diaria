@@ -46,3 +46,13 @@ test('Week reuses products while retaining manual choices and exclusions',()=>{
   assert.ok(run("new Set(original).size<7&&lunches()[0]===recipesByMoment.lunch[1][0]"));
   assert.ok(run("s.recipePreferences={[original[2]]:'discarded'};!lunches().slice(1).includes(original[2])"));
 });
+test('A weekly suggestion chosen for one date does not spread to tomorrow',()=>{
+  const run=fixture();
+  assert.ok(run(`
+    trainingExpected=()=>true;
+    const weekly=weeklyRecipes.find(entry=>entry.id==='chickpea-pot');
+    s.savedWeeklyRecipes=[weekly.id];
+    s.mealPlan={[day()]:{meals:{lunch:weekly.index,dinner:'none'}}};
+    proposedMealPlan().filter(d=>d.meals.some(m=>m.moment==='lunch'&&m.selected?.index===weekly.index)).length===1
+  `));
+});
