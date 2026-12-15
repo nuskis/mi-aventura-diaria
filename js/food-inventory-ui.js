@@ -21,7 +21,7 @@ function inventoryPanel(date) {
       return '<section class="panel inventory-entry"><div class="shopping-heading"><strong>'+esc(entry.name)+'</strong>'+
         '<button type="button" data-action="food-product-edit"'+attrs+'>Editar</button></div>'+
         '<p class="muted">'+esc(foodTrackingLabels[entry.tracking])+' · '+esc(foodAvailabilityLabels[entry.availability])+'</p>'+
-        (entry.lots.length?'<ul>'+entry.lots.map(lot=>'<li>'+esc(lot.quantity+' '+lot.unit+' · '+foodStorageLabels[lot.storage]+(lot.state?' · '+foodStates[lot.state]:'')+(lot.expiry?' · Caducidad '+lot.expiry:''))+
+        (entry.lots.length?'<ul>'+entry.lots.map(lot=>'<li>'+esc(lot.quantity+' '+lot.unit+' · '+foodStorageLabels[lot.storage]+(lot.state?' · '+foodStates[lot.state]:'')+(lot.opened?' · Abierto':'')+(lot.expiry?' · Caducidad '+lot.expiry:''))+
           ' <button type="button" data-action="food-lot-edit"'+attrs+' data-lot="'+esc(lot.id)+'">Editar cantidad</button></li>').join('')+'</ul>':
           '<p class="muted">Cantidad sin confirmar.</p>')+
         '<button type="button" data-action="food-lot-edit"'+attrs+'>Añadir cantidad</button></section>';
@@ -61,6 +61,7 @@ function openInventoryLot(date,id,lotId) {
     '<label>Unidad<select name="unit">'+foodOptions(Object.fromEntries(foodUnits.map(unit=>[unit,unit])),lot?.unit||defaults.unit)+'</select></label>'+
     '<label>Conservación<select name="storage">'+foodOptions(foodStorageLabels,lot?.storage||defaults.storage)+'</select></label>'+
     '<label>Estado del alimento<select name="state">'+foodOptions(foodStates,lot?.state||'')+'</select></label>'+
+    '<label><input type="checkbox" name="opened"'+(lot?.opened?' checked':'')+'> Envase abierto</label>'+
     '<label>Caducidad (opcional)<input type="date" name="expiry" value="'+esc(lot?.expiry||'')+'"></label>'+
     '<div class="actions"><button type="button" data-action="food-editor-close">Cancelar</button>'+
     (lot?'<button type="button" data-action="food-lot-remove" data-home="'+esc(home)+'" data-product="'+esc(id)+'" data-lot="'+esc(lot.id)+'">Quitar cantidad</button>':'')+

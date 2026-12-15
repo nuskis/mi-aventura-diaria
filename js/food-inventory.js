@@ -59,6 +59,9 @@ function saveInventoryLot(home,id,values) {
   const previous=values.lotId?entry.lots.find(lot=>lot.id===values.lotId):null;
   if(values.lotId&&!previous)return false;
   const lot={id:previous?.id||uid(),quantity,unit:values.unit,storage:values.storage,state:values.state||'',expiry};
+  if(values.opened===true||values.opened==='on')lot.opened=true;
+  else if(previous)delete previous.opened;
+  if(values.packaged===true)lot.packaged=true;
   if(previous)Object.assign(previous,lot);else entry.lots.push(lot);
   delete entry.menuReview;
   entry.availability='available';

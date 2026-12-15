@@ -73,3 +73,13 @@ test('A 100 g recipe deducts only 70 g and reports the missing 30 g',()=>{
   run("fruit().lots=[{...lot,id:'only',quantity:70}];recordFoodConsumption(meal,food,date)");
   assert.ok(run("!fruit().lots.length&&meal.foodReceipt.review.some(note=>note.includes('30 g'))"));
 });
+test('Use opened packs on equal expiry and mark the next partially used pack',()=>{
+  const run=fixture();
+  run(`
+    fruit().lots=[{...lot,id:'sealed',packaged:true,quantity:300},{...lot,id:'open',quantity:50,opened:true}];
+    recordFoodConsumption(meal,food,date);
+  `);
+  assert.ok(run("fruit().lots.length===1&&fruit().lots[0].quantity===250&&fruit().lots[0].opened"));
+  assert.ok(run("undoFoodConsumption(meal)&&!fruit().lots[0].opened&&fruit().lots[1].opened"));
+  assert.ok(run("fruit().lots[0].expiry=date;recordFoodConsumption(meal,food,date);fruit().lots[0].quantity===200&&fruit().lots[1].quantity===50"));
+});

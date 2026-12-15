@@ -30,7 +30,10 @@ function confirmCheckout(date,snapshot,lines) {
         (entry.availability==='unavailable'&&!entry.lots.length);
       if(String(line.quantity??'').trim()){
         const {quantity,unit,state,storage,expiry}=line;
-        if(!saveInventoryLot(current.home,entry.id,{quantity,unit,state,storage,expiry}))return false;
+        const packages=line.split?confirmedPackages(row.packPlan,quantity,unit,state):null;
+        for(const amount of packages||[quantity]){
+          if(!saveInventoryLot(current.home,entry.id,{quantity:amount,unit,state,storage,expiry,packaged:Boolean(packages)}))return false;
+        }
         entry.quantityConfirmed=complete;
       }else{
         entry.availability='available';
@@ -49,6 +52,20 @@ function confirmCheckout(date,snapshot,lines) {
   }
 }
 
+// Un total editado no implica que se hayan comprado los envases sugeridos.
+function confirmedPackages(plan,quantity,unit,state) {
+  if(!plan||plan.unit!==unit||plan.state!==state||Number(quantity)!==plan.total)return null;
+  const packs=plan.parts||[plan];
+  if(!Array.isArray(packs)||!packs.length||packs.length>3)return null;
+  const result=[];
+  for(const part of packs){
+    if(!Number.isSafeInteger(part.count)||part.count<1||part.count>100||
+        !Number.isFinite(part.quantity)||part.quantity<=0)return null;
+    result.push(...Array(part.count).fill(part.quantity));
+  }
+  return Math.abs(result.reduce((sum,n)=>sum+n,0)-plan.total)<1e-6?result:null;
+}
+
 function checkoutField(row,index,home) {
   const title='<legend>'+esc(row.name)+'</legend>';
   if(isHouseholdItem(row.name))return '<fieldset>'+title+'Solo se quitará de la lista.</fieldset>';
@@ -62,6 +79,8 @@ function checkoutField(row,index,home) {
     (plan?'<small>Propuesta · '+esc(foodPackText(plan))+'</small>':'')+
     '<label>Cantidad total comprada<input type="number" step="any" min="0.000001" name="quantity'+index+
     '" placeholder="Sin cantidad" value="'+esc(plan?.total??'')+'"></label>'+
+    (plan?'<label><input type="checkbox" name="split'+index+'" checked> Compré los envases propuestos</label>'+
+      '<small>Si cambias el total, la unidad o el estado, se guardará un único lote.</small>':'')+
     select('unit','Unidad',Object.fromEntries(foodUnits.map(unit=>[unit,unit])),plan?.unit||defaults.unit)+
     '<details><summary>Conservación, estado y caducidad</summary>'+
     select('storage','Ubicación',foodStorageLabels,defaults.storage)+
@@ -85,7 +104,7 @@ function submitCheckout(form,values) {
   const snapshot=form.checkoutSnapshot;
   if(!snapshot||!form.closest('dialog')?.open)return;
   const lines=snapshot.rows.map((row,index)=>({
-    stock:values['stock'+index]==='on',quantity:values['quantity'+index],unit:values['unit'+index],
+    split:values['split'+index]==='on',stock:values['stock'+index]==='on',quantity:values['quantity'+index],unit:values['unit'+index],
     storage:values['storage'+index],state:values['state'+index],expiry:values['expiry'+index]
   }));
   if(!confirmCheckout(day(),snapshot,lines)){

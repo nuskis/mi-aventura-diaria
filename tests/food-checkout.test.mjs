@@ -48,3 +48,11 @@ test('Household products never enter food stock',()=>{
   assert.ok(run("item.name='Detergente';confirmCheckout(home,checkoutSnapshot(home),[lot])"));
   assert.equal(run("inventoryAt(home).length"),1);
 });
+test('Keep confirmed packs separate and never infer their sizes after a correction',()=>{
+  const run=fixture();
+  run("item.packPlan={count:2,total:600,quantity:300,state:'dry',unit:'g'}");
+  assert.ok(run("confirmCheckout(home,checkoutSnapshot(home),[{...lot,quantity:600,split:true}])"));
+  assert.equal(run("inventoryAt(home)[0].lots.filter(l=>l.packaged).map(l=>l.quantity).join()"),'300,300');
+  assert.equal(run("confirmedPackages(item.packPlan,580,'g','dry')"),null);
+  assert.equal(run("confirmedPackages(item.packPlan,600,'g','cooked')"),null);
+});

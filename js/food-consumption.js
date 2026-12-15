@@ -22,13 +22,14 @@ function consumeIngredient(home,date,ingredient,servings,receipt) {
   let remaining=(average?(ingredient.min+ingredient.max)/2:ingredient.max)*servings;
   if(average)(receipt.estimates??=[]).push(ingredient.product+' · '+Number(remaining.toPrecision(10))+' '+ingredient.unit+' (punto medio)');
   const eligible=entry.lots.filter(lot=>usableFoodLot(lot,demand))
-    .sort((a,b)=>(a.expiry||'9999-12-31').localeCompare(b.expiry||'9999-12-31'));
+    .sort(compareFoodLots);
   if(!eligible.length){review('sin lotes compatibles · comprobar '+remaining+' '+ingredient.unit);return;}
   if(!receipt.changes.some(change=>change.id===entry.id))
     receipt.changes.push({id:entry.id,before:structuredClone(entry)});
   for(const lot of eligible){
     const used=Math.min(remaining,lot.quantity);
     lot.quantity=Number((lot.quantity-used).toPrecision(12));
+    if(lot.packaged&&used>0&&lot.quantity>0)lot.opened=true;
     remaining-=used;
     if(remaining<=1e-8)break;
   }
