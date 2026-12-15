@@ -698,6 +698,10 @@ document.addEventListener('click', async (e) => {
     case 'weekly-recipe-save':
       saveWeeklyRecipe(b);
       return;
+    case 'batch-toggle':
+      toggleMealBatch(b.dataset.date,b.dataset.moment);
+      document.querySelector('.meal-plan')?.setAttribute('open','');
+      return;
     case 'meal-plan-generate':
       regenerateMealPlan(b);
       return;

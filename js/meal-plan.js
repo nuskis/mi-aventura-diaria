@@ -97,7 +97,8 @@ function rememberMealPlan(days) {
   const next = Object.fromEntries(Object.entries(previous).filter(([date]) => date >= day()));
   for (const {date, meals} of days) {
     const choices = {...next[date]};
-    for (const {moment, selected} of meals) {
+    for (const {moment, selected, batch} of meals) {
+      if(batch?.role==='use'&&!batch.ready)continue;
       if (selected) choices[moment] = selected.recipe[0];
       else delete choices[moment];
     }
@@ -113,7 +114,7 @@ function proposedMealPlan({regenerate = false} = {}) {
   const useFirst = mealPlanPriorityProducts();
   const recentProductDay = new Map();
   const recipeCounts = new Map();
-  return mealPlanDates().map((date, offset) => {
+  const days=mealPlanDates().map((date, offset) => {
     const saved = s.mealPlan?.[date] || {};
     const scheduledTraining = mealPlanTraining(date);
     const training = saved.mode === 'training' || (saved.mode !== 'rest' && scheduledTraining);
@@ -184,18 +185,19 @@ function proposedMealPlan({regenerate = false} = {}) {
     });
     return { date, scheduledTraining, mode: saved.mode || 'auto', meals };
   });
+  return typeof planMealBatches==='function'?planMealBatches(days):days;
 }
 
 function mealPlanIngredients(days) {
   const products = new Map();
   for (const { meals } of days) {
-    for (const { selected, locked } of meals) {
-      if (locked) continue;
+    for (const { selected, locked, servings=1 } of meals) {
+      if (locked||!servings) continue;
       for (const { product, sourceText: amount } of recipeIngredients(selected?.recipe)) {
         const key = shoppingProductKey(product);
         if (!products.has(key)) products.set(key, { product, amounts: new Map() });
         const amounts = products.get(key).amounts;
-        amounts.set(amount, (amounts.get(amount) || 0) + 1);
+        amounts.set(amount, (amounts.get(amount) || 0) + servings);
       }
     }
   }
@@ -212,10 +214,12 @@ function mealPlanMarkup(days, excluded) {
     return '<fieldset class="meal-plan-day"><legend>' + spanishDate(date) + '</legend>' +
       select('mode', 'Tipo de día', [['auto', 'Según agenda · ' + (scheduledTraining ? 'Entreno' : 'Descanso')],
         ['training', 'Entreno para este menú'], ['rest', 'Descanso para este menú']], mode) +
-      meals.map(({ moment, options, selected, locked, label }) => {
+      meals.map(row => {
+        const {moment,options,selected,locked,label}=row;
         return select(moment, label || recipeMoments[moment],
           [['none', 'Sin receta'], ...options.map(({ recipe, index }) => [String(index), recipe[0]])],
           selected ? String(selected.index) : 'none', locked) +
+          (typeof batchMenuControl==='function'?batchMenuControl(row,date):'')+
           (locked ? '<small class="muted">Comida o preparación registrada · se conserva.</small>' : '') +
           (selected ? recipeDetails(selected.recipe, 'meal-ingredients', 'Ingredientes de ' + selected.recipe[0]) : '');
       }).join('') + '</fieldset>';
