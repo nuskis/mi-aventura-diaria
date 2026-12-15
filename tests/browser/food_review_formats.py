@@ -101,3 +101,11 @@ with sync_playwright() as playwright:
     assert page.evaluate("inventoryProduct('Mataró','fresas').lots[0].quantity===300")
     assert not errors, errors
     print('Consumo de dos raciones y restauración en móvil')
+    portions=page.get_by_text('Raciones a preparar · 2',exact=True)
+    if not page.locator('input[name="count"]').is_visible():
+        portions.click()
+    page.get_by_role('button',name='Sobras',exact=True).click()
+    change.click()
+    assert page.evaluate("inventoryProduct('Mataró','fresas').lots[0].quantity===300 && s.tasks.find(t=>t.id==='snack-test').foodReceipt.count===0")
+    assert not errors, errors
+    print('Sobras sin segundo descuento')

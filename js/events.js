@@ -68,7 +68,7 @@ document.addEventListener('submit', (e) => {
       $('food-format-editor')?.close();save();return;
     case 'food-portions': {
       const meal=s.tasks.find(row=>row.id===f.dataset.id);
-      const count=Number(v.count);
+      const count=e.submitter?.value==="leftovers"?0:Number(v.count);
       if(!meal||meal.foodReceipt||!Number.isSafeInteger(count)||count<0)return;
       meal.foodPortions={title:f.dataset.title,count};
       save();return;

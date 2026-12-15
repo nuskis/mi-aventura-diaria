@@ -119,5 +119,5 @@ function consumptionControls(item,title,recipe) {
     portionTotals(recipe,count)+
     '<form data-form="food-portions" data-id="'+esc(meal.id)+'" data-title="'+esc(title)+'">'+
     '<label>Raciones (0 si son sobras)<input type="number" name="count" min="0" step="1" required value="'+count+'"></label>'+
-    '<button>Guardar raciones</button></form></details>';
+    '<button>Guardar raciones</button><button type="submit" formnovalidate value="leftovers">Sobras</button></form></details>';
 }
