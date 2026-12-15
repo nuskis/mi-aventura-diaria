@@ -74,3 +74,30 @@ with sync_playwright() as playwright:
     assert page.evaluate("s.shoppingList.length===0 && inventoryProduct('Mataró','pasta integral').lots[0].quantity===400 && valid(s)")
     assert not errors, errors
     print('Compra confirmada con cantidad real y cancelación previa')
+    # Aislamos el horario para probar los eventos reales sin regenerar el menú.
+    page.evaluate("""() => {
+      const title='Yogur con fresas', date=day();
+      const task={id:'snack-test',name:'Merienda',date,mealMoment:'snack',cat:'Salud',kind:'window',mins:5,done:false};
+      s.tasks.push(task);
+      const item={...planItem(task),mealRecipe:title,status:'pending'};
+      const plan={items:[item],start:500};
+      getPlan=()=>plan;
+      reschedule=()=>{};
+      ensureInventoryProduct('Mataró','Fresas');
+      saveInventoryLot('Mataró','fresas',{quantity:300,unit:'g',state:'',storage:'fridge'});
+      render=()=>{
+        document.querySelector('#app').innerHTML=scheduledMealIngredients(item)+
+          '<button data-action="'+(task.done?'plan-undo':'plan-done')+'" data-id="'+item.id+'">Cambiar estado</button>';
+      };
+      render();
+    }""")
+    page.get_by_text('Raciones a preparar · 1',exact=True).click()
+    page.locator('input[name="count"]').fill('2')
+    page.get_by_role('button',name='Guardar raciones').click()
+    change=page.get_by_role('button',name='Cambiar estado')
+    change.click()
+    assert page.evaluate("inventoryProduct('Mataró','fresas').lots[0].quantity===100")
+    change.click()
+    assert page.evaluate("inventoryProduct('Mataró','fresas').lots[0].quantity===300")
+    assert not errors, errors
+    print('Consumo de dos raciones y restauración en móvil')

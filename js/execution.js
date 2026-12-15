@@ -204,6 +204,7 @@ function executionAdvance(p, i, n, d) {
     if (task) {
       task.done = true;
       task.doneDate = d;
+      if(typeof recordFoodConsumption==='function')recordFoodConsumption(task,i,d);
       if(task.optionalKey==='cambiar-las-sabanas'&&i.actualSteps.some(step=>step.name==='Aspirar el colchón sin sábanas'&&!step.outcome)) task.mattressVacuumed=true;
     }
     return true;

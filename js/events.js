@@ -66,6 +66,13 @@ document.addEventListener('submit', (e) => {
     case 'food-format':
       if(v.home!==shoppingHome(day())||!saveFoodFormat(v.home,v.product,v)){alert('⚠️ Revisa el formato de compra.');return;}
       $('food-format-editor')?.close();save();return;
+    case 'food-portions': {
+      const meal=s.tasks.find(row=>row.id===f.dataset.id);
+      const count=Number(v.count);
+      if(!meal||meal.foodReceipt||!Number.isSafeInteger(count)||count<0)return;
+      meal.foodPortions={title:f.dataset.title,count};
+      save();return;
+    }
     case 'checkout': submitCheckout(f,v);return;
     case 'shopping-product':
       if (!addShoppingProduct(name)) return;
@@ -1209,6 +1216,7 @@ document.addEventListener('click', async (e) => {
       if (a === 'plan-restore' && (planDate() < day() ||
           optionalActivityHidden(s.tasks.find((task) => task.id === i.taskId)))) return;
       if(a==='plan-undo' && s.tasks.some(t=>t.id===i.taskId&&t.treadmillMission)) {alert('El estado físico de la caminadora se modifica mediante sus misiones de colocación y retirada.');return;}
+      if(a==='plan-undo'&&typeof allowConsumptionUndo==='function'&&!allowConsumptionUndo(s.tasks.find(row=>row.id===i.taskId)))return;
       if (a === 'plan-restore' || a === 'plan-undo') {
         i.status = 'pending';
         delete i.deferUntil;
@@ -1277,6 +1285,7 @@ document.addEventListener('click', async (e) => {
         if (t) {
           t.done = true;
           t.doneDate = planDate();
+          if(typeof recordFoodConsumption==='function')recordFoodConsumption(t,i,planDate());
         }
       }
       if (i?.kind === 'fixed' && ['plan-more', 'plan-less', 'plan-defer'].includes(a)) {
@@ -1350,6 +1359,7 @@ document.addEventListener('click', async (e) => {
       if(!t.done&&typeof textileReturnReady==='function'&&!textileReturnReady(t,day()))return;
       if(!t.done&&typeof confirmLaundryCompletion==='function'&&!confirmLaundryCompletion(t,day()))return;
       if(t.treadmillMission && (t.done || !completeTreadmillMission(t,day()))) return;
+      if(t.done&&typeof allowConsumptionUndo==='function'&&!allowConsumptionUndo(t))return;
       t.done = !t.done;
       t.doneDate = t.done ? day() : null;
       let entry = Object.entries(s.plans || {}).find(([d, p]) =>
@@ -1360,6 +1370,7 @@ document.addEventListener('click', async (e) => {
         let i = p.items.find((i) => i.taskId === t.id);
         if (i) {
           i.status = t.done ? 'done' : 'pending';
+          if(t.done&&typeof recordFoodConsumption==='function')recordFoodConsumption(t,i,entry[0]);
           if (t.done) {
             if (i.kind !== 'fixed') {
               i.end = entry[0] === day() ? nowMinutes() : i.end;

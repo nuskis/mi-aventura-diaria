@@ -232,5 +232,6 @@ function scheduledMealIngredients(item) {
   if (!title) return notice+adjusted;
   const recipe = findRecipeByTitle(title);
   if (!recipe) return notice+adjusted;
-  return notice+adjusted+recipeDetails(breakfastWithBanana(recipe,item.mealBananaUnits), 'meal-ingredients', 'Ingredientes');
+  return notice+adjusted+recipeDetails(breakfastWithBanana(recipe,item.mealBananaUnits), 'meal-ingredients', 'Ingredientes')+
+    (typeof consumptionControls==='function'?consumptionControls(item,title):'');
 }
