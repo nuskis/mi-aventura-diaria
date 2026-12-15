@@ -64,10 +64,12 @@ function weeklyRecipeSuggestions(days) {
   const weekday = new Date(today + 'T12:00:00').getDay();
   const monday = datePlus(today, -((weekday + 6) % 7));
   const week = Math.floor(Date.parse(monday + 'T00:00:00Z') / 604800000);
-  const primary = weeklyRecipes[week % weeklyRecipes.length];
+  const eligible=weeklyRecipes.filter(entry=>typeof recipePreference!=='function'||recipePreference(entry.recipe)!=='discarded');
+  if(!eligible.length)return [];
+  const primary = eligible[week % eligible.length];
   const knownProducts = new Set(mealPlanIngredients(days).map(({ product }) => shoppingProductKey(product)));
   for (const product of mealPlanPriorityProducts()) knownProducts.add(product);
-  const secondary = weeklyRecipes.filter((entry) => entry !== primary &&
+  const secondary = eligible.filter((entry) => entry !== primary &&
     !savedWeeklyRecipe(entry) && entry.recipe[3].filter(([name]) => knownProducts.has(shoppingProductKey(name))).length >= 2)
     .sort((a, b) => a.id.localeCompare(b.id));
   return secondary.length ? [primary, secondary[week % secondary.length]] : [primary];

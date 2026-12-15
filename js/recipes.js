@@ -216,8 +216,9 @@ function recipeSourceLink(url) {
 function recipeCard(recipe, moment, index) {
   const [name, dayType, minutes, ingredients, steps, note, source] = recipe;
   const time = String(Math.floor(minutes / 60)).padStart(2, '0') + ':' + String(minutes % 60).padStart(2, '0');
-  return '<details class="recipe-card" data-recipe-moment="' + moment + '" data-recipe-day="' + dayType + '">' +
+  return '<details class="recipe-card" data-preference="'+(typeof recipePreference==='function'?recipePreference(recipe):'neutral')+'" data-recipe-moment="' + moment + '" data-recipe-day="' + dayType + '">' +
     '<summary><strong>' + esc(name) + '</strong> <small>' + time + ' · ' + recipeDayTypes[dayType] + '</small></summary>' +
+    (typeof preferenceButtons==='function'?preferenceButtons(recipe,moment,index):'')+
     '<p class="muted">1 ración</p>' + (note ? '<p>' + esc(note) + '</p>' : '') +
     '<ol>' + steps.map((step) => '<li>' + esc(step) + '</li>').join('') + '</ol>' +
     recipeSourceLink(source) + '<form data-form="recipe-ingredients" data-moment="' + moment + '" data-index="' + index + '">' +
@@ -233,7 +234,9 @@ function shoppingRecipes() {
     '<div><label for="recipe-moment">Momento</label><select id="recipe-moment" data-recipe-filter="moment"><option value="">Todos</option>' +
     Object.entries(recipeMoments).map(([id, label]) => '<option value="' + id + '">' + label + '</option>').join('') +
     '</select></div><div><label for="recipe-day">Tipo de día</label><select id="recipe-day" data-recipe-filter="day"><option value="">Todos</option>' +
-    '<option value="training">Entreno</option><option value="rest">Descanso</option></select></div></div>' +
+    '<option value="training">Entreno</option><option value="rest">Descanso</option></select></div>'+
+    '<label>Preferencia<select data-recipe-filter="preference"><option value="">Todas</option>'+
+    '<option value="favorite">Favoritas</option><option value="discarded">Excluidas de sugerencias</option></select></label></div>' +
     Object.entries(recipesByMoment).map(([moment, recipes]) =>
       '<section data-recipe-group><h3>' + recipeMoments[moment] + '</h3>' +
       recipes.map((recipe, index) => {
@@ -246,8 +249,9 @@ function shoppingRecipes() {
 function filterShoppingRecipes(book) {
   const moment = book.querySelector('[data-recipe-filter="moment"]').value;
   const dayType = book.querySelector('[data-recipe-filter="day"]').value;
+  const preference=book.querySelector('[data-recipe-filter="preference"]')?.value;
   for (const card of book.querySelectorAll('[data-recipe-moment]')) {
-    card.hidden = (moment && card.dataset.recipeMoment !== moment) ||
+    card.hidden = (preference&&card.dataset.preference!==preference) || (moment && card.dataset.recipeMoment !== moment) ||
       (dayType && ![dayType, 'both'].includes(card.dataset.recipeDay));
   }
   for (const group of book.querySelectorAll('[data-recipe-group]')) {
