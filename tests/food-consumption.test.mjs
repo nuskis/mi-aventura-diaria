@@ -58,3 +58,18 @@ test('Serving totals reflect exact amounts without altering the source recipe',(
   const run=fixture();
   assert.ok(run("const esc=String,recipe=findRecipeByTitle(title);portionTotals(recipe,2).includes('200 g')&&recipeIngredients(recipe)[1].max===100"));
 });
+test('Use the interval midpoint per serving, capped at recorded stock',()=>{
+  const run=fixture();
+  run(`
+    fruit().lots=[{...lot,id:'only',quantity:70}];
+    const receipt={changes:[],review:[]};
+    consumeIngredient(home,date,{product:'Fresas',...parseRecipeAmount('60–80 g')},2,receipt);
+  `);
+  assert.ok(run("receipt.estimates[0].includes('140 g')&&receipt.review[0].includes('70 g')&&!fruit().lots.length"));
+  assert.equal(run("fruit().availability"),'unknown');
+});
+test('A 100 g recipe deducts only 70 g and reports the missing 30 g',()=>{
+  const run=fixture();
+  run("fruit().lots=[{...lot,id:'only',quantity:70}];recordFoodConsumption(meal,food,date)");
+  assert.ok(run("!fruit().lots.length&&meal.foodReceipt.review.some(note=>note.includes('30 g'))"));
+});

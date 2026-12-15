@@ -13,15 +13,17 @@ function consumeIngredient(home,date,ingredient,servings,receipt) {
     review('sin existencias cuantificadas disponibles');
     return;
   }
-  if(ingredient.kind!=='exact'||!foodUnits.includes(ingredient.unit)){
+  if(!['exact','range'].includes(ingredient.kind)||!foodUnits.includes(ingredient.unit)){
     review(ingredient.sourceText||'cantidad sin especificar');
     return;
   }
   const demand={...ingredient,date};
-  let remaining=ingredient.max*servings;
+  const average=ingredient.kind==='range';
+  let remaining=(average?(ingredient.min+ingredient.max)/2:ingredient.max)*servings;
+  if(average)(receipt.estimates??=[]).push(ingredient.product+' · '+Number(remaining.toPrecision(10))+' '+ingredient.unit+' (punto medio)');
   const eligible=entry.lots.filter(lot=>usableFoodLot(lot,demand))
     .sort((a,b)=>(a.expiry||'9999-12-31').localeCompare(b.expiry||'9999-12-31'));
-  if(!eligible.length){review('sin lotes compatibles');return;}
+  if(!eligible.length){review('sin lotes compatibles · comprobar '+remaining+' '+ingredient.unit);return;}
   if(!receipt.changes.some(change=>change.id===entry.id))
     receipt.changes.push({id:entry.id,before:structuredClone(entry)});
   for(const lot of eligible){
@@ -110,6 +112,7 @@ function consumptionControls(item,title,recipe) {
         const remaining=change.after.lots.find(row=>row.id===lot.id)?.quantity||0;
         return remaining<lot.quantity?esc(Number((lot.quantity-remaining).toPrecision(10))+' '+lot.unit):'';
       }).filter(Boolean).join(' + ')+'</p>').join('')+
+      (receipt.estimates||[]).map(note=>'<p>Estimación · '+esc(note)+'</p>').join('')+
       receipt.review.map(note=>'<p>Revisar · '+esc(note)+'</p>').join('')+
       '<small>Para corregir las raciones, deshaz la misión que registró el consumo.</small></details>';
   }
