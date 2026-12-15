@@ -60,3 +60,12 @@ with sync_playwright() as playwright:
     expect(book.locator('.recipe-card:not([hidden])')).to_have_count(0)
     assert not errors, errors
     print('Exclusión reversible con sustitución de receta pendiente')
+    book.locator('[data-recipe-filter="preference"]').select_option('')
+    dish=book.locator('.recipe-card').filter(has=page.get_by_text('Huevos al plato con lentejas y espinacas',exact=True))
+    if not dish.locator('.nutrition').is_visible():
+        dish.locator('summary').first.click()
+    dish.locator('.nutrition summary').click()
+    expect(dish.locator('.nutrition')).to_contain_text('718 kcal')
+    expect(dish.locator('.nutrition')).to_contain_text('Revuelto de champiñones con jamón')
+    assert not errors, errors
+    print('Ficha nutricional por ración y comparación en móvil')

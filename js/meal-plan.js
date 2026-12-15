@@ -114,7 +114,10 @@ function proposedMealPlan({regenerate = false} = {}) {
   const useFirst = mealPlanPriorityProducts();
   const recentProductDay = new Map();
   const recipeCounts = new Map();
-  const days=mealPlanDates().map((date, offset) => {
+  const dates=mealPlanDates();
+  const baskets=typeof menuProductsByHome==='function'?menuProductsByHome(dates,regenerate):null;
+  const days=dates.map((date, offset) => {
+    const basket=baskets?.get(foodHome(date));
     const saved = s.mealPlan?.[date] || {};
     const scheduledTraining = mealPlanTraining(date);
     const training = saved.mode === 'training' || (saved.mode !== 'rest' && scheduledTraining);
@@ -149,7 +152,7 @@ function proposedMealPlan({regenerate = false} = {}) {
       const score = ({ recipe, index }) => {
         let value = 5 * mealPlanRandom(seed, date + ':' + moment + ':' + index);
         if(typeof recipePreference==='function'&&recipePreference(recipe)==='favorite')value+=4;
-        value -= 3 * (recipeCounts.get(recipe[0]) || 0);
+        value -= (basket?0.5:3) * (recipeCounts.get(recipe[0]) || 0);
         for (const [product] of recipe[3]) {
           const key = shoppingProductKey(product);
           const lastDay = recentProductDay.get(key);
@@ -160,7 +163,8 @@ function proposedMealPlan({regenerate = false} = {}) {
         return value;
       };
       const ordinary = options.filter(({ index }) => !weeklyRecipeEntry(moment, index));
-      const reference = ordinary.filter(({recipe}) => /^Referencia 1\.[01]/.test(recipe[5]||''));
+      const reference = ordinary.filter(({recipe}) => /^Referencia 1\.[01]/.test(recipe[5]||'')||
+        (typeof balancedAlternative==='function'&&balancedAlternative(recipe)));
       const requiresPlan=recipesByMoment[moment].some(recipe=>/^Referencia 1\.[01]/.test(recipe[5]||'')&&
         (recipe[1]==='both'||recipe[1]===(training?'training':'rest')));
       const automatic = (requiresPlan ? reference : ordinary).filter(({recipe})=>
@@ -169,8 +173,8 @@ function proposedMealPlan({regenerate = false} = {}) {
       const stable = regenerate ? undefined : options.find(({recipe}) => recipe[0] === stableTitle);
       let selected = manual ?? stable ??
         automatic
-          .map((option) => ({ option, score: score(option) }))
-          .sort((a, b) => b.score - a.score)[0]?.option;
+          .map(option=>({option,score:score(option),added:basket?extraShoppingProducts(option.recipe,date,basket):0}))
+          .sort((a,b)=>a.added-b.added||b.score-a.score)[0]?.option;
       if (selected && ['after','breakfast'].includes(moment) && referenceBananaBreakfast(selected.recipe)) {
         // Si el preentreno se omite o no lleva plátano, el desayuno conserva la unidad completa.
         // Si ya se tomó el preentreno y se cancela el gimnasio, solo se adapta el desayuno pendiente.
@@ -181,6 +185,7 @@ function proposedMealPlan({regenerate = false} = {}) {
       }
       if (selected) {
         const [name, , , ingredients] = selected.recipe;
+        if(basket)addMealProducts(basket,selected.recipe);
         recipeCounts.set(name, (recipeCounts.get(name) || 0) + 1);
         for (const [ingredient] of ingredients) recentProductDay.set(shoppingProductKey(ingredient), offset);
       }

@@ -46,7 +46,8 @@ addPlanVariant('dinner',scrambleTitle,'Tostadas con revuelto de champiñones al 
 recipesByMoment.dinner.at(-1)[4].splice(-1,1,'Reparte el revuelto sobre las tostadas, termina con perejil y sirve el yogur de postre.');
 
 function planRecipe(recipe) {
-  return /^Referencia 1\.[01]/.test(recipe?.[5]||'');
+  return /^Referencia 1\.[01]/.test(recipe?.[5]||'')||
+    (typeof balancedAlternative==='function'&&balancedAlternative(recipe));
 }
 
 function recipePreference(recipe) {
@@ -108,12 +109,13 @@ function planAlternatives(row,date) {
   const prep=task&&s.tasks.find(t=>t.mealPreparationFor===task.id);
   const slot=prep&&s.plans?.[date]?.items.find(item=>item.taskId===prep.id&&!item.unscheduled);
   const minutes=slot?.duration??row.selected.recipe[2];
+  const basket=typeof menuProductsByHome==='function'?menuProductsByHome(mealPlanDates(),false).get(foodHome(date)):null;
   return row.options.filter(option=>option.index!==row.selected.index&&planRecipe(option.recipe)&&
     recipePreference(option.recipe)!=='discarded').map(option=>{
       const recipe=option.recipe;
-      return {...option,minutes,stock:recipeStockScore(recipe,date),favorite:recipePreference(recipe)==='favorite',
+      return {...option,minutes,added:basket?extraShoppingProducts(recipe,date,basket):0,stock:recipeStockScore(recipe,date),favorite:recipePreference(recipe)==='favorite',
         fits:recipe[2]<=minutes};
-    }).sort((a,b)=>Number(b.fits)-Number(a.fits)||b.stock-a.stock||Number(b.favorite)-Number(a.favorite)||
+    }).sort((a,b)=>Number(b.fits)-Number(a.fits)||a.added-b.added||b.stock-a.stock||Number(b.favorite)-Number(a.favorite)||
       a.recipe[2]-b.recipe[2]).slice(0,3);
 }
 
