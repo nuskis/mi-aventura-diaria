@@ -332,6 +332,7 @@ function moveActivityTomorrow(plan, item, date) {
   if(task.cat==='Casa'&&task.optionalKey&&task.optionalContext)task.carryContinuation=true;
   delete task.autoGap;
   delete item.deferUntil;
+  delete item.needsDecision;
   delete item.bedMakingCovered;
   delete item.showerCovered;
   plan.items = plan.items.filter((entry) => entry !== item);
@@ -344,5 +345,38 @@ function moveActivityTomorrow(plan, item, date) {
   next.items.push({ ...item, movedFrom: date });
   reschedule(next, next.start, targetDate);
   reschedule(plan, date === day() ? nowMinutes() : plan.start, date);
+  return true;
+}
+
+
+// Las decisiones pendientes de fechas anteriores se muestran sin mover sus misiones.
+function pastManualConflicts(date) {
+  const tasks = new Map(s.tasks.map(task => [task.id,task]));
+  return Object.entries(s.plans || {}).filter(([d]) => d < date).flatMap(([d,plan]) =>
+    plan.items.filter(item => item.needsDecision && item.unscheduled && item.status==='pending' &&
+      !item.run && manualConflictTask(item,tasks.get(item.taskId)) && !tasks.get(item.taskId).done)
+      .map(item => ({date:d,plan,item,task:tasks.get(item.taskId)})));
+}
+
+function resolvePastManualConflict(date, id, action) {
+  const today=day();
+  const entry=pastManualConflicts(today).find(x => x.date===date && x.item.id===id);
+  if (!entry || !['today','omit'].includes(action) || s.plans?.[today]?.closedAt != null) return false;
+  const {plan,item,task}=entry;
+  if (action==='omit') {
+    item.status='skipped';
+    task.conflictOmittedThrough=today;
+    delete item.needsDecision;
+    return true;
+  }
+  const next=getOrCreateDayPlan(today);
+  if (next.items.some(row=>row.taskId===task.id)) return false;
+  // Se conserva la identidad, duración, franja y progreso; no se presume realizada.
+  plan.items=plan.items.filter(row=>row!==item);
+  task.date=today;
+  delete item.needsDecision;
+  delete item.deferUntil;
+  next.items.push({...item,movedFrom:date});
+  reschedule(next,nowMinutes(),today);
   return true;
 }

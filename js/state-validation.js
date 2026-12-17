@@ -78,6 +78,7 @@ function valid(v) {
                 i &&
                 str(i.id) &&
                 str(i.name) &&
+                (!Object.hasOwn(i, 'needsDecision') || bool(i.needsDecision)) &&
                 num(i.duration) &&
                 i.duration > 0 &&
                 num(i.start) &&
@@ -96,6 +97,7 @@ function valid(v) {
         x.mins > 0 &&
         bool(x.done) &&
         bool(x.priority) &&
+        (!Object.hasOwn(x,'conflictOmittedThrough') || date(x.conflictOmittedThrough)) &&
         (!x.done || date(x.doneDate))
     ) &&
     v.habits.every(

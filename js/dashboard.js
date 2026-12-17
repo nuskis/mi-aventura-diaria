@@ -199,7 +199,7 @@ function today() {
       <aside class="lunar-side">${workSummary(p, d)}${brief ? '' : nextFixedPanel(p, d)}</aside></div>` +
     expiredOutingPanel(p, d) +
     (p ? overdueCommitmentNotice(p, d) + outingConflictPanel(p) : '') +
-    dayLoadPanel(p, d) +
+    dayLoadPanel(p, d) + pastManualConflictPanel(d) +
     chooseActivityPanel(d, !i) +
     shoppingSuggestionLink(d) +
     lunarScene(i, d) +

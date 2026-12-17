@@ -138,8 +138,10 @@ with sync_playwright() as playwright:
     page.locator('[data-mission-id="lunch"]').get_by_role('button', name='Editar compromiso').click()
     editor.get_by_role('textbox', name='Duración (hh:mm)').fill('03:00')
     editor.get_by_role('button', name='Guardar y reajustar').click()
-    page.get_by_text('Ver actividades sin hueco', exact=True).click()
-    expect(page.locator('.load-summary')).to_contain_text('«Comida de grupo» ocupa toda su franja.')
+    decisions=page.get_by_role('region', name='Decisiones pendientes')
+    expect(decisions).to_contain_text('«Comida de grupo» ocupa toda su franja.')
+    expect(decisions.get_by_text('Llamar a la biblioteca', exact=True)).to_be_visible()
+    expect(decisions.locator('.row').filter(has_text='Llamar a la biblioteca').get_by_role('button', name='Pasar a mañana', exact=True)).to_be_visible()
     changes = page.locator('details').filter(has=page.get_by_text('Cambios en el planning', exact=False))
     page.get_by_text('Cambios en el planning', exact=False).click()
     expect(changes.get_by_text('Leer al volver', exact=True)).to_be_visible()
@@ -202,3 +204,4 @@ with sync_playwright() as playwright:
     assert page.evaluate("window.resumeSaves") == 1
     assert not errors, errors
     print('Vuelta a la app: tiempo extra aplicado una vez, aviso de cita, tarea recolocada y pausa respetada')
+
