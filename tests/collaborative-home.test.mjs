@@ -15,9 +15,9 @@ function fixture(context) {
 }
 test('Collaboration allows basic tasks without importing Valladolid responsibilities',()=>{
   const {run}=fixture('Mataró');
-  for(const key of ['hacer-la-cama-colaboracion','limpiar-el-inodoro','poner-una-lavadora','guardar-la-colada','cambiar-las-sabanas'])
+  for(const key of ['hacer-la-cama-colaboracion','limpiar-el-inodoro','poner-una-lavadora','guardar-la-colada','limpiar-el-lavabo'])
     assert.equal(run(`collaborationActivityAllowed('Mataró', '${key}')`),true);
-  for(const key of ['limpiar-el-arenero','limpiar-radiadores','organizar-el-armario','planchar-ropa-pendiente','vaciar-secadora'])
+  for(const key of ['limpiar-el-arenero','limpiar-radiadores','organizar-el-armario','planchar-ropa-pendiente','vaciar-secadora','cambiar-las-sabanas','cambiar-las-toallas'])
     assert.equal(run(`collaborationActivityAllowed('Mataró', '${key}')`),false);
   assert.equal(run('domesticDailyAllowance(date)'),20);
   assert.equal(run("collaborationMinutes('Mataró','Baja')"),0);

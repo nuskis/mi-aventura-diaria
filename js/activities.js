@@ -134,7 +134,7 @@ function selectOptionalChoices(d, cat, mins, n, ignoreTime, planningSlot) {
         !(!collaboration && l.context !== 'Valladolid' && x[2] === 'Casa' && x[4] !== 'habitual') &&
         !(l.context === 'De viaje' && x[2] === 'Casa') &&
         (!['Baja', 'Agotada'].includes(l.energy) || x[3] <= 15) &&
-        !s.tasks.some((t) => ((t.date || day()) === d || (!t.done && (t.continuation || t.carryContinuation))) && equivalentActivity(x, t)) &&
+        !s.tasks.some((t) => ((t.date || day()) === d || (!t.done && (t.continuation || t.carryContinuation))) && (x[2] !== 'Casa' || !t.optionalContext || t.optionalContext === l.context) && equivalentActivity(x, t)) &&
         (!x[5] || !opportunityLast(x, d) || datePlus(opportunityLast(x, d), x[5]) <= d || floorPredecessorDue(x[0], d, catalog) || surfacePredecessorDue(x[0], d, catalog))
     ),
     d,
@@ -185,10 +185,28 @@ function domesticUsedMinutes(plan, date) {
   return used;
 }
 // El presupuesto de una tanda de candidatos es común; se recalcula al cambiar el plan.
-function domesticAllowanceFilter(date, plan) {
-  let remaining;
-  return activity => !countsDomesticAllowance(activity, date) ||
-    activity[3] <= (remaining ??= domesticDailyAllowance(date) - domesticUsedMinutes(plan, date));
+// El margen es únicamente para terminar una secuencia o una tarea indivisible en un hueco real.
+function domesticAdjacentPredecessor(activity, date, plan, minute) {
+  if (!Number.isFinite(minute) || !plan || typeof domesticPrerequisiteKeys !== 'function') return false;
+  const keys = domesticPrerequisiteKeys(activity[0]);
+  const context = dayPreferences(date).context;
+  return keys.length > 0 && plan.items.some(i => i.end === minute && !i.unscheduled &&
+    i.status !== 'skipped' && s.tasks.some(t => t.id === i.taskId &&
+      t.optionalContext === context && keys.includes(t.optionalKey)));
+}
+function domesticAllowanceFilter(date, plan, minute) {
+  let used, allowance;
+  return activity => {
+    if (!countsDomesticAllowance(activity, date)) return true;
+    used ??= domesticUsedMinutes(plan, date);
+    allowance ??= domesticDailyAllowance(date);
+    if (activity[3] <= allowance - used) return true;
+    if (typeof isCollaborativeDwelling !== 'function' || !isCollaborativeDwelling(dayPreferences(date).context) ||
+        !Number.isFinite(minute) || allowance <= 0) return false;
+    const margin = 15;
+    return used + activity[3] <= allowance + margin &&
+      (used === 0 || domesticAdjacentPredecessor(activity,date,plan,minute));
+  };
 }
 function domesticExtraFits(activity, date, plan) {
   return domesticAllowanceFilter(date, plan)(activity);
@@ -219,7 +237,7 @@ function gapSuggestion(d, a, b, used) {
   if (mins < 5 || d < day() || s.gapRest?.[d] >= b) return null;
   const lightTravel=typeof lightTravelDay==='function'&&lightTravelDay(d);
   let choices = optionalChoices(d, null, mins, n).filter((x) => !used.has(x[0]))
-    .filter(domesticAllowanceFilter(d, s.plans?.[d]))
+    .filter(domesticAllowanceFilter(d, s.plans?.[d], n))
     .filter(automaticGapAllowance(d,s.plans?.[d],used,lightTravel));
   let groups = new Set([...used].map((k) => baseActivityCatalog().find((x) => x[0] === k)?.[2]));
   let key = d + ':' + a + ':' + b,

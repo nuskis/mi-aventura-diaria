@@ -24,7 +24,7 @@ const dwellingProfiles = Object.freeze({
       'limpiar-el-suelo-del-bano', 'bano-empty-bin', 'bano-hang-towels',
       'aspirar-el-dormitorio', 'dormitorio-mop', 'aspirar-el-salon',
       'fregar-el-suelo-del-salon', 'quitar-el-polvo-del-dormitorio',
-      'quitar-el-polvo-del-salon', 'cambiar-las-sabanas', 'cambiar-las-toallas',
+      'quitar-el-polvo-del-salon',
       'tender-la-ropa', 'recoger-la-ropa-seca', 'doblar-la-colada', 'guardar-la-colada',
     ]),
     kitchen: Object.freeze({

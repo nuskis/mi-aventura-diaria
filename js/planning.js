@@ -465,7 +465,7 @@ function fillIndexedAutoGaps(p, d, start) {
       const context = dayPreferences(d).context;
       let candidates = optionalChoices(d, null, slotEnd - n, n, false, p).filter(
           (x) => !used.has(x[0]) && !s.autoGapDismissed?.[d]?.includes(x[0])
-        ).filter(domesticAllowanceFilter(d, p))
+        ).filter(domesticAllowanceFilter(d, p, n))
           .filter(typeof automaticGapAllowance==='function'?automaticGapAllowance(d,p,used,lightTravel):x=>!lightTravel||travelEssentialActivity(x)),
         choices = candidates.filter(
           (x) =>
@@ -483,7 +483,12 @@ function fillIndexedAutoGaps(p, d, start) {
         opportunityScore(candidate, d) >= opportunityScore(preferred, d) - 100
       );
       const cluster = roomStreak < 2 ? clusteredOpportunity(choices, d, room, priorities) : null;
-      const x = ready || cluster || alternate || preferred;
+      // Una dependencia ya reservada puede completarse a continuación sin convertirla en
+      // una misión única ni ocupar un compromiso o descanso.
+      const dependent = typeof domesticAdjacentPredecessor === 'function' &&
+        choices.find(candidate => domesticAdjacentPredecessor(candidate,d,p,n) &&
+          (!preferred || opportunityTier(candidate,priorities) >= opportunityTier(preferred,priorities)));
+      const x = ready || dependent || cluster || alternate || preferred;
       if (!x) {if(reservation){n=reservation.end;continue;}break;}
       let t = {
         id: uid(),

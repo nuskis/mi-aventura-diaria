@@ -316,3 +316,10 @@ Invariantes de aceptación:
 ### Reserva de atención de la colada (0.17.149)
 - Reservar el lavado y su atención posterior antes de asignar colocación y retirada automáticas de caminadora; recalcular las reservas anteriores sin invadir las reuniones, trabajo ni descansos protegidos. Si la caminadora ya está en uso y es imprescindible retirarla, conservar la posibilidad de retirada y volver a validar la colada.
 - Si no cabe, conservar la misión pendiente y explicar si falta un recurso de secado, tiempo de lavado o la atención tras el ciclo. Corregir los saltos de línea del selector de tipo de colada.
+
+### Rotación doméstica y colaboración flexible (0.17.150)
+- El cambio de sábanas y toallas queda fuera de las propuestas automáticas de Mataró; Valladolid y el historial de textiles se conservan. Se mantiene la limpieza ocasional del baño.
+- En ambas viviendas la espera suma prioridad por días de estancia explícitamente registrados desde la última realización (o desde los registros existentes si no hay ninguna), y se limita el incremento para respetar otras prioridades. Las primeras propuestas sin historial dejan de depender de la fase de distribución al alcanzar siete días de estancia. No se fabrican fechas, realizaciones ni tareas atrasadas por ausencias.
+- En Mataró, el cupo de colaboración sigue siendo una referencia de 20 min con energía media y 30 min con alta; puede ampliarse hasta 15 min adicionales para una tarea indivisible o una dependencia consecutiva, únicamente en huecos compatibles. Energía baja/agotada conserva las restricciones anteriores, así como la colada personal y su ciclo.
+- Favorecer la dependiente disponible a continuación de su predecesora, manteniendo el nivel del ritual y la atención de lavandería. No relajar dependencias de ejecución. Una continuación de otra vivienda no bloquea la propuesta local.
+- Las propuestas intactas se regeneran sin arrastre ni duplicados. Omitir conserva el historial sin completar e impide repetir ese día; las fechas posteriores pueden volver a proponer. No se modifica la gestión de misiones manuales ni prioridades explícitas.
