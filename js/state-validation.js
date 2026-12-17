@@ -70,6 +70,8 @@ function valid(v) {
             p &&
             num(p.start) &&
             num(p.end) &&
+            (!Object.hasOwn(p, 'closedAt') || (num(p.closedAt) && p.closedAt >= 0 && p.closedAt < 1440)) &&
+            (!Object.hasOwn(p, 'openEnded') || bool(p.openEnded)) &&
             Array.isArray(p.items) &&
             p.items.every(
               (i) =>
@@ -136,3 +138,4 @@ function valid(v) {
     )
   );
 }
+

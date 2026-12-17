@@ -110,6 +110,7 @@ function executionConflict(p, i, n, end, d) {
   ].find((x) => x.start < end && x.end > n);
 }
 function executionStart(p, i, n, d, preparedSteps) {
+  if (p.closedAt != null) return false;
   if (continuationBlocker(i)) return false;
   let t = s.tasks.find((t) => t.id === i.taskId);
   if(typeof domesticLocationMismatch==='function'&&domesticLocationMismatch(t,d)){
@@ -348,3 +349,4 @@ function executionButtons(i, d, compact = false) {
     '</button>'
   );
 }
+

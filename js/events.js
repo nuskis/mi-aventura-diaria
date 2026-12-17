@@ -266,8 +266,9 @@ document.addEventListener('submit', (e) => {
         alert('Consulta el historial sin regenerar días pasados.');
         return;
       }
+      if (getPlan()?.closedAt != null) return;
       let start = parseClock(v.start),
-        end = parseClock(v.end);
+        end = getPlan()?.openEnded ? 1440 : parseClock(v.end);
       if (end <= start) {
         alert('La hora final debe ser posterior a la inicial.');
         return;
@@ -309,7 +310,7 @@ document.addEventListener('submit', (e) => {
       }
       let ids = new Set(existing.map((i) => i.taskId));
       let p = {
-        start,
+        ...old, start,
         end,
         items: [...fixed, ...existing, ...items.filter((i) => !ids.has(i.taskId))],
       };
@@ -924,10 +925,27 @@ document.addEventListener('click', async (e) => {
     case 'starter-routine':
       if (!loadStarterRoutine()) return;
       break;
+    case 'day-close': {
+      const d = day(), p = s.plans?.[d];
+      if (!p || p.closedAt != null) return;
+      if (dayClosureBlocked(p)) {
+        alert('⚠️ Resuelve primero la actividad en curso y la caminadora.');
+        return;
+      }
+      if (!confirm('¿Terminar el día? Las actividades pendientes y sus registros se conservarán. Puedes reabrirlo hoy.')) return;
+      if (!closeDailyPlan(p, nowMinutes())) return;
+      break;
+    }
+    case 'day-reopen': {
+      const d = day(), p = s.plans?.[d];
+      if (!reopenDailyPlan(p, nowMinutes(), d)) return;
+      break;
+    }
     case 'ritual-view-plan':
       openTodayPlan()?.scrollIntoView({ block: 'start', behavior: 'smooth' });
       return;
     case 'ritual-edit':
+      if (s.plans?.[day()]?.closedAt != null) return;
       ritualEditing = true;
       ritualStep = 0;
       render();
@@ -948,7 +966,7 @@ document.addEventListener('click', async (e) => {
         ).every((x) => x.reportValidity())
       )
         return;
-      ritualStep = Math.max(0, Math.min(7, ritualStep + (a === 'ritual-next' ? 1 : -1)));
+      ritualStep = Math.max(0, Math.min(f.querySelectorAll('.ritual-step').length - 1, ritualStep + (a === 'ritual-next' ? 1 : -1)));
       showRitualStep();
       return;
     }
@@ -1681,3 +1699,4 @@ document.addEventListener('change', async (e) => {
   }
 });
 if (!valid(s)) s = fresh();
+

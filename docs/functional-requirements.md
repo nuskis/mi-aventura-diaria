@@ -204,3 +204,59 @@ Esta sección constituye la especificación vigente para el siguiente bloque. Co
 - La versión de despensa inicial 0.17.134 es un prototipo en rama, no una entrega en producción. Revisarlo antes de integrar; la lista global, la cantidad como texto, la selección manual y el formulario de existencias individual no satisfacen por sí solos esta especificación.
 - No se cambia automáticamente el perfil nutricional ni se deducen las cantidades de Alberto 1.1 a partir de 1.0; recuperar la fuente autorizada y revisar equivalencias antes de ampliar el menú. No publicar datos privados ni documentos nutricionales originales en GitHub.
 - Implementar por incrementos pequeños y comprobables, sin introducir cambios de Supabase sin necesidad y sin perder datos anteriores. Mantener pruebas de ambas viviendas, cambio de fecha/ubicación, viajes, actualización de necesidades, compra repetida, existencias desconocidas, comensales, raciones, consumo, omisión y comidas protegidas, además de pruebas móviles.
+
+
+## Auditoría de planificación y ejecución · 16–17 de diciembre de 2026
+
+Decisiones 1–41 recuperadas del diálogo y consolidadas por numeración. Prevalecen sobre reglas anteriores incompatibles; su documentación no implica que estén implementadas.
+
+### Planificador y gestión de cambios
+1. Planificar adaptativamente según energía, obligaciones y ubicación.
+2. Reajustar automáticamente el resto de la jornada respetando bloques protegidos.
+3. Preguntar qué hacer con cada actividad que pierde su hueco por un reajuste.
+4. Mostrar juntas las actividades afectadas, explicar el motivo y permitir decisiones individuales (aplazar, omitir, mover a mañana).
+5. Marcar rápidamente las actividades realizadas y reajustar.
+6. Reoptimizar toda la jornada al liberarse tiempo, pudiendo cambiar el orden de pendientes.
+7. Priorizar elecciones manuales, pudiendo cambiar su horario cuando sea viable.
+8. Planificar hoy en detalle y anticipar necesidades futuras sin fijar horarios exactos.
+
+### Inicio, fin y experiencia diaria
+9. Generar automáticamente y preguntar solo lo indeterminado.
+10. Preguntar cada mañana por la energía.
+11. Preguntar la hora de inicio.
+12. No exigir una hora límite.
+13. Mantener la jornada hasta que la persona indique su fin.
+14. Determinar prioridades automáticamente y permitir destacar actividades concretas.
+15. Mostrar actividad actual, próximas y avisos importantes.
+16. Mostrar las tres próximas actividades.
+17. Mostrar cada paso como actividad independiente.
+18. Avisar únicamente de conflictos y decisiones pendientes.
+19. Mostrar tiempo libre y permitir solicitar sugerencias.
+20. Utilizar solo una vista diaria.
+21. Iniciar siempre el temporizador al pulsar Empezar y permitir completar directamente.
+22. Continuar contando automáticamente el tiempo adicional.
+23. Permitir pausar y registrar un avance parcial.
+24. Impedir empezar otra actividad hasta resolver la actual.
+25. Aprender automáticamente las duraciones y permitir ajustes manuales.
+
+### Trabajo
+26. Establecer objetivo semanal de trabajo.
+27. Objetivo de 40 horas efectivas semanales.
+28. Referencia de 8 h 30 min de lunes a jueves y 6 h el viernes.
+29. Redistribuir horas pendientes entre las jornadas laborales restantes.
+30. Reducir el objetivo semanal por festivos y vacaciones.
+31. Bloques de cualquier duración hasta 50 minutos.
+32. Descansos adaptativos de 5–20 minutos.
+33. Aprovechar las pausas para tareas domésticas siempre que sea posible.
+34. Confirmar o corregir rápidamente la duración de las reuniones.
+35. Mantener planificación laboral habitual y registrar horas adicionales.
+
+### Deporte y tiempo libre
+36. Preguntar diariamente si quiere entrenar en ambas viviendas.
+37. Programar automáticamente el entrenamiento en cualquier hueco compatible, con preferencia matinal.
+38. Mantener duración completa; avisar si no cabe.
+39. Permitir entrenar si las horas laborales pendientes se pueden recuperar durante la semana.
+40. Dejar únicamente el tiempo libre que sobre después de las obligaciones, conservando descansos laborales.
+41. No adelantar tareas futuras al terminar las obligaciones del día; disfrutar del tiempo libre.
+
+Entrega inicial: ritual de dos pasos (energía y decisiones de inicio/entrenamiento; ubicación dudosa visible, ajustes laborales opcionales). Las preferencias previas y actividades prioritarias explícitas se conservan. Tras confirmar, el límite de medianoche es exclusivamente técnico para la fecha civil; no cierra el día a una hora elegida ni obliga a introducir una. «Terminar día» cierra explícitamente la planificación, conservando pendientes y registros; no se puede cerrar con una actividad o caminadora activa, y se puede reabrir ese día. No se modifica la gestión de sesiones atravesando medianoche en este incremento. La planificación provisional anterior a confirmar el ritual y las jornadas futuras mantienen sus reglas previas hasta la fase de motor. El sueño y motivación antiguos se conservan, no se solicitan como campos obligatorios nuevos.
