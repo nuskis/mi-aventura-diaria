@@ -57,15 +57,17 @@ with sync_playwright() as playwright:
     assert page.evaluate("s.context === 'Valladolid' && !s.logs[day()]?.morning")
     assert ritual.bounding_box()['y'] < page.locator('[aria-label="Actividad actual"]').bounding_box()['y']
     expect(page.locator('[aria-label="Actividad actual"]')).to_contain_text('Actividad ficticia en curso')
-    for _ in range(7):
-        ritual.locator('[data-action="ritual-next"]').click()
+    expect(ritual.locator('.ritual-step')).to_have_count(2)
+    assert ritual.locator('input[name="end"]').count() == 0
+    ritual.locator('[data-action="ritual-next"]').click()
+    expect(ritual.locator('input[name="start"]')).to_have_value('08:00')
     ritual.get_by_role('button', name='Guardar y organizar mi día').click()
     expect(page.locator('#location')).to_contain_text('Mataró')
     expect(ritual).to_have_count(0)
     assert page.evaluate("""() => {
       const d = day(), plan = s.plans[d];
       const byId = id => plan.items.find(i => i.taskId === id);
-      return s.logs[d].morning.context === 'Mataró' && s.logs[d].morning.sleep === 'Bien' &&
+      return s.logs[d].morning.context === 'Mataró' && s.logs[d].morning.ritualCompleted === true && plan.openEnded && plan.end === 1440 &&
         s.dayPreferences[d].contextConfirmed && byId('completed')?.status === 'done' &&
         byId('running')?.run?.started === 480 && byId('running')?.run?.steps[0].mins === 15 &&
         byId('fixed')?.at === 660 && byId('fixed')?.start === 660 &&
@@ -80,6 +82,23 @@ with sync_playwright() as playwright:
         morning.includes('Cerrar ventanas abiertas') &&
         templates.some(t => t[0] === 'kitchen' && t[1].includes('lavavajillas'));
     }""")
+    # El cierre no descarta una ejecución; una vez resuelta, es reversible.
+    page.on('dialog', lambda dialog: dialog.accept())
+    page.get_by_role('button', name='Terminar día', exact=True).click()
+    assert page.evaluate("s.plans[day()].closedAt == null")
+    page.get_by_role('button', name='Finalizar actividad', exact=True).click()
+    page.get_by_role('button', name='Terminar día', exact=True).click()
+    expect(page.get_by_role('heading', name='Jornada terminada')).to_be_visible()
+    assert page.evaluate("""() => {
+      const d=day(), p=s.plans[d], before=JSON.stringify(p.items);
+      reschedule(p, nowMinutes(), d);
+      return p.closedAt===480 && before===JSON.stringify(p.items) &&
+        p.items.some(i=>i.taskId==='completed' && i.status==='done') &&
+        p.items.some(i=>i.taskId==='fixed' && i.status==='pending');
+    }""")
+    page.get_by_role('button', name='Reabrir jornada').click()
+    assert page.evaluate("s.plans[day()].closedAt == null && s.plans[day()].end===1440")
     assert not errors, errors
     print('Ritual visible, sugerencia sin confirmar, confirmación y conservación de jornada en curso')
     browser.close()
+

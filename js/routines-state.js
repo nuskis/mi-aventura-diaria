@@ -96,65 +96,46 @@ function taskRow(t) {
 }
 let ritualStep = 0,
   ritualEditing = false;
+// Compatibilidad con los rituales guardados antes del cambio de interfaz.
+function ritualCompleted(date) {
+  const morning = s.logs?.[date]?.morning;
+  return !!(morning?.ritualCompleted || morning?.sleep);
+}
+
 function ritual() {
-  let l = dayPreferences(day());
-  if (s.logs?.[day()]?.morning?.sleep && !ritualEditing)
-    return `<div class="notice"><strong>✓ Ritual guardado. Tu jornada está organizada.</strong><p>${esc(l.context || s.context)} · Sueño: ${esc(l.sleep)} · Energía: ${esc(l.energy)} · Motivación: ${esc(l.motivation || 'Normal')}</p><button type="button" data-action="ritual-view-plan" class="primary">Ver mi horario ↓</button> <button type="button" data-action="ritual-edit">Revisar respuestas</button></div>`;
-  let choices = (key, values, selected) =>
-    `<div class="ritual-options">${values.map((x) => `<label class="ritual-choice"><input type="radio" name="${key}" value="${esc(x)}" ${x === selected ? 'checked' : ''} required><span>${esc(x)}</span></label>`).join('')}</div>`;
-  const inferredLocation = typeof travelLocationInference === 'function' ? travelLocationInference(day(), true) : null;
-  let steps = [
-    [
-      inferredLocation?.context ? 'Ubicación sugerida: '+inferredLocation.context : '¿Dónde comienza tu aventura?',
-      (inferredLocation?.uncertain ? '<p class="notice">⚠️ No he podido identificar el destino final del último viaje. Confirma tu ubicación.</p>' : '') +
-      (inferredLocation?.context ? '<small>Según tu viaje. Confirma o corrige la ubicación al guardar el ritual.</small>' : '') +
-      choices('context', ['Valladolid', 'Mataró', 'De viaje','Otro'], inferredLocation?.uncertain ? '' : inferredLocation?.context || l.context || s.context),
-    ],
-    [
-      '¿Cómo has dormido?',
-      choices('sleep', ['Fatal', 'Regular', 'Bien', 'Genial'], l.sleep || 'Bien'),
-    ],
-    [
-      '¿Cómo está tu energía física?',
-      choices('energy', ['Agotada', 'Baja', 'Media', 'Alta'], l.energy || 'Media'),
-    ],
-    [
-      '¿Cómo está tu motivación?',
-      choices('motivation', ['Nula', 'Baja', 'Normal', 'Alta'], l.motivation || 'Normal'),
-    ],
-    [
-      '¿Quieres entrenar hoy?',
-      choices(
-        'training',
-        ['Sí', 'Si encuentro tiempo', 'Hoy descanso'],
-        l.training || 'Si encuentro tiempo'
-      ),
-    ],
-    [
-      '¿Qué compromisos tienes hoy?',
-      `<label class="wish-check"><input type="checkbox" name="workToday" ${(l.workToday ?? routineWork(day()).enabled) ? 'checked' : ''}><span>Hoy trabajo</span></label><label>Inicio laboral<input type="time" name="workStart" value="${esc(l.workStart || routineConfig().workStart)}"></label><label>Fin laboral<input type="time" name="workEnd" value="${esc(l.workEnd || routineConfig().workEnd)}"></label><p class="muted">Las citas ya creadas se conservan. Añade aquí un compromiso fijo nuevo si lo necesitas.</p><input name="appointment" maxlength="160" placeholder="Nombre de la cita (opcional)"><label class="wish-check"><input type="checkbox" name="appointmentWork"><span>Es una reunión de trabajo</span></label><label>Hora<input type="time" name="appointmentAt" value="09:00"></label><label>Duración<select name="appointmentMins">${durationOptions(60)}</select></label>`,
-    ],
-    [
-      '¿Qué necesitas priorizar?',
-      `<div class="ritual-options">${cats.map((c) => `<label class="ritual-choice"><input type="checkbox" name="priorityArea" value="${esc(c)}" ${(l.priorities || []).includes(c) ? 'checked' : ''}><span>${esc(c)}</span></label>`).join('')}</div><small>Al guardar el ritual, se buscarán primero actividades de estas áreas que quepan en los huecos.</small>`,
-    ],
-    [
-      '¿Qué te apetece hacer hoy?',
-      `<input name="wish" maxlength="160" placeholder="Leer, aprender, pasear…" value="${esc(l.wish || '')}"><label class="wish-check"><input type="checkbox" name="addWish" ${l.addWish ? 'checked' : ''}><span>Incluir esta actividad en mi horario si aún no existe</span></label><label>Duración<select name="wishMins">${durationOptions(30)}</select></label><label>Categoría<select name="wishCat">${opts(cats, 'Hobbies')}</select></label><label>Organizar hasta las<input type="time" name="end" value="${clock(s.plans?.[day()]?.end || parseClock(l.end))}" required></label>`,
-    ],
+  const date = day(), l = dayPreferences(date);
+  if (ritualCompleted(date) && !ritualEditing)
+    return `<div class="notice"><strong>✓ Jornada preparada</strong><p>${esc(l.context || s.context)} · Energía: ${esc(l.energy)} · Entreno: ${esc(l.training)}</p><button type="button" data-action="ritual-edit">Revisar decisiones</button></div>`;
+  const choices = (key, values, selected) =>
+    `<div class="ritual-options">${values.map(x => `<label class="ritual-choice"><input type="radio" name="${key}" value="${esc(x)}" ${x === selected ? 'checked' : ''} required><span>${esc(x)}</span></label>`).join('')}</div>`;
+  const inferred = typeof travelLocationInference === 'function' ? travelLocationInference(date, true) : null;
+  const context = inferred?.uncertain ? '' : inferred?.context || l.context || s.context;
+  const location = choices('context', ['Valladolid', 'Mataró', 'De viaje', 'Otro'], context);
+  const reviewLocation = inferred?.uncertain || (inferred?.context && inferred.context !== s.context);
+  const start = ritualCompleted(date) ? l.wake : clock(nowMinutes());
+  const steps = [
+    ['¿Cómo está tu energía hoy?', choices('energy', ['Agotada', 'Baja', 'Media', 'Alta'], l.energy || 'Media') +
+      (reviewLocation ? `<p>${inferred?.uncertain ? '⚠️ Confirma tu ubicación' : 'Ubicación sugerida: ' + esc(context)}</p>${location}` :
+        `<details><summary>Ubicación: ${esc(context)}</summary>${location}</details>`)],
+    ['Organiza tu jornada', `<label>¿A qué hora empiezas?<input type="time" name="start" value="${esc(start)}" required></label>
+      <p>¿Quieres entrenar hoy?</p>${choices('training', ['Sí', 'Si encuentro tiempo', 'Hoy descanso'], l.training || 'Si encuentro tiempo')}
+      <details><summary>Ajustar jornada laboral (opcional)</summary><label class="wish-check"><input type="checkbox" name="workToday" ${l.workToday ? 'checked' : ''}><span>Hoy trabajo</span></label><label>Inicio laboral<input type="time" name="workStart" value="${esc(l.workStart)}"></label><label>Fin laboral<input type="time" name="workEnd" value="${esc(l.workEnd)}"></label></details>`]
   ];
-  return `<div class="ritual-banner"><span>✦ RITUAL DE LA MAÑANA</span><h3>Una nueva jornada te espera</h3></div><form data-form="ritual" id="ritual-form"><div class="ritual-progress" aria-live="polite">Paso ${ritualStep + 1} de 8</div><progress max="8" value="${ritualStep + 1}"></progress>${steps.map(([q, body], i) => `<section class="ritual-step" ${i !== ritualStep ? 'hidden' : ''}><h3>${q}</h3>${body}</section>`).join('')}<div class="actions"><button type="button" data-action="ritual-back" ${ritualStep === 0 ? 'disabled' : ''}>Anterior</button><button type="button" class="primary" data-action="ritual-next" ${ritualStep === 7 ? 'hidden' : ''}>Siguiente →</button><button type="submit" class="primary" ${ritualStep !== 7 ? 'hidden' : ''}>Guardar y organizar mi día</button></div></form>${l.sleep ? '<small>✓ Ritual guardado hoy · puedes revisarlo.</small>' : ''}`;
+  return `<form data-form="ritual" id="ritual-form"><div class="ritual-progress" aria-live="polite">Paso ${ritualStep + 1} de ${steps.length}</div><progress max="${steps.length}" value="${ritualStep + 1}"></progress>${steps.map(([q,body],i)=>`<section class="ritual-step" ${i !== ritualStep ? 'hidden' : ''}><h3>${q}</h3>${body}</section>`).join('')}<div class="actions"><button type="button" data-action="ritual-back" ${ritualStep===0?'disabled':''}>Anterior</button><button type="button" class="primary" data-action="ritual-next" ${ritualStep===steps.length-1?'hidden':''}>Siguiente →</button><button type="submit" class="primary" ${ritualStep!==steps.length-1?'hidden':''}>Guardar y organizar mi día</button></div></form>`;
 }
+
 function showRitualStep() {
-  let f = $('ritual-form');
+  const f = $('ritual-form');
   if (!f) return;
-  f.querySelectorAll('.ritual-step').forEach((el, i) => (el.hidden = i !== ritualStep));
-  f.querySelector('.ritual-progress').textContent = `Paso ${ritualStep + 1} de 8`;
-  f.querySelector('progress').value = ritualStep + 1;
-  f.querySelector('[data-action="ritual-back"]').disabled = ritualStep === 0;
-  f.querySelector('[data-action="ritual-next"]').hidden = ritualStep === 7;
-  f.querySelector('[type="submit"]').hidden = ritualStep !== 7;
+  const steps = f.querySelectorAll('.ritual-step'), last = steps.length - 1;
+  steps.forEach((el,i)=>(el.hidden=i!==ritualStep));
+  f.querySelector('.ritual-progress').textContent = `Paso ${ritualStep+1} de ${steps.length}`;
+  f.querySelector('progress').value=ritualStep+1;
+  f.querySelector('[data-action="ritual-back"]').disabled=ritualStep===0;
+  f.querySelector('[data-action="ritual-next"]').hidden=ritualStep===last;
+  f.querySelector('[type="submit"]').hidden=ritualStep!==last;
 }
+
 function ritualRank(t, l) {
   let score = (t.priority ? 100 : 0) + (l?.priorities?.includes(t.cat) ? 30 : 0);
   if (l?.training === 'Sí' && /gimnasio|entren|powerlifting/i.test(t.name || '')) score += 25;
@@ -719,94 +700,32 @@ function routineWork(d) {
 // ===== GENERACIÓN DE LA JORNADA
 // Combina las preferencias del ritual con las misiones existentes y recalcula el horario.
 function saveRitual(f, v) {
-  let d = day(),
-    end = parseClock(v.end),
-    start = nowMinutes();
-  if (!Number.isFinite(end) || end <= start) {
-    alert('Elige una hora final posterior a la actual.');
+  const d = day(), requested = parseClock(v.start), end = 1440;
+  const start = Math.max(nowMinutes(), requested);
+  if (!Number.isFinite(requested) || start >= end || !v.context ||
+      !['Agotada','Baja','Media','Alta'].includes(v.energy) ||
+      !['Sí','Si encuentro tiempo','Hoy descanso'].includes(v.training)) {
+    alert('⚠️ Revisa la hora de inicio, ubicación, energía y entrenamiento.');
     return false;
   }
-  let appointment = v.appointment.trim(),
-    at = parseClock(v.appointmentAt),
-    mins = Number(v.appointmentMins);
-  let existing =
-    appointment &&
-    s.tasks.find(
-      (t) =>
-        t.name.toLowerCase() === appointment.toLowerCase() &&
-        (t.date || d) === d &&
-        t.kind === 'fixed' &&
-        t.at === at
-    );
-  if (appointment && !existing) {
-    if (!Number.isFinite(at) || mins <= 0 || at + mins > 1440 || fixedConflict(d, at, mins)) {
-      alert('La cita tiene un horario inválido o coincide con otro compromiso.');
-      return false;
-    }
-  }
-  if (
-    v.workToday &&
-    (!v.workStart || !v.workEnd || parseClock(v.workEnd) <= parseClock(v.workStart))
-  ) {
+  if (s.plans?.[d]?.closedAt != null) return false;
+  if (v.workToday && (!v.workStart || !v.workEnd || parseClock(v.workEnd) <= parseClock(v.workStart))) {
     alert('Revisa el horario laboral');
     return false;
   }
-  let old = dayPreferences(d);
-  const changedDwelling = old.context !== v.context;
-  const gymSettings = changedDwelling && typeof dwellingGymSettings === 'function'
+  const old = dayPreferences(d);
+  const gymSettings = old.context !== v.context && typeof dwellingGymSettings === 'function'
     ? dwellingGymSettings(v.context, s.dayPreferences?.[d], null) : {};
-  let l = {
-    ...old,
-    ...gymSettings,
-    gymSettingsContext: v.context,
-    gymDecisionRecorded: true,
-    context: v.context,
-    end: v.end,
-    sleep: v.sleep,
-    energy: v.energy,
-    mood: old.mood || 'Normal',
-    motivation: v.motivation,
-    training: v.training,
-    workToday: !!v.workToday,
-    workStart: v.workStart,
-    workEnd: v.workEnd,
-    priorities: new FormData(f).getAll('priorityArea'),
-    wish: v.wish.trim(),
-    addWish: !!v.addWish,
-    note: old.note || '',
+  const l = {
+    ...old, ...gymSettings, gymSettingsContext: v.context, gymDecisionRecorded: true,
+    ritualCompleted: true, wake: v.start, context: v.context,
+    energy: v.energy, training: v.training, mood: old.mood || 'Normal', note: old.note || '',
+    workToday: !!v.workToday, workStart: v.workStart, workEnd: v.workEnd,
+    priorities: old.priorities || [],
   };
   (s.logs[d] ??= {}).morning = l;
   s.context = v.context;
-  // La ubicación confirmada prevalece sobre la previsión de la jornada.
   (s.dayPreferences ??= {})[d] = {...s.dayPreferences[d], context:v.context, contextConfirmed:true};
-  if (appointment && !existing)
-    s.tasks.push({
-      id: uid(),
-      name: appointment,
-      cat: v.appointmentWork ? 'Trabajo' : 'Organización',
-      mins,
-      done: false,
-      priority: false,
-      date: d,
-      kind: 'fixed',
-      at,
-      ...(v.appointmentWork ? { noReward: true, workMeeting: true } : {}),
-    });
-  if (
-    v.addWish &&
-    l.wish &&
-    !s.tasks.some((t) => !t.done && t.name.toLowerCase() === l.wish.toLowerCase())
-  )
-    s.tasks.push({
-      id: uid(),
-      name: l.wish,
-      cat: v.wishCat,
-      mins: Number(v.wishMins),
-      done: false,
-      priority: false,
-      date: d,
-      kind: 'flex',
-    });
   ensureRoutine(d, l, { enabled: l.workToday, start: l.workStart, end: l.workEnd });
   recoverPastMissions(d);
   normalizePlans();
@@ -831,11 +750,29 @@ function saveRitual(f, v) {
       ritualRank(s.tasks.find((t) => t.id === b.taskId) || {}, l) -
       ritualRank(s.tasks.find((t) => t.id === a.taskId) || {}, l)
   );
-  let plan = { ...p, start: p?.start ?? start, end, items: [...kept, ...all] };
+  const hasProgress = p?.items.some(i => i.status !== 'pending' || i.run || i.actualSteps?.length);
+  let plan = { ...p, start: hasProgress ? p.start : start, end, openEnded: true, items: [...kept, ...all] };
   (s.plans ??= {})[d] = plan;
   reschedule(plan, start, d);
   ritualStep = 0;
   ritualEditing = false;
+  return true;
+}
+// Cerrar no equivale a completar ni a omitir ninguna actividad.
+function dayClosureBlocked(plan) {
+  return plan.items.some(i => i.run && i.status === 'pending') ||
+    (typeof treadmillOpen === 'function' && !!treadmillOpen());
+}
+function closeDailyPlan(plan, minute) {
+  if (!plan || plan.closedAt != null || dayClosureBlocked(plan)) return false;
+  plan.closedAt = minute;
+  return true;
+}
+function reopenDailyPlan(plan, minute, date) {
+  if (!plan || date !== day() || plan.closedAt == null) return false;
+  delete plan.closedAt;
+  if (plan.openEnded) plan.end = 1440;
+  reschedule(plan, minute, date);
   return true;
 }
 function checkin(kind) {
@@ -959,6 +896,8 @@ function prepareDay(d) {
   );
 }
 function buildDay(d, start, end, l) {
+  if (s.plans?.[d]?.closedAt != null) return;
+  if (s.plans?.[d]?.openEnded) end = 1440;
   ensureRoutine(d, l, { enabled: l.workToday, start: l.workStart, end: l.workEnd });
   recoverPastMissions(d);
   normalizePlans();
@@ -1031,3 +970,4 @@ function agenda() {
     )
   );
 }
+

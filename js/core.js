@@ -126,7 +126,8 @@ function planner() {
   let p = getPlan(),
     n = nowMinutes(),
     start = planDate() === day() ? clock(Math.min(1439, n)) : dayPreferences(planDate()).wake;
-  let form = `<form data-form="plan"><label>Desde<input type="time" name="start" value="${p ? clock(p.start) : start}" required></label><label>Hasta<input type="time" name="end" value="${p ? clock(p.end) : dayPreferences(planDate()).end}" required></label><button class="primary">${p ? 'Guardar horario y reajustar' : 'Crear mi horario'}</button></form>`;
+  if (p?.closedAt != null) return closedDayPanel(p, planDate());
+  let form = `<form data-form="plan"><label>Desde<input type="time" name="start" value="${p ? clock(p.start) : start}" required></label>${p?.openEnded ? '' : `<label>Hasta<input type="time" name="end" value="${p ? clock(p.end) : dayPreferences(planDate()).end}" required></label>`}<button class="primary">${p ? 'Guardar horario y reajustar' : 'Crear mi horario'}</button></form>`;
   if (!p)
     return panel(
       '✦ Tu jornada de aventura',
@@ -197,7 +198,7 @@ function planner() {
   rows = grouped.pending.map((x) => x.html).join('');
   return panel(
     '✦ Tu jornada de aventura',
-    `<p class="muted">${p.items.filter((i) => i.status === 'done').length}/${p.items.length} actividades · ${clock(p.start)}–${clock(p.end)}</p>${tab === 'Hoy' ? '' : workSummary(p, planDate())}${fold('Configurar horario', form)}${tab === 'Agenda' ? treadmillAgenda(p,planDate()) : ''}${tab === 'Agenda' ? expiredOutingPanel(p, planDate()) + overdueCommitmentNotice(p, planDate()) + outingConflictPanel(p) : ''}<div class="timeline">${rows || empty('No tienes actividades programadas pendientes.')}</div><div class="timeline-archive">${completed ? fold('Completadas (' + grouped.done.length + ')', completed) : ''}${past ? fold('Compromisos pasados (' + grouped.past.length + ')', past) : ''}${deferred ? fold('Omitidas (' + grouped.deferred.length + ')', deferred) : ''}${unscheduled ? fold('Sin hueco (' + grouped.unscheduled.length + ')', unscheduled) : ''}</div>`
+    `<p class="muted">${p.items.filter((i) => i.status === 'done').length}/${p.items.length} actividades · ${clock(p.start)}${p.openEnded ? ' · Hasta que termines el día' : '–' + clock(p.end)}</p>${tab === 'Hoy' ? '' : workSummary(p, planDate())}${fold('Configurar horario', form)}${tab === 'Agenda' ? treadmillAgenda(p,planDate()) : ''}${tab === 'Agenda' ? expiredOutingPanel(p, planDate()) + overdueCommitmentNotice(p, planDate()) + outingConflictPanel(p) : ''}<div class="timeline">${rows || empty('No tienes actividades programadas pendientes.')}</div><div class="timeline-archive">${completed ? fold('Completadas (' + grouped.done.length + ')', completed) : ''}${past ? fold('Compromisos pasados (' + grouped.past.length + ')', past) : ''}${deferred ? fold('Omitidas (' + grouped.deferred.length + ')', deferred) : ''}${unscheduled ? fold('Sin hueco (' + grouped.unscheduled.length + ')', unscheduled) : ''}</div>`
   );
 }
 
@@ -894,3 +895,4 @@ function dayLoadPanel(p, d) {
     '</div>'
   );
 }
+

@@ -165,7 +165,13 @@ function morningBrief(plan, date, current) {
     nextFixedPanel(plan, date) + (essentials ? '<ul>' + essentials + '</ul>' : '') + '</section>';
 }
 
+function closedDayPanel(plan, date) {
+  const done=plan.items.filter(i=>i.status==='done').length, pending=plan.items.filter(i=>i.status==='pending'&&!i.reservationOnly).length;
+  const rows=plan.items.filter(i=>!i.reservationOnly).map(i=>'<li>'+esc(i.name)+' · '+({done:'Completada',pending:'Pendiente',skipped:'Omitida'}[i.status]||'')+'</li>').join('');
+  return panel('Jornada terminada', `<p>${done} completadas · ${pending} pendientes conservadas</p><p class="muted">Cerrada a las ${clock(plan.closedAt)}. No se marcaron tareas como realizadas.</p>${rows?fold('Consultar actividades', '<ul>'+rows+'</ul>'):''}${date===day()?'<button class="primary" data-action="day-reopen">Reabrir jornada</button>':''}`);
+}
 function today() {
+  if(s.plans?.[day()]?.closedAt != null) return closedDayPanel(s.plans[day()],day()) + fold('Registro de noche',checkin('night'));
   let d = day(),
     l = s.logs[d]?.morning,
     p = s.plans?.[d],
@@ -184,7 +190,7 @@ function today() {
     done = p?.items.filter((i) => i.status === 'done').length || 0,
     hab = s.habits.filter((h) => habitDays(h).includes(d)).length;
   const brief = morningBrief(p, d, i);
-  const ritualPending = !l?.sleep || ritualEditing;
+  const ritualPending = !ritualCompleted(d) || ritualEditing;
   return (
     (ritualPending ? panel('Ritual de la mañana', ritual()) : '') +
     `<div class="today-focus">
@@ -219,6 +225,7 @@ function today() {
           .map(taskRow)
           .join('')
     ) +
-    fold('Cerrar mi día · registro de noche', checkin('night'))
+    fold('Registro de noche', checkin('night')) + (p ? '<button data-action="day-close">Terminar día</button>' : '')
   );
 }
+

@@ -117,6 +117,7 @@ function mealScheduleSignature(proposal) {
 function refreshVisibleMealSchedule(date) {
   const proposal = scheduledMealProposal(date);
   const old = s.plans?.[date];
+  if (old?.closedAt != null) return;
   if (!old && (!proposal || (date === day() && !s.logs[date]?.morning &&
       !s.mealPlan && s.mealPlanLength === undefined && s.mealPlanSeed === undefined))) return;
   const signature = mealScheduleSignature(proposal);
@@ -240,3 +241,4 @@ function scheduledMealIngredients(item) {
   return notice+adjusted+recipeDetails(adjustedRecipe, 'meal-ingredients', 'Ingredientes')+
     (typeof consumptionControls==='function'?consumptionControls(item,title,adjustedRecipe):'');
 }
+

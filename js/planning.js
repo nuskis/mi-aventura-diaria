@@ -1274,6 +1274,7 @@ function tryAfternoonGym(plan, start, date) {
 }
 
 function reschedule(p, start, d = planDate(), includeNeighbors = true) {
+  if (p.closedAt != null) return;
   const automaticIds = new Set(s.tasks.filter(task => task.autoGap || isAutoWork(task)).map(task => task.id));
   const previous = new Map(p.items.filter((item) => item.status === 'pending' && !item.run &&
     Number.isFinite(item.start) && Number.isFinite(item.end))
@@ -2214,3 +2215,4 @@ function syncTextileReturns(plan,date){
     task.date=date;plan.items.push(planItem(task));
   }
 }
+

@@ -607,3 +607,11 @@ Dependencias: el catálogo y las unidades preceden a las necesidades y movimient
 
 ### Bloque C · revisión y formatos (0.17.139)
 - Revisión agrupada con suficiencia acotada al menú y existencias; cálculo de faltantes sin inferir cantidades y restablecimiento. Formatos editables por vivienda y producto, conversión conservadora y propuesta congelada al marcar. Validación de campos opcionales, pruebas de alcance, cambios, compatibilidad y snapshot. Sin cambios en Supabase ni en datos de menús. Pendiente CI y validación de navegador; siguiente, confirmación real de compra y consumo idempotente.
+
+
+## Auditoría de planificación · ciclo de la jornada (0.17.146)
+
+- Base comprobada: main 0.17.145. Consolidación de las 41 decisiones en requisitos funcionales. Las PR antiguas divergentes no se integran automáticamente.
+- Primer incremento: ritual de dos pasos, hora de inicio, sin hora de fin obligatoria tras confirmación, revisión opcional de ubicación/trabajo, conservación del histórico y prioridades manuales. Cierre explícito reversible en la fecha civil, con guardas de ejecución, replanificación y refresco de comidas, sin marcar pendientes como hechos. No hay migración de Supabase.
+- Pendiente: decisiones individuales ante actividades desplazadas, previsión sin horarios futuros, objetivo laboral semanal y confirmación de reuniones, búsqueda de gimnasio en ambas viviendas, simplificación de vista, pasos independientes y ocio. Mantener pruebas de ambas viviendas y datos ficticios.
+- Validación local: sintaxis y suite de Node superadas. Prueba de navegador de ritual y cierre actualizada; validar en CI antes de publicar (Chromium local no disponible).
