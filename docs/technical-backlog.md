@@ -624,3 +624,6 @@ Dependencias: el catálogo y las unidades preceden a las necesidades y movimient
 
 ### Corrección de reserva de atención de lavandería (0.17.149)
 - El fallo reproducido era la ocupación posterior del hueco para atender la colada por la planificación automática de caminadora. Recalcular las reservas de caminadora y excluir la atención de lavandería de sus huecos; conservar retirada de una sesión activa si no existe alternativa. Explicar el motivo de falta de hueco y corregir el formato del selector de tipo de ropa. Regresión de jornada con reunión, objetivo laboral y tendedero; prueba de navegador del selector. No hay migración ni modificaciones directas de registros personales.
+
+### Rotación y colaboración doméstica (0.17.150)
+- Decisiones aprobadas: excluir cambio de sábanas y toallas en Mataró, mantener baño ocasional, flexibilizar colaboración, aumentar prioridad por espera en la vivienda, agrupar dependencias y conservar frecuencia al omitir. Ampliación acotada de 15 minutos para secuencias o tareas indivisibles, sin modificar objetivos laborales ni reservas. Pruebas ficticias de estancia/ausencia, rotación, aislamiento, omisión, agrupación y reunión protegida. Sin cambios de esquema ni registros personales. Pendientes: continuar auditoría funcional de planificación y previsión futura.

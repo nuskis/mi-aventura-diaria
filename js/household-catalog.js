@@ -1266,7 +1266,7 @@ function withOpportunityHistory(date, callback) {
       remember(index.names, name, task.doneDate);
     }
   }
-  opportunityHistoryScope = { date, all, home, learning };
+  opportunityHistoryScope = { date, all, home, learning, homeDays: recordedHomeDays(date, context) };
   try { return callback(); }
   finally { opportunityHistoryScope = previous; }
 }
@@ -1291,6 +1291,18 @@ function opportunityLast(x, d) {
     .sort();
   return all.at(-1);
 }
+// Solo cuentan las estancias registradas; una ausencia no crea deuda.
+function recordedHomeDays(date, context) {
+  const dates = new Set([...Object.keys(s.dayPreferences || {}), ...Object.keys(s.logs || {}), date]);
+  return [...dates].filter(d => d <= date && (d === date ? context :
+    s.logs?.[d]?.morning?.context || s.dayPreferences?.[d]?.context) === context).sort();
+}
+function domesticWaitingDays(activity, date) {
+  const last = opportunityLast(activity, date);
+  const days = opportunityHistoryScope?.date === date ? opportunityHistoryScope.homeDays :
+    recordedHomeDays(date, dayPreferences(date).context);
+  return days.filter(d => !last || d > last).length;
+}
 // Distribuye las primeras propuestas periódicas por fechas estables, sin inventar historial.
 // Las necesidades frecuentes, los requisitos vencidos y las prioridades altas no esperan.
 function domesticFirstProposalReady(activity, date, catalog) {
@@ -1298,7 +1310,8 @@ function domesticFirstProposalReady(activity, date, catalog) {
   if (category !== 'Casa' || type !== 'periodic' || frequency <= 3 ||
       homeCareActivity(key) || s.activityPrefs?.[key]?.priority === 'alta' ||
       opportunityLast(activity, date) || floorPredecessorDue(key, date, catalog) ||
-      surfacePredecessorDue(key, date, catalog)) return true;
+      surfacePredecessorDue(key, date, catalog) ||
+      (typeof domesticWaitingDays === 'function' && domesticWaitingDays(activity,date) >= 7)) return true;
   const cycle = Math.min(7, Math.max(2, Math.ceil(frequency / 3)));
   const dayIndex = Math.floor(Date.parse(date + 'T00:00:00Z') / 86400000);
   const phase = Math.floor(opportunityRandom(key) * cycle);
@@ -1343,10 +1356,12 @@ function opportunityScore(x, d) {
   if (x[4] === 'conditional') return 100000;
   // La preferencia del ritual orienta las propuestas de los huecos, tras las dependencias.
   const dayPriority = dayPreferences(d).priorities.includes(x[2]) ? 150 : 0;
+  const waitingBonus = x[2] === 'Casa' && typeof domesticWaitingDays === 'function'
+    ? Math.min(500, Math.max(0, domesticWaitingDays(x,d) - 1) * 35) : 0;
   if (x[2] === 'Casa' && Number(x[5]) > 0 && !(typeof isCollaborativeDwelling === 'function' && isCollaborativeDwelling(dayPreferences(d).context))) {
     let freq = Number(x[5]),
       late = age === null ? 0 : Math.max(0, age - freq);
-    return dayPriority + Math.min(
+    return dayPriority + waitingBonus + Math.min(
       800,
       base + Math.min(450, late * 25 + Math.floor((late / freq) * 100)) + (age === null ? 30 : 0)
     );
@@ -1354,7 +1369,9 @@ function opportunityScore(x, d) {
   const learningBonus = x[2] === 'Hobbies' && typeof learningTopicBonus === 'function' ? learningTopicBonus(x,d) : 0;
   const professionalPreference = x[2] === 'Hobbies' && typeof professionalLearningPreference === 'function'
     ? professionalLearningPreference(x,d) : 0;
-  return dayPriority + base + Math.min(90, age === null ? 30 : Math.max(0, age) * 3) + learningBonus + professionalPreference;
+  return dayPriority + base + waitingBonus +
+    Math.min(90, age === null ? 30 : x[2] === 'Casa' ? 0 : Math.max(0, age) * 3) +
+    learningBonus + professionalPreference;
 }
 function domesticRoom(x) {
   if (x[2] !== 'Casa') return '';
@@ -1633,6 +1650,9 @@ const surfacePrerequisites = {
     "cagadero-shake-mats"
   ]
 };
+function domesticPrerequisiteKeys(key) {
+  return [floorPrerequisites[key], ...(surfacePrerequisites[key] || [])].filter(Boolean);
+}
 function surfaceReady(key, date, context) {
   return (surfacePrerequisites[key] || []).every(previous => s.tasks.some(t =>
     t.done && t.doneDate === date && (!t.optionalContext || t.optionalContext === context) &&
@@ -1643,7 +1663,7 @@ function surfaceReady(key, date, context) {
 function domesticReadyForSlot(key, date, context, plan, minute) {
   if (floorReady(key, date, context) && surfaceReady(key, date, context)) return true;
   if (!plan || !Number.isFinite(minute)) return false;
-  const keys = [floorPrerequisites[key], ...(surfacePrerequisites[key] || [])].filter(Boolean);
+  const keys = domesticPrerequisiteKeys(key);
   return keys.every(previous => s.tasks.some(t => {
     const floor = floorPrerequisites[key] === previous;
     const matches = t.optionalKey === previous ||
