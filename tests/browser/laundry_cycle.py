@@ -130,3 +130,26 @@ with sync_playwright() as playwright:
     assert page.evaluate("opportunityLast(activityCatalog().find(x => x[0] === 'guardar-ropa-en-el-armario'), day())") == '2026-12-07'
     assert not errors, errors
     print('Colada: fases por orden, plazos reales y cita protegida al día siguiente')
+
+    # En la segunda vivienda la necesidad personal no depende del cupo de colaboración.
+    page.evaluate("""() => {
+      s=fresh(); const d=day(), n=nowMinutes();
+      s.context='Mataró';
+      s.routineConfig={enabled:false,work:false};
+      s.dayPreferences={[d]:{context:'Mataró',energy:'Media',training:'Hoy descanso',workToday:false}};
+      s.optionalDisabled=opportunityCatalog.filter(x=>x[0]!=='poner-una-lavadora').map(x=>x[0]);
+      const p={start:n,end:n+240,items:[]};s.plans={[d]:p};
+      reschedule(p,n,d);reschedule(p,n,d);
+      tab='Agenda';agendaDate=d;render();
+    }""")
+    wash_id=page.evaluate("s.tasks.find(t=>t.optionalKey==='poner-una-lavadora' && t.optionalContext==='Mataró').id")
+    wash=page.locator('.slot[data-mission-id="'+wash_id+'"]')
+    expect(wash).to_be_visible()
+    expect(wash).to_contain_text('Prioritaria')
+    expect(wash.get_by_role('button',name='Lavado + secado',exact=False)).to_have_count(0)
+    assert page.evaluate("""() => s.plans[day()].items.filter(i=>s.tasks.some(t=>t.id===i.taskId &&
+      t.optionalKey==='poner-una-lavadora' && t.optionalContext==='Mataró')).length===1""")
+    complete('poner-una-lavadora')
+    assert page.evaluate("laundryNextPhase(laundryState(day())) === 'tender-la-ropa'")
+    assert not errors, errors
+    print('Mataró: propuesta prioritaria e independiente, sin secadora, con seguimiento del ciclo')

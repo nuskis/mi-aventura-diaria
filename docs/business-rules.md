@@ -308,3 +308,7 @@ Invariantes de aceptación:
 - Una misión manual sin hueco permanece en su fecha; no se buscan fechas futuras para trasladarla automáticamente. Las pérdidas de hueco y actividades que necesitan una decisión se agrupan con su motivo y las acciones existentes, respetando las restricciones de cada tipo. Al recuperar un hueco se elimina el aviso.
 - Las decisiones manuales pendientes de fechas pasadas se conservan hasta que la usuaria las recupere para hoy o las omita por hoy. No se marcan como realizadas ni se pierden sus avances. Los compromisos de fecha fija, los flujos automáticos y las continuaciones conservan sus reglas.
 - La previsión futura sin horarios fijados se abordará en un incremento posterior. Sin migración de Supabase.
+
+### Lavandería personal en ambas viviendas (0.17.148)
+- Decisión aprobada el 17 de diciembre: Valladolid y Mataró utilizan la misma estimación de necesidad de lavado (propuesta desde dos días de estancia desde el último lavado, prioridad desde tres, o textiles pendientes). Historial y ciclo independientes por vivienda; sin revisión obligatoria del cesto ni estimación de peso real. En Mataró se excluye el lavado personal del cupo de colaboración y se utiliza el motor de ciclo existente, no el relleno de huecos doméstico.
+- Respetar no iniciar un nuevo lavado si sigue activa la colada, disponibilidad de tendedero y atención posterior. Mataró conserva solo tendedero interior, sin secadora ni planchado; Valladolid mantiene sus recursos. La lógica de otras tareas de colaboración no cambia.
