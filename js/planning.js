@@ -352,7 +352,7 @@ function laundryFitsPlanningSlot(plan, date, task, finish, occupied) {
     laundryAttendanceSlot(plan, date, finish, occupied, task.laundryDryingMode);
 }
 // Se calcula desde el plan, no se guarda una misión ni una fase ficticia de la colada.
-function plannedLaundryAttendance(plan, date, occupied = []) {
+function plannedLaundryAttendance(plan, date, occupied = [], includeTreadmill = true) {
   if (typeof laundryAttendanceWindow !== 'function') return [];
   const tasksById = indexTasksById(s.tasks);
   const washes = plan.items.filter(i => i.status === 'pending' && !i.run && !i.unscheduled)
@@ -362,7 +362,7 @@ function plannedLaundryAttendance(plan, date, occupied = []) {
   const blocks = occupied.concat(plan.items
     .filter(i => !i.unscheduled && i.status !== 'skipped')
     .map(i => [i.start,i.end]),
-    treadmillReservedBlocks(plan).map(e => [e.start,e.end]),
+    includeTreadmill ? treadmillReservedBlocks(plan).map(e => [e.start,e.end]) : [],
     Object.keys(s.restSlots || {})
       .filter(k => k.startsWith(date + ':') && s.restSlots[k])
       .map(k => [+k.split(':')[1],+k.split(':')[2]]));
@@ -370,8 +370,8 @@ function plannedLaundryAttendance(plan, date, occupied = []) {
     item, window:laundryAttendanceWindow(plan,date,item.end,blocks,task.laundryDryingMode)
   }));
 }
-function laundryAttentionBlocks(plan,date,occupied=[]) {
-  return plannedLaundryAttendance(plan,date,occupied).flatMap(({window}) => window ? [{start:window[0],end:window[1]}] : []);
+function laundryAttentionBlocks(plan,date,occupied=[],includeTreadmill=true) {
+  return plannedLaundryAttendance(plan,date,occupied,includeTreadmill).flatMap(({window}) => window ? [{start:window[0],end:window[1]}] : []);
 }
 function validatePlannedLaundryAttendance(plan,date) {
   // Si las reservas posteriores impiden la atención, conserva la misión pendiente.
@@ -1289,6 +1289,8 @@ function reschedule(p, start, d = planDate(), includeNeighbors = true) {
   for (const item of p.items) releasePriorityGap(tasksById.get(item.taskId), item);
   if (d >= day() && typeof retireDomesticProposals === 'function') retireDomesticProposals();
   clearTreadmillMissions(p,d);
+  // Las reservas automáticas de caminadora se derivan de nuevo tras asignar la colada.
+  p.treadmillSlots = [];
   clearAutoGaps(p, d);
   if (d >= day() && typeof syncDepartureHome === 'function') syncDepartureHome(p,d);
   if (d >= day() && typeof syncTripUnpacking === 'function') syncTripUnpacking(p,d);
@@ -2022,6 +2024,8 @@ function treadmillSlots(plan, date, now) {
   const busy = [...plan.items.filter(i=>!i.unscheduled && i.status !== 'skipped').map(i=>[i.start,i.end]),
     ...googleBlocks(date).map(e=>[e.start,e.end]),
     ...Object.keys(s.restSlots || {}).filter(k=>k.startsWith(date+':') && s.restSlots[k]).map(k=>k.split(':').slice(1).map(Number))];
+  if(typeof laundryAttentionBlocks==='function')
+    busy.push(...laundryAttentionBlocks(plan,date,[],false).map(e=>[e.start,e.end]));
   const free = (a,b) => a >= Math.max(now,plan.start) && b <= plan.end && !busy.some(([x,y])=>x<b && y>a);
   const work = plan.items.filter(i=>i.status==='pending' && !i.run && !i.unscheduled && isAutoWork(s.tasks.find(t=>t.id===i.taskId)))
     .sort((a,b)=>a.start-b.start);
@@ -2090,7 +2094,10 @@ function treadmillActiveReservation(plan,date,now,session) {
   const forecast=session.date<date||session.treadmillPhase==='remove'||session.treadmillRequestedRemove||workClosed(date)
     ? {minutes:0,end:now} : treadmillForecast(plan,date,from,session.treadmillContinue?1440:remaining);
   const deferred=plan.items.filter(i=>i.status==='pending'&&s.tasks.some(t=>t.id===i.taskId&&t.treadmillMission==='remove')).reduce((n,i)=>Math.max(n,i.deferUntil||0),0);
-  const remove=treadmillFindRemoval(plan,date,Math.max(now,forecast.end,deferred),busy);
+  const attendance=typeof laundryAttentionBlocks==='function'?laundryAttentionBlocks(plan,date,[],false).map(e=>[e.start,e.end]):[];
+  const earliest=Math.max(now,forecast.end,deferred);
+  const remove=treadmillFindRemoval(plan,date,earliest,busy.concat(attendance)) ??
+    treadmillFindRemoval(plan,date,earliest,busy);
   return remove===null?[]:[{remove,sessionId:session.id,minutes:forecast.minutes}];
 }
 function treadmillAgendaControl(slot, setup, date) {

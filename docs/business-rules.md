@@ -312,3 +312,7 @@ Invariantes de aceptación:
 ### Lavandería personal en ambas viviendas (0.17.148)
 - Decisión aprobada el 17 de diciembre: Valladolid y Mataró utilizan la misma estimación de necesidad de lavado (propuesta desde dos días de estancia desde el último lavado, prioridad desde tres, o textiles pendientes). Historial y ciclo independientes por vivienda; sin revisión obligatoria del cesto ni estimación de peso real. En Mataró se excluye el lavado personal del cupo de colaboración y se utiliza el motor de ciclo existente, no el relleno de huecos doméstico.
 - Respetar no iniciar un nuevo lavado si sigue activa la colada, disponibilidad de tendedero y atención posterior. Mataró conserva solo tendedero interior, sin secadora ni planchado; Valladolid mantiene sus recursos. La lógica de otras tareas de colaboración no cambia.
+
+### Reserva de atención de la colada (0.17.149)
+- Reservar el lavado y su atención posterior antes de asignar colocación y retirada automáticas de caminadora; recalcular las reservas anteriores sin invadir las reuniones, trabajo ni descansos protegidos. Si la caminadora ya está en uso y es imprescindible retirarla, conservar la posibilidad de retirada y volver a validar la colada.
+- Si no cabe, conservar la misión pendiente y explicar si falta un recurso de secado, tiempo de lavado o la atención tras el ciclo. Corregir los saltos de línea del selector de tipo de colada.
