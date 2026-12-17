@@ -1783,6 +1783,9 @@ function laundryDryingDelay(date,rack) {
   return w.rain>=50||w.max<12?2880:1440;
 }
 function laundryPreparationAllowed(task,date) {
+  if(task?.optionalKey==='poner-una-lavadora') return task.laundryDryingMode==='dryer'
+    ? typeof dwellingLaundryResource!=='function'||dwellingLaundryResource(task.optionalContext,'dryer')!==false
+    : !!laundryRackRecommendation(date);
   if(!['tender-la-ropa','poner-secadora-y-tender'].includes(task?.optionalKey))return true;
   return !!laundryRackRecommendation(date);
 }
@@ -1824,3 +1827,4 @@ function plantReviewFrequency(date){const month=Number(date.slice(5,7));return [
 // Los cuidados de seres vivos pertenecen a la vivienda habitual, no a otra ubicación.
 function homeCareActivity(key){return /^(pet-|cagadero-)|animales|arenero|comederos|arena-completamente|plantas/.test(key);}
 function domesticPendingEquivalent(activity,date,context){return s.tasks.some(t=>!t.done&&t.optionalContext===context&&equivalentActivity(activity,t)&&Object.values(s.plans||{}).some(p=>p.items.some(i=>i.taskId===t.id&&i.status==='pending'&&(i.run||t.continuation||t.carryContinuation||t.keepDate||i.deferUntil||(!t.autoGap&&t.date>=date)))));}
+

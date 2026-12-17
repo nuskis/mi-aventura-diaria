@@ -41,9 +41,11 @@ test('Indoor rack only, no drying mode using a dryer, and no new wash before sto
   assert.equal(run(`laundryStartAllowed(${task},date,600)`),false);
   assert.equal(run('laundryNextPhase(laundryState(date))'),'tender-la-ropa');
 });
-test('Automatic collaboration counts laundry and rubbish but not active cycle followups',()=>{
+test('Automatic collaboration excludes personal laundry and active cycle followups',()=>{
   const {run}=fixture('Mataró');
-  for(const key of ['poner-una-lavadora','sacar-la-basura','hacer-la-cama-colaboracion'])
+  for(const key of ['sacar-la-basura','hacer-la-cama-colaboracion'])
     assert.equal(run(`countsDomesticAllowance(opportunityCatalog.find(x=>x[0]==='${key}'),date)`),true);
-  assert.equal(run("countsDomesticAllowance(opportunityCatalog.find(x=>x[0]==='tender-la-ropa'),date)"),false);
+  for(const key of ['poner-una-lavadora','tender-la-ropa'])
+    assert.equal(run(`countsDomesticAllowance(opportunityCatalog.find(x=>x[0]==='${key}'),date)`),false);
 });
+

@@ -463,7 +463,6 @@ function fillIndexedAutoGaps(p, d, start) {
         continue;
       }
       const context = dayPreferences(d).context;
-      const collaborative = typeof isCollaborativeDwelling === 'function' && isCollaborativeDwelling(context);
       let candidates = optionalChoices(d, null, slotEnd - n, n, false, p).filter(
           (x) => !used.has(x[0]) && !s.autoGapDismissed?.[d]?.includes(x[0])
         ).filter(domesticAllowanceFilter(d, p))
@@ -472,10 +471,7 @@ function fillIndexedAutoGaps(p, d, start) {
           (x) =>
             x[4] !== 'conditional' &&
             !/regar-las-plantas|recoger-la-ropa-seca|hacer-la-compra|comprar-/.test(x[0]) &&
-            (x[0] !== 'poner-una-lavadora' || (collaborative &&
-              !s.tasks.some(task => task.optionalKey === 'poner-una-lavadora' && task.optionalContext === context && !task.done &&
-                (task.date === d || Object.values(s.plans || {}).some(plan => plan.items.some(item => item.taskId === task.id && item.run)))) &&
-              laundryFitsPlanningSlot(p,d,{optionalKey:x[0],laundryDryingMode:'air'},n+x[3],blocks.map(e=>[e.start,e.end]).concat(p.items.filter(i=>!i.unscheduled&&i.status!=='skipped').map(i=>[i.start,i.end])))))
+            x[0] !== 'poner-una-lavadora'
         );
       let ready = candidates.find(
         (x) => Object.hasOwn(laundryDependencies, x[0]) && laundryReady(x, d, n)
@@ -835,7 +831,7 @@ function syncLaundryStart(p, d) {
   // No iniciar automáticamente nuevos ciclos en jornadas de viaje.
   if((dayPreferences(d).energy==='Agotada'||(typeof lightTravelDay==='function'&&lightTravelDay(d)))&&
     !s.tasks.some(t=>!t.done&&t.date===d&&t.optionalKey==='poner-una-lavadora'&&t.optionalContext===ctx))return;
-  if (ctx !== 'Valladolid' || s.optionalDisabled?.includes('poner-una-lavadora')) return;
+  if (!['Valladolid', 'Mataró'].includes(ctx) || s.optionalDisabled?.includes('poner-una-lavadora')) return;
   let last = laundryState(d);
   if (last && last.key !== 'guardar-la-colada') return;
   let washed = s.tasks
@@ -869,6 +865,8 @@ function syncLaundryStart(p, d) {
       Object.assign(t, { date: d, from: 480, to: Math.min(p.end-70, 1200) });
     }
     if (t.date === d) {
+      t.laundryStart = true;
+      delete t.autoGap;
       t.priority = age >= 3 || !!textile;
       if(!t.laundryDryingMode)t.laundryDryingMode='air';
       if(textile&&!t.laundryType&&!Object.values(s.plans||{}).some(plan=>plan.items.some(i=>i.taskId===t.id&&i.run))) {

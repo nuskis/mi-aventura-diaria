@@ -168,7 +168,8 @@ function domesticDailyAllowance(date) {
 }
 function countsDomesticAllowance(activity, date) {
   const collaboration = date && typeof isCollaborativeDwelling === 'function' && isCollaborativeDwelling(dayPreferences(date).context);
-  return collaboration ? activity[2] === 'Casa' && activity[4] !== 'conditional' : discretionaryDomestic(activity);
+  return collaboration ? activity[2] === 'Casa' && activity[4] !== 'conditional' &&
+    activity[0] !== 'poner-una-lavadora' : discretionaryDomestic(activity);
 }
 function domesticUsedMinutes(plan, date) {
   const catalog = baseActivityCatalog();
@@ -292,3 +293,4 @@ function choosePersonalLeisure(plan, date) {
   if(selected){task.leisureKey=selected[0];task.name=item.name=selected[1];}
   else {delete task.leisureKey;task.name=item.name='Tiempo personal sin obligaciones';}
 }
+

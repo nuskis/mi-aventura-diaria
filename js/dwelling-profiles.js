@@ -43,7 +43,7 @@ const dwellingProfiles = Object.freeze({
       foodProcessor: false,
     }),
     laundry: Object.freeze({
-      policy: 'occasional',
+      policy: 'existing',
       washer: true,
       indoorRack: true,
       outdoorRack: false,
@@ -172,3 +172,4 @@ function afternoonGymDay(date, plan = s.plans?.[date]) {
   return dwellingDailyGym(preferences.context) &&
     (plan?.gymAfternoon === true || parseClock(preferences.gymFrom) >= 720);
 }
+

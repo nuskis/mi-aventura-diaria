@@ -618,3 +618,6 @@ Dependencias: el catálogo y las unidades preceden a las necesidades y movimient
 
 ### Planificación · fase 2, primer incremento (0.17.147)
 - Sustituir traslados automáticos por decisiones persistentes, con un aviso agrupado y acciones individuales; conservar las decisiones manuales no resueltas de días previos. Recuperación del hueco sin aviso residual. Validación de campos opcionales, pruebas de persistencia y resolución, escenarios de navegador adaptados. La previsión de necesidades sin fijar horarios futuros continúa pendiente, así como las fases laborales, gimnasio y simplificación de vista.
+
+### Corrección de lavandería entre viviendas (0.17.148)
+- Incidencia: la propuesta de Mataró dependía exclusivamente de huecos de colaboración y no acumulaba prioridad por necesidad personal. Unificar generación con Valladolid, conservar ciclo y equipamiento independiente y excluir lavado del cupo de colaboración. Pruebas del motor con datos ficticios: ausencia de historial en Mataró, ciclo activo, tendedero ocupado y desactivación; revisión de otras diferencias funcionales pendiente de aprobación individual. La previsión futura anterior queda pausada.
