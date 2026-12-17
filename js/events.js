@@ -989,6 +989,10 @@ document.addEventListener('click', async (e) => {
       s.equipped = s.equipped.includes(n) ? s.equipped.filter((v) => v !== n) : [...s.equipped, n];
       break;
     }
+    case 'past-conflict': {
+      if (!resolvePastManualConflict(b.dataset.date, id, b.dataset.choice)) return;
+      break;
+    }
     case 'plan-tomorrow': {
       const plan = getPlan();
       const item = plan?.items.find((item) => item.id === id);
@@ -1007,6 +1011,7 @@ document.addEventListener('click', async (e) => {
         return;
       }
       item.status = 'skipped';
+      delete item.needsDecision;
       delete item.deferUntil;
       reschedule(plan, planNow(), planDate());
       break;
@@ -1344,6 +1349,7 @@ document.addEventListener('click', async (e) => {
           let t = s.tasks.find((t) => t.id === i.taskId);
           let base = Math.max(planDate() === day() ? nowMinutes() : p.start, i.start || 0);
           i.deferUntil = base + 60;
+          delete i.needsDecision;
           if (t?.autoGap) {
             delete t.autoGap;
             t.keepDate = true;

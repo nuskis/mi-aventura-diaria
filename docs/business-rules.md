@@ -302,3 +302,9 @@ Invariantes de aceptación:
 ### Revisión rápida y formatos (0.17.139)
 - Compra agrupa las existencias desconocidas de la vivienda actual para revisar antes de salir, dentro de la tarea de cinco minutos existente. Se puede marcar suficiente para las necesidades actuales, comprar con cantidad por confirmar o dejar sin comprobar. Una respuesta no inventa cantidades. La decisión se asocia a la demanda por fecha y a las existencias registradas; cambios de demanda o de inventario requieren nueva evaluación. Puede restablecerse manualmente. Los faltantes confirmados por revisión pasan a lista; no se presume el total si la cantidad es desconocida.
 - Formato habitual opcional por producto y vivienda, cantidad por envase, unidad y estado. Solo se calcula el número entero de envases cuando todas las necesidades son comparables y están cuantificadas. La necesidad y la cantidad propuesta se muestran por separado. Sin equivalencia o cantidad conocida, no se presume formato ni número de envases. La selección marcada conserva la propuesta original; no es compra confirmada. Se mantiene la confirmación y consumo para el siguiente bloque.
+
+
+### Decisiones pendientes de planificación (0.17.147)
+- Una misión manual sin hueco permanece en su fecha; no se buscan fechas futuras para trasladarla automáticamente. Las pérdidas de hueco y actividades que necesitan una decisión se agrupan con su motivo y las acciones existentes, respetando las restricciones de cada tipo. Al recuperar un hueco se elimina el aviso.
+- Las decisiones manuales pendientes de fechas pasadas se conservan hasta que la usuaria las recupere para hoy o las omita por hoy. No se marcan como realizadas ni se pierden sus avances. Los compromisos de fecha fija, los flujos automáticos y las continuaciones conservan sus reglas.
+- La previsión futura sin horarios fijados se abordará en un incremento posterior. Sin migración de Supabase.

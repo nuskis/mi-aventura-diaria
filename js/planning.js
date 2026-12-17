@@ -17,6 +17,7 @@ function recoverPastMissions(d) {
       return !(
         i.status === 'pending' &&
         !i.run &&
+        !(i.needsDecision && manualConflictTask(i, t)) &&
         t &&
         !t.done &&
         !t.routineKey &&
@@ -72,54 +73,25 @@ function releasePriorityGap(task, item) {
   }
 }
 
-// Traslada misiones flexibles sin hueco a una jornada futura; protege compromisos y rutinas.
+// Las misiones sin hueco permanecen en su fecha hasta una decisión expresa.
+function manualConflictTask(item, task) {
+  return !!(task && !item.reservationOnly && !item.outing && item.kind !== 'fixed' &&
+    !task.routineKey && !task.optionalKey && !task.autoGap && !task.mealMoment &&
+    !task.mealPreparationFor && !task.ventilationSource && !task.treadmillMission &&
+    !mandatoryActivity(item) && !workTask(item, task));
+}
 function overflow(p, d) {
   if (d < day()) return;
-  for (const i of [...p.items]) {
-    if (
-      mandatoryActivity(i) ||
-      i.deferUntil ||
-      i.run ||
-      i.status !== 'pending' ||
-      !i.unscheduled ||
-      i.kind === 'fixed' ||
-      s.tasks.find((t) => t.id === i.taskId)?.routineKey ||
-      s.tasks.some((t) => t.id === i.taskId && (t.keepDate || t.priority)) ||
-      workTask(i) ||
-      s.tasks.find((t) => t.id === i.taskId)?.optionalKey
-    )
+  const tasks = indexTasksById(s.tasks);
+  for (const item of p.items) {
+    if (item.status !== 'pending' || item.run || !item.unscheduled || item.gymMealDeferred) {
+      delete item.needsDecision;
       continue;
-    for (let n = 1; n <= 30; n++) {
-      let target = datePlus(d, n),
-        q = s.plans?.[target] || { start: 420, end: 1320, items: [] };
-      let trial = JSON.parse(JSON.stringify(q));
-      for (const t of s.tasks.filter(
-        (t) =>
-          !t.done &&
-          t.kind === 'fixed' &&
-          (t.date || day()) === target &&
-          !trial.items.some((i) => i.taskId === t.id)
-      ))
-        trial.items.push(planItem(t));
-      if (trial.items.some((x) => x.taskId === i.taskId)) continue;
-      let copy = { ...i, movedFrom: i.movedFrom || d };
-      trial.items.push(copy);
-      replan(trial, trial.start, target);
-      if (
-        copy.unscheduled ||
-        trial.items.some(
-          (x) =>
-            x.id !== copy.id &&
-            x.status === 'pending' &&
-            x.unscheduled &&
-            !q.items.find((y) => y.id === x.id)?.unscheduled
-        )
-      )
-        continue;
-      (s.plans ??= {})[target] = trial;
-      p.items = p.items.filter((x) => x.id !== i.id);
-      break;
     }
+    const task = tasks.get(item.taskId);
+    // Las misiones que antes se trasladaban automáticamente necesitan una decisión.
+    if (!item.deferUntil && manualConflictTask(item,task) && !task.keepDate && !task.priority)
+      item.needsDecision = true;
   }
 }
 
@@ -1072,7 +1044,10 @@ function rememberPlanChanges(plan, previous) {
   for (const item of plan.items) {
     const old = previous.get(item.id);
     if (!old || item.status !== 'pending' || item.run || item.gymMealDeferred) continue;
-    if (item.unscheduled && !old.unscheduled) changes.push({ item, kind: 'lost' });
+    if (item.unscheduled && !old.unscheduled) {
+      if (!item.deferUntil && !item.reservationOnly) item.needsDecision = true;
+      changes.push({ item, kind: 'lost' });
+    }
     else if (!item.unscheduled && old.unscheduled) changes.push({ item, kind: 'found' });
     else if (!item.unscheduled && (item.start !== old.start || item.end !== old.end))
       changes.push({ item, kind: 'moved', start: old.start, end: old.end });

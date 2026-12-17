@@ -677,6 +677,7 @@ function habitRewardDays(h) {
 function eligibleTask(t, d) {
   return (
     !t.done &&
+    (!t.conflictOmittedThrough || t.conflictOmittedThrough < d) &&
     !t.treadmillSession &&
     !optionalActivityHidden(t) &&
     (!(typeof domesticLocationMismatch==='function'&&domesticLocationMismatch(t,d))||t.date===d) &&

@@ -74,8 +74,9 @@ with sync_playwright() as playwright:
       reschedule(plan, nowMinutes(), day());
       render();
     }""")
-    expect(page.get_by_text('⚠️ Prioridad sin hueco', exact=True)).to_be_visible()
-    expect(page.locator('.notice.load-warning').filter(has_text='Prioridad sin hueco')).to_contain_text('Cambiar las sábanas')
+    decisions=page.get_by_role('region', name='Decisiones pendientes')
+    expect(decisions).to_be_visible()
+    expect(decisions).to_contain_text('Cambiar las sábanas')
     assert not errors, errors
     print('Móvil: las sábanas adelantan su hueco, la cita se conserva y la estrella añade una misión pendiente')
 
@@ -142,3 +143,4 @@ with sync_playwright() as playwright:
       return p.items.find(i=>i.start===n)?.name==='Ordenar cocina' && p.items.some(i=>i.name==='Ordenar dormitorio');
     }""")
     print('Casa: continuidad de habitación en huecos comparables sin eliminar otras tareas')
+
