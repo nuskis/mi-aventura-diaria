@@ -621,3 +621,6 @@ Dependencias: el catálogo y las unidades preceden a las necesidades y movimient
 
 ### Corrección de lavandería entre viviendas (0.17.148)
 - Incidencia: la propuesta de Mataró dependía exclusivamente de huecos de colaboración y no acumulaba prioridad por necesidad personal. Unificar generación con Valladolid, conservar ciclo y equipamiento independiente y excluir lavado del cupo de colaboración. Pruebas del motor con datos ficticios: ausencia de historial en Mataró, ciclo activo, tendedero ocupado y desactivación; revisión de otras diferencias funcionales pendiente de aprobación individual. La previsión futura anterior queda pausada.
+
+### Corrección de reserva de atención de lavandería (0.17.149)
+- El fallo reproducido era la ocupación posterior del hueco para atender la colada por la planificación automática de caminadora. Recalcular las reservas de caminadora y excluir la atención de lavandería de sus huecos; conservar retirada de una sesión activa si no existe alternativa. Explicar el motivo de falta de hueco y corregir el formato del selector de tipo de ropa. Regresión de jornada con reunión, objetivo laboral y tendedero; prueba de navegador del selector. No hay migración ni modificaciones directas de registros personales.

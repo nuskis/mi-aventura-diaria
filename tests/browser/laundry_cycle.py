@@ -9,7 +9,14 @@ with sync_playwright() as playwright:
     browser = playwright.chromium.launch(executable_path=environ.get('PLAYWRIGHT_CHROMIUM_EXECUTABLE'), args=['--no-sandbox'])
     page = browser.new_page(viewport={'width': 390, 'height': 844}, is_mobile=True, has_touch=True)
     errors = []
-    page.on('dialog', lambda dialog: dialog.accept())
+    dialog_messages = []
+    def handle_dialog(dialog):
+        dialog_messages.append(dialog.message)
+        if dialog.type == 'prompt' and dialog.message.startswith('Tipo de colada:'):
+            dialog.accept('1')
+        else:
+            dialog.accept()
+    page.on('dialog', handle_dialog)
     page.on('pageerror', lambda error: errors.append(str(error)))
     def asset(route):
         url = route.request.url
@@ -149,6 +156,10 @@ with sync_playwright() as playwright:
     expect(wash.get_by_role('button',name='Lavado + secado',exact=False)).to_have_count(0)
     assert page.evaluate("""() => s.plans[day()].items.filter(i=>s.tasks.some(t=>t.id===i.taskId &&
       t.optionalKey==='poner-una-lavadora' && t.optionalContext==='Mataró')).length===1""")
+    page.get_by_role('button', name='Hoy', exact=True).first.click()
+    page.get_by_role('button', name='Elegir tipo de colada').click()
+    assert dialog_messages[-1].startswith('Tipo de colada:\n1. ropa oscura\n2. ropa blanca')
+    page.get_by_role('button', name='Agenda', exact=True).click()
     complete('poner-una-lavadora')
     assert page.evaluate("laundryNextPhase(laundryState(day())) === 'tender-la-ropa'")
     assert not errors, errors

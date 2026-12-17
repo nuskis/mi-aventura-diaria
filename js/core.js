@@ -708,6 +708,8 @@ function unscheduledReason(p, i, d) {
   const prerequisite = continuationBlocker(i);
   if (prerequisite) return 'Pendiente de terminar «' + prerequisite.name + '».';
   if (i.kind === 'fixed') return 'La actividad queda pendiente en el horario fijado.';
+  if(task?.optionalKey==='poner-una-lavadora' && typeof laundryPreparationAllowed==='function' && !laundryPreparationAllowed(task,d))
+    return 'No hay tendedero o modo de secado disponible en esta vivienda.';
   const dependency = activityDependencies(p, i, d);
   if (dependency.blocked) return 'Falta completar una actividad previa o revisar su ubicación.';
   const now = d === day() ? nowMinutes() : p.start;
@@ -737,6 +739,11 @@ function unscheduledReason(p, i, d) {
   if (longest < i.duration)
     return 'El mayor hueco seguido es de ' + durationText(longest) + ' y necesita ' +
       durationText(i.duration) + '.';
+  if(task?.optionalKey==='poner-una-lavadora') {
+    const mode=task.laundryDryingMode;
+    const delay=mode==='dryer'?180:60, attendance=mode==='mixed'?15:10;
+    return 'No se ha podido reservar el lavado y los '+attendance+' min de atención después de '+durationText(delay)+' de ciclo, sin invadir otros compromisos.';
+  }
   return 'Sigue pendiente con las restricciones y prioridades del plan actual.';
 }
 function isPetFeeding(t) {
