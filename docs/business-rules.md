@@ -344,3 +344,6 @@ Invariantes de aceptación:
 
 ### Completar una propuesta sin temporizador (0.17.155)
 - Las sugerencias de Hoy, las alternativas y los huecos de hoy permiten «Hecho» además de «Empezar». Se registra la realización en la vivienda y fecha de hoy, sin tiempo efectivo inventado ni muestra de aprendizaje. Se reutiliza una misión equivalente pendiente si existe, se respetan dependencias y no se duplica una actividad ya registrada. Se reajusta el plan.
+
+### Aplazar propuestas a mañana (0.17.156)
+- Las sugerencias voluntarias permiten «Mañana», salvo las tomas de comida de mascotas. Aplazar conserva la vivienda, reutiliza la misión futura equivalente si existe, mantiene la actividad pendiente y excluye la propuesta de hoy sin registrar tiempo ni realización. El aplazamiento de una actividad opcional ya planificada también excluye su sugerencia ese día.

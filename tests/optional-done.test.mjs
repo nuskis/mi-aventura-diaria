@@ -72,3 +72,47 @@ test('La propuesta cabe antes del compromiso y permanece disponible al replanifi
   })()`);
   assert.deepEqual(r,{suggestion:'hacer-la-cama-colaboracion',scheduled:false});
 });
+
+test('Aplazar registrar medidas corporales crea una misión de mañana y elimina la propuesta actual',()=>{
+  const run=engine();
+  const r=run(`(()=>{
+    const d=day(),next=datePlus(d,1),p={start:420,end:1320,items:[]};s.plans[d]=p;
+    const key='registrar-medidas-corporales';
+    const moved=postponeOptionalActivity(p,key,d,nowMinutes());
+    const duplicate=postponeOptionalActivity(p,key,d,nowMinutes());
+    const tasks=s.tasks.filter(t=>t.optionalKey===key);
+    const task=tasks[0];
+    const placements=Object.entries(s.plans).flatMap(([date,p])=>p.items.filter(i=>i.taskId===task?.id).map(i=>({date,status:i.status})));
+    return {moved,duplicate,count:tasks.length,date:task?.date,next,done:task?.done,placements,
+      hidden:!optionalChoices(d,null,1440,nowMinutes(),true).some(x=>x[0]===key),valid:valid(s)};
+  })()`);
+  assert.equal(r.moved,true);assert.equal(r.duplicate,false);assert.equal(r.count,1);
+  assert.equal(r.date,r.next);assert.equal(r.done,false);assert.deepEqual(r.placements,[{date:r.next,status:'pending'}]);
+  assert.equal(r.hidden,true);assert.equal(r.valid,true);
+});
+test('Aplazar una sugerencia doméstica conserva su vivienda, aunque mañana cambie',()=>{
+  const run=engine();
+  const r=run(`(()=>{
+    const d=day(),next=datePlus(d,1),p={start:420,end:1320,items:[]};s.plans[d]=p;
+    s.dayPreferences={[next]:{context:'Valladolid',workToday:false}};
+    const moved=postponeOptionalActivity(p,'hacer-la-cama-colaboracion',d,480);
+    const task=s.tasks.find(t=>t.optionalKey==='hacer-la-cama-colaboracion');
+    const item=s.plans[next].items.find(i=>i.taskId===task?.id);
+    return {moved,context:task?.optionalContext,waiting:item?.unscheduled,valid:valid(s)};
+  })()`);
+  assert.deepEqual(r,{moved:true,context:'Mataró',waiting:true,valid:true});
+});
+test('Si ya hay una propuesta idéntica en mañana se reutiliza sin generar otra',()=>{
+  const run=engine();
+  const r=run(`(()=>{
+    const d=day(),next=datePlus(d,1),p={start:420,end:1320,items:[]};s.plans[d]=p;
+    const key='registrar-medidas-corporales';
+    const task={id:'future',name:'Registrar medidas corporales',cat:'Salud',date:next,kind:'flex',
+      optionalKey:key,optionalContext:'Mataró',mins:10,priority:false,done:false};
+    s.tasks.push(task);
+    const moved=postponeOptionalActivity(p,key,d,480);
+    return {moved,count:s.tasks.filter(t=>t.optionalKey===key).length,
+      same:s.plans[next].items.some(i=>i.taskId===task.id),hidden:s.autoGapDismissed[d].includes(key),valid:valid(s)};
+  })()`);
+  assert.deepEqual(r,{moved:true,count:1,same:true,hidden:true,valid:true});
+});

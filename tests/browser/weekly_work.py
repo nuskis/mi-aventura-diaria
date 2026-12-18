@@ -104,5 +104,28 @@ with sync_playwright() as pw:
         i.start===i.end && !i.run && workActualOn(d)===50 && valid(s);
     }""")
     expect(focus.get_by_text('Hacer la cama si está libre',exact=True)).to_have_count(0)
+    # Aplazar una propuesta de la pausa directamente, sin completar ni contar tiempo.
+    page.clock.set_fixed_time(datetime(2026,12,16,11,45,tzinfo=timezone.utc))
+    page.evaluate("""() => {
+      const d=day();s=fresh();s.context='Mataró';s.routineConfig={enabled:false,work:false,breakMins:15};
+      const previous={id:'focus-done',name:'Trabajo · concentración',cat:'Organización',mins:50,done:true,
+        doneDate:d,date:d,priority:false,kind:'window',workFlexible:true,workPause:15,routineKey:'routine:'+d+':work0'};
+      s.tasks=[previous];s.optionalDisabled=activityCatalog(d).filter(x=>x[0]!=='registrar-medidas-corporales').map(x=>x[0]);
+      s.googleAgenda={blocks:[{date:d,key:'meeting',name:'Compromiso',start:720,end:1440,busy:true}]};
+      s.plans={[d]:{start:420,end:1320,items:[
+        {id:'done-1',taskId:previous.id,name:previous.name,status:'done',kind:'window',duration:50,start:655,end:705}]}};
+      tab='Hoy';render();
+    }""")
+    focus=page.get_by_role('region',name='Actividad actual')
+    expect(focus.get_by_text('Registrar medidas corporales',exact=True)).to_be_visible()
+    focus.get_by_role('button',name='Mañana',exact=True).click()
+    assert page.evaluate("""() => {
+      const d=day(),next=datePlus(d,1),t=s.tasks.filter(t=>t.optionalKey==='registrar-medidas-corporales');
+      return t.length===1 && t[0].date===next && !t[0].done &&
+        s.plans[next].items.some(i=>i.taskId===t[0].id&&i.status==='pending') &&
+        !s.plans[d].items.some(i=>i.taskId===t[0].id) &&
+        s.autoGapDismissed[d].includes('registrar-medidas-corporales') && workActualOn(d)===50 && valid(s);
+    }""")
+    expect(focus.get_by_text('Registrar medidas corporales',exact=True)).to_have_count(0)
     assert not errors,errors
     browser.close()
