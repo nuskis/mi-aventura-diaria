@@ -883,7 +883,8 @@ function dayLoadPanel(p, d) {
       !decisions.includes(item) && !item.gymMealDeferred && !item.outing && item !== ventilation &&
       !mandatoryActivity(item) && !waiting.includes(item) && !prioritiesWithoutSlot.includes(item) &&
       !isAutoWork(s.tasks.find((task) => task.id === item.taskId)));
-    return ventilationNotice + travelRoutineNotice + petAlert + decisionPanel + priorities + waitingPanel + changes +
+    return ventilationNotice + travelRoutineNotice + petAlert + decisionPanel +
+      (typeof futureForecastPanel==='function' ? futureForecastPanel(d) : '') + priorities + waitingPanel + changes +
       (movedMealsNotice ? fold('Alimentación en horario alternativo', movedMealsNotice) : '') +
       (optional.length ? fold('Otras tareas sin hueco (' + optional.length + ')',
         '<ul>' + optional.map((item) => '<li>' + esc(item.name) + ' · ' +
