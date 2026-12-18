@@ -262,6 +262,39 @@ function gapSuggestion(d, a, b, used, voluntaryBreak = false) {
 }
 
 
+// Las propuestas opcionales también se pueden registrar sin haber usado el reloj.
+function optionalDoneButton(activity) {
+  return '<button data-action="optional-done" data-id="' + esc(activity[0]) + '">✓ Hecho</button>';
+}
+function completeOptionalActivity(plan, key, date, now) {
+  if (!plan || plan.closedAt != null || date!==day() || plan.items.some(item=>item.run)) return false;
+  const activity=activityCatalog(date).find(x=>x[0]===key);
+  if (!activity) return false;
+  const context=dayPreferences(date).context;
+  const equivalent=task=>equivalentActivity(activity,task) &&
+    (activity[2]!=='Casa' || !task.optionalContext || task.optionalContext===context);
+  if (s.tasks.some(task=>task.done && task.doneDate===date && equivalent(task))) return false;
+  let task=s.tasks.find(t=>!t.done && (t.date||date)===date && equivalent(t) &&
+    !t.routineKey && (t.optionalKey===key || t.name.toLowerCase()===activity[1].toLowerCase()));
+  let item=task && plan.items.find(row=>row.taskId===task.id);
+  if (task && (Object.values(s.plans||{}).some(p=>p.items.some(row=>row.taskId===task.id && row.run)) ||
+      (item && (item.status!=='pending' || continuationBlocker(item))))) return false;
+  if (!task && !optionalChoices(date,null,1440,now,true).some(x=>x[0]===key)) return false;
+  const created=!task;
+  task ??= {id:uid(),name:activity[1],cat:activity[2],mins:activity[3],date,kind:'flex',
+    optionalKey:key,optionalContext:context,priority:false,done:false};
+  if (!surfaceTaskReady(task,date) || !floorTaskReady(task,date) ||
+      !laundryTaskReady(task,date,now) || !textileReturnReady(task,date) ||
+      !confirmLaundryCompletion(task,date)) return false;
+  if (created) s.tasks.push(task);
+  if (!item) { item=planItem(task);plan.items.push(item); }
+  task.done=true;task.doneDate=date;
+  task.optionalKey ??= key;task.optionalContext ??= context;
+  Object.assign(item,{status:'done',start:now,end:now,unscheduled:false,resolvedWithoutTime:true});
+  delete item.needsDecision;delete item.deferUntil;
+  return true;
+}
+
 // Tiempo personal: reutiliza actividades de ocio sencillas, no estudio ni gestiones.
 // No crea una misión adicional ni presupone que los materiales de casa viajan contigo.
 function choosePersonalLeisure(plan, date) {

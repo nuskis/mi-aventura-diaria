@@ -341,3 +341,6 @@ Invariantes de aceptación:
 ### Pausas laborales elegibles (0.17.154)
 - Duración sugerida: base configurada (5–20 min), +5 min para bloques de 40 min o más, +5 por energía baja o +10 por agotamiento; cota de 20 min. El ajuste por falta de capacidad puede reducir pausas pendientes hasta 5 min. La desactivación de micropausas conserva su funcionamiento previo.
 - El hueco protegido no genera obligaciones por sí mismo. En Hoy se muestran sugerencias voluntarias y Descansar; las propuestas de pausa deben caber dentro de ella. La tarea elegida utiliza su temporizador habitual, sin contabilizarla como trabajo ni reservar otro descanso a partir de su cierre. Una pausa de descanso elegida queda reservada y se puede deshacer. No se modifican compromisos, objetivos laborales ni historial.
+
+### Completar una propuesta sin temporizador (0.17.155)
+- Las sugerencias de Hoy, las alternativas y los huecos de hoy permiten «Hecho» además de «Empezar». Se registra la realización en la vivienda y fecha de hoy, sin tiempo efectivo inventado ni muestra de aprendizaje. Se reutiliza una misión equivalente pendiente si existe, se respetan dependencias y no se duplica una actividad ya registrada. Se reajusta el plan.

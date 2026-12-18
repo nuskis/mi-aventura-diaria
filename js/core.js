@@ -416,7 +416,7 @@ function opportunityPanel(d, breakOnly = false) {
             '</small><div class="actions"><button class="primary" data-action="optional-start" data-id="' +
             esc(x[0]) +
             '"' + (workBreak ? ' data-break-end="' + g.b + '"' : '') +
-            '>Empezar</button><button data-action="gap-change" data-id="' +
+            '>Empezar</button>' + optionalDoneButton(x) + '<button data-action="gap-change" data-id="' +
             esc(x[0]) +
             '" data-slot="' +
             key +
@@ -510,7 +510,7 @@ function chooseActivityPanel(d, showChoice = true) {
                   esc(x[2]) +
                   '</small></div><button data-action="optional-start" data-id="' +
                   esc(x[0]) +
-                  '">Empezar</button></div>'
+                  '">Empezar</button>' + optionalDoneButton(x) + '</div>'
               )
               .join('')) +
         '</div>'

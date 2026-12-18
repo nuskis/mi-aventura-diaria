@@ -639,3 +639,6 @@ Dependencias: el catálogo y las unidades preceden a las necesidades y movimient
 
 ### Pausas laborales elegibles (0.17.154)
 - Pausas adaptativas por duración, energía y margen. Mostrar la decisión actual en Hoy, conservar la protección del motor para obligaciones automáticas y permitir propuestas voluntarias. Reserva explícita de descanso reversible. No se modifica la base de datos ni el objetivo laboral. Pruebas de límites, selección voluntaria, finalización de tarea y navegador. Siguiente punto: gimnasio compatible con objetivo semanal.
+
+### Corrección de registro directo (0.17.155)
+- Incidencia reproducida en pausa laboral: la propuesta de hacer la cama no tenía botón Hecho. Añadir registro directo sin reloj en las propuestas actuales y alternativas, con historial, deduplicación, dependencias y replanificación. Pruebas ficticias del caso Mataró y navegador. No se toca Supabase ni el objetivo laboral.
