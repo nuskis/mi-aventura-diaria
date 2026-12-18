@@ -888,6 +888,44 @@ document.addEventListener('click', async (e) => {
       if (event) openOutingEditor(event);
       return;
     }
+    case 'google-meeting-start': {
+      const d = planDate(), n = nowMinutes();
+      const event = googleEvents(d).find(row=>googleKey(row)===id);
+      if (d!==day() || !googleMeetingEligible(event) || n<event.start) return;
+      const p = getOrCreateDayPlan(d);
+      if (p.items.some(item=>item.run)) {
+        alert('Termina o detén primero la actividad en curso.');
+        return;
+      }
+      if (!startGoogleMeeting(p,event,d,n)) return;
+      reschedule(p,n,d);
+      break;
+    }
+    case 'meeting-adjust':
+    case 'meeting-cancel':
+    case 'meeting-uncancel': {
+      const d=planDate(),p=getPlan(),item=p?.items.find(row=>row.id===id);
+      const task=s.tasks.find(row=>row.id===item?.taskId);
+      if (!item || !isWorkMeeting(task) || d>day()) return;
+      if (a==='meeting-uncancel') {
+        if (!item.meetingCanceled || item.status!=='skipped') return;
+        delete item.meetingCanceled;item.status='done';task.done=true;task.doneDate=d;
+        if (d===day()) reschedule(p,nowMinutes(),d);
+        break;
+      }
+      if (item.status!=='done') return;
+      if (a==='meeting-adjust') {
+        const input=prompt('Duración real (hh:mm)',durationText(Math.max(0,item.end-item.start-pauseMinutes(item.actualPauses,item.start,item.end))));
+        if (input===null) return;
+        if (!adjustMeetingResult(item,d,parseMissionDuration(input))) {
+          alert('Indica una duración válida dentro de la jornada.');return;
+        }
+      } else {
+        item.status='skipped';item.meetingCanceled=true;task.done=false;task.doneDate=null;
+      }
+      if (d===day()) reschedule(p,nowMinutes(),d);
+      break;
+    }
     case 'google-work': {
       let ev = googleEvents(planDate()).find((x) => googleKey(x) === id);
       if (!ev || planDate() < day()) return;
@@ -1258,7 +1296,7 @@ document.addEventListener('click', async (e) => {
       } else {
         if (!i.run || !confirm('¿Detener sin completar? Se conservará la misión pendiente.'))
           return;
-        delete i.run;
+        if (!releaseGoogleMeeting(p,i)) delete i.run;
       }
       reschedule(p, n, d);
       break;
@@ -1283,6 +1321,11 @@ document.addEventListener('click', async (e) => {
           optionalActivityHidden(s.tasks.find((task) => task.id === i.taskId)))) return;
       if(a==='plan-undo' && s.tasks.some(t=>t.id===i.taskId&&t.treadmillMission)) {alert('El estado físico de la caminadora se modifica mediante sus misiones de colocación y retirada.');return;}
       if(a==='plan-undo'&&typeof allowConsumptionUndo==='function'&&!allowConsumptionUndo(s.tasks.find(row=>row.id===i.taskId)))return;
+      if (a==='plan-undo' && i.googleMeetingKey) {
+        releaseGoogleMeeting(p,i);
+        if (planDate()===day()) reschedule(p,planNow(),planDate());
+        break;
+      }
       if (a === 'plan-restore' || a === 'plan-undo') {
         i.status = 'pending';
         delete i.deferUntil;

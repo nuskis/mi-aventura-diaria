@@ -45,5 +45,20 @@ with sync_playwright() as pw:
     open_adjustments()
     page.get_by_role('button',name='Restaurar objetivo diario').click()
     assert page.evaluate("workTarget(day())===510 && workActualOn(day())===60 && valid(s)")
+    # Reunión importada: mismo temporizador y cierre directo, sin preguntas extra.
+    page.evaluate("""() => {
+      const d=day();s=fresh();s.context='Mataró';s.routineConfig={enabled:false,work:false};
+      s.tasks=[];s.plans={};s.googleAgenda={blocks:[{date:d,key:'test-meeting',name:'Reunión de prueba',
+        start:480,end:540,busy:true}]};s.googleWork={'test-meeting':true};
+      buildDay(d,480,1320,dayPreferences(d));tab='Hoy';render();
+    }""")
+    focus=page.get_by_role('region',name='Actividad actual')
+    expect(focus.get_by_text('Reunión de prueba',exact=True)).to_be_visible()
+    focus.get_by_role('button',name='Empezar',exact=True).click()
+    expect(focus.get_by_role('button',name='Finalizar actividad')).to_be_visible()
+    assert page.evaluate("googleBlocks(day()).length===0 && s.plans[day()].items.filter(i=>i.run).length===1")
+    page.clock.set_fixed_time(datetime(2026,12,16,8,20,tzinfo=timezone.utc))
+    focus.get_by_role('button',name='Finalizar actividad').click()
+    assert page.evaluate("workMinutes(s.plans[day()],day(),nowMinutes())===20 && googleBlocks(day()).length===0 && valid(s)")
     assert not errors,errors
     browser.close()
