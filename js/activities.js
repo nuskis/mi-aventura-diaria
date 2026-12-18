@@ -129,6 +129,7 @@ function selectOptionalChoices(d, cat, mins, n, ignoreTime, planningSlot) {
         x[3] <= mins &&
         (ignoreTime || (activityFitsTime(x, n) && weatherAllows(x, d, n))) &&
         !s.optionalDisabled?.includes(x[0]) &&
+        !s.autoGapDismissed?.[d]?.includes(x[0]) &&
         (x[4] !== 'conditional' || laundryReady(x, d, n)) &&
         !(x[0]==='planchar-ropa-pendiente' && !s.laundryIroning?.[l.context]) &&
         !(!collaboration && l.context !== 'Valladolid' && x[2] === 'Casa' && x[4] !== 'habitual') &&
@@ -263,8 +264,56 @@ function gapSuggestion(d, a, b, used, voluntaryBreak = false) {
 
 
 // Las propuestas opcionales también se pueden registrar sin haber usado el reloj.
-function optionalDoneButton(activity) {
-  return '<button data-action="optional-done" data-id="' + esc(activity[0]) + '">✓ Hecho</button>';
+function optionalQuickActions(activity) {
+  return '<button data-action="optional-done" data-id="' + esc(activity[0]) + '">✓ Hecho</button>' +
+    (isPetFeeding({name:activity[1],optionalKey:activity[0]}) ? '' :
+      '<button data-action="optional-tomorrow" data-id="' + esc(activity[0]) + '">Mañana</button>');
+}
+// Las sugerencias todavía no tienen misión. Al aplazarlas, crear una sola
+// misión real (o reutilizar la de mañana), sin registrar una realización.
+function postponeOptionalActivity(plan,key,date,now) {
+  if (!plan || plan.closedAt != null || date!==day() || plan.items.some(i=>i.run)) return false;
+  const activity=activityCatalog(date).find(x=>x[0]===key);
+  if (!activity || isPetFeeding({name:activity[1],optionalKey:key})) return false;
+  const context=dayPreferences(date).context,targetDate=datePlus(date,1);
+  const matches=t=>!t.done && !t.routineKey && equivalentActivity(activity,t) &&
+    (t.optionalKey===key || t.name.toLowerCase()===activity[1].toLowerCase()) &&
+    (activity[2]!=='Casa' || !t.optionalContext || t.optionalContext===context);
+  let task=s.tasks.find(t=>t.date===date && matches(t));
+  let item=task && plan.items.find(i=>i.taskId===task.id);
+  if (task && (item?.run || (item && item.status!=='pending') ||
+      Object.values(s.plans||{}).some(p=>p.items.some(i=>i.taskId===task.id&&i.run)))) return false;
+  if (!task && !optionalChoices(date,null,1440,now,true).some(x=>x[0]===key)) return false;
+  const nextTask=s.tasks.find(t=>t.date===targetDate && matches(t));
+  if (nextTask) {
+    // Solo reutilizar una propuesta futura si la de hoy no representa otra
+    // misión explícita o un avance que no deba perderse.
+    if(task) return false;
+    const next=getOrCreateDayPlan(targetDate);
+    let nextItem=next.items.find(i=>i.taskId===nextTask.id);
+    if(nextItem && (nextItem.status!=='pending'||nextItem.run)) return false;
+    if(nextTask.autoGap){
+      nextTask.kind='flex';delete nextTask.from;delete nextTask.to;
+      if(nextItem){nextItem.kind='flex';delete nextItem.from;delete nextItem.to;}
+    }
+    if(!nextItem) next.items.push(planItem(nextTask));
+    delete nextTask.autoGap;nextTask.keepDate=true;
+    dismissOptionalForDate(key,date);
+    reschedule(next,next.start,targetDate);
+    reschedule(plan,now,date);
+    return true;
+  }
+  const created=!task, addedItem=!item;
+  task ??= {id:uid(),name:activity[1],cat:activity[2],mins:activity[3],date,kind:'flex',
+    optionalKey:key,optionalContext:context,priority:false,done:false};
+  if(created)s.tasks.push(task);
+  if(!item){item=planItem(task);Object.assign(item,{start:now,end:now+item.duration});plan.items.push(item);}
+  if(!moveActivityTomorrow(plan,item,date)){
+    if(addedItem)plan.items=plan.items.filter(i=>i!==item);
+    if(created)s.tasks=s.tasks.filter(t=>t!==task);
+    return false;
+  }
+  return true;
 }
 function completeOptionalActivity(plan, key, date, now) {
   if (!plan || plan.closedAt != null || date!==day() || plan.items.some(item=>item.run)) return false;

@@ -1189,6 +1189,14 @@ document.addEventListener('click', async (e) => {
       (s.restSlots ??= {})[key] = a === 'gap-slot-rest';
       break;
     }
+    case 'optional-tomorrow': {
+      const d=day(),p=s.plans?.[d],n=nowMinutes();
+      if (!postponeOptionalActivity(p,id,d,n)) {
+        alert('No se pudo mover a mañana: revisa si la actividad ya está programada o en curso.');
+        return;
+      }
+      break;
+    }
     case 'optional-done': {
       const d=day(),p=s.plans?.[d],n=nowMinutes();
       if (!completeOptionalActivity(p,id,d,n)) {

@@ -642,3 +642,6 @@ Dependencias: el catálogo y las unidades preceden a las necesidades y movimient
 
 ### Corrección de registro directo (0.17.155)
 - Incidencia reproducida en pausa laboral: la propuesta de hacer la cama no tenía botón Hecho. Añadir registro directo sin reloj en las propuestas actuales y alternativas, con historial, deduplicación, dependencias y replanificación. Pruebas ficticias del caso Mataró y navegador. No se toca Supabase ni el objetivo laboral.
+
+### Aplazamiento directo de propuestas (0.17.156)
+- Reutilizar el aplazamiento existente para las sugerencias de Hoy, las alternativas y los huecos; conservar vivienda, evitar duplicados, excluirlas de las propuestas de hoy. Validación con el caso de medidas corporales, una actividad doméstica y una misión equivalente ya pendiente mañana. Sin migración ni cambios en el trabajo efectivo.

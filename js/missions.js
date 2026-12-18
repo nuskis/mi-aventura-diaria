@@ -288,6 +288,12 @@ function nextDayActivityButton(item, label = 'Mañana') {
     (item.run ? 'Guardar lo hecho y seguir mañana' : esc(label)) + '</button>';
 }
 
+// No volver a sugerir hoy una actividad trasladada expresamente de fecha.
+function dismissOptionalForDate(key,date) {
+  const keys=((s.autoGapDismissed ??= {})[date] ??= []);
+  if (!keys.includes(key)) keys.push(key);
+}
+
 function moveActivityTomorrow(plan, item, date) {
   if (!canMoveActivityTomorrow(item) || date < day() || (item.run && date !== day())) return false;
   const task = s.tasks.find((task) => task.id === item.taskId);
@@ -320,8 +326,8 @@ function moveActivityTomorrow(plan, item, date) {
       if (dependent.continuation?.after === existing.id) dependent.continuation.after = task.id;
     }
   }
+  if (task.optionalKey) dismissOptionalForDate(task.optionalKey,date);
   if (autoGap && task.optionalKey) {
-    ((s.autoGapDismissed ??= {})[date] ??= []).push(task.optionalKey);
     item.kind = task.kind = 'flex';
     delete task.from;
     delete task.to;
