@@ -807,6 +807,8 @@ document.addEventListener('click', async (e) => {
     }
     case 'assistant-unrest': {
       delete (s.restSlots || {})[b.dataset.slot];
+      delete (s.restSlots || {})[s.gapRestKey?.[day()]];
+      delete (s.gapRestKey || {})[day()];
       delete (s.gapRest || {})[day()];
       break;
     }
@@ -1071,7 +1073,13 @@ document.addEventListener('click', async (e) => {
       let d = day(),
         p = s.plans?.[d],
         n = nowMinutes();
-      (s.gapRest ??= {})[d] = n + availableGap(p, d, n);
+      const pause = currentWorkBreak(p,d,n);
+      (s.gapRest ??= {})[d] = pause ? pause.b : n + availableGap(p, d, n);
+      if (pause) {
+        const key=d+':'+pause.a+':'+pause.b;
+        (s.restSlots ??= {})[key]=true;
+        (s.gapRestKey ??= {})[d]=key;
+      }
       break;
     }
     case 'gym-recover': {
@@ -1191,6 +1199,10 @@ document.addEventListener('click', async (e) => {
         alert('Termina o detén primero la actividad en curso.');
         return;
       }
+      const pause = b.dataset.breakEnd ? currentWorkBreak(p,d,n) : null;
+      if (b.dataset.breakEnd && (!pause || pause.b!==Number(b.dataset.breakEnd))) {
+        alert('La pausa ha cambiado. Elige otra actividad disponible.');return;
+      }
       let slot = b.dataset.slot?.split(':'),
         from = slot ? Number(slot[1]) : n,
         to = slot ? Number(slot[2]) : p.end;
@@ -1198,7 +1210,7 @@ document.addEventListener('click', async (e) => {
       let x = optionalChoices(
         d,
         null,
-        a === 'optional-start' ? 1440 : to - from,
+        a === 'optional-start' ? (pause ? pause.b-n : 1440) : to - from,
         a === 'optional-start' ? n : from,
         true
       ).find((x) => x[0] === id);

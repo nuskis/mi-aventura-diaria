@@ -360,21 +360,32 @@ function gymOptions(p, d, i) {
     '">Hoy descanso</button></div></div>'
   );
 }
-function opportunityPanel(d) {
+// Solo se ofrece la pausa actual; el horario sigue protegido frente al relleno automático.
+function currentWorkBreak(plan,date,now) {
+  if (!plan || plan.closedAt != null || date!==day() || plan.items.some(i=>i.run)) return null;
+  const gap = currentGap(plan,date,now);
+  if (!gap) return null;
+  const end=protectedWorkGap(plan,date,now,gap.b);
+  return end-now>=5 ? {a:gap.a,b:end} : null;
+}
+function opportunityPanel(d, breakOnly = false) {
   let p = s.plans?.[d],
     n = nowMinutes();
   if (d !== day() || !p || p.items.some((i) => i.run)) return '';
-  let g = currentGap(p, d, n),
+  const workBreak = currentWorkBreak(p,d,n);
+  if (breakOnly && !workBreak) return '';
+  let g = workBreak || currentGap(p, d, n),
     gym = p.items.find(
       (i) =>
         i.status === 'pending' &&
         i.unscheduled &&
         s.tasks.find((t) => t.id === i.taskId)?.routineKey?.endsWith(':gym')
     );
+  if (!breakOnly && workBreak) return gym ? panel('Entrenamiento',gymOptions(p,d,gym)) : '';
   if (!g && !gym) return '';
   let key = g ? d + ':' + g.a + ':' + g.b : '',
     rest = g && (s.restSlots?.[key] || s.gapRest?.[d] > n),
-    x = g && !rest ? gapSuggestion(d, g.a, g.b, new Set()) : null,
+    x = g && !rest ? gapSuggestion(d, g.a, g.b, new Set(), !!workBreak) : null,
     work = p.items.find(
       (i) =>
         i.status === 'pending' &&
@@ -382,9 +393,7 @@ function opportunityPanel(d) {
         isAutoWork(s.tasks.find((t) => t.id === i.taskId)) &&
         (i.unscheduled || i.start >= n)
     );
-  return panel(
-    'Tu siguiente paso',
-    (g
+  const content = (g
       ? '<p class="muted">' +
         durationText(g.b - n) +
         ' disponibles hasta las ' +
@@ -406,7 +415,8 @@ function opportunityPanel(d) {
             esc(opportunityReason(x, d)) +
             '</small><div class="actions"><button class="primary" data-action="optional-start" data-id="' +
             esc(x[0]) +
-            '">Empezar</button><button data-action="gap-change" data-id="' +
+            '"' + (workBreak ? ' data-break-end="' + g.b + '"' : '') +
+            '>Empezar</button><button data-action="gap-change" data-id="' +
             esc(x[0]) +
             '" data-slot="' +
             key +
@@ -414,15 +424,16 @@ function opportunityPanel(d) {
           : '') +
       (g && !rest
         ? '<div class="actions"><button data-action="gap-rest">Descansar</button>' +
-          (work
+          (work && (!workBreak || n-g.a>=5)
             ? '<button data-action="advance-work" data-id="' +
               esc(work.id) +
               '">Adelantar trabajo</button>'
             : '') +
           '</div>'
         : '') +
-      (gym ? gymOptions(p, d, gym) : '')
-  );
+      (!workBreak && gym ? gymOptions(p, d, gym) : '');
+  return breakOnly ? '<div class="mission"><div class="current-activity"><h3>Pausa laboral</h3>' +
+    content + chooseActivityButton() + '</div></div>' : panel('Tu siguiente paso',content);
 }
 function quickMeeting() {
   let dialog = document.getElementById('meeting-dialog');

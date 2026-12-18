@@ -280,3 +280,7 @@ Entrega inicial: ritual de dos pasos (energía y decisiones de inicio/entrenamie
 ### Reuniones laborales · 18 de diciembre de 2026
 - Contabilizar provisionalmente el horario previsto de Google Calendar. Usar Empezar y Finalizar actividad como en el resto de misiones; registrar el intervalo real menos pausas, sin solicitar confirmación adicional, y reajustar lo pendiente.
 - Permitir corregir voluntariamente la duración y cancelar desde el horario. No modificar eventos externos ni duplicar el tiempo registrado al actualizar Google Calendar. Conservar el reloj y los controles habituales.
+
+### Pausas laborales adaptativas
+- Conservar pausas de 5 a 20 minutos según duración del bloque, energía y margen disponible, respetando la preferencia de desactivar micropausas.
+- Durante la pausa, la usuaria puede descansar o iniciar voluntariamente una tarea que quepa; también puede elegir otra actividad desde Hoy. No imponer una tarea doméstica ni un segundo descanso después de ella. El tiempo fuera del trabajo no suma horas laborales.

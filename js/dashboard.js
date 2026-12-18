@@ -194,13 +194,14 @@ function today() {
   const meetingCard = meeting ? '<div class="mission"><div class="current-activity"><small>REUNIÓN LABORAL · ' +
     clock(meeting.start) + '</small><h3>' + esc(meeting.name) + '</h3>' +
     googleMeetingStartButton(meeting,d) + '</div></div>' : '';
+  const pauseCard = !meeting && !i?.run ? opportunityPanel(d,true) : '';
   const brief = morningBrief(p, d, i);
   const ritualPending = !ritualCompleted(d) || ritualEditing;
   return (
     (ritualPending ? panel('Ritual de la mañana', ritual()) : '') +
     `<div class="today-focus">
-      ${meeting || i || brief ? `<section class="panel lunar-command" aria-label="Actividad actual">${meetingCard || (i ? currentActivityCard(i, d) : '')}${brief}</section>` : ''}
-      <section class="panel today-upcoming" aria-label="Lo que queda hoy">${nextActivity(p, meeting ? null : i, d, meeting)}</section>
+      ${meeting || pauseCard || i || brief ? `<section class="panel lunar-command" aria-label="Actividad actual">${meetingCard || pauseCard || (i ? currentActivityCard(i, d) : '')}${brief}</section>` : ''}
+      <section class="panel today-upcoming" aria-label="Lo que queda hoy">${nextActivity(p, meeting || pauseCard ? null : i, d, meeting)}</section>
       <aside class="lunar-side">${workSummary(p, d)}${brief ? '' : nextFixedPanel(p, d)}</aside></div>` +
     expiredOutingPanel(p, d) +
     (p ? overdueCommitmentNotice(p, d) + outingConflictPanel(p) : '') +

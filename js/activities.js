@@ -229,10 +229,10 @@ function automaticGapAllowance(date,plan,used=new Set(),lightTravel=false) {
     (!lightTravel&&energy==='Baja'&&!extraUsed&&activity[3]<=15);
 }
 
-function gapSuggestion(d, a, b, used) {
+function gapSuggestion(d, a, b, used, voluntaryBreak = false) {
   let n = d === day() ? Math.max(a, nowMinutes()) : a;
   // Las propuestas de Hoy y Agenda respetan la misma reserva que el planificador.
-  n = protectedWorkGap(s.plans?.[d], d, n, b);
+  if (!voluntaryBreak) n = protectedWorkGap(s.plans?.[d], d, n, b);
   let mins = b - n;
   if (mins < 5 || d < day() || s.gapRest?.[d] >= b) return null;
   const lightTravel=typeof lightTravelDay==='function'&&lightTravelDay(d);
