@@ -89,7 +89,7 @@ with sync_playwright() as pw:
       const previous={id:'focus-done',name:'Trabajo · concentración',cat:'Organización',mins:50,done:true,
         doneDate:d,date:d,priority:false,kind:'window',workFlexible:true,workPause:5,routineKey:'routine:'+d+':work0'};
       s.tasks=[previous];s.optionalDisabled=activityCatalog(d).filter(x=>x[0]!=='hacer-la-cama-colaboracion').map(x=>x[0]);
-      s.googleAgenda={blocks:[{date:d,key:'meeting',name:'Compromiso',start:660,end:690,busy:true}]};
+      s.googleAgenda={blocks:[{date:d,key:'meeting',name:'Compromiso',start:660,end:1440,busy:true}]};
       s.plans={[d]:{start:420,end:1320,items:[
         {id:'done-1',taskId:previous.id,name:previous.name,status:'done',kind:'window',duration:50,start:605,end:655}]}};
       tab='Hoy';render();

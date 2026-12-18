@@ -55,3 +55,20 @@ test('El registro directo no interrumpe una ejecución activa',()=>{
   })()`);
   assert.deepEqual(result,{completed:false,tasks:0});
 });
+
+test('La propuesta cabe antes del compromiso y permanece disponible al replanificar',()=>{
+  const run=engine();
+  const r=run(`(()=>{
+    const d=day(),p={start:420,end:1320,items:[]};s.plans[d]=p;
+    const task={id:'w',name:'Trabajo · concentración',cat:'Organización',mins:50,done:true,doneDate:d,date:d,
+      priority:false,kind:'window',workFlexible:true,workPause:5,routineKey:'routine:'+d+':work0'};
+    s.tasks=[task];s.routineConfig={enabled:false,work:false,breakMins:5};
+    s.optionalDisabled=activityCatalog(d).filter(x=>x[0]!=='hacer-la-cama-colaboracion').map(x=>x[0]);
+    s.googleAgenda={blocks:[{date:d,key:'meeting',name:'Compromiso',start:660,end:1440,busy:true}]};
+    p.items=[{...planItem(task),status:'done',start:605,end:655}];
+    reschedule(p,655,d);
+    return {suggestion:gapSuggestion(d,655,660,new Set(),true)?.[0],
+      scheduled:s.tasks.some(t=>t.optionalKey==='hacer-la-cama-colaboracion')};
+  })()`);
+  assert.deepEqual(r,{suggestion:'hacer-la-cama-colaboracion',scheduled:false});
+});
