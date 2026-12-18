@@ -141,7 +141,8 @@ function workSpans(p, d, n, forecast = false, walking = null) {
 }
 function workMinutes(p,d,n,forecast=false) {
   const spans=workSpans(p,d,n,forecast);
-  return unionWorkMinutes(spans);
+  const automatic=unionWorkMinutes(spans);
+  return s.weeklyWorkEnabled && d<=day() ? Math.max(0,automatic+workDayCorrection(d).manual) : automatic;
 }
 function unionWorkMinutes(spans) {
   let sum = 0,
@@ -156,6 +157,7 @@ function workClosed(date) {
   return !!s.workClosedDays?.[date];
 }
 function workTarget(d) {
+  if(s.weeklyWorkEnabled)return weeklyWorkTarget(d);
   return workClosed(d)
     ? 0
     : dayPreferences(d).workToday
@@ -246,11 +248,11 @@ function workSummary(p, d) {
       '"><div class="work-progress-head"><strong>✓ Jornada laboral cerrada</strong></div><strong class="work-actual" data-closed-actual>' +
       durationText(actual) +
       '</strong><small>Trabajo registrado · Sin objetivo pendiente. Las reuniones fijas se conservan.</small>' +
-      (d === day() ? '<button data-action="work-reopen">Reabrir jornada</button>' : '') + treadmillPanel(d) +
+      (d === day() ? '<button data-action="work-reopen">Reabrir jornada</button>' : '') + treadmillPanel(d) + (typeof workWeekPanel==='function'?workWeekPanel(d):'') +
       '</div>'
     );
   }
-  if (!workTarget(d)) return '';
+  if (!workTarget(d)) return typeof workWeekPanel==='function' && d<=day() && (s.weeklyWorkEnabled||routineConfig().work) ? '<div class="notice work-progress">'+workWeekPanel(d)+'</div>' : '';
   let w = workProgress(p, d);
   return (
     '<div class="notice work-progress" data-work-progress="' +
@@ -276,7 +278,7 @@ function workSummary(p, d) {
     (d === day()
       ? '<button class="work-close-button" data-action="work-close">Dar por terminada mi jornada laboral</button>'
       : '') +
-    treadmillPanel(d) + '</div>'
+    treadmillPanel(d) + (typeof workWeekPanel==='function'?workWeekPanel(d):'') + '</div>'
   );
 }
 function updateWorkProgress() {
@@ -286,6 +288,13 @@ function updateWorkProgress() {
   if (!p) return;
   for (let el of document.querySelectorAll('[data-closed-work="' + d + '"] [data-closed-actual]'))
     el.textContent = durationText(workMinutes(p, d, nowMinutes()));
+  if(s.weeklyWorkEnabled) {
+    const stats=weeklyWorkStats(d);
+    for(const el of document.querySelectorAll('[data-week-work-actual]'))
+      el.textContent=durationText(stats.actual)+' / '+durationText(stats.base);
+    for(const el of document.querySelectorAll('[data-week-work-backlog]'))
+      el.textContent=durationText(stats.backlog);
+  }
   let els = document.querySelectorAll('[data-work-progress="' + d + '"]');
   if (!els.length) return;
   let w = workProgress(p, d);
@@ -1252,6 +1261,11 @@ function tryAfternoonGym(plan, start, date) {
 }
 
 function reschedule(p, start, d = planDate(), includeNeighbors = true) {
+  if(s.weeklyWorkEnabled&&typeof withWeeklyWorkCalculation==='function')
+    return withWeeklyWorkCalculation(()=>rescheduleInternal(p,start,d,includeNeighbors));
+  return rescheduleInternal(p,start,d,includeNeighbors);
+}
+function rescheduleInternal(p,start,d,includeNeighbors) {
   if (p.closedAt != null) return;
   const automaticIds = new Set(s.tasks.filter(task => task.autoGap || isAutoWork(task)).map(task => task.id));
   const previous = new Map(p.items.filter((item) => item.status === 'pending' && !item.run &&

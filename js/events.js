@@ -148,6 +148,19 @@ document.addEventListener('submit', (e) => {
       document.getElementById('outing-editor')?.close();
       break;
     }
+    case 'work-day-adjust': {
+      if(!s.weeklyWorkEnabled)return;
+      const d=f.dataset.date, manual=Number(v.manual);
+      if(v.manual===''||!updateWorkDayCorrection(d,manual)){alert('Revisa los minutos de ajuste.');return;}
+      if(workDayCorrection(d).zeroed)updateWorkDayCorrection(d,manual,Math.max(0,workBaseMinutes(d)-workActualOn(d)),true);
+      if(s.plans?.[day()])reschedule(s.plans[day()],nowMinutes(),day());
+      break;
+    }
+    case 'work-week-adjust': {
+      if(!s.weeklyWorkEnabled||v.reduction===''||!updateWorkWeekCorrection(day(),Number(v.reduction))){alert('Revisa el ajuste de retraso semanal.');return;}
+      if(s.plans?.[day()])reschedule(s.plans[day()],nowMinutes(),day());
+      break;
+    }
     case 'alarm-config':
       s.alarmSettings = { finish: true, start: false, calendar: false };
       break;
@@ -1052,6 +1065,30 @@ document.addEventListener('click', async (e) => {
       p.items = p.items.filter((x) => x !== i);
       s.tasks = s.tasks.filter((x) => x !== t);
       reschedule(p, nowMinutes(), d);
+      break;
+    }
+    case 'work-week-enable': {
+      s.weeklyWorkEnabled=true;
+      if(s.plans?.[day()])reschedule(s.plans[day()],nowMinutes(),day());
+      break;
+    }
+    case 'work-week-zero': {
+      if(!s.weeklyWorkEnabled||!updateWorkWeekCorrection(day(),workPriorBalance(day(),false)))return;
+      if(s.plans?.[day()])reschedule(s.plans[day()],nowMinutes(),day());
+      break;
+    }
+    case 'work-day-zero': {
+      if(!s.weeklyWorkEnabled)return;
+      const d=day(), c=workDayCorrection(d);
+      if(!updateWorkDayCorrection(d,c.manual,Math.max(0,workBaseMinutes(d)-workActualOn(d)),true))return;
+      if(s.plans?.[d])reschedule(s.plans[d],nowMinutes(),d);
+      break;
+    }
+    case 'work-day-clear': {
+      if(!s.weeklyWorkEnabled)return;
+      const d=b.dataset.date;
+      if(!updateWorkDayCorrection(d,workDayCorrection(d).manual,0,false))return;
+      if(s.plans?.[day()])reschedule(s.plans[day()],nowMinutes(),day());
       break;
     }
     case 'work-close': {

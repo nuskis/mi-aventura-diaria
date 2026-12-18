@@ -1,0 +1,49 @@
+from datetime import datetime, timezone
+from pathlib import Path
+from mimetypes import guess_type
+from os import environ
+from playwright.sync_api import sync_playwright, expect
+root=Path(__file__).resolve().parents[2]
+origin='http://mi-aventura.test'
+with sync_playwright() as pw:
+    browser=pw.chromium.launch(executable_path=environ.get('PLAYWRIGHT_CHROMIUM_EXECUTABLE'),args=['--no-sandbox'])
+    page=browser.new_page(viewport={'width':390,'height':844},is_mobile=True,has_touch=True)
+    errors=[]
+    page.on('pageerror',lambda error:errors.append(str(error)))
+    def asset(route):
+        url=route.request.url
+        if not url.startswith(origin+'/'):
+            route.abort();return
+        path=root/(url.removeprefix(origin+'/').split('?')[0] or 'index.html')
+        if path.is_file():route.fulfill(path=path,content_type=guess_type(path)[0])
+        else:route.fulfill(status=404)
+    page.route('**/*',asset)
+    page.clock.set_fixed_time(datetime(2026,12,16,8,tzinfo=timezone.utc))
+    page.goto(origin)
+    page.evaluate("""() => {
+      s=fresh();s.context='Mataró';s.routineConfig={enabled:false,work:true};
+      const d=day();s.tasks=[];s.plans={};s.googleAgenda={blocks:[]};
+      buildDay(d,480,1320,dayPreferences(d));
+      document.querySelector('main').hidden=false;document.querySelector('#authbox').hidden=true;
+      tab='Hoy';render();
+    }""")
+    page.get_by_text('Objetivo semanal',exact=True).click()
+    page.get_by_role('button',name='Activar objetivo semanal').click()
+    def open_adjustments():
+        details=page.locator('details').filter(has=page.get_by_text('Horas y ajustes laborales',exact=True))
+        if details.get_attribute('open') is None:details.locator('summary').click()
+    open_adjustments()
+    page.get_by_role('button',name='Poner retraso semanal a cero').click()
+    assert page.evaluate("workPriorBalance(day())===0 && workTarget(datePlus(day(),1))===510 && workTarget(datePlus(day(),2))===360")
+    open_adjustments()
+    page.get_by_label('Ajuste de tiempo real (minutos +/−)').fill('60')
+    page.get_by_role('button',name='Guardar tiempo trabajado').click()
+    assert page.evaluate("workDayCorrection(day()).manual===60 && workActualOn(day())===60 && valid(s)")
+    open_adjustments()
+    page.get_by_role('button',name='Poner pendiente de hoy a cero').click()
+    assert page.evaluate("workTarget(day())===0 && workActualOn(day())===60 && workTarget(datePlus(day(),1))===510")
+    open_adjustments()
+    page.get_by_role('button',name='Restaurar objetivo diario').click()
+    assert page.evaluate("workTarget(day())===510 && workActualOn(day())===60 && valid(s)")
+    assert not errors,errors
+    browser.close()
