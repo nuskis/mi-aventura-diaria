@@ -347,3 +347,8 @@ Invariantes de aceptación:
 
 ### Aplazar propuestas a mañana (0.17.156)
 - Las sugerencias voluntarias permiten «Mañana», salvo las tomas de comida de mascotas. Aplazar conserva la vivienda, reutiliza la misión futura equivalente si existe, mantiene la actividad pendiente y excluye la propuesta de hoy sin registrar tiempo ni realización. El aplazamiento de una actividad opcional ya planificada también excluye su sugerencia ese día.
+
+### Trabajo temprano y gimnasio compatible con la semana (0.17.157)
+- El margen de recuperación futuro se estima sin generar jornadas, descontando compromisos no laborales, necesidades conocidas y pausas adaptativas; las reuniones laborales cuentan como trabajo. No se aplica el límite artificial de 720 minutos diarios. Las fechas no laborables y jornadas cerradas no aportan margen de recuperación.
+- Las alternativas de gimnasio respetan la duración completa y las actividades protegidas; en modo semanal pueden reducir la previsión de hoy si la recuperación estimada cubre el saldo. Se conserva la preferencia matinal, con alternativa automática de tarde en las dos viviendas para la franja habitual. La alternativa manual continúa disponible. No se garantiza el margen futuro, que se recalcula al cambiar las circunstancias.
+- Las tareas domésticas ordinarias flexibles con franja dejan de adelantarse al trabajo. El primer bloque laboral puede dividirse para utilizar un hueco útil temprano, sin cambiar la suma prevista; se conserva el algoritmo anterior en jornadas con entrenamiento o pole para evitar fragmentación. Se mantienen los cuidados y las actuaciones domésticas que tienen consecuencias o prioridad expresa.

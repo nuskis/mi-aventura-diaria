@@ -70,7 +70,7 @@ function forecastPendingTask(task,date) {
   return !s.plans?.[date]?.items.some(i=>i.taskId===task.id && ['done','skipped'].includes(i.status));
 }
 
-function futureForecastDay(date) {
+function futureForecastDay(date, includeWorkTarget = true) {
   const prefs=dayPreferences(date);
   const from=parseClock(prefs.wake), to=parseClock(prefs.end);
   if (!Number.isFinite(from)||!Number.isFinite(to)||to<=from) return null;
@@ -144,7 +144,7 @@ function futureForecastDay(date) {
       needs.push({name:'Preparativos del viaje del '+spanishDate(next),minutes:Math.max(...prep),from,to:deadline,
         suggestion:'Busca un hueco seguido para preparar el viaje o reparte los preparativos antes de la salida.'});
   }
-  return {date,from,to,blocks,needs,workTarget:workTarget(date)};
+  return {date,from,to,blocks,needs,workTarget:includeWorkTarget ? workTarget(date) : 0};
 }
 
 function futureForecastRisks(today) {
