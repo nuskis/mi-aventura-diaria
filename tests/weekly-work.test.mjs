@@ -192,3 +192,17 @@ test('La alternativa semanal también se puede elegir en Valladolid',()=>{
   assert.equal(result.gym.duration,140);
   assert.equal(result.valid,true);
 });
+test('La prioridad doméstica normal se conserva cuando no hay trabajo pendiente o la tarea tiene fecha protegida',()=>{
+  const run=engine();
+  const result=run(`(()=>{const d=day();
+    const house={id:'house',name:'Preparar la mochila',cat:'Casa',date:d,kind:'window',mins:5,priority:false};
+    s.tasks=[house];
+    const item={taskId:'house',kind:'window'};
+    const noWork=planningPriority(item);
+    s.tasks.push({id:'work',name:'Trabajo · concentración',date:d,routineKey:'routine:'+d+':work0',done:false});
+    const working=planningPriority(item);
+    house.keepDate=true;
+    return {noWork,working,protected:planningPriority(item)};
+  })()`);
+  assert.deepEqual(result,{noWork:92,working:76,protected:92});
+});

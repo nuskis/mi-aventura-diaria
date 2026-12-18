@@ -1495,7 +1495,8 @@ function basePlanningPriority(i) {
   if (t.laundryFollowup) return 93;
   // La limpieza y recogida ordinarias no desplazan el trabajo. Las prioridades
   // explícitas y las necesidades críticas de una vivienda conservan sus reglas.
-  if(t.cat==='Casa'&&!t.priority&&!t.routineKey&&!t.optionalKey&&!t.packingFor&&!t.departureHomeFor&&i.kind==='window') return 76;
+  if(t.cat==='Casa'&&!t.priority&&!t.keepDate&&!t.routineKey&&!t.optionalKey&&!t.packingFor&&!t.departureHomeFor&&
+    i.kind==='window'&&s.tasks.some(entry=>isAutoWork(entry)&&!entry.done&&entry.date===(t.date||day()))) return 76;
   // Conserva las necesidades básicas por delante de las prioridades manuales.
   if (t.priority && !isAutoWork(t) && !['lunch', 'breakfast', 'dinner', 'morning', 'night', 'teeth', 'prebreakfast', 'shower', 'postbreakfast'].includes(k))
     return 96;
