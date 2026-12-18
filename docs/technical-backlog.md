@@ -627,3 +627,6 @@ Dependencias: el catálogo y las unidades preceden a las necesidades y movimient
 
 ### Rotación y colaboración doméstica (0.17.150)
 - Decisiones aprobadas: excluir cambio de sábanas y toallas en Mataró, mantener baño ocasional, flexibilizar colaboración, aumentar prioridad por espera en la vivienda, agrupar dependencias y conservar frecuencia al omitir. Ampliación acotada de 15 minutos para secuencias o tareas indivisibles, sin modificar objetivos laborales ni reservas. Pruebas ficticias de estancia/ausencia, rotación, aislamiento, omisión, agrupación y reunión protegida. Sin cambios de esquema ni registros personales. Pendientes: continuar auditoría funcional de planificación y previsión futura.
+
+### Previsión de necesidades (0.17.151)
+- Primer cálculo de capacidad sin persistencia ni generación de jornadas: siete días futuros, compromisos existentes (incluidos trayectos configurados), necesidades básicas, cuidados, obligaciones expresas, preparativos y objetivo laboral actual. Panel solo ante riesgos detectados, sin cambios automáticos. No es un solucionador exhaustivo de dependencias ni una simulación del horario futuro; objetivo semanal y redistribución real continúan pendientes. La atención de colada futura solo se evalúa si ya está fechada y tiene límite conocido.

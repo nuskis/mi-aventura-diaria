@@ -267,3 +267,7 @@ Entrega inicial: ritual de dos pasos (energía y decisiones de inicio/entrenamie
 - Las tareas sin realizar ganan prioridad progresiva durante las estancias registradas de su vivienda; no crear deuda de colaboración durante ausencias. Mantener frecuencias, preferencias, recursos, necesidades imprescindibles y ubicaciones independientes.
 - Agrupar predecesora y dependiente de una habitación en huecos consecutivos compatibles, como misiones independientes; conservar la obligación de completar primero la predecesora.
 - Las propuestas domésticas automáticas intactas vuelven a competir por huecos posteriores sin duplicados ni avisos de conflicto innecesarios. Omitir hoy no significa realizar ni reinicia la frecuencia. Las actividades manuales, prioridades marcadas y avances conservan sus reglas.
+
+### Previsión de siete días · 18 de diciembre de 2026
+- Calcular las necesidades de los siete días siguientes sin generar misiones ni fijar horas, sin alterar los planes guardados y sin añadir otra vista. Recalcular a partir de los datos conocidos.
+- Mostrar avisos únicamente ante riesgos fundamentados de obligaciones importantes: necesidades básicas, cuidados, compromisos, trabajo o preparativos de viaje. No avisar por retrasos ordinarios de mantenimiento doméstico. Proponer una acción concreta y dejar cualquier cambio bajo decisión de la usuaria.
