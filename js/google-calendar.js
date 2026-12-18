@@ -58,10 +58,13 @@ function googleBlocks(d) {
 }
 function googleEvents(d) {
   const events = new Map();
+  // Una reunión registrada es ya una actividad del plan, no otro bloque externo.
+  const recorded = new Set((s.plans?.[d]?.items || []).map(item => item.googleMeetingKey).filter(Boolean));
   for (const event of s.googleAgenda?.blocks || []) {
     if (event.date !== d || !Number.isFinite(event.start) || !Number.isFinite(event.end) ||
       event.start < 0 || event.end > 1440 || event.end <= event.start) continue;
     const key = googlePreferenceKey(event);
+    if (recorded.has(key)) continue;
     const previous = events.get(key);
     const busy = googlePreference(s.googleOverrides, event) ?? event.busy;
     if (!previous || (previous.busy === false && busy !== false)) {
@@ -70,6 +73,43 @@ function googleEvents(d) {
   }
   return [...events.values()];
 }
+// Se conserva la ocurrencia importada: nunca se escribe en Google Calendar.
+function googleMeetingEligible(event) {
+  return !!event && !event.allDay && !event.continues && event.busy !== false && googleIsWork(event);
+}
+function googleMeetingStartButton(event, date, active = false) {
+  if (!googleMeetingEligible(event) || date !== day() || event.start > nowMinutes() ||
+      s.plans?.[date]?.closedAt != null) return '';
+  return '<button class="primary" data-action="google-meeting-start" data-id="' +
+    esc(googleKey(event)) + '"' + (active ? ' disabled' : '') + '>Empezar</button>';
+}
+function startGoogleMeeting(plan, event, date, now) {
+  if (!googleMeetingEligible(event) || date !== day() || now < event.start ||
+      plan.closedAt != null || plan.items.some(item => item.run ||
+        item.googleMeetingKey === googlePreferenceKey(event))) return false;
+  const task = { id: uid(), name: event.name, cat: 'Trabajo', mins: event.end - event.start,
+    done: false, priority: false, date, kind: 'fixed', at: event.start,
+    noReward: true, workMeeting: true, keepDate: true };
+  const item = planItem(task);
+  Object.assign(item, { start: event.start, end: event.end,
+    googleMeetingKey: googlePreferenceKey(event),
+    googleTreadmillKey: 'g:' + date + ':' + event.start + ':' + event.end + ':' + event.name });
+  s.tasks.push(task);
+  plan.items.push(item);
+  if (!executionStart(plan, item, now, date)) {
+    plan.items = plan.items.filter(row => row !== item);
+    s.tasks = s.tasks.filter(row => row !== task);
+    return false;
+  }
+  return true;
+}
+function releaseGoogleMeeting(plan, item) {
+  if (!item.googleMeetingKey) return false;
+  plan.items = plan.items.filter(row => row !== item);
+  s.tasks = s.tasks.filter(task => task.id !== item.taskId);
+  return true;
+}
+
 // Promueve ajustes antiguos antes de reemplazar los eventos durante una importación.
 function preserveGooglePreferences(events) {
   for (const event of events) {

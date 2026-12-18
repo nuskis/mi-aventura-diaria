@@ -350,3 +350,23 @@ function executionButtons(i, d, compact = false) {
   );
 }
 
+
+// Ajuste voluntario de una reunión terminada, sin preguntar durante el cierre normal.
+function meetingResultControls(item,date) {
+  if (date > day() || !isWorkMeeting(s.tasks.find(task=>task.id===item.taskId))) return '';
+  if (item.meetingCanceled) return '<button data-action="meeting-uncancel" data-id="' +
+    esc(item.id) + '">Deshacer cancelación</button>';
+  if (item.status !== 'done') return '';
+  return '<button data-action="meeting-adjust" data-id="' + esc(item.id) +
+    '">Corregir duración</button><button data-action="meeting-cancel" data-id="' +
+    esc(item.id) + '">Cancelar reunión</button>';
+}
+function adjustMeetingResult(item,date,minutes) {
+  if (item.status !== 'done' || !isWorkMeeting(s.tasks.find(task=>task.id===item.taskId)) ||
+      !Number.isInteger(minutes) || minutes < 1 || minutes > item.end ||
+      item.end > (date===day()?nowMinutes():1440) || date>day()) return false;
+  item.start = item.end - minutes;
+  item.actualPauses = [];
+  item.actualSteps = [{name:item.name,start:item.start,end:item.end}];
+  return true;
+}

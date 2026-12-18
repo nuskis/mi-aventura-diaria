@@ -189,13 +189,18 @@ function today() {
       ),
     done = p?.items.filter((i) => i.status === 'done').length || 0,
     hab = s.habits.filter((h) => habitDays(h).includes(d)).length;
+  const meeting = !i?.run && googleBlocks(d).filter(event => googleMeetingEligible(event) &&
+    event.start <= nowMinutes() && event.end > nowMinutes()).sort((a,b)=>a.start-b.start)[0];
+  const meetingCard = meeting ? '<div class="mission"><div class="current-activity"><small>REUNIÓN LABORAL · ' +
+    clock(meeting.start) + '</small><h3>' + esc(meeting.name) + '</h3>' +
+    googleMeetingStartButton(meeting,d) + '</div></div>' : '';
   const brief = morningBrief(p, d, i);
   const ritualPending = !ritualCompleted(d) || ritualEditing;
   return (
     (ritualPending ? panel('Ritual de la mañana', ritual()) : '') +
     `<div class="today-focus">
-      ${i || brief ? `<section class="panel lunar-command" aria-label="Actividad actual">${i ? currentActivityCard(i, d) : ''}${brief}</section>` : ''}
-      <section class="panel today-upcoming" aria-label="Lo que queda hoy">${nextActivity(p, i, d)}</section>
+      ${meeting || i || brief ? `<section class="panel lunar-command" aria-label="Actividad actual">${meetingCard || (i ? currentActivityCard(i, d) : '')}${brief}</section>` : ''}
+      <section class="panel today-upcoming" aria-label="Lo que queda hoy">${nextActivity(p, meeting ? null : i, d, meeting)}</section>
       <aside class="lunar-side">${workSummary(p, d)}${brief ? '' : nextFixedPanel(p, d)}</aside></div>` +
     expiredOutingPanel(p, d) +
     (p ? overdueCommitmentNotice(p, d) + outingConflictPanel(p) : '') +

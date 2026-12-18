@@ -633,3 +633,6 @@ Dependencias: el catálogo y las unidades preceden a las necesidades y movimient
 
 ### Control laboral semanal (0.17.152)
 - Primera entrega optativa del objetivo semanal, redistribución por margen y ajustes diarios/semanales separados del historial automático. Conserva configuración anterior hasta activación y no requiere migrar Supabase. Casos pendientes: confirmar reuniones y su duración, adaptación de descansos, optimización conjunta de gimnasio y objetivo laboral. La estimación de recuperación no garantiza huecos efectivos futuros.
+
+### Registro efectivo de reuniones (0.17.153)
+- Unificar ejecución de reuniones importadas con las manuales utilizando el temporizador, vínculo por ocurrencia y fecha y deduplicación al actualizar el calendario. Corrección y cancelación voluntarias en horario; sin confirmación adicional al terminar. Sin migración, escritura a Google Calendar ni modificación directa de datos personales. Validaciones de inicio exclusivo, final anticipado, prolongación, pausas, actualización, retorno provisional y ajuste. Pendientes: adaptar descansos y optimizar gimnasio/trabajo; sesiones que cruzan medianoche mantienen limitación anterior.

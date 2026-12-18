@@ -1936,7 +1936,7 @@ function treadmillWorkWindow(plan, minute) {
 // Las reuniones no cuentan por defecto; la autorización se guarda por ocurrencia.
 function treadmillMeetings(plan,date) {
   return [...googleEvents(date).filter(e=>googleIsWork(e)&&e.busy!==false).map(e=>({key:'g:'+date+':'+e.start+':'+e.end+':'+e.name,start:e.start,end:e.end,name:e.name})),
-    ...(plan?.items||[]).filter(i=>!i.unscheduled&&i.status!=='skipped'&&isWorkMeeting(s.tasks.find(t=>t.id===i.taskId))).map(i=>({key:'p:'+date+':'+i.id,start:i.start,end:i.end,name:i.name}))];
+    ...(plan?.items||[]).filter(i=>!i.unscheduled&&i.status!=='skipped'&&isWorkMeeting(s.tasks.find(t=>t.id===i.taskId))).map(i=>({key:i.googleTreadmillKey||'p:'+date+':'+i.id,start:i.start,end:i.end,name:i.name}))];
 }
 function treadmillFilterMeetings(spans,plan,date,session,n,forecast=false) {
   const meetings=treadmillMeetings(plan,date);

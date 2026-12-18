@@ -276,3 +276,7 @@ Entrega inicial: ritual de dos pasos (energía y decisiones de inicio/entrenamie
 - Objetivo habitual de 40 horas efectivas: 8 h 30 min de lunes a jueves y 6 h el viernes. Marcar una fecha como no laborable reduce su parte; cerrar anticipadamente una jornada laboral conserva el déficit. No arrastrar deuda a otra semana.
 - Permitir corregir minutos de trabajo real por día, y reducir el pendiente diario o el retraso acumulado semanal sin inventar minutos de trabajo. Poner el retraso semanal a cero solo elimina deuda de días anteriores; no cancela el trabajo habitual de los siguientes días.
 - Repartir el retraso según capacidad estimada de jornadas restantes, preservando el viernes corto cuando sea posible; las reglas de protección del planificador prevalecen. El modo semanal se activa expresamente desde Hoy para no cambiar retroactivamente la configuración existente.
+
+### Reuniones laborales · 18 de diciembre de 2026
+- Contabilizar provisionalmente el horario previsto de Google Calendar. Usar Empezar y Finalizar actividad como en el resto de misiones; registrar el intervalo real menos pausas, sin solicitar confirmación adicional, y reajustar lo pendiente.
+- Permitir corregir voluntariamente la duración y cancelar desde el horario. No modificar eventos externos ni duplicar el tiempo registrado al actualizar Google Calendar. Conservar el reloj y los controles habituales.
