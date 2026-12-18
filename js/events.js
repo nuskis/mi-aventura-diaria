@@ -1189,6 +1189,15 @@ document.addEventListener('click', async (e) => {
       (s.restSlots ??= {})[key] = a === 'gap-slot-rest';
       break;
     }
+    case 'optional-done': {
+      const d=day(),p=s.plans?.[d],n=nowMinutes();
+      if (!completeOptionalActivity(p,id,d,n)) {
+        alert('No se pudo marcar como hecha: comprueba si ya está registrada o si necesita completar otra actividad antes.');
+        return;
+      }
+      reschedule(p,n,d);
+      break;
+    }
     case 'optional-accept':
     case 'optional-start': {
       let d = a === 'optional-start' ? day() : planDate(),

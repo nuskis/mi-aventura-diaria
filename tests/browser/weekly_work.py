@@ -82,5 +82,27 @@ with sync_playwright() as pw:
     focus.get_by_role('button',name='Ver propuestas',exact=True).click()
     expect(focus.get_by_role('button',name='Descansar',exact=True)).to_be_visible()
     assert page.evaluate("!s.restSlots[day()+':500:510'] && !s.plans[day()].items.some(i=>i.run) && workActualOn(day())===50 && valid(s)")
+    # Reproduce la propuesta de hacer la cama en Mataró, sin iniciar el reloj.
+    page.clock.set_fixed_time(datetime(2026,12,16,10,55,tzinfo=timezone.utc))
+    page.evaluate("""() => {
+      const d=day();s=fresh();s.context='Mataró';s.routineConfig={enabled:false,work:false,breakMins:5};
+      const previous={id:'focus-done',name:'Trabajo · concentración',cat:'Organización',mins:50,done:true,
+        doneDate:d,date:d,priority:false,kind:'window',workFlexible:true,workPause:5,routineKey:'routine:'+d+':work0'};
+      s.tasks=[previous];s.optionalDisabled=activityCatalog(d).filter(x=>x[0]!=='hacer-la-cama-colaboracion').map(x=>x[0]);
+      s.googleAgenda={blocks:[{date:d,key:'meeting',name:'Compromiso',start:660,end:1440,busy:true}]};
+      s.plans={[d]:{start:420,end:1320,items:[
+        {id:'done-1',taskId:previous.id,name:previous.name,status:'done',kind:'window',duration:50,start:605,end:655}]}};
+      tab='Hoy';render();
+    }""")
+    focus=page.get_by_role('region',name='Actividad actual')
+    expect(focus.get_by_text('Hacer la cama si está libre',exact=True)).to_be_visible()
+    focus.get_by_role('button',name='✓ Hecho',exact=True).click()
+    assert page.evaluate("""() => {
+      const d=day(),t=s.tasks.filter(t=>t.optionalKey==='hacer-la-cama-colaboracion');
+      const i=s.plans[d].items.find(i=>i.taskId===t[0]?.id);
+      return t.length===1 && t[0].done && i?.status==='done' && i.resolvedWithoutTime &&
+        i.start===i.end && !i.run && workActualOn(d)===50 && valid(s);
+    }""")
+    expect(focus.get_by_text('Hacer la cama si está libre',exact=True)).to_have_count(0)
     assert not errors,errors
     browser.close()
