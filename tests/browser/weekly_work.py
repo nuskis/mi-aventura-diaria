@@ -127,5 +127,39 @@ with sync_playwright() as pw:
         s.autoGapDismissed[d].includes('registrar-medidas-corporales') && workActualOn(d)===50 && valid(s);
     }""")
     expect(focus.get_by_text('Registrar medidas corporales',exact=True)).to_have_count(0)
+    # El trabajo usa el hueco matinal antes de limpieza flexible y de una cita.
+    page.clock.set_fixed_time(datetime(2026,12,16,8,tzinfo=timezone.utc))
+    page.evaluate("""() => {
+      const d=day(),m=workWeekStart(d);
+      s=fresh();s.context='Mataró';s.routineConfig={enabled:false,work:true};s.weeklyWorkEnabled=true;
+      updateWorkDayCorrection(m,510);updateWorkDayCorrection(datePlus(m,1),510);
+      s.optionalDisabled=['poner-una-lavadora'];
+      s.tasks=[{id:'house',name:'Limpiar la casa',cat:'Casa',date:d,kind:'window',from:480,to:1320,mins:60,done:false,priority:false}];
+      s.googleAgenda={blocks:[{date:d,key:'appointment',name:'Cita',start:520,end:550,busy:true}]};
+      buildDay(d,480,1320,dayPreferences(d));tab='Hoy';render();
+    }""")
+    focus=page.get_by_role('region',name='Actividad actual')
+    expect(focus.get_by_text('Trabajo · concentración',exact=True)).to_be_visible()
+    assert page.evaluate("""() => {
+      const d=day(),p=s.plans[d],house=p.items.find(i=>i.taskId==='house');
+      const work=p.items.filter(i=>!i.unscheduled&&isAutoWork(s.tasks.find(t=>t.id===i.taskId))).sort((a,b)=>a.start-b.start);
+      return work[0].start===480&&work[0].end<=520&&house.start>=work[0].end&&workMinutes(p,d,1440,true)===510&&valid(s);
+    }""")
+    # El gimnasio completo se acepta con margen semanal; no se generan jornadas futuras.
+    page.evaluate("""() => {
+      const d=day(),m=workWeekStart(d);s=fresh();s.context='Mataró';
+      s.routineConfig={enabled:false,work:true};s.weeklyWorkEnabled=true;
+      updateWorkDayCorrection(m,510);updateWorkDayCorrection(datePlus(m,1),510);
+      s.dayPreferences={[d]:{context:'Mataró',training:'Sí'}};
+      s.googleAgenda={blocks:[{date:d,key:'appointment',name:'Compromiso',start:480,end:720,busy:true}]};
+      s.optionalDisabled=['poner-una-lavadora'];
+      buildDay(d,480,1320,dayPreferences(d));tab='Hoy';render();
+    }""")
+    expect(page.locator('[data-work-forecast]')).to_contain_text('Recuperación semanal estimada')
+    assert page.evaluate("""() => {
+      const d=day(),p=s.plans[d],gym=p.items.find(i=>s.tasks.find(t=>t.id===i.taskId)?.routineKey==='routine:'+d+':gym');
+      return p.gymAfternoon===true&&!gym.unscheduled&&gym.duration===170&&workMinutes(p,d,1440,true)<510&&
+        Object.keys(s.plans).every(x=>x<=d)&&valid(s);
+    }""")
     assert not errors,errors
     browser.close()

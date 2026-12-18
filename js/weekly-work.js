@@ -4,7 +4,7 @@
 let weeklyWorkCalculationCache=null;
 function withWeeklyWorkCalculation(callback) {
   const previous=weeklyWorkCalculationCache;
-  weeklyWorkCalculationCache={base:new Map(),allocation:new Map()};
+  weeklyWorkCalculationCache={base:new Map(),allocation:new Map(),capacity:new Map()};
   try{return callback();}finally{weeklyWorkCalculationCache=previous;}
 }
 function workWeekStart(date) {
@@ -29,7 +29,7 @@ function workActualOn(date) {
   return date>day()?0:workMinutes(s.plans?.[date],date,date===day()?nowMinutes():1440);
 }
 // Las reducciones del saldo se aplican antes del día elegido, no a obligaciones futuras.
-function workPriorBalance(date,includeCurrentAdjustment=true) {
+function workPriorNet(date,includeCurrentAdjustment=true) {
   let balance=0;
   for(const d of workWeekDates(date)) {
     if(d>date)break;
@@ -37,20 +37,72 @@ function workPriorBalance(date,includeCurrentAdjustment=true) {
     if(d===date)break;
     balance+=workBaseMinutes(d)-workActualOn(d)-workDayCorrection(d).waived;
   }
-  return Math.max(0,balance);
+  return balance;
 }
-function workRecoveryCapacity(date) {
+function workPriorBalance(date,includeCurrentAdjustment=true) {
+  return Math.max(0,workPriorNet(date,includeCurrentAdjustment));
+}
+function workDayCapacity(date) {
+  const cache=weeklyWorkCalculationCache?.capacity;
+  if(cache?.has(date))return cache.get(date);
+  const value=calculateWorkDayCapacity(date);cache?.set(date,value);return value;
+}
+function calculateWorkDayCapacity(date) {
   const prefs=dayPreferences(date),p=s.plans?.[date];
-  const start=Math.max(parseClock(prefs.wake),date===day()?nowMinutes():0);
+  const start=Math.max(parseClock(prefs.wake),p?.start||0,date===day()?nowMinutes():0);
   const end=p?.end??parseClock(prefs.end);
   if(!Number.isFinite(start)||!Number.isFinite(end)||end<=start)return 0;
+  const actual=date===day()?workActualOn(date):0;
+  // Para fechas futuras, reservar las necesidades conocidas sin crear jornadas.
+  // Los bloques de reuniones cuentan como trabajo, no como tiempo de concentración disponible.
+  if(date>day()&&typeof futureForecastDay==='function') {
+    const forecast=futureForecastDay(date,false);
+    if(!forecast)return 0;
+    const blocks=forecast.blocks.concat(Object.keys(s.restSlots||{}).filter(k=>k.startsWith(date+':')&&s.restSlots[k])
+      .map(k=>({start:+k.split(':')[1],end:+k.split(':')[2],work:false})));
+    const nonwork=forecastFreeCapacity(blocks.filter(b=>!b.work),start,end).total;
+    const free=forecastFreeCapacity(blocks,start,end).total;
+    const meetings=Math.max(0,nonwork-free);
+    const reservedIds=new Set(forecast.needs.map(n=>n.taskId).filter(Boolean));
+    const extra=s.tasks.filter(t=>t.date===date&&!reservedIds.has(t.id)&&forecastPendingTask(t,date)&&
+      !isAutoWork(t)&&t.kind!=='fixed'&&
+      (t.mealPreparationFor||t.outing||t.routineKey?.endsWith(':gym')));
+    const gym=trainingExpected(date,prefs)&&!s.tasks.some(t=>t.routineKey==='routine:'+date+':gym')
+      && !s.routineOmissions?.includes('routine:'+date+':gym')
+      ? (prefs.gymMins||90)+(prefs.gymOut??20)+(prefs.gymBack??20)+(prefs.gymDress??10) : 0;
+    const reserve=forecast.needs.reduce((sum,n)=>sum+n.minutes,0)+
+      extra.reduce((sum,t)=>sum+t.mins,0)+gym;
+    const concentration=Math.max(0,free-reserve);
+    // Estimación prudente: bloques de hasta 50 minutos con la pausa adaptativa.
+    const pause=adaptiveWorkPause(routineConfig(),prefs,50);
+    return meetings+Math.floor(concentration*50/(50+pause));
+  }
   const busy=[
     ...googleBlocks(date).filter(e=>!googleIsWork(e)).map(e=>[e.start,e.end]),
     ...s.tasks.filter(t=>t.date===date&&t.kind==='fixed'&&!t.done&&!isWorkMeeting(t)).map(t=>[t.at,t.at+t.mins])
   ].map(([a,b])=>[Math.max(start,a),Math.min(end,b)]).filter(([a,b])=>b>a);
-  const actual=date===day()?workActualOn(date):0;
-  // Cota optimista: el motor diario conserva comidas, pausas, entrenamiento y reservas.
-  return Math.max(0,Math.min(720,actual+end-start-unionWorkMinutes(busy))-workBaseMinutes(date));
+  // El planificador de hoy valida realmente los huecos; aquí solo se estima el margen.
+  return Math.max(0,actual+end-start-unionWorkMinutes(busy));
+}
+function workRecoveryCapacity(date) {
+  return Math.max(0,workDayCapacity(date)-workBaseMinutes(date));
+}
+// Saldo real de la semana: las jornadas cerradas o no laborables no aportan margen.
+function weeklyTrainingRecovery(date,forecast) {
+  if(!s.weeklyWorkEnabled||date!==day())return null;
+  const net=workPriorNet(date)+workBaseMinutes(date)-workDayCorrection(date).waived-forecast;
+  const needed=Math.max(0,net);
+  const margin=workWeekDates(date).filter(d=>d>date&&workBaseMinutes(d)>0).reduce((sum,d)=>{
+    const target=Math.max(0,workBaseMinutes(d)-workDayCorrection(d).waived);
+    const capacity=workClosed(d)||workDayCorrection(d).zeroed||s.plans?.[d]?.closedAt!=null?0:workDayCapacity(d);
+    return sum+capacity-target;
+  },0);
+  return {needed,margin,shortfall:Math.max(0,net-margin)};
+}
+function gymWorkCompatible(date,forecast,target,baseline) {
+  if(forecast>=Math.min(target,baseline))return true;
+  const recovery=weeklyTrainingRecovery(date,forecast);
+  return !!recovery&&recovery.shortfall===0;
 }
 function workRecoveryAllocation(date) {
   const cache=weeklyWorkCalculationCache?.allocation,key=workWeekStart(date);
@@ -67,6 +119,7 @@ function calculateWorkRecoveryAllocation(date) {
   if(workWeekStart(anchor)!==monday)return {};
   let debt=workPriorBalance(anchor);
   const result={};
+  if(!debt)return result;
   const days=workWeekDates(date).filter(d=>d>=anchor&&workBaseMinutes(d)>0&&!workClosed(d)&&!workDayCorrection(d).zeroed&&s.plans?.[d]?.closedAt==null);
   const capacities=Object.fromEntries(days.map(d=>[d,workRecoveryCapacity(d)]));
   for(const group of [days.filter(d=>new Date(d+'T12:00:00').getDay()!==5),days.filter(d=>new Date(d+'T12:00:00').getDay()===5)]) {

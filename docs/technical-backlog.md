@@ -645,3 +645,7 @@ Dependencias: el catálogo y las unidades preceden a las necesidades y movimient
 
 ### Aplazamiento directo de propuestas (0.17.156)
 - Reutilizar el aplazamiento existente para las sugerencias de Hoy, las alternativas y los huecos; conservar vivienda, evitar duplicados, excluirlas de las propuestas de hoy. Validación con el caso de medidas corporales, una actividad doméstica y una misión equivalente ya pendiente mañana. Sin migración ni cambios en el trabajo efectivo.
+
+### Compatibilidad semanal y prioridad de trabajo (0.17.157)
+- El cálculo futuro reutiliza necesidades de la previsión sin recursión ni crear jornadas; reserva pausas y entrenamiento previsto, sin tope fijo. La jornada actual mantiene la validación del motor real. La distribución efectiva se recalcula a medida que se registra trabajo; no se escriben horas futuras ficticias.
+- Alternativa de gimnasio en modo semanal si la capacidad estimada lo permite; advertencia semanal cuando el saldo no cabe. Las alternativas automáticas mantienen la franja habitual y prueban la tarde; queda pendiente ampliar la búsqueda a otras ventanas intermedias sin afectar comidas protegidas. Prioridad de trabajo frente a limpieza flexible y fragmentación limitada del primer bloque; evitar regresiones de gimnasio y pole. Sin migración.

@@ -284,3 +284,7 @@ Entrega inicial: ritual de dos pasos (energía y decisiones de inicio/entrenamie
 ### Pausas laborales adaptativas
 - Conservar pausas de 5 a 20 minutos según duración del bloque, energía y margen disponible, respetando la preferencia de desactivar micropausas.
 - Durante la pausa, la usuaria puede descansar o iniciar voluntariamente una tarea que quepa; también puede elegir otra actividad desde Hoy. No imponer una tarea doméstica ni un segundo descanso después de ella. El tiempo fuera del trabajo no suma horas laborales.
+
+### Compatibilidad de deporte y trabajo · 18 de diciembre de 2026
+- Calcular el margen de recuperación laboral de los días laborables restantes según la disponibilidad conocida, sin imponer un máximo fijo de horas adicionales. Conservar necesidades básicas, cuidados, compromisos, pausas, entrenamiento y tareas prioritarias. Avisar de un riesgo semanal real y no modificar el objetivo sin decisión de la usuaria.
+- Priorizar el inicio del trabajo sobre limpieza y recogida ordinarias; conservar rutinas básicas, compromisos, cuidados, gestiones críticas y entrenamiento elegido. Aprovechar huecos laborales útiles más cortos que 50 minutos; las tareas domésticas ordinarias ocupan el tiempo que sobra.

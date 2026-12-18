@@ -251,6 +251,15 @@ function workProgress(p, d) {
     missing: Math.max(0, target - planned),
   };
 }
+function workForecastText(w,d) {
+  const prefix='Previsto: '+durationText(w.planned);
+  if(!w.missing)return prefix+' · Objetivo cubierto';
+  const recovery=typeof weeklyTrainingRecovery==='function'?weeklyTrainingRecovery(d,w.planned):null;
+  if(recovery&&!recovery.shortfall)return prefix+' · Recuperación semanal estimada';
+  if(recovery)return prefix+' · ⚠️ Riesgo semanal: faltan '+durationText(recovery.shortfall)+
+    '. Revisa los compromisos o ajusta el objetivo.';
+  return prefix+' · ⚠️ Faltan '+durationText(w.missing)+' por encajar';
+}
 function workSummary(p, d) {
   if (!p) return '';
   if (workClosed(d)) {
@@ -282,11 +291,8 @@ function workSummary(p, d) {
     w.target +
     '" value="' +
     Math.min(w.target, w.actual) +
-    '" aria-label="Progreso de trabajo efectivo"></progress><small data-work-forecast>Previsto: ' +
-    durationText(w.planned) +
-    (w.missing
-      ? ' · ⚠️ Faltan ' + durationText(w.missing) + ' por encajar'
-      : ' · Objetivo cubierto') +
+    '" aria-label="Progreso de trabajo efectivo"></progress><small data-work-forecast>' +
+    esc(workForecastText(w,d)) +
     '</small>' +
     (d === day()
       ? '<button class="work-close-button" data-action="work-close">Dar por terminada mi jornada laboral</button>'
@@ -321,12 +327,7 @@ function updateWorkProgress() {
     let bar = el.querySelector('[data-work-bar]');
     bar.max = w.target || 1;
     bar.value = Math.min(w.target, w.actual);
-    el.querySelector('[data-work-forecast]').textContent =
-      'Previsto: ' +
-      durationText(w.planned) +
-      (w.missing
-        ? ' · ⚠️ Faltan ' + durationText(w.missing) + ' por encajar'
-        : ' · Objetivo cubierto');
+    el.querySelector('[data-work-forecast]').textContent = workForecastText(w,d);
   }
 }
 
@@ -1225,7 +1226,7 @@ function planWorkAroundActivities(p, start, d) {
 // Prueba la alternativa en memoria. Si no cabe, la jornada original no se modifica.
 function tryAfternoonGym(plan, start, date) {
   if (date < day() || typeof afternoonGymDay !== 'function' ||
-    !dwellingDailyGym(dayPreferences(date).context) || afternoonGymDay(date,plan) ||
+    (!dwellingDailyGym(dayPreferences(date).context) && !(s.weeklyWorkEnabled&&dayPreferences(date).context==='Valladolid')) || afternoonGymDay(date,plan) ||
     s.plans?.[date] !== plan || (typeof lightTravelDay === 'function' && lightTravelDay(date))) return false;
   const gym = plan.items.find(item => item.status === 'pending' && !item.run && item.unscheduled &&
     s.tasks.some(task => task.id === item.taskId && task.routineKey === 'routine:' + date + ':gym'));
@@ -1233,8 +1234,10 @@ function tryAfternoonGym(plan, start, date) {
   if (!task || task.gymAlternative || task.manualMinutes || task.continuation ||
       task.keepDate || gym.deferUntil || gym.actualSteps?.length || gym.actualPauses?.length) return false;
   const preferences = dayPreferences(date);
-  if (preferences.gymFrom !== '07:00' || preferences.gymTo !== '12:00') return false;
-  if (Math.max(840,start,date === day() ? nowMinutes() : 0) + gym.duration > plan.end) return false;
+  const defaultEnd=dwellingGymDefaults(preferences.context).gymTo;
+  if (preferences.gymFrom !== '07:00' || preferences.gymTo !== defaultEnd) return false;
+  const alternativeStart=840;
+  if (Math.max(alternativeStart,start,date === day() ? nowMinutes() : 0) + gym.duration > plan.end) return false;
   // No sustituir un preentreno que ya se ha preparado o iniciado.
   const before = typeof mealPlanProgress === 'function' && mealPlanProgress(date,'before');
   if (before?.locked && !before.skipped && !before.task?.done) return false;
@@ -1253,8 +1256,8 @@ function tryAfternoonGym(plan, start, date) {
     trial.gymAfternoon = true;
     const candidate = trial.items.find(item => item.id === gym.id);
     const candidateTask = s.tasks.find(entry => entry.id === task.id);
-    Object.assign(candidate,{from:840,to:trial.end});
-    Object.assign(candidateTask,{from:840,to:1440});
+    Object.assign(candidate,{from:alternativeStart,to:trial.end});
+    Object.assign(candidateTask,{from:alternativeStart,to:1440});
     const breakfast = trial.items.find(item => s.tasks.some(entry => entry.id === item.taskId &&
       entry.routineKey === 'routine:' + date + ':postbreakfast'));
     if (breakfast?.status === 'pending' && !breakfast.run) {
@@ -1265,8 +1268,8 @@ function tryAfternoonGym(plan, start, date) {
     const lost = [...protectedIds].some(id => !trial.items.some(item => item.id === id && !item.unscheduled));
     const essentialLost = trial.items.some(item => item.status === 'pending' && item.unscheduled &&
       s.tasks.some(entry => entry.id === item.taskId && ['breakfast','postbreakfast','lunch','dinner','shower'].includes(entry.routineKey?.split(':').at(-1))));
-    if (!candidate.unscheduled && candidate.start >= 840 && !lost && !essentialLost &&
-        workMinutes(trial,date,1440,true) >= Math.min(target,baseline)) {
+    if (!candidate.unscheduled && candidate.start >= alternativeStart && !lost && !essentialLost &&
+        (typeof gymWorkCompatible==='function' ? gymWorkCompatible(date,workMinutes(trial,date,1440,true),target,baseline) : workMinutes(trial,date,1440,true)>=Math.min(target,baseline))) {
       accepted = {tasks:s.tasks,plan:trial};
     }
   } finally { s = original; }
@@ -1490,6 +1493,9 @@ function basePlanningPriority(i) {
   if (k === 'social' && !t.priority) return 0;
   if (t.laundryStart) return t.priority ? 91 : 77;
   if (t.laundryFollowup) return 93;
+  // La limpieza y recogida ordinarias no desplazan el trabajo. Las prioridades
+  // explícitas y las necesidades críticas de una vivienda conservan sus reglas.
+  if(t.cat==='Casa'&&!t.priority&&!t.routineKey&&!t.optionalKey&&!t.packingFor&&!t.departureHomeFor&&i.kind==='window') return 76;
   // Conserva las necesidades básicas por delante de las prioridades manuales.
   if (t.priority && !isAutoWork(t) && !['lunch', 'breakfast', 'dinner', 'morning', 'night', 'teeth', 'prebreakfast', 'shower', 'postbreakfast'].includes(k))
     return 96;
@@ -1680,7 +1686,7 @@ function allocateDay(p, start, d, gymDeferred) {
   }
   const pending = p.items.filter(i => !preparationIds.has(i.taskId) &&
     i.status === 'pending' && i.kind !== 'fixed' && !i.run);
-  let pairedTravelShower=null;
+  let pairedTravelShower=null, earlyWorkPlaced=false;
   for (const i of sortPlanningItems(pending,d,tasksById)) {
     if(i===pairedTravelShower)continue;
     let task = tasksById.get(i.taskId),
@@ -1750,6 +1756,31 @@ function allocateDay(p, start, d, gymDeferred) {
       );
     // Conservar los límites de la misión al buscar otro hueco por aplazamiento.
     const earliestStart = c;
+    if(auto&&!earlyWorkPlaced&&!pole&&!p.items.some(entry=>tasksById.get(entry.taskId)?.routineKey?.endsWith(':gym')&&entry.status==='pending'&&!entry.unscheduled)&&!task.manualMinutes&&i.duration>20&&!i.deferUntil){
+      let probe=c;
+      for(const [a,b] of occupied.slice().sort((x,y)=>x[0]-y[0])){
+        if(b<=probe)continue;
+        const gap=Math.min(a,limit)-probe;
+        if(gap>=i.duration)break;
+        const pause=routineConfig().microbreaks===false?0:adaptiveWorkPause(routineConfig(),dayPreferences(d),40);
+        const part=Math.min(i.duration-5,gap-pause);
+        if(part>=20){
+          let k=0;
+          while(s.tasks.some(t=>t.routineKey==='routine:'+d+':work'+k))k++;
+          const remainder={...task,id:uid(),routineKey:'routine:'+d+':work'+k,mins:i.duration-part,
+            workPause:adaptiveWorkPause(routineConfig(),dayPreferences(d),i.duration-part)};
+          // Ambos bloques conservan la suma del tiempo previsto; la segunda parte
+          // se asigna a continuación, antes de las tareas domésticas flexibles.
+          task.mins=i.duration=totalDuration=part;
+          task.workPause=adaptiveWorkPause(routineConfig(),dayPreferences(d),part);
+          const next=planItem(remainder);
+          s.tasks.push(remainder);tasksById.set(remainder.id,remainder);p.items.push(next);
+          pending.splice(pending.indexOf(i)+1,0,next);
+          break;
+        }
+        probe=Math.max(probe,b);
+      }
+    }
     for (const [a, b] of occupied.slice().sort((x, y) => x[0] - y[0])) {
       if (c < b + margin && c + totalDuration + margin > a) c = b + margin;
     }
@@ -1871,6 +1902,7 @@ function allocateDay(p, start, d, gymDeferred) {
         const window = laundryAttendanceWindow(p,d,i.end,occupied,task.laundryDryingMode);
         if (window) occupied.push(window);
       }
+      if (auto) earlyWorkPlaced=true;
       if (auto)
         occupied.push([
           i.end,

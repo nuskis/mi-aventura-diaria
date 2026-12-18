@@ -312,8 +312,8 @@ function gymAlternative(p, d, id) {
     replan(q, n, d);
     let forecast = workMinutes(q, d, 1440, true),
       lost = q.items.filter((x) => previous.has(x.id) && x.unscheduled);
-    if (!i.unscheduled && !lost.length && forecast >= Math.min(workTarget(d), baseline))
-      result = { start: i.start, end: i.end, forecast };
+    if (!i.unscheduled && !lost.length && (typeof gymWorkCompatible==='function' ? gymWorkCompatible(d,forecast,workTarget(d),baseline) : forecast >= Math.min(workTarget(d), baseline)))
+      result = { start: i.start, end: i.end, forecast, recovery:typeof weeklyTrainingRecovery==='function'?weeklyTrainingRecovery(d,forecast):null };
     return result;
   } finally {
     s = original;
@@ -345,7 +345,7 @@ function gymOptions(p, d, i) {
         '–' +
         clock(alt.end) +
         ' · trabajo previsto ' +
-        durationText(alt.forecast)
+        durationText(alt.forecast) + (alt.recovery?.needed && !alt.recovery.shortfall ? ' · Recuperación semanal estimada: '+durationText(alt.recovery.needed) : '')
       : 'No encuentro una alternativa completa que conserve los compromisos y el trabajo previsto.') +
     '</p><div class="actions">' +
     (alt
