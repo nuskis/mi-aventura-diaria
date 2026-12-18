@@ -1,0 +1,75 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import vm from 'node:vm';
+import {readFileSync} from 'node:fs';
+const modules=['routines-state','dwelling-profiles','outings','weekly-work','planning','execution','household-catalog','weather',
+  'activities','adventure','missions','habit-history','alarms','activity-library','dashboard','future-forecast',
+  'core','interface','state-validation','google-calendar','continuation','today-tasks','shopping',
+  'recipes','weekly-recipes','meal-plan','meal-schedule'];
+function engine(){
+  const time=new Date(2026,11,16,8).getTime();
+  class FixedDate extends Date{
+    constructor(...args){super(...(args.length?args:[time]));}
+    static now(){return time;}
+  }
+  let id=0;
+  const box=vm.createContext({Date:FixedDate,console,structuredClone,crypto:{randomUUID:()=> 'fake-'+(++id)},
+    localStorage:{getItem:()=>null},document:{addEventListener(){},getElementById:()=>null},window:{},
+    alert:message=>{throw Error(message);}});
+  for(const name of modules)vm.runInContext(readFileSync('js/'+name+'.js','utf8'),box);
+  vm.runInContext(`s=fresh();s.context='Mataró';s.routineConfig={enabled:false,work:true};s.tasks=[];s.plans={};s.googleAgenda={blocks:[]};s.weeklyWorkEnabled=true;`,box);
+  return code=>JSON.parse(JSON.stringify(vm.runInContext(code,box)));
+}
+test('Pausas adaptativas: 5–20 minutos por duración y energía, respetando desactivación',()=>{
+  const run=engine();
+  const r=run(`[adaptiveWorkPause({breakMins:5},{energy:'Media'},10),
+    adaptiveWorkPause({breakMins:5},{energy:'Media'},50),
+    adaptiveWorkPause({breakMins:5},{energy:'Baja'},50),
+    adaptiveWorkPause({breakMins:5},{energy:'Agotada'},50),
+    adaptiveWorkPause({breakMins:25},{energy:'Agotada'},50),
+    adaptiveWorkPause({microbreaks:false},{energy:'Baja'},50)]`);
+  assert.deepEqual(r,[5,10,15,20,20,0]);
+});
+test('Pausa actual protegida: hacer una tarea cuenta como separación del trabajo, sin añadir otra pausa',()=>{
+  const run=engine();
+  const r=run(`(()=>{
+    const d=day(),p={start:420,end:1320,items:[]};s.plans[d]=p;
+    const task={id:'w',cat:'Organización',name:'Trabajo · concentración',workFlexible:true,workPause:10};
+    s.tasks=[task,{id:'home',name:'Recoger cocina',cat:'Casa'}];
+    p.items=[{taskId:'w',name:task.name,status:'done',start:430,end:480,duration:50},
+      {taskId:'w',name:task.name,status:'pending',start:490,end:540,duration:50}];
+    const pause=currentWorkBreak(p,d,480);
+    const protectedUntil=protectedWorkGap(p,d,480,490);
+    p.items.push({taskId:'home',name:'Recoger cocina',status:'done',start:480,end:490,duration:10});
+    return {pause,protectedUntil,after:currentWorkBreak(p,d,490),actual:workMinutes(p,d,490)};
+  })()`);
+  assert.deepEqual(r,{pause:{a:480,b:490},protectedUntil:490,after:null,actual:50});
+});
+test('La sugerencia doméstica es voluntaria durante una pausa protegida y nunca automática',()=>{
+  const box=vm.createContext({s:{plans:{},gapAlternatives:{}},day:()=> '2026-12-16',
+    nowMinutes:()=>480,protectedWorkGap:(p,d,a,b)=>b,
+    optionalChoices:()=>[['home','Recoger cocina','Casa',5]],domesticAllowanceFilter:()=>()=>true,
+    automaticGapAllowance:()=>()=>true,baseActivityCatalog:()=>[],rankOpportunities:x=>x,
+    opportunityScore:()=>1,opportunityTier:()=>1,dayPreferences:()=>({priorities:[]}),
+    recentDomesticRoom:()=>null,clusteredOpportunity:()=>null});
+  const code=readFileSync('js/activities.js','utf8').split('function gapSuggestion(')[1].split('// Tiempo personal:')[0];
+  vm.runInContext('function gapSuggestion('+code,box);
+  assert.equal(vm.runInContext("gapSuggestion(day(),480,490,new Set())",box),null);
+  assert.equal(vm.runInContext("gapSuggestion(day(),480,490,new Set(),true)[0]",box),'home');
+});
+
+test('Replanificar después de terminar trabajo no rellena automáticamente la pausa con una tarea pendiente',()=>{
+  const run=engine();
+  const r=run(`(()=>{
+    const d=day(),p={start:420,end:1320,items:[]};s.plans[d]=p;
+    const work={id:'w',cat:'Organización',name:'Trabajo · concentración',mins:50,done:true,doneDate:d,date:d,
+      priority:false,workFlexible:true,workPause:10,routineKey:'routine:'+d+':work0',kind:'window'};
+    const home={id:'h',cat:'Casa',name:'Recoger cocina',mins:5,done:false,date:d,priority:true,kind:'flex'};
+    s.tasks=[work,home];p.items=[{...planItem(work),status:'done',start:430,end:480},planItem(home)];
+    reschedule(p,480,d);
+    const item=p.items.find(i=>i.taskId===home.id);
+    return {start:item.start,unscheduled:item.unscheduled,pause:currentWorkBreak(p,d,480)};
+  })()`);
+  assert.ok(r.unscheduled||r.start>=490);
+  assert.deepEqual(r.pause,{a:480,b:490});
+});

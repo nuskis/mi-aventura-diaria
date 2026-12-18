@@ -60,5 +60,27 @@ with sync_playwright() as pw:
     page.clock.set_fixed_time(datetime(2026,12,16,8,20,tzinfo=timezone.utc))
     focus.get_by_role('button',name='Finalizar actividad').click()
     assert page.evaluate("workMinutes(s.plans[day()],day(),nowMinutes())===20 && googleBlocks(day()).length===0 && valid(s)")
+    # Pausa laboral real: la propuesta es voluntaria, y descansar es reversible.
+    page.evaluate("""() => {
+      const d=day();s=fresh();s.context='Valladolid';s.routineConfig={enabled:false,work:true,breakMins:10};
+      const previous={id:'focus-done',name:'Trabajo · concentración',cat:'Organización',mins:50,done:true,
+        doneDate:d,date:d,priority:false,kind:'window',workFlexible:true,workPause:10,routineKey:'routine:'+d+':work0'};
+      const next={...previous,id:'focus-next',done:false,doneDate:null,routineKey:'routine:'+d+':work1'};
+      s.tasks=[previous,next];s.googleAgenda={blocks:[]};
+      s.plans={[d]:{start:420,end:1320,items:[
+        {id:'done-1',taskId:previous.id,name:previous.name,status:'done',kind:'window',duration:50,start:450,end:500},
+        {id:'todo-1',taskId:next.id,name:next.name,status:'pending',kind:'window',duration:50,start:510,end:560}]}};
+      tab='Hoy';render();
+    }""")
+    focus=page.get_by_role('region',name='Actividad actual')
+    expect(focus.get_by_text('Pausa laboral',exact=True)).to_be_visible()
+    expect(focus.get_by_role('button',name='Descansar',exact=True)).to_be_visible()
+    expect(focus.get_by_role('button',name='Elegir otra actividad',exact=True)).to_be_visible()
+    focus.get_by_role('button',name='Descansar',exact=True).click()
+    expect(focus.get_by_text('Descanso elegido. Disfrútalo.')).to_be_visible()
+    assert page.evaluate("s.gapRest[day()]===510 && s.restSlots[day()+':500:510']===true && workActualOn(day())===50")
+    focus.get_by_role('button',name='Ver propuestas',exact=True).click()
+    expect(focus.get_by_role('button',name='Descansar',exact=True)).to_be_visible()
+    assert page.evaluate("!s.restSlots[day()+':500:510'] && !s.plans[day()].items.some(i=>i.run) && workActualOn(day())===50 && valid(s)")
     assert not errors,errors
     browser.close()

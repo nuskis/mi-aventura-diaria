@@ -636,3 +636,6 @@ Dependencias: el catálogo y las unidades preceden a las necesidades y movimient
 
 ### Registro efectivo de reuniones (0.17.153)
 - Unificar ejecución de reuniones importadas con las manuales utilizando el temporizador, vínculo por ocurrencia y fecha y deduplicación al actualizar el calendario. Corrección y cancelación voluntarias en horario; sin confirmación adicional al terminar. Sin migración, escritura a Google Calendar ni modificación directa de datos personales. Validaciones de inicio exclusivo, final anticipado, prolongación, pausas, actualización, retorno provisional y ajuste. Pendientes: adaptar descansos y optimizar gimnasio/trabajo; sesiones que cruzan medianoche mantienen limitación anterior.
+
+### Pausas laborales elegibles (0.17.154)
+- Pausas adaptativas por duración, energía y margen. Mostrar la decisión actual en Hoy, conservar la protección del motor para obligaciones automáticas y permitir propuestas voluntarias. Reserva explícita de descanso reversible. No se modifica la base de datos ni el objetivo laboral. Pruebas de límites, selección voluntaria, finalización de tarea y navegador. Siguiente punto: gimnasio compatible con objetivo semanal.

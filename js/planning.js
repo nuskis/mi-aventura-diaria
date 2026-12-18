@@ -175,6 +175,14 @@ function plannedWorkTarget(p, d) {
 function workPauseUntil(p, n, mins = 20) {
   return Math.min(p.end, n + Math.max(5, mins));
 }
+// Las pausas son separación del trabajo, no obligaciones de descanso.
+function adaptiveWorkPause(config, preferences, minutes) {
+  if (config.microbreaks === false) return 0;
+  const base = Math.max(5, Math.min(20, Number(config.breakMins) || 5));
+  const energy = preferences.energy === 'Agotada' ? 10 : preferences.energy === 'Baja' ? 5 : 0;
+  const length = minutes >= 40 ? 5 : 0;
+  return Math.min(20, Math.max(5, base + energy + length));
+}
 // Reconstruye los bloques de trabajo pendientes sin alterar los ya ejecutados.
 function rebuildWork(p, start, d) {
   if (d < day()) return;
@@ -193,9 +201,14 @@ function rebuildWork(p, start, d) {
   let remain = Math.max(0, target - workMinutes(p, d, start, true));
   let c = routineConfig(),
     l = dayPreferences(d),
-    focus = 50,
-    pause = c.microbreaks === false ? 5 : Math.max(5, Math.min(29, +c.breakMins || 10));
-  let begin = Math.max(start, p.start, d === day() ? nowMinutes() : 0, p.deferWorkUntil || 0),
+    focus = 50;
+  const completed = p.items.filter(item => item.status === 'done' && !item.unscheduled &&
+    workTask(item)).sort((a,b)=>b.end-a.end)[0];
+  const completedTask = completed && s.tasks.find(task=>task.id===completed.taskId);
+  const completedPause = completed && c.microbreaks!==false
+    ? Math.max(5,Math.min(20,completedTask?.workPause || adaptiveWorkPause(c,l,completed.end-completed.start))) : 0;
+  const reservedUntil = completed ? completed.end + completedPause : 0;
+  let begin = Math.max(start, p.start, d === day() ? nowMinutes() : 0, p.deferWorkUntil || 0, reservedUntil),
     end = p.end;
   let used = new Set(s.tasks.filter((t) => t.date === d).map((t) => t.routineKey));
   let k = 0;
@@ -216,7 +229,7 @@ function rebuildWork(p, start, d) {
         routineKey: 'routine:' + d + ':work' + k,
         noReward: true,
         workFlexible: true,
-        workPause: c.microbreaks === false || mins < 20 ? 0 : Math.min(25, pause),
+        workPause: adaptiveWorkPause(c, l, mins),
       };
     used.add(t.routineKey);
     s.tasks.push(t);
@@ -344,7 +357,10 @@ function protectedWorkGap(plan, date, start, end) {
   const previous = work.filter((item) => item.end <= start).sort((a,b) => b.end - a.end)[0];
   const next = work.find((item) => item.start === end);
   if (!previous) return start;
-  const pause = Math.max(5, s.tasks.find((task) => task.id === previous.taskId)?.workPause || 5);
+  const previousTask=s.tasks.find(task=>task.id===previous.taskId);
+  const fallback=typeof adaptiveWorkPause==='function'&&typeof dayPreferences==='function'
+    ? adaptiveWorkPause(routineConfig(),dayPreferences(date),previous.end-previous.start) : 5;
+  const pause = Math.max(5, Math.min(20, previousTask?.workPause || fallback));
   const restUntil = Math.min(end, Math.max(start, previous.end + pause));
   // Un hueco residual muy corto entre bloques no debe convertirse en otra obligación.
   if (next && end - previous.end <= 20 && end - restUntil < 10) return end;
@@ -548,7 +564,7 @@ function recoverWorkGaps(p, d, start, missing = plannedWorkTarget(p, d) - workMi
         const work=workTask(i);
         const reserved=validated&&work
           ? Math.max(pause,s.tasks.find(t=>t.id===i.taskId)?.workPause||0)
-          : work&&i.status==='pending'?pause:0;
+          : work?pause:0;
         return {start:i.start-(validated&&work?pause:0),end:i.end+reserved};
       }),
     ...Object.keys(s.restSlots || {})
@@ -646,7 +662,7 @@ function recoverWorkGaps(p, d, start, missing = plannedWorkTarget(p, d) - workMi
       )
       .sort((a, b) => a.start - b.start)) {
       let t = s.tasks.find((t) => t.id === i.taskId),
-        pause = cfg.microbreaks === false ? 0 : Math.max(5, Math.min(25, +cfg.breakMins || 5)),
+        pause = cfg.microbreaks === false ? 0 : adaptiveWorkPause(cfg, l, i.duration),
         next = Math.min(
           end,
           ...googleBlocks(d).concat(attention)
@@ -1611,6 +1627,16 @@ function allocateDay(p, start, d, gymDeferred) {
         .map((k) => [+k.split(':')[1], +k.split(':')[2]])
         .filter(([a, b]) => Number.isFinite(a) && Number.isFinite(b) && b > a),
     ];
+  // Al finalizar un bloque, la pausa sigue siendo un hueco libre. Las actividades
+  // flexibles automáticas no lo ocupan, aunque la persona puede iniciarlas expresamente.
+  const justWorked = p.items.filter(item=>item.status==='done' && !item.unscheduled &&
+    workTask(item,tasksById.get(item.taskId))).sort((a,b)=>b.end-a.end)[0];
+  if (justWorked && routineConfig().microbreaks!==false) {
+    const task=tasksById.get(justWorked.taskId);
+    const pause=Math.max(5,Math.min(20,task?.workPause ||
+      adaptiveWorkPause(routineConfig(),dayPreferences(d),justWorked.end-justWorked.start)));
+    if (justWorked.end+pause>cursor) occupied.push([justWorked.end,justWorked.end+pause]);
+  }
   let active = p.items.find((i) => i.run && i.status === 'pending');
   if (active) {
     active.start = active.run.started;
