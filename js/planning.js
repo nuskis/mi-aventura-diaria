@@ -1627,6 +1627,16 @@ function allocateDay(p, start, d, gymDeferred) {
         .map((k) => [+k.split(':')[1], +k.split(':')[2]])
         .filter(([a, b]) => Number.isFinite(a) && Number.isFinite(b) && b > a),
     ];
+  // Al finalizar un bloque, la pausa sigue siendo un hueco libre. Las actividades
+  // flexibles automáticas no lo ocupan, aunque la persona puede iniciarlas expresamente.
+  const justWorked = p.items.filter(item=>item.status==='done' && !item.unscheduled &&
+    workTask(item,tasksById.get(item.taskId))).sort((a,b)=>b.end-a.end)[0];
+  if (justWorked && routineConfig().microbreaks!==false) {
+    const task=tasksById.get(justWorked.taskId);
+    const pause=Math.max(5,Math.min(20,task?.workPause ||
+      adaptiveWorkPause(routineConfig(),dayPreferences(d),justWorked.end-justWorked.start)));
+    if (justWorked.end+pause>cursor) occupied.push([justWorked.end,justWorked.end+pause]);
+  }
   let active = p.items.find((i) => i.run && i.status === 'pending');
   if (active) {
     active.start = active.run.started;

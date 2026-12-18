@@ -81,6 +81,6 @@ with sync_playwright() as pw:
     assert page.evaluate("s.gapRest[day()]===510 && s.restSlots[day()+':500:510']===true && workActualOn(day())===50")
     focus.get_by_role('button',name='Ver propuestas',exact=True).click()
     expect(focus.get_by_role('button',name='Descansar',exact=True)).to_be_visible()
-    assert page.evaluate("!s.restSlots[day()+':500:510'] && s.tasks.length===2 && valid(s)")
+    assert page.evaluate("!s.restSlots[day()+':500:510'] && !s.plans[day()].items.some(i=>i.run) && workActualOn(day())===50 && valid(s)")
     assert not errors,errors
     browser.close()

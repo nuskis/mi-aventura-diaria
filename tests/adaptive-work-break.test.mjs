@@ -57,3 +57,19 @@ test('La sugerencia doméstica es voluntaria durante una pausa protegida y nunca
   assert.equal(vm.runInContext("gapSuggestion(day(),480,490,new Set())",box),null);
   assert.equal(vm.runInContext("gapSuggestion(day(),480,490,new Set(),true)[0]",box),'home');
 });
+
+test('Replanificar después de terminar trabajo no rellena automáticamente la pausa con una tarea pendiente',()=>{
+  const run=engine();
+  const r=run(`(()=>{
+    const d=day(),p={start:420,end:1320,items:[]};s.plans[d]=p;
+    const work={id:'w',cat:'Organización',name:'Trabajo · concentración',mins:50,done:true,doneDate:d,date:d,
+      priority:false,workFlexible:true,workPause:10,routineKey:'routine:'+d+':work0',kind:'window'};
+    const home={id:'h',cat:'Casa',name:'Recoger cocina',mins:5,done:false,date:d,priority:true,kind:'flex'};
+    s.tasks=[work,home];p.items=[{...planItem(work),status:'done',start:430,end:480},planItem(home)];
+    reschedule(p,480,d);
+    const item=p.items.find(i=>i.taskId===home.id);
+    return {start:item.start,unscheduled:item.unscheduled,pause:currentWorkBreak(p,d,480)};
+  })()`);
+  assert.ok(r.unscheduled||r.start>=490);
+  assert.deepEqual(r.pause,{a:480,b:490});
+});
