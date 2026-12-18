@@ -630,3 +630,6 @@ Dependencias: el catálogo y las unidades preceden a las necesidades y movimient
 
 ### Previsión de necesidades (0.17.151)
 - Primer cálculo de capacidad sin persistencia ni generación de jornadas: siete días futuros, compromisos existentes (incluidos trayectos configurados), necesidades básicas, cuidados, obligaciones expresas, preparativos y objetivo laboral actual. Panel solo ante riesgos detectados, sin cambios automáticos. No es un solucionador exhaustivo de dependencias ni una simulación del horario futuro; objetivo semanal y redistribución real continúan pendientes. La atención de colada futura solo se evalúa si ya está fechada y tiene límite conocido.
+
+### Control laboral semanal (0.17.152)
+- Primera entrega optativa del objetivo semanal, redistribución por margen y ajustes diarios/semanales separados del historial automático. Conserva configuración anterior hasta activación y no requiere migrar Supabase. Casos pendientes: confirmar reuniones y su duración, adaptación de descansos, optimización conjunta de gimnasio y objetivo laboral. La estimación de recuperación no garantiza huecos efectivos futuros.

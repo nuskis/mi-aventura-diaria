@@ -60,6 +60,12 @@ function valid(v) {
     bool = (x) => typeof x === 'boolean';
   return (
     v &&
+    (!Object.hasOwn(v,'weeklyWorkEnabled')||bool(v.weeklyWorkEnabled)) &&
+    (!Object.hasOwn(v,'workDayCorrections')||(v.workDayCorrections&&typeof v.workDayCorrections==='object'&&
+      !Array.isArray(v.workDayCorrections)&&Object.entries(v.workDayCorrections).every(([d,c])=>date(d)&&c&&
+        Number.isInteger(c.manual)&&Math.abs(c.manual)<=1440&&Number.isInteger(c.waived)&&c.waived>=0&&c.waived<=1440&&bool(c.zeroed)))) &&
+    (!Object.hasOwn(v,'workWeekCorrections')||(v.workWeekCorrections&&typeof v.workWeekCorrections==='object'&&
+      !Array.isArray(v.workWeekCorrections)&&Object.entries(v.workWeekCorrections).every(([d,m])=>date(d)&&Number.isInteger(m)&&m>=0&&m<=2400))) &&
     (!Object.hasOwn(v, 'foodInventory') || validFoodInventory(v.foodInventory)) &&
     (!Object.hasOwn(v, 'foodPurchaseFormats') || validFoodPurchaseFormats(v.foodPurchaseFormats)) &&
     (!Object.hasOwn(v, 'financeVault') || (!Object.hasOwn(v, 'finance') && validFinanceVault(v.financeVault))) &&

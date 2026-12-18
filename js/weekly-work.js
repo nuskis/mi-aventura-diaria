@@ -1,0 +1,122 @@
+'use strict';
+// Cálculo semanal sin modificar historial ni crear jornadas futuras.
+// Caché estrictamente local a un reajuste síncrono: nunca persiste entre cambios de usuario.
+let weeklyWorkCalculationCache=null;
+function withWeeklyWorkCalculation(callback) {
+  const previous=weeklyWorkCalculationCache;
+  weeklyWorkCalculationCache={base:new Map(),allocation:new Map()};
+  try{return callback();}finally{weeklyWorkCalculationCache=previous;}
+}
+function workWeekStart(date) {
+  return datePlus(date,-((new Date(date+'T12:00:00').getDay()+6)%7));
+}
+function workWeekDates(date) {
+  return Array.from({length:7},(_,i)=>datePlus(workWeekStart(date),i));
+}
+function workDayCorrection(date) {
+  const value=s.workDayCorrections?.[date];
+  return {manual:value?.manual||0,waived:value?.waived||0,zeroed:value?.zeroed===true};
+}
+function workBaseMinutes(date) {
+  const cache=weeklyWorkCalculationCache?.base;
+  if(cache?.has(date))return cache.get(date);
+  const wd=new Date(date+'T12:00:00').getDay();
+  const result=!dayPreferences(date).workToday?0:wd>=1&&wd<=4?510:wd===5?360:0;
+  cache?.set(date,result);
+  return result;
+}
+function workActualOn(date) {
+  return date>day()?0:workMinutes(s.plans?.[date],date,date===day()?nowMinutes():1440);
+}
+// Las reducciones del saldo se aplican antes del día elegido, no a obligaciones futuras.
+function workPriorBalance(date,includeCurrentAdjustment=true) {
+  let balance=0;
+  for(const d of workWeekDates(date)) {
+    if(d>date)break;
+    if(d<date||includeCurrentAdjustment)balance-=Math.min(Math.max(0,balance),s.workWeekCorrections?.[d]||0);
+    if(d===date)break;
+    balance+=workBaseMinutes(d)-workActualOn(d)-workDayCorrection(d).waived;
+  }
+  return Math.max(0,balance);
+}
+function workRecoveryCapacity(date) {
+  const prefs=dayPreferences(date),p=s.plans?.[date];
+  const start=Math.max(parseClock(prefs.wake),date===day()?nowMinutes():0);
+  const end=p?.end??parseClock(prefs.end);
+  if(!Number.isFinite(start)||!Number.isFinite(end)||end<=start)return 0;
+  const busy=[
+    ...googleBlocks(date).filter(e=>!googleIsWork(e)).map(e=>[e.start,e.end]),
+    ...s.tasks.filter(t=>t.date===date&&t.kind==='fixed'&&!t.done&&!isWorkMeeting(t)).map(t=>[t.at,t.at+t.mins])
+  ].map(([a,b])=>[Math.max(start,a),Math.min(end,b)]).filter(([a,b])=>b>a);
+  const actual=date===day()?workActualOn(date):0;
+  // Cota optimista: el motor diario conserva comidas, pausas, entrenamiento y reservas.
+  return Math.max(0,Math.min(720,actual+end-start-unionWorkMinutes(busy))-workBaseMinutes(date));
+}
+function workRecoveryAllocation(date) {
+  const cache=weeklyWorkCalculationCache?.allocation,key=workWeekStart(date);
+  if(cache?.has(key))return cache.get(key);
+  const result=calculateWorkRecoveryAllocation(date);
+  cache?.set(key,result);
+  return result;
+}
+function calculateWorkRecoveryAllocation(date) {
+  const today=day(),monday=workWeekStart(date);
+  let anchor=today>monday?today:monday;
+  if(workWeekStart(anchor)!==monday)return {};
+  if(anchor===today&&(workClosed(today)||workDayCorrection(today).zeroed||s.plans?.[today]?.closedAt!=null))anchor=datePlus(anchor,1);
+  if(workWeekStart(anchor)!==monday)return {};
+  let debt=workPriorBalance(anchor);
+  const result={};
+  const days=workWeekDates(date).filter(d=>d>=anchor&&workBaseMinutes(d)>0&&!workClosed(d)&&!workDayCorrection(d).zeroed&&s.plans?.[d]?.closedAt==null);
+  const capacities=Object.fromEntries(days.map(d=>[d,workRecoveryCapacity(d)]));
+  for(const group of [days.filter(d=>new Date(d+'T12:00:00').getDay()!==5),days.filter(d=>new Date(d+'T12:00:00').getDay()===5)]) {
+    const total=group.reduce((sum,d)=>sum+capacities[d],0);
+    const assigned=Math.min(debt,total);
+    let remaining=assigned,available=total;
+    for(const d of group) {
+      const cap=capacities[d],share=available?Math.min(cap,Math.round(remaining*cap/available)):0;
+      result[d]=share;remaining-=share;available-=cap;
+    }
+    debt-=assigned;
+  }
+  return result;
+}
+function weeklyWorkTarget(date) {
+  if(workClosed(date)||workDayCorrection(date).zeroed||!workBaseMinutes(date))return 0;
+  const recovery=date>=day()?(workRecoveryAllocation(date)[date]||0):0;
+  return Math.max(0,workBaseMinutes(date)+recovery-workDayCorrection(date).waived);
+}
+function weeklyWorkStats(date) {
+  const days=workWeekDates(date);
+  return {base:days.reduce((a,d)=>a+workBaseMinutes(d),0),
+    actual:days.reduce((a,d)=>a+workActualOn(d),0),
+    backlog:workPriorBalance(date),recovery:workRecoveryAllocation(date)[date]||0};
+}
+function updateWorkDayCorrection(date,manual,waived=workDayCorrection(date).waived,zeroed=workDayCorrection(date).zeroed) {
+  if(!/^\d{4}-\d{2}-\d{2}$/.test(date)||date>day()||!Number.isInteger(manual)||Math.abs(manual)>1440||
+    !Number.isInteger(waived)||waived<0||waived>1440)return false;
+  const automatic=unionWorkMinutes(workSpans(s.plans?.[date],date,date===day()?nowMinutes():1440,false));
+  if(automatic+manual<0||automatic+manual>1440)return false;
+  (s.workDayCorrections??={})[date]={manual,waived,zeroed};
+  return true;
+}
+function updateWorkWeekCorrection(date,reduction) {
+  if(date!==day()||!Number.isInteger(reduction)||reduction<0||reduction>workPriorBalance(date,false))return false;
+  (s.workWeekCorrections??={})[date]=reduction;
+  return true;
+}
+function workWeekPanel(date) {
+  if(!s.weeklyWorkEnabled)return date===day()?'<details><summary>Objetivo semanal</summary><p>40 h de lunes a viernes, con ajustes manuales. Activar no modifica el historial.</p><button data-action="work-week-enable">Activar objetivo semanal</button></details>':'';
+  if(date>day())return '';
+  const c=workDayCorrection(date),stats=weeklyWorkStats(date);
+  const minutes=durationText;
+  const week=date===day()?'<p><strong>Semana: <span data-week-work-actual>'+minutes(stats.actual)+' / '+minutes(stats.base)+'</span></strong></p><p>Retraso acumulado: <strong data-week-work-backlog>'+minutes(stats.backlog)+'</strong>'+(stats.recovery?' · Recuperación prevista hoy: '+minutes(stats.recovery):'')+'</p>'+
+    '<form data-form="work-week-adjust"><label>Reducir retraso acumulado (minutos)<input name="reduction" type="number" step="1" min="0" max="'+workPriorBalance(date,false)+'" value="'+Math.min(workPriorBalance(date,false),s.workWeekCorrections?.[date]||0)+'" required></label><button>Guardar ajuste semanal</button></form>'+
+    '<button data-action="work-week-zero">Poner retraso semanal a cero</button>':'';
+  return '<details><summary>Horas y ajustes laborales</summary>'+week+
+    '<p>Corrección de tiempo registrado: '+(c.manual>=0?'+':'')+c.manual+' min · Objetivo dispensado: '+minutes(c.waived)+'</p>'+
+    '<form data-form="work-day-adjust" data-date="'+esc(date)+'"><label>Ajuste de tiempo real (minutos +/−)<input name="manual" type="number" min="-1440" max="1440" step="1" value="'+c.manual+'" required></label><button>Guardar tiempo trabajado</button></form>'+
+    (date===day()?'<button data-action="work-day-zero">Poner pendiente de hoy a cero</button>':'')+
+    (c.zeroed?'<button data-action="work-day-clear" data-date="'+esc(date)+'">Restaurar objetivo diario</button>':'')+
+    '<small>Las reducciones de objetivo no cuentan como horas trabajadas.</small></details>';
+}

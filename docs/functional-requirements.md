@@ -271,3 +271,8 @@ Entrega inicial: ritual de dos pasos (energía y decisiones de inicio/entrenamie
 ### Previsión de siete días · 18 de diciembre de 2026
 - Calcular las necesidades de los siete días siguientes sin generar misiones ni fijar horas, sin alterar los planes guardados y sin añadir otra vista. Recalcular a partir de los datos conocidos.
 - Mostrar avisos únicamente ante riesgos fundamentados de obligaciones importantes: necesidades básicas, cuidados, compromisos, trabajo o preparativos de viaje. No avisar por retrasos ordinarios de mantenimiento doméstico. Proponer una acción concreta y dejar cualquier cambio bajo decisión de la usuaria.
+
+### Objetivo laboral semanal y ajustes · 18 de diciembre de 2026
+- Objetivo habitual de 40 horas efectivas: 8 h 30 min de lunes a jueves y 6 h el viernes. Marcar una fecha como no laborable reduce su parte; cerrar anticipadamente una jornada laboral conserva el déficit. No arrastrar deuda a otra semana.
+- Permitir corregir minutos de trabajo real por día, y reducir el pendiente diario o el retraso acumulado semanal sin inventar minutos de trabajo. Poner el retraso semanal a cero solo elimina deuda de días anteriores; no cancela el trabajo habitual de los siguientes días.
+- Repartir el retraso según capacidad estimada de jornadas restantes, preservando el viernes corto cuando sea posible; las reglas de protección del planificador prevalecen. El modo semanal se activa expresamente desde Hoy para no cambiar retroactivamente la configuración existente.
