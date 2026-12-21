@@ -96,7 +96,7 @@ function collaborationActivityAllowed(context, key) {
 function collaborationMinutes(context, energy) {
   if (!isCollaborativeDwelling(context)) return null;
   // Tope inicial conservador, no objetivo de limpieza.
-  return ({ Agotada: 0, Baja: 0, Media: 20, Alta: 30 })[energy] ?? 20;
+  return ({ Agotada: 0, Baja: Infinity, Media: 20, Alta: 30 })[energy] ?? 20;
 }
 
 function dwellingLaundryResource(context, resource) {
@@ -172,4 +172,3 @@ function afternoonGymDay(date, plan = s.plans?.[date]) {
   return (plan?.gymAfternoon === true && (dwellingDailyGym(preferences.context)||preferences.context==='Valladolid')) ||
     (dwellingDailyGym(preferences.context) && parseClock(preferences.gymFrom) >= 720);
 }
-

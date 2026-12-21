@@ -155,7 +155,7 @@ function discretionaryDomestic(activity) {
 }
 function domesticDailyAllowance(date) {
   const preferences = dayPreferences(date);
-  let allowance = ({Agotada:0,Baja:15,Media:45,Alta:90})[preferences.energy] ?? 45;
+  let allowance = ({Agotada:0,Baja:Infinity,Media:45,Alta:90})[preferences.energy] ?? 45;
   const collaborationLimit = typeof collaborationMinutes === 'function' ? collaborationMinutes(preferences.context, preferences.energy) : null;
   if (collaborationLimit !== null) return collaborationLimit;
   if (preferences.context !== 'Valladolid') return allowance;
@@ -202,7 +202,9 @@ function domesticAdjacentPredecessor(activity, date, plan, minute) {
 }
 function domesticAllowanceFilter(date, plan, minute) {
   let used, allowance;
+  const low=dayPreferences(date).energy==='Baja';
   return activity => {
+    if (low && activity[2]==='Casa' && activity[3]>15) return false;
     if (!countsDomesticAllowance(activity, date)) return true;
     used ??= domesticUsedMinutes(plan, date);
     allowance ??= domesticDailyAllowance(date);
@@ -232,7 +234,8 @@ function automaticGapAllowance(date,plan,used=new Set(),lightTravel=false) {
       });
   }
   return activity=>travelEssentialActivity(activity)||
-    (!lightTravel&&energy==='Baja'&&!extraUsed&&activity[3]<=15);
+    (!lightTravel && energy==='Baja' && activity[3]<=15 &&
+      (activity[2]==='Casa' || !extraUsed));
 }
 
 function gapSuggestion(d, a, b, used, voluntaryBreak = false) {

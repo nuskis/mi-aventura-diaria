@@ -708,3 +708,42 @@ test('La energía se mantiene tras entrenar y cerrar el trabajo hasta revisarla 
   })()`);
   assert.deepEqual(result,['Alta',true,'Alta',true,'Baja','done',420,590,510]);
 });
+
+for(const context of ['Valladolid','Mataró']) {
+  test(context+' con energía baja encaja varias tareas breves respetando la pausa y la cita',()=>{
+    const run=engine(14,16);
+    const result=run(`(()=>{
+      const d=day();
+      s.context='${context}';
+      s.dayPreferences={[d]:{context:s.context,energy:'Baja',training:'Hoy descanso',workToday:false}};
+      s.restSlots={[d+':980:995']:true};
+      s.googleAgenda.blocks=[{date:d,key:'appointment',name:'Cita',start:1020,end:1040,busy:true}];
+      s.optionalDisabled=activityCatalog(d).filter(x=>x[2]!=='Casa').map(x=>x[0]);
+      const p=s.plans[d]={start:960,end:1070,items:[]};
+      fillAutoGaps(p,d,960);
+      const extras=p.items.filter(i=>{
+        const task=s.tasks.find(t=>t.id===i.taskId);
+        return task?.autoGap && task.cat==='Casa' && !travelEssentialActivity([task.optionalKey]);
+      });
+      return extras.map(i=>[i.start,i.end,i.duration]);
+    })()`);
+    assert.ok(result.length>=2,JSON.stringify(result));
+    assert.ok(result.every(([a,b,n])=>n<=15 && a>=960 && b<=1070 && (b<=980||a>=995) && (b<=1020||a>=1040)));
+  });
+}
+
+test('Las tareas breves adicionales se limitan a casa y no se añaden en viaje ni con energía agotada',()=>{
+  const run=engine();
+  const result=run(`(()=>{
+    const d=day(),used=new Set(['limpiar-el-fregadero']);
+    const small=['limpiar-el-lavabo','Limpiar lavabo','Casa',15];
+    s.dayPreferences={[d]:{context:'Mataró',energy:'Baja'}};
+    const normal=automaticGapAllowance(d,null,used);
+    const trip=automaticGapAllowance(d,null,used,true);
+    s.dayPreferences[d].energy='Agotada';
+    const exhausted=automaticGapAllowance(d,null,used);
+    return [normal(small),normal([...small.slice(0,3),16]),normal(['leer','Leer','Hobbies',10]),
+      trip(small),exhausted(small),exhausted(['sacar-la-basura','Basura','Casa',5])];
+  })()`);
+  assert.deepEqual(result,[true,false,false,false,false,true]);
+});
