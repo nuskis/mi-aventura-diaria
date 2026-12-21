@@ -224,3 +224,24 @@ test('Busca hueco después de la reunión antes de recurrir a la tarde',()=>{
   assert.ok(result.gym.start>=600 && result.gym.start<840);
   assert.equal(result.valid,true);
 });
+for (const [context,from,to,duration] of [['Valladolid','08:00','11:00',140],['Mataró','16:00','17:00',170]]) {
+test(context+' conserva la franja manual y admite otra hora si no cabe',()=>{
+  const run=engine();
+  const result=run(`(()=>{const d=day(),m=workWeekStart(d);
+    updateWorkDayCorrection(m,510);updateWorkDayCorrection(datePlus(m,1),510);
+    s.context='${context}';s.dayPreferences={[d]:{context:'${context}',training:'Sí',gymFrom:'${from}',gymTo:'${to}'}};
+    s.googleAgenda={blocks:[{date:d,key:'appointment',name:'Compromiso',start:480,end:600,busy:true}]};
+    s.optionalDisabled=['poner-una-lavadora'];
+    buildDay(d,480,1320,dayPreferences(d));
+    const p=s.plans[d],gym=p.items.find(i=>s.tasks.find(t=>t.id===i.taskId)?.routineKey==='routine:'+d+':gym');
+    return {prefs:dayPreferences(d),gym,afternoon:p.gymAfternoon,valid:valid(s)};
+  })()`);
+  assert.equal(result.prefs.gymFrom,from);
+  assert.equal(result.prefs.gymTo,to);
+  assert.equal(result.afternoon,true);
+  assert.equal(result.gym.unscheduled,false);
+  assert.equal(result.gym.duration,duration);
+  assert.ok(result.gym.start>=600 && result.gym.start<840);
+  assert.equal(result.valid,true);
+});
+}

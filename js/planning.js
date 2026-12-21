@@ -1226,7 +1226,7 @@ function planWorkAroundActivities(p, start, d) {
 // Prueba la alternativa en memoria. Si no cabe, la jornada original no se modifica.
 function tryAfternoonGym(plan, start, date) {
   if (date < day() || typeof afternoonGymDay !== 'function' ||
-    (!dwellingDailyGym(dayPreferences(date).context) && dayPreferences(date).context!=='Valladolid') || afternoonGymDay(date,plan) ||
+    (!dwellingDailyGym(dayPreferences(date).context) && dayPreferences(date).context!=='Valladolid') || plan.gymAfternoon === true ||
     s.plans?.[date] !== plan || (typeof lightTravelDay === 'function' && lightTravelDay(date))) return false;
   const gym = plan.items.find(item => item.status === 'pending' && !item.run && item.unscheduled &&
     s.tasks.some(task => task.id === item.taskId && task.routineKey === 'routine:' + date + ':gym'));
@@ -1234,10 +1234,13 @@ function tryAfternoonGym(plan, start, date) {
   if (!task || task.gymAlternative || task.manualMinutes || task.continuation ||
       task.keepDate || gym.deferUntil || gym.actualSteps?.length || gym.actualPauses?.length) return false;
   const preferences = dayPreferences(date);
-  const defaultEnd=dwellingGymDefaults(preferences.context).gymTo;
-  if (preferences.gymFrom !== '07:00' || preferences.gymTo !== defaultEnd) return false;
-  // gymTo limita el fin de la sesión. El bloque incluye preparación, ida y vuelta.
-  const firstLaterStart = Math.max(gym.from, parseClock(defaultEnd) + (preferences.gymBack ?? 20) - gym.duration + 1);
+  const defaults = dwellingGymDefaults(preferences.context);
+  const custom = preferences.gymFrom !== defaults.gymFrom || preferences.gymTo !== defaults.gymTo;
+  if (!(parseClock(preferences.gymTo) > parseClock(preferences.gymFrom))) return false;
+  // La franja elegida ya se ha probado. También puede quedar tiempo antes de ella.
+  const earliest = parseClock(defaults.gymFrom) - (preferences.gymOut ?? 20) - (preferences.gymDress ?? 10);
+  const firstLaterStart = custom ? Math.min(gym.from, earliest) :
+    Math.max(gym.from, parseClock(defaults.gymTo) + (preferences.gymBack ?? 20) - gym.duration + 1);
   // Si salir inmediatamente desplaza una comida, probar tras las actividades previstas.
   const ends = plan.items.filter(i => !i.unscheduled && i.status === 'pending' && !isAutoWork(s.tasks.find(t => t.id === i.taskId)))
     .map(i => i.start + i.duration).filter(end => end > firstLaterStart && end < plan.end);
