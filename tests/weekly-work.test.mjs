@@ -121,6 +121,7 @@ test('Capacidad sin tope fijo: reserva pausas, entrenamiento y obligaciones; exc
   const run=engine();
   const result=run(`(()=>{const d=day(),next=datePlus(d,1),friday=datePlus(d,2);
     s.routineConfig.microbreaks=false;
+    s.dayPreferences={[next]:{context:'Mataró',training:'Hoy descanso'}};
     const free=workDayCapacity(next);
     s.dayPreferences={[next]:{context:'Mataró',training:'Sí'},[friday]:{workToday:false}};
     const gym=workDayCapacity(next);
@@ -412,4 +413,48 @@ test('El gimnasio cabe el mismo día que pole dance y respeta sus desplazamiento
   assert.equal(result.gym.unscheduled,false);
   assert.equal(result.gym.duration,140);
   assert.ok(result.gym.start+result.gym.duration<=result.pole.leave || result.gym.start>=result.pole.back);
+});
+
+test('Mataró propone cuatro sesiones sin preparar la semana y redistribuye los descansos',()=>{
+  const run=engine(14);
+  const result=run(`(()=>{
+    const dates=workWeekDates(day());
+    const proposed=()=>dates.filter(d=>trainingExpected(d,dayPreferences(d))).map(d=>dates.indexOf(d));
+    const normal=proposed();
+    s.dayPreferences={[dates[1]]:{context:'Mataró',training:'Hoy descanso'}};
+    return {normal,adjusted:proposed(),plans:Object.keys(s.plans),summary:weeklyGymSummary(day())};
+  })()`);
+  assert.deepEqual(result.normal,[0,1,3,4]);
+  assert.deepEqual(result.adjusted,[0,2,3,4]);
+  assert.deepEqual(result.plans,[]);
+  assert.match(result.summary,/0 de 4/);
+});
+
+test('El cambio de Valladolid a Mataró conserva la racha y la sesión de 170 minutos',()=>{
+  const run=engine(17);
+  const result=run(`(()=>{
+    const d=day(),dates=workWeekDates(d);
+    s.dayPreferences=Object.fromEntries(dates.slice(0,3).map(date=>[date,{context:'Valladolid'}]));
+    s.tasks=dates.slice(0,3).map((date,i)=>({id:'gym'+i,name:'Ir al gimnasio',date,done:true,doneDate:date,routineKey:'routine:'+date+':gym'}));
+    const week=weeklyGymPlan(d);
+    const next=dates[4];
+    s.routineConfig.enabled=true;
+    s.dayPreferences[next]={context:'Mataró',workToday:false};
+    buildDay(next,390,1320,dayPreferences(next));
+    const gym=s.plans[next].items.find(i=>s.tasks.find(t=>t.id===i.taskId)?.routineKey==='routine:'+next+':gym');
+    return [week.done.size,week.selected.has(d),[...week.selected],gym?.duration,gym?.unscheduled];
+  })()`);
+  assert.deepEqual(result,[3,false,['2026-12-18'],170,false]);
+});
+
+test('Tras cuatro sesiones entre ambas casas, Mataró solo añade otra con un sí explícito',()=>{
+  const run=engine(19);
+  const result=run(`(()=>{
+    const dates=workWeekDates(day());
+    s.habits=[{name:'Gimnasio',id:'g',days:[0,1,3,4].map(i=>dates[i])}];
+    s.dayPreferences={[dates[0]]:{context:'Valladolid'},[dates[1]]:{context:'Valladolid'}};
+    const p=dayPreferences(day());
+    return [trainingExpected(day(),p),trainingExpected(day(),{...p,training:'Sí'}),weeklyGymPlan(day()).done.size];
+  })()`);
+  assert.deepEqual(result,[false,true,4]);
 });
