@@ -685,3 +685,26 @@ test('Al cerrar el trabajo no se duplica como sugerencia doméstica una tarea de
   })()`);
   assert.equal(result,false);
 });
+
+test('La energía se mantiene tras entrenar y cerrar el trabajo hasta revisarla manualmente',()=>{
+  const run=engine(14,18);
+  const result=run(`(()=>{
+    const d=day(), values={context:'Mataró',energy:'Alta',training:'Sí',start:'07:00',
+      workToday:true,workStart:'09:00',workEnd:'18:30'};
+    saveRitual(null,values);
+    const p=s.plans[d],gym=s.tasks.find(t=>t.routineKey==='routine:'+d+':gym');
+    Object.assign(gym,{done:true,doneDate:d});
+    const item=p.items.find(i=>i.taskId===gym.id);
+    Object.assign(item,{status:'done',start:420,end:590,unscheduled:false});
+    reschedule(p,1080,d);
+    const trained=dayPreferences(d).energy;
+    updateWorkDayCorrection(d,510);
+    reschedule(p,1080,d);
+    const closed=workClosed(d),afterWork=dayPreferences(d).energy;
+    const saved=saveRitual(null,{...values,energy:'Baja'});
+    const completed=s.plans[d].items.find(i=>i.taskId===gym.id);
+    return [trained,closed,afterWork,saved,dayPreferences(d).energy,
+      completed.status,completed.start,completed.end,workActualOn(d)];
+  })()`);
+  assert.deepEqual(result,['Alta',true,'Alta',true,'Baja','done',420,590,510]);
+});
