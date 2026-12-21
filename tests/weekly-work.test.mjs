@@ -856,3 +856,42 @@ test('El ocio automático conserva las pausas, la energía baja y las restriccio
   })()`);
   assert.deepEqual(result,[[['jugar-a-un-videojuego',35]],[['leer-en-el-kindle',15]],[]]);
 });
+
+test('Las aficiones siguen ganando prioridad tras un mes y solo se reinician al completarlas',()=>{
+  const run=engine(14);
+  const scores=run(`(()=>{
+    const d=day(),activity=activityCatalog(d).find(a=>a[0]==='montar-miniaturas');
+    const score=()=>opportunityScore(activity,d);
+    const values=[0,7,28,30,60,120].map(days=>{
+      s.tasks=[{id:'old',name:activity[1],leisureKey:activity[0],done:true,doneDate:datePlus(d,-days)}];
+      return score();
+    });
+    s.tasks.push({id:'new',name:activity[1],optionalKey:activity[0],done:false,date:d});
+    const pending=score();
+    Object.assign(s.tasks[1],{done:true,doneDate:d});
+    return {values,pending,completed:score()};
+  })()`);
+  assert.ok(scores.values.slice(1).every((v,i)=>v>scores.values[i]));
+  assert.equal(scores.pending,scores.values.at(-1));
+  assert.equal(scores.completed,scores.values[0]);
+});
+
+test('El tiempo sin practicar influye sin imponer una afición por encima de las preferencias',()=>{
+  const run=engine(14);
+  const result=run(`(()=>{
+    const d=day(),keys=['jugar-a-un-videojuego','montar-miniaturas'];
+    s.context='Valladolid';
+    const choices=keys.map(key=>activityCatalog(d).find(a=>a[0]===key));
+    s.optionalDisabled=activityCatalog(d).filter(a=>!keys.includes(a[0])).map(a=>a[0]);
+    s.tasks=choices.map((a,i)=>({id:'past'+i,name:a[1],optionalKey:a[0],done:true,doneDate:datePlus(d,i?-90:-7)}));
+    const pick=()=>chooseGapHobby(choices[0],choices,d,'Media',60,[])[0];
+    const older=pick();
+    s.activityPrefs={[keys[0]]:{priority:'alta'},[keys[1]]:{priority:'baja'}};
+    const preferred=pick();
+    const task={id:'personal',date:d,routineKey:'routine:'+d+':personal',name:'Tiempo personal sin obligaciones'};
+    s.tasks.push(task);
+    choosePersonalLeisure({items:[{taskId:task.id,status:'pending',duration:30}]},d);
+    return [older,preferred,task.leisureKey];
+  })()`);
+  assert.deepEqual(result,['montar-miniaturas','jugar-a-un-videojuego','jugar-a-un-videojuego']);
+});

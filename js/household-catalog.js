@@ -1336,6 +1336,12 @@ function opportunityRandom(key) {
   h ^= h >>> 16;
   return (h >>> 0) / 4294967296;
 }
+// El peso crece cada día, con incrementos menores a largo plazo y sin fecha obligatoria.
+function hobbyHistoryBonus(age) {
+  if (age===null) return 30;
+  const days=Math.max(0,age);
+  return 300*days/(days+28);
+}
 function opportunityScore(x, d) {
   let age = opportunityAge(x, d),
     p = s.activityPrefs?.[x[0]]?.priority,
@@ -1370,7 +1376,8 @@ function opportunityScore(x, d) {
   const professionalPreference = x[2] === 'Hobbies' && typeof professionalLearningPreference === 'function'
     ? professionalLearningPreference(x,d) : 0;
   return dayPriority + base + waitingBonus +
-    Math.min(90, age === null ? 30 : x[2] === 'Casa' ? 0 : Math.max(0, age) * 3) +
+    (x[2]==='Hobbies' ? hobbyHistoryBonus(age) :
+      Math.min(90, age === null ? 30 : x[2] === 'Casa' ? 0 : Math.max(0, age) * 3)) +
     learningBonus + professionalPreference;
 }
 function domesticRoom(x) {
@@ -1847,4 +1854,3 @@ function plantReviewFrequency(date){const month=Number(date.slice(5,7));return [
 // Los cuidados de seres vivos pertenecen a la vivienda habitual, no a otra ubicación.
 function homeCareActivity(key){return /^(pet-|cagadero-)|animales|arenero|comederos|arena-completamente|plantas/.test(key);}
 function domesticPendingEquivalent(activity,date,context){return s.tasks.some(t=>!t.done&&t.optionalContext===context&&equivalentActivity(activity,t)&&Object.values(s.plans||{}).some(p=>p.items.some(i=>i.taskId===t.id&&i.status==='pending'&&(i.run||t.continuation||t.carryContinuation||t.keepDate||i.deferUntil||(!t.autoGap&&t.date>=date)))));}
-

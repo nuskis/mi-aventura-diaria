@@ -403,9 +403,7 @@ function chooseGapHobby(first,choices,date,energy,available,priorities) {
   if (first?.[2]!=='Hobbies') return first;
   const tier=opportunityTier(first,priorities);
   const hobbies=choices.filter(a=>a[2]==='Hobbies' && opportunityTier(a,priorities)===tier);
-  // A igualdad de antigüedad se mantiene la clasificación habitual del planificador.
-  const choice=hobbies.map(a=>({a,last:opportunityLast(a,date)||''}))
-    .sort((a,b)=>a.last.localeCompare(b.last))[0]?.a || first;
+  const choice=rankOpportunities(hobbies,date,'leisure')[0] || first;
   const result=choice.slice();
   result[3]=leisureSessionMinutes(choice,date,energy,available);
   return result;
@@ -457,7 +455,7 @@ function choosePersonalLeisure(plan, date) {
       type!=='conditional' && (music?Math.min(mins,5):mins)<=item.duration &&
       (!low||music) && !s.optionalDisabled?.includes(key) &&
       !s.tasks.some(other=>other.id!==task.id &&
-        ((other.date||day())===date||(!other.done&&(other.continuation||other.carryContinuation))) &&
+        ((other.doneDate||other.date||day())===date||(!other.done&&(other.continuation||other.carryContinuation))) &&
         equivalentActivity(activity,other));
   });
   // Evita repetir el ocio del día anterior, incluso si quedó planificado pero no se completó.
@@ -471,8 +469,7 @@ function choosePersonalLeisure(plan, date) {
   const pool=distinct.length?distinct:candidates;
   // Mantiene la elección del día mientras sea compatible con la variedad y las restricciones.
   const selected=pool.find(x=>x[0]===task.leisureKey) ||
-    withOpportunityHistory(date,()=>pool.map(x=>({x,last:opportunityLast(x,date)||'',
-      tie:opportunityRandom(date+':leisure:'+x[0])})).sort((a,b)=>a.last.localeCompare(b.last)||a.tie-b.tie)[0]?.x);
+    rankOpportunities(pool,date,'leisure')[0];
   if(selected){task.leisureKey=selected[0];task.name=item.name=selected[1];}
   else {delete task.leisureKey;task.name=item.name='Tiempo personal sin obligaciones';}
 }
