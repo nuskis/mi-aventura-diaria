@@ -500,3 +500,26 @@ test('Los viajes mantienen el objetivo de cuatro aunque solo quepan tres sesione
   assert.match(result[3],/0 de 4/);
   assert.equal(result[4],4);
 });
+
+test('Priorizar el miércoles festivo en ambas viviendas sin forzar sesiones ni contar el día libre normal',()=>{
+  for (const context of ['Mataró','Valladolid']) {
+    const run=engine(14);
+    const result=run(`(()=>{
+      s.context='${context}';
+      const dates=workWeekDates(day()), wed=dates[2];
+      const slots=()=>[...weeklyGymPlan(day()).selected].map(d=>dates.indexOf(d)).sort();
+      const p={context:s.context,workToday:false};
+      s.dayPreferences={[wed]:p};
+      const free=slots();
+      p.holiday=true;
+      const holiday=slots();
+      const work=workBaseMinutes(wed);
+      p.training='Hoy descanso';
+      const rest=slots();
+      p.training='Si encuentro tiempo';
+      s.googleAgenda.blocks=[{date:wed,key:'busy',name:'Compromiso',start:300,end:1320,busy:true}];
+      return {free,holiday,rest,work,blocked:slots()};
+    })()`);
+    assert.deepEqual(result,{free:[0,1,3,4],holiday:[0,1,2,4],rest:[0,1,3,4],work:0,blocked:[0,1,3,4]});
+  }
+});
