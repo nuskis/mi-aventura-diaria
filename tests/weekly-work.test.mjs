@@ -206,3 +206,21 @@ test('La prioridad doméstica normal se conserva cuando no hay trabajo pendiente
   })()`);
   assert.deepEqual(result,{noWork:92,working:76,protected:92});
 });
+
+test('Busca hueco después de la reunión antes de recurrir a la tarde',()=>{
+  const run=engine();
+  const result=run(`(()=>{const d=day(),m=workWeekStart(d);
+    updateWorkDayCorrection(m,510);updateWorkDayCorrection(datePlus(m,1),510);
+    s.context='Valladolid';s.dayPreferences={[d]:{context:'Valladolid',training:'Sí'}};
+    s.googleAgenda={blocks:[{date:d,key:'appointment',name:'Compromiso',start:480,end:600,busy:true}]};
+    s.optionalDisabled=['poner-una-lavadora'];
+    buildDay(d,480,1320,dayPreferences(d));
+    const p=s.plans[d],gym=p.items.find(i=>s.tasks.find(t=>t.id===i.taskId)?.routineKey==='routine:'+d+':gym');
+    return {gym,afternoon:p.gymAfternoon,valid:valid(s)};
+  })()`);
+  assert.equal(result.afternoon,true);
+  assert.equal(result.gym.unscheduled,false);
+  assert.equal(result.gym.duration,140);
+  assert.ok(result.gym.start>=600 && result.gym.start<840);
+  assert.equal(result.valid,true);
+});

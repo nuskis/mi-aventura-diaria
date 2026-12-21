@@ -397,7 +397,7 @@ function routineTemplates(d, l) {
       'Ir al gimnasio',
       'Salud',
       (l.gymMins || 90) + (l.gymOut ?? 20) + (l.gymBack ?? 20) + (l.gymDress ?? 10),
-      autoAfternoon ? 840 : Math.max(0, parseClock(l.gymFrom || '07:00') - (l.gymOut ?? 20) - (l.gymDress ?? 10)),
+      autoAfternoon ? (s.plans[d].gymAlternativeFrom ?? 840) : Math.max(0, parseClock(l.gymFrom || '07:00') - (l.gymOut ?? 20) - (l.gymDress ?? 10)),
       autoAfternoon ? 1440 : Math.min(1440, parseClock(l.gymTo || '09:00') + (l.gymBack ?? 20)),
       'Gimnasio',
     ]);

@@ -1226,7 +1226,7 @@ function planWorkAroundActivities(p, start, d) {
 // Prueba la alternativa en memoria. Si no cabe, la jornada original no se modifica.
 function tryAfternoonGym(plan, start, date) {
   if (date < day() || typeof afternoonGymDay !== 'function' ||
-    (!dwellingDailyGym(dayPreferences(date).context) && !(s.weeklyWorkEnabled&&dayPreferences(date).context==='Valladolid')) || afternoonGymDay(date,plan) ||
+    (!dwellingDailyGym(dayPreferences(date).context) && dayPreferences(date).context!=='Valladolid') || afternoonGymDay(date,plan) ||
     s.plans?.[date] !== plan || (typeof lightTravelDay === 'function' && lightTravelDay(date))) return false;
   const gym = plan.items.find(item => item.status === 'pending' && !item.run && item.unscheduled &&
     s.tasks.some(task => task.id === item.taskId && task.routineKey === 'routine:' + date + ':gym'));
@@ -1236,47 +1236,59 @@ function tryAfternoonGym(plan, start, date) {
   const preferences = dayPreferences(date);
   const defaultEnd=dwellingGymDefaults(preferences.context).gymTo;
   if (preferences.gymFrom !== '07:00' || preferences.gymTo !== defaultEnd) return false;
-  const alternativeStart=840;
-  if (Math.max(alternativeStart,start,date === day() ? nowMinutes() : 0) + gym.duration > plan.end) return false;
-  // No sustituir un preentreno que ya se ha preparado o iniciado.
-  const before = typeof mealPlanProgress === 'function' && mealPlanProgress(date,'before');
-  if (before?.locked && !before.skipped && !before.task?.done) return false;
-  const protectedIds = new Set(plan.items.filter(item => {
-    const entry = s.tasks.find(t => t.id === item.taskId);
-    return item.status === 'pending' && !item.unscheduled && !isAutoWork(entry) &&
-      !entry?.autoGap && !['prebreakfast','read','personal','social'].includes(entry?.routineKey?.split(':').at(-1));
-  }).map(item => item.id));
-  const baseline = workMinutes(plan,date,1440,true);
-  const target = plannedWorkTarget(plan,date);
-  const original = s;
-  let accepted = null;
-  try {
-    s = JSON.parse(JSON.stringify(original));
-    const trial = s.plans[date];
-    trial.gymAfternoon = true;
-    const candidate = trial.items.find(item => item.id === gym.id);
-    const candidateTask = s.tasks.find(entry => entry.id === task.id);
-    Object.assign(candidate,{from:alternativeStart,to:trial.end});
-    Object.assign(candidateTask,{from:alternativeStart,to:1440});
-    const breakfast = trial.items.find(item => s.tasks.some(entry => entry.id === item.taskId &&
-      entry.routineKey === 'routine:' + date + ':postbreakfast'));
-    if (breakfast?.status === 'pending' && !breakfast.run) {
-      // La receta protegida sigue siendo la misma; únicamente se reserva su hora habitual.
-      breakfast.to = Math.min(breakfast.to ?? 780,780);
-    }
-    planWorkAroundActivities(trial,start,date);
-    const lost = [...protectedIds].some(id => !trial.items.some(item => item.id === id && !item.unscheduled));
-    const essentialLost = trial.items.some(item => item.status === 'pending' && item.unscheduled &&
-      s.tasks.some(entry => entry.id === item.taskId && ['breakfast','postbreakfast','lunch','dinner','shower'].includes(entry.routineKey?.split(':').at(-1))));
-    if (!candidate.unscheduled && candidate.start >= alternativeStart && !lost && !essentialLost &&
-        (typeof gymWorkCompatible==='function' ? gymWorkCompatible(date,workMinutes(trial,date,1440,true),target,baseline) : workMinutes(trial,date,1440,true)>=Math.min(target,baseline))) {
-      accepted = {tasks:s.tasks,plan:trial};
-    }
-  } finally { s = original; }
-  if (!accepted) return false;
-  s.tasks = accepted.tasks;
-  Object.assign(plan,accepted.plan);
-  return true;
+  // gymTo limita el fin de la sesión. El bloque incluye preparación, ida y vuelta.
+  const firstLaterStart = Math.max(gym.from, parseClock(defaultEnd) + (preferences.gymBack ?? 20) - gym.duration + 1);
+  // Si salir inmediatamente desplaza una comida, probar tras las actividades previstas.
+  const ends = plan.items.filter(i => !i.unscheduled && i.status === 'pending' && !isAutoWork(s.tasks.find(t => t.id === i.taskId)))
+    .map(i => i.start + i.duration).filter(end => end > firstLaterStart && end < plan.end);
+  const starts = [...new Set([firstLaterStart, 840, ...ends])].sort((a,b) => a-b);
+  return starts.some(from => tryWindow(from, from < 840 ? 840 : plan.end));
+
+  function tryWindow(alternativeStart, latestStart) {
+    const earliest = Math.max(alternativeStart,start,date === day() ? nowMinutes() : 0);
+    if (earliest >= latestStart || earliest + gym.duration > plan.end) return false;
+    // No sustituir un preentreno que ya se ha preparado o iniciado.
+    const before = typeof mealPlanProgress === 'function' && mealPlanProgress(date,'before');
+    if (before?.locked && !before.skipped && !before.task?.done) return false;
+    const protectedIds = new Set(plan.items.filter(item => {
+      const entry = s.tasks.find(t => t.id === item.taskId);
+      return item.status === 'pending' && !item.unscheduled && !isAutoWork(entry) &&
+        !entry?.autoGap && !['prebreakfast','read','personal','social'].includes(entry?.routineKey?.split(':').at(-1));
+    }).map(item => item.id));
+    const baseline = workMinutes(plan,date,1440,true);
+    const target = plannedWorkTarget(plan,date);
+    const original = s;
+    let accepted = null;
+    try {
+      s = JSON.parse(JSON.stringify(original));
+      const trial = s.plans[date];
+      trial.gymAfternoon = true;
+      trial.gymAlternativeFrom = alternativeStart;
+      const candidate = trial.items.find(item => item.id === gym.id);
+      const candidateTask = s.tasks.find(entry => entry.id === task.id);
+      Object.assign(candidate,{from:alternativeStart,to:Math.min(trial.end,latestStart-1+gym.duration)});
+      Object.assign(candidateTask,{from:alternativeStart,to:1440});
+      const breakfast = trial.items.find(item => s.tasks.some(entry => entry.id === item.taskId &&
+        entry.routineKey === 'routine:' + date + ':postbreakfast'));
+      if (breakfast?.status === 'pending' && !breakfast.run) {
+        // La receta protegida sigue siendo la misma; únicamente se reserva su hora habitual.
+        breakfast.to = Math.min(breakfast.to ?? 780,780);
+      }
+      planWorkAroundActivities(trial,start,date);
+      const lost = [...protectedIds].some(id => !trial.items.some(item => item.id === id && !item.unscheduled));
+      const essentialLost = trial.items.some(item => item.status === 'pending' && item.unscheduled &&
+        s.tasks.some(entry => entry.id === item.taskId && ['breakfast','postbreakfast','lunch','dinner','shower'].includes(entry.routineKey?.split(':').at(-1))));
+      if (!candidate.unscheduled && candidate.start >= alternativeStart && candidate.start < latestStart && !lost && !essentialLost &&
+          (typeof gymWorkCompatible==='function' ? gymWorkCompatible(date,workMinutes(trial,date,1440,true),target,baseline) : workMinutes(trial,date,1440,true)>=Math.min(target,baseline))) {
+        candidate.to = trial.end;
+        accepted = {tasks:s.tasks,plan:trial};
+      }
+    } finally { s = original; }
+    if (!accepted) return false;
+    s.tasks = accepted.tasks;
+    Object.assign(plan,accepted.plan);
+    return true;
+  }
 }
 
 function reschedule(p, start, d = planDate(), includeNeighbors = true) {
