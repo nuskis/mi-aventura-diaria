@@ -434,6 +434,14 @@ function trainingExpected(date, preferences) {
       [1, 2, 4, 5].includes(weekday));
 }
 
+function personalTimeStart(date) {
+  const close=s.workClosedDays?.[date];
+  if (date!==day() || !close?.automatic || !Number.isFinite(close.closedAt)) return 1020;
+  const task=s.tasks.find(t=>t.routineKey==='routine:'+date+':personal');
+  if (task?.keepDate || task?.priority || task?.manualMinutes || task?.continuation || task?.carryContinuation)
+    return task.from ?? 1020;
+  return Math.min(1020,close.closedAt);
+}
 function routineTemplates(d, l) {
   let home = l.context === 'Valladolid',
     travel = ['Viaje', 'De viaje', 'Otro'].includes(l.context),
@@ -459,7 +467,7 @@ function routineTemplates(d, l) {
       'Tiempo personal sin obligaciones',
       'Salud',
       low ? 15 : 30,
-      1020,
+      personalTimeStart(d),
       1320,
       'Tiempo personal sin obligaciones',
     ],

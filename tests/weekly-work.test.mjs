@@ -6,8 +6,8 @@ const modules=['routines-state','dwelling-profiles','outings','weekly-work','pla
   'activities','adventure','missions','habit-history','alarms','activity-library','dashboard','future-forecast',
   'core','interface','state-validation','google-calendar','continuation','today-tasks','shopping',
   'recipes','weekly-recipes','meal-plan','meal-schedule'];
-function engine(dayOfMonth=16){
-  const time=new Date(2026,11,dayOfMonth,8).getTime();
+function engine(dayOfMonth=16,hour=8){
+  const time=new Date(2026,11,dayOfMonth,hour).getTime();
   class FixedDate extends Date{
     constructor(...args){super(...(args.length?args:[time]));}
     static now(){return time;}
@@ -635,4 +635,53 @@ test('El cierre respeta temporizadores, reapertura voluntaria y cierre manual',(
     return [active,automatic,voluntary,workClosed(d)];
   })()`);
   assert.deepEqual(result,[true,true,true,true]);
+});
+
+for(const [energy,minutes] of [['Media',30],['Baja',15]]) {
+  test('Cierre a las 16 h con energía '+energy+': reajustar hoy sin adelantar mañana',()=>{
+    const run=engine(14,16);
+    const result=run(`(()=>{
+      const d=day(),tomorrow=datePlus(d,1);
+      s.routineOmissions=["shower","finance"].map(key=>"routine:"+d+":"+key);
+      s.optionalDisabled=["poner-una-lavadora"];
+      s.routineConfig.enabled=true;
+      s.dayPreferences={[d]:{context:'Valladolid',training:'Hoy descanso',energy:'${energy}'}};
+      const next={id:'next',date:tomorrow,name:'Limpiar el escritorio',cat:'Casa',kind:'flex',priority:true,mins:10,done:false};
+      s.tasks=[next,{...next,id:'today',date:d,name:'Recoger la mesa',mins:5},
+        {...next,id:'meeting',date:d,kind:'fixed',name:'Cita',cat:'Organización',at:1035,mins:20}];
+      s.restSlots={[d+':960:970']:true};
+      buildDay(d,960,1320,dayPreferences(d));
+      const p=s.plans[d];
+      const leisure=()=>p.items.find(i=>s.tasks.find(t=>t.id===i.taskId)?.routineKey==='routine:'+d+':personal');
+      const before=leisure()?.from;
+      updateWorkDayCorrection(d,510);
+      reschedule(p,960,d);
+      const personal=leisure();
+      return {before,from:personal.from,start:personal.start,end:personal.end,duration:personal.duration,
+        priority:p.items.find(i=>i.taskId==='today')?.start,meeting:p.items.find(i=>i.taskId==='meeting')?.start,
+        future:p.items.some(i=>i.taskId==='next'),untouched:next.date===tomorrow&&!next.done};
+    })()`);
+    assert.equal(result.before,1020);
+    assert.equal(result.from,960);
+    assert.equal(result.duration,minutes);
+    assert.ok(result.priority>=970 && result.priority<result.start);
+    assert.ok(result.start<1020 && result.end<=1035);
+    assert.equal(result.meeting,1035);
+    assert.equal(result.future,false);
+    assert.equal(result.untouched,true);
+  });
+}
+
+test('Al cerrar el trabajo no se duplica como sugerencia doméstica una tarea de mañana',()=>{
+  const run=engine(14,16);
+  const result=run(`(()=>{
+    const d=day();
+    s.context='Valladolid';
+    s.workClosedDays={[d]:{automatic:true,closedAt:960,target:510}};
+    const choices=()=>optionalChoices(d,null,90,960,true).filter(x=>x[2]==='Casa'&&x[4]!=='conditional');
+    const candidate=choices()[0];
+    s.tasks.push({id:'reserved',date:datePlus(d,1),cat:'Casa',name:candidate[1],optionalKey:candidate[0],done:false});
+    return choices().some(x=>x[0]===candidate[0]);
+  })()`);
+  assert.equal(result,false);
 });

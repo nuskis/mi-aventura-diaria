@@ -98,6 +98,10 @@ function optionalChoices(d, cat, mins, n = d === day() ? nowMinutes() : 0, ignor
 function selectOptionalChoices(d, cat, mins, n, ignoreTime, planningSlot) {
   let l = dayPreferences(d);
   const collaboration = typeof isCollaborativeDwelling === 'function' && isCollaborativeDwelling(l.context);
+  // Al liberar la tarde, no proponer también una tarea doméstica reservada para otro día.
+  const reserved = s.workClosedDays?.[d]?.automatic ? s.tasks.filter(t=>
+    t.date>d && !t.done && !t.autoGap && !t.routineKey && t.cat==='Casa' &&
+    (!t.optionalContext || t.optionalContext===l.context)) : [];
   const catalog = activityCatalog(d).map(x =>
     collaboration && x[2] === 'Casa' && x[4] !== 'conditional'
       ? [x[0], x[1], x[2], x[3], 'optional', x[5]]
@@ -107,6 +111,7 @@ function selectOptionalChoices(d, cat, mins, n, ignoreTime, planningSlot) {
   return rankOpportunities(
     catalog.filter(
       (x) =>
+        (x[2]!=='Casa' || !reserved.some(t=>equivalentActivity(x,t))) &&
         (!cycleBound(x) || (typeof dwellingStandaloneCare === 'function' && dwellingStandaloneCare(l.context, x[0]))) &&
         (typeof dwellingAutomaticActivityAllowed !== 'function' || dwellingAutomaticActivityAllowed(l.context, x)) &&
         (x[0] !== 'hacer-la-cama-colaboracion' ||
@@ -393,4 +398,3 @@ function choosePersonalLeisure(plan, date) {
   if(selected){task.leisureKey=selected[0];task.name=item.name=selected[1];}
   else {delete task.leisureKey;task.name=item.name='Tiempo personal sin obligaciones';}
 }
-
