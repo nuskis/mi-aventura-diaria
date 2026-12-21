@@ -113,6 +113,29 @@ function variedHobbies(choices,date,ignoreId=null) {
   const fresh=x=>leisureActivity(x) && !seen.has(hobbyGroup(x[0]));
   return choices.some(fresh) ? choices.filter(x=>!leisureActivity(x)||fresh(x)) : choices;
 }
+// La agenda puede seguir abierta hasta medianoche. Usar la hora elegida para ese día.
+function lastLeisureHour(preferences,minute) {
+  if (!Number.isFinite(minute)) return false;
+  const end=parseClock(preferences.end);
+  const bedtime=end===0 ? 1440 : end;
+  return minute>=bedtime-60 && minute<bedtime;
+}
+function relaxingHobby(activity) {
+  return ['reading','music'].includes(hobbyGroup(activity[0]));
+}
+function eveningHobbies(choices,preferences,minute) {
+  if (!lastLeisureHour(preferences,minute)) return choices;
+  // Conservar los puestos de las demás categorías y las prioridades explícitas del día.
+  const pools=new Map();
+  for (const activity of choices) {
+    if (!leisureActivity(activity)) continue;
+    const tier=opportunityTier(activity,preferences.priorities);
+    if (!pools.has(tier)) pools.set(tier,[]);
+    pools.get(tier).push(activity);
+  }
+  for (const pool of pools.values()) pool.sort((a,b)=>Number(relaxingHobby(b))-Number(relaxingHobby(a)));
+  return choices.map(a=>leisureActivity(a)?pools.get(opportunityTier(a,preferences.priorities)).shift():a);
+}
 function completedLeisure(x,t,date) {
   return leisureActivity(x) && t.done && t.doneDate===date && !t.carryContinuation &&
     !t.continuation && !(s.activityPrefs?.[x[0]]?.freq>0);
@@ -315,12 +338,15 @@ function gapSuggestion(d, a, b, used, voluntaryBreak = false) {
   let eligible = choices.filter((x) => !skip.includes(x[0]));
   if (!eligible.length) eligible = choices;
   eligible = rankOpportunities(variedHobbies(eligible,d), d, key + ':' + skip.length);
+  const preferences=dayPreferences(d);
+  eligible=eveningHobbies(eligible,preferences,n);
   let x = eligible[0];
   if (x) {
     let top = opportunityScore(x, d);
-    const priorities = dayPreferences(d).priorities;
+    const priorities = preferences.priorities;
     const tier = opportunityTier(x, priorities);
     x = eligible.find((y) => opportunityTier(y, priorities) === tier &&
+      (!lastLeisureHour(preferences,n) || !relaxingHobby(x) || relaxingHobby(y)) &&
       opportunityScore(y, d) === top && !groups.has(y[2])) || x;
   }
   // La misma preferencia se aplica a las propuestas, sin eliminar las alternativas elegidas.
@@ -426,12 +452,13 @@ function leisureSessionMinutes(activity,date,energy,available) {
   const limit=energy==='Alta'?60:energy==='Media'?(recent?30:60):15;
   return Math.max(base,Math.min(limit,Math.floor(available/5)*5));
 }
-function chooseGapHobby(first,choices,date,energy,available,priorities) {
+function chooseGapHobby(first,choices,date,energy,available,priorities,minute) {
   if (first?.[2]!=='Hobbies') return first;
   const tier=opportunityTier(first,priorities);
   const hobbies=variedHobbies(choices.filter(a=>a[2]==='Hobbies'),date);
   const preferred=hobbies.filter(a=>opportunityTier(a,priorities)===tier);
-  const choice=rankOpportunities(preferred.length?preferred:hobbies,date,'leisure')[0] || first;
+  const ranked=rankOpportunities(preferred.length?preferred:hobbies,date,'leisure');
+  const choice=eveningHobbies(ranked,dayPreferences(date),minute)[0] || first;
   const result=choice.slice();
   result[3]=leisureSessionMinutes(choice,date,energy,available);
   return result;
@@ -468,6 +495,7 @@ function choosePersonalLeisure(plan, date) {
   if (!item || date<day()) return;
   const task=s.tasks.find(t=>t.id===item.taskId);
   const preferences=dayPreferences(date);
+  const evening=lastLeisureHour(preferences,item.start);
   const portable=new Set(['escuchar-mis-discos-favoritos','descubrir-nuevos-grupos-de-metal',
     'continuar-una-serie-empezada','escuchar-musica-sin-hacer-otra-cosa']);
   const homeOnly=new Set(['montar-miniaturas','montar-puzzles','jugar-a-un-videojuego']);
@@ -478,10 +506,12 @@ function choosePersonalLeisure(plan, date) {
     const music=['escuchar-mis-discos-favoritos','descubrir-nuevos-grupos-de-metal','escuchar-musica-sin-hacer-otra-cosa'].includes(key);
     const localLeisure = !lightTravel && !low && (preferences.context==='Valladolid' && homeOnly.has(key) ||
       typeof dwellingPersonalLeisure === 'function' && dwellingPersonalLeisure(preferences.context,key));
-    return (portable.has(key)||localLeisure) &&
+    const reading=evening && hobbyGroup(key)==='reading';
+    return (portable.has(key)||localLeisure||reading) &&
+      (!evening || (activityFitsTime(activity,item.start) && !s.autoGapDismissed?.[date]?.includes(key))) &&
       (typeof dwellingAutomaticActivityAllowed !== 'function' || dwellingAutomaticActivityAllowed(preferences.context,activity)) &&
       type!=='conditional' && (music?Math.min(mins,5):mins)<=item.duration &&
-      (!low||music) && !s.optionalDisabled?.includes(key) &&
+      (!low||music||reading) && !s.optionalDisabled?.includes(key) &&
       !s.tasks.some(other=>other.id!==task.id &&
         ((other.doneDate||other.date||day())===date||(!other.done&&(other.continuation||other.carryContinuation))) &&
         equivalentActivity(activity,other) && !completedLeisure(activity,other,date));
@@ -494,8 +524,10 @@ function choosePersonalLeisure(plan, date) {
       (other.done && other.doneDate===yesterday)))
     .map(other=>other.leisureKey||other.optionalKey).filter(Boolean));
   const varied=variedHobbies(candidates,date,task.id);
-  const distinct=varied.filter(x=>!recent.has(x[0]));
-  const pool=distinct.length?distinct:varied;
+  const calm=evening ? varied.filter(relaxingHobby) : [];
+  const eligible=calm.length?calm:varied;
+  const distinct=eligible.filter(x=>!recent.has(x[0]));
+  const pool=distinct.length?distinct:eligible;
   // Mantiene la elección del día mientras sea compatible con la variedad y las restricciones.
   const selected=pool.find(x=>x[0]===task.leisureKey) ||
     rankOpportunities(pool,date,'leisure')[0];

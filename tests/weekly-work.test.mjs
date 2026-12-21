@@ -950,3 +950,41 @@ test('El tiempo personal prefiere otra afición, permite volver a jugar y nunca 
   })()`);
   assert.deepEqual(result,['continuar-una-serie-empezada','jugar-a-un-videojuego',null]);
 });
+
+test('Última hora según el fin del día aunque la agenda siga abierta, en ambas viviendas',()=>{
+  for (const context of ['Valladolid','Mataró']) {
+    const run=engine(14,20);
+    const result=run(`(()=>{
+      const d=day(),game='jugar-a-un-videojuego',music='escuchar-mis-discos-favoritos';
+      s.context='${context}';
+      s.dayPreferences={[d]:{context:s.context,end:'23:00',energy:'Alta',priorities:['Hobbies']}};
+      s.activityPrefs={[game]:{priority:'alta'},[music]:{priority:'baja'}};
+      s.optionalDisabled=activityCatalog(d).filter(x=>![game,music].includes(x[0])).map(x=>x[0]);
+      const pick=n=>gapSuggestion(d,n,n+30,new Set())?.[0];
+      const choices=[pick(1250),pick(1320),pick(1350),pick(1380)];
+      const p=s.plans[d]={openEnded:true,start:1320,end:1440,items:[]};
+      fillAutoGaps(p,d,1320);
+      return [choices,s.tasks.find(t=>t.id===p.items[0]?.taskId)?.optionalKey];
+    })()`);
+    const game='jugar-a-un-videojuego',music='escuchar-mis-discos-favoritos';
+    assert.deepEqual(result,[[game,music,music,game],music]);
+  }
+});
+
+test('El tiempo personal nocturno permite leer, mantiene alternativas y respeta la selección manual',()=>{
+  const run=engine(14,20);
+  const result=run(`(()=>{
+    const d=day(),game='jugar-a-un-videojuego',book='leer-en-el-kindle';
+    s.context='Valladolid';
+    s.dayPreferences={[d]:{end:'22:30',energy:'Media'}};
+    const pick=(enabled,locked=false)=>{
+      s.optionalDisabled=activityCatalog(d).filter(x=>!enabled.includes(x[0])).map(x=>x[0]);
+      const t={id:'p',date:d,name:'Jugar a un videojuego',leisureKey:game,keepDate:locked,routineKey:'routine:'+d+':personal'};
+      s.tasks=[t];
+      choosePersonalLeisure({items:[{taskId:t.id,status:'pending',start:1290,duration:30}]},d);
+      return t.leisureKey;
+    };
+    return [pick([book,game]),pick([game]),pick([book,game],true)];
+  })()`);
+  assert.deepEqual(result,['leer-en-el-kindle','jugar-a-un-videojuego','jugar-a-un-videojuego']);
+});
