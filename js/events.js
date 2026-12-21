@@ -308,7 +308,7 @@ document.addEventListener('submit', (e) => {
           .filter(([d]) => d !== planDate())
           .flatMap(([d, p]) => p.items.filter((i) => i.status === 'pending' || (i.status === 'skipped' && d >= rd)).map((i) => i.taskId))
       );
-      let items = s.tasks
+      let items = afterPlannedBedtime(rd) ? [] : s.tasks
         .filter((t) => eligibleTask(t, planDate()) && !excluded.has(t.id) && !elsewhere.has(t.id))
         .sort((a, b) => Number(b.priority) - Number(a.priority))
         .map(planItem);

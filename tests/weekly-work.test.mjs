@@ -967,7 +967,7 @@ test('Última hora según el fin del día aunque la agenda siga abierta, en amba
       return [choices,s.tasks.find(t=>t.id===p.items[0]?.taskId)?.optionalKey];
     })()`);
     const game='jugar-a-un-videojuego',music='escuchar-mis-discos-favoritos';
-    assert.deepEqual(result,[[game,music,music,game],music]);
+    assert.deepEqual(result,[[game,music,music,null],music]);
   }
 });
 
@@ -1028,4 +1028,54 @@ test('El límite se ajusta al horario y permite acabar a tiempo, atender ropa h�
       eveningHouseholdCutoff({end:'00:00'})];
   })()`);
   assert.deepEqual(result,[true,false,true,false,true,1380]);
+});
+
+test('A la hora de dormir se mantienen pendientes, agenda y acciones manuales sin crear obligaciones',()=>{
+  const run=engine(14,22);
+  const result=run(`(()=>{
+    const d=day();
+    s.routineConfig.enabled=true;
+    s.dayPreferences={[d]:{context:'Mataró',end:'22:00',workToday:true,training:'Sí'}};
+    const task={id:'a',name:'Pendiente',cat:'Hobbies',kind:'flex',date:d,mins:10,done:false,priority:false};
+    s.tasks=[task,{...task,id:'meeting',name:'Cita',kind:'fixed',at:1380},
+      {...task,id:'later',name:'Otra tarea'}];
+    const p=s.plans[d]={start:420,end:1320,items:s.tasks.slice(0,2).map(planItem)};
+    reschedule(p,1320,d);
+    reschedule(p,1320,d);
+    const before=[p.items.length,s.tasks.length,p.closedAt==null,p.end,
+      p.items.find(i=>i.taskId==='meeting').start,p.items.find(i=>i.taskId==='a').status];
+    const manual=addTaskToToday('task:later');
+    const suggestion=gapSuggestion(d,1330,1380,new Set());
+    const closed=closeDailyPlan(p,1345);
+    const reopened=reopenDailyPlan(p,1350,d);
+    return {before,added:manual?.taskId,suggestion,closed,reopened,items:p.items.length};
+  })()`);
+  assert.deepEqual(result,{before:[2,3,true,1440,1380,'pending'],added:'later',suggestion:null,
+    closed:true,reopened:true,items:3});
+});
+test('Las propuestas automáticas terminan antes del descanso aun con agenda abierta',()=>{
+  const run=engine(14,21);
+  const result=run(`(()=>{
+    const d=day();
+    s.dayPreferences={[d]:{context:'Valladolid',end:'21:30',training:'Hoy descanso',workToday:false}};
+    const p=s.plans[d]={start:1260,end:1440,openEnded:true,items:[]};
+    fillAutoGaps(p,d,1260);
+    return [p.items.length>0,p.items.every(i=>i.end<=1290),p.end,p.closedAt==null];
+  })()`);
+  assert.deepEqual(result,[true,true,1440,true]);
+});
+test('La hora de dormir no corta el temporizador ni afecta al plan de mañana',()=>{
+  const run=engine(14,23);
+  const result=run(`(()=>{
+    const d=day(),next=datePlus(d,1);
+    s.dayPreferences={[d]:{context:'Valladolid',end:'22:30',workToday:false}};
+    const task={id:'active',name:'Lectura',cat:'Hobbies',kind:'flex',date:d,mins:40,done:false,priority:false};
+    s.tasks=[task];
+    const i=planItem(task);
+    i.run={started:1340,stepStart:1340,index:0,steps:[{name:'Lectura',mins:40}],actual:[],pauses:[]};
+    const p=s.plans[d]={start:420,end:1440,openEnded:true,items:[i]};
+    reschedule(p,1380,d);
+    return [p.items.length,p.items[0].run.started,p.closedAt==null,afterPlannedBedtime(next),dayClosureBlocked(p)];
+  })()`);
+  assert.deepEqual(result,[1,1340,true,false,true]);
 });

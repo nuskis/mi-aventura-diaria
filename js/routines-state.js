@@ -618,7 +618,15 @@ function splitWork(f, t, focus = 45, pause = 20, events = [], continuous = false
   }
   return out;
 }
+function plannedBedtime(date) {
+  const end=parseClock(dayPreferences(date).end);
+  return Number.isFinite(end) && end>0 ? end : 1440;
+}
+function afterPlannedBedtime(date) {
+  return date===day() && nowMinutes()>=plannedBedtime(date);
+}
 function ensureRoutine(d, l, work) {
+  if (afterPlannedBedtime(d)) return;
   let c = routineConfig();
   const pole = typeof poleSchedule === 'function' ? poleSchedule(d) : null;
   const includeGym = l.training === 'Sí' || (trainingExpected(d,l) &&
@@ -839,7 +847,7 @@ function saveRitual(f, v) {
   s.context = v.context;
   (s.dayPreferences ??= {})[d] = {...s.dayPreferences[d], context:v.context, contextConfirmed:true};
   ensureRoutine(d, l, { enabled: l.workToday, start: l.workStart, end: l.workEnd });
-  recoverPastMissions(d);
+  if (!afterPlannedBedtime(d)) recoverPastMissions(d);
   normalizePlans();
   let p = s.plans?.[d],
     kept = p?.items.filter((i) => i.status !== 'pending') || [],
@@ -853,7 +861,7 @@ function saveRitual(f, v) {
         .filter(([date]) => date !== d)
         .flatMap(([date, p]) => p.items.filter((i) => i.status === 'pending' || (i.status === 'skipped' && date >= d)).map((i) => i.taskId))
     );
-  let added = s.tasks
+  let added = afterPlannedBedtime(d) ? [] : s.tasks
     .filter((t) => eligibleTask(t, d) && !ids.has(t.id) && !elsewhere.has(t.id))
     .map(planItem);
   let all = [...pending, ...added];
@@ -1009,9 +1017,9 @@ function prepareDay(d) {
 }
 function buildDay(d, start, end, l) {
   if (s.plans?.[d]?.closedAt != null) return;
-  if (s.plans?.[d]?.openEnded) end = 1440;
+  if (s.plans?.[d]?.openEnded || afterPlannedBedtime(d)) end = 1440;
   ensureRoutine(d, l, { enabled: l.workToday, start: l.workStart, end: l.workEnd });
-  recoverPastMissions(d);
+  if (!afterPlannedBedtime(d)) recoverPastMissions(d);
   normalizePlans();
   let old = s.plans?.[d],
     kept = old?.items.filter((i) => i.status !== 'pending') || [],
@@ -1025,7 +1033,7 @@ function buildDay(d, start, end, l) {
         .filter(([date]) => date !== d)
         .flatMap(([date, p]) => p.items.filter((i) => i.status !== 'skipped' || date >= d).map((i) => i.taskId))
     );
-  let added = s.tasks
+  let added = afterPlannedBedtime(d) ? [] : s.tasks
     .filter((t) => eligibleTask(t, d) && !ids.has(t.id) && !elsewhere.has(t.id))
     .map(planItem);
   for (let i of pending) {
@@ -1039,6 +1047,7 @@ function buildDay(d, start, end, l) {
       ritualRank(s.tasks.find((t) => t.id === a.taskId) || {}, l)
   );
   let p = { ...old, start, end, items: [...kept, ...all] };
+  if (afterPlannedBedtime(d)) p.openEnded=true;
   (s.plans ??= {})[d] = p;
   reschedule(p, start, d);
 }

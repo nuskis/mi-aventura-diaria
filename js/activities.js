@@ -327,7 +327,8 @@ function gapSuggestion(d, a, b, used, voluntaryBreak = false) {
   // Las propuestas de Hoy y Agenda respetan la misma reserva que el planificador.
   if (!voluntaryBreak) n = protectedWorkGap(s.plans?.[d], d, n, b);
   if (!voluntaryBreak && domesticPause(s.plans?.[d],d,n)) return null;
-  let mins = b - n;
+  const suggestionEnd=typeof plannedBedtime==='function'?Math.min(b,plannedBedtime(d)):b;
+  let mins = suggestionEnd - n;
   if (mins < 5 || d < day() || s.gapRest?.[d] >= b) return null;
   const lightTravel=typeof lightTravelDay==='function'&&lightTravelDay(d);
   let choices = optionalChoices(d, null, mins, n).filter((x) => !used.has(x[0]))

@@ -446,7 +446,10 @@ function fillIndexedAutoGaps(p, d, start) {
     cursor = Math.max(cursor, e.end);
   }
   if (cursor < p.end) gaps.push([cursor, p.end]);
+  const bedtime=typeof plannedBedtime==='function' ? plannedBedtime(d) : p.end;
   for (let [a, b] of gaps) {
+    b=Math.min(b,bedtime);
+    if (a>=b) break;
     let n = protectedWorkGap(p, d, a, b),
       lastCat = '',
       room = recentDomesticRoom(p, d, n),
@@ -1356,6 +1359,13 @@ function reschedule(p, start, d = planDate(), includeNeighbors = true) {
 }
 function rescheduleInternal(p,start,d,includeNeighbors) {
   if (p.closedAt != null) return;
+  // Tras el fin previsto, reajustar solo lo existente. Las altas manuales ya están en el plan.
+  if (typeof afterPlannedBedtime==='function' && afterPlannedBedtime(d)) {
+    if (p.end<=nowMinutes()) { p.end=1440; p.openEnded=true; }
+    if (workClosed(d)) rebuildWork(p,start,d);
+    allocateDay(p,start,d,false);
+    return;
+  }
   const automaticIds = new Set(s.tasks.filter(task => task.autoGap || isAutoWork(task)).map(task => task.id));
   const previous = new Map(p.items.filter((item) => item.status === 'pending' && !item.run &&
     Number.isFinite(item.start) && Number.isFinite(item.end))
@@ -1829,7 +1839,7 @@ function allocateDay(p, start, d, gymDeferred) {
       );
     // Conservar los límites de la misión al buscar otro hueco por aplazamiento.
     const earliestStart = c;
-    if(auto&&!earlyWorkPlaced&&!pole&&!p.items.some(entry=>tasksById.get(entry.taskId)?.routineKey?.endsWith(':gym')&&entry.status==='pending'&&!entry.unscheduled)&&!task.manualMinutes&&i.duration>20&&!i.deferUntil){
+    if(auto&&!earlyWorkPlaced&&!pole&&!(typeof afterPlannedBedtime==='function'&&afterPlannedBedtime(d))&&!p.items.some(entry=>tasksById.get(entry.taskId)?.routineKey?.endsWith(':gym')&&entry.status==='pending'&&!entry.unscheduled)&&!task.manualMinutes&&i.duration>20&&!i.deferUntil){
       let probe=c;
       for(const [a,b] of occupied.slice().sort((x,y)=>x[0]-y[0])){
         if(b<=probe)continue;
