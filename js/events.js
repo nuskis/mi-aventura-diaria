@@ -309,7 +309,7 @@ document.addEventListener('submit', (e) => {
           .flatMap(([d, p]) => p.items.filter((i) => i.status === 'pending' || (i.status === 'skipped' && d >= rd)).map((i) => i.taskId))
       );
       let items = afterPlannedBedtime(rd) ? [] : s.tasks
-        .filter((t) => eligibleTask(t, planDate()) && !excluded.has(t.id) && !elsewhere.has(t.id))
+        .filter((t) => automaticDayCandidate(t, planDate()) && !excluded.has(t.id) && !elsewhere.has(t.id))
         .sort((a, b) => Number(b.priority) - Number(a.priority))
         .map(planItem);
       let existing =
@@ -414,6 +414,7 @@ document.addEventListener('submit', (e) => {
         priority: false,
         date: planDate(),
         keepDate: timing.kind === 'window',
+        ...(v.cat==='Casa'?{optionalContext:dayPreferences(planDate()).context}:{}),
         ...(v.cat === 'Trabajo' ? { noReward: true, workMeeting: true } : {}),
         ...timing,
       });

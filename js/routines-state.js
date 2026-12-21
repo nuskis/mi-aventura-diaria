@@ -847,7 +847,6 @@ function saveRitual(f, v) {
   s.context = v.context;
   (s.dayPreferences ??= {})[d] = {...s.dayPreferences[d], context:v.context, contextConfirmed:true};
   ensureRoutine(d, l, { enabled: l.workToday, start: l.workStart, end: l.workEnd });
-  if (!afterPlannedBedtime(d)) recoverPastMissions(d);
   normalizePlans();
   let p = s.plans?.[d],
     kept = p?.items.filter((i) => i.status !== 'pending') || [],
@@ -862,7 +861,7 @@ function saveRitual(f, v) {
         .flatMap(([date, p]) => p.items.filter((i) => i.status === 'pending' || (i.status === 'skipped' && date >= d)).map((i) => i.taskId))
     );
   let added = afterPlannedBedtime(d) ? [] : s.tasks
-    .filter((t) => eligibleTask(t, d) && !ids.has(t.id) && !elsewhere.has(t.id))
+    .filter((t) => automaticDayCandidate(t, d) && !ids.has(t.id) && !elsewhere.has(t.id))
     .map(planItem);
   let all = [...pending, ...added];
   all.sort(
@@ -1019,7 +1018,6 @@ function buildDay(d, start, end, l) {
   if (s.plans?.[d]?.closedAt != null) return;
   if (s.plans?.[d]?.openEnded || afterPlannedBedtime(d)) end = 1440;
   ensureRoutine(d, l, { enabled: l.workToday, start: l.workStart, end: l.workEnd });
-  if (!afterPlannedBedtime(d)) recoverPastMissions(d);
   normalizePlans();
   let old = s.plans?.[d],
     kept = old?.items.filter((i) => i.status !== 'pending') || [],
@@ -1034,7 +1032,7 @@ function buildDay(d, start, end, l) {
         .flatMap(([date, p]) => p.items.filter((i) => i.status !== 'skipped' || date >= d).map((i) => i.taskId))
     );
   let added = afterPlannedBedtime(d) ? [] : s.tasks
-    .filter((t) => eligibleTask(t, d) && !ids.has(t.id) && !elsewhere.has(t.id))
+    .filter((t) => automaticDayCandidate(t, d) && !ids.has(t.id) && !elsewhere.has(t.id))
     .map(planItem);
   for (let i of pending) {
     if (i.reservationOnly) continue;

@@ -1111,3 +1111,82 @@ test('Al volver a Hoy tras varios días se espera a que la pantalla pueda actual
   })()`);
   assert.deepEqual(result,[false,'2026-12-18',true,'2026-12-21']);
 });
+
+test('Solo se traslada la tarea prioritaria que cabe y se mantiene el resto en origen',()=>{
+  const run=engine(21);
+  const result=run(`(()=>{
+    const d=day(),prev=datePlus(d,-1);
+    s.context='Valladolid';
+    s.dayPreferences={[d]:{context:s.context,workToday:false,training:'Hoy descanso'}};
+    const base={name:'Recado',cat:'Organización',kind:'flex',date:prev,mins:10,done:false,priority:false};
+    s.tasks=[{...base,id:'a'},{...base,id:'b',priority:true,name:'Importante'},
+      {...base,id:'c',priority:true,mins:30},{...base,id:'fixed',kind:'fixed',at:480},
+      {...base,id:'ritual',routineKey:'routine:'+prev+':morning'},{...base,id:'later',date:datePlus(d,1)}];
+    const old=s.plans[prev]={start:480,end:1320,items:s.tasks.slice(0,5).map(t=>({...planItem(t),start:480,end:480+t.mins}))};
+    s.googleAgenda.blocks=[{date:d,key:'appointment',name:'Cita',start:490,end:540,busy:true}];
+    const p=s.plans[d]={start:480,end:540,items:[]};
+    fillAutoGaps(p,d,480);
+    fillAutoGaps(p,d,480);
+    return [p.items.map(i=>[i.taskId,i.start,i.end]),old.items.map(i=>i.taskId),s.tasks[1].date,s.tasks[1].done];
+  })()`);
+  assert.deepEqual(result,[[['b',480,490]],['a','c','fixed','ritual'],'2026-12-21',false]);
+});
+
+test('Vuelve a evaluar la vivienda, la energía y el retraso sin perder pendientes al viajar',()=>{
+  const run=engine(21);
+  const result=run(`(()=>{
+    const d=day(),prev=datePlus(d,-1),older=datePlus(d,-5);
+    s.dayPreferences={[d]:{context:'Mataró',energy:'Media'},[prev]:{context:'Valladolid'},[older]:{context:'Valladolid'}};
+    const base={name:'Recoger',cat:'Casa',kind:'flex',mins:20,done:false,priority:false};
+    s.tasks=[{...base,id:'new',date:prev},{...base,id:'old',date:older,name:'Ordenar el armario'}];
+    const p=s.plans[d]={start:480,end:500,items:[]};
+    s.optionalDisabled=activityCatalog(d).map(x=>x[0]);
+    fillAutoGaps(p,d,480);
+    const away=p.items.length;
+    s.dayPreferences[d]={context:'Valladolid',energy:'Baja'};
+    fillAutoGaps(p,d,480);
+    const low=p.items.length;
+    s.dayPreferences[d].energy='Media';
+    fillAutoGaps(p,d,480);
+    return [away,low,p.items.map(i=>i.taskId),s.tasks[1].optionalContext];
+  })()`);
+  assert.deepEqual(result,[0,0,['old'],'Valladolid']);
+});
+
+test('Periodicidad y tareas ya resueltas se comprueban antes de recuperar una tarea doméstica',()=>{
+  const run=engine(21);
+  const result=run(`(()=>{
+    const d=day(),prev=datePlus(d,-2),key='limpiar-el-inodoro';
+    s.context='Valladolid';
+    s.activityPrefs={[key]:{freq:7}};
+    const t={id:'a',optionalKey:key,name:'Limpiar el inodoro',optionalContext:s.context,date:prev,cat:'Casa',kind:'flex',mins:10,done:false,priority:false};
+    s.tasks=[t,{...t,id:'done',done:true,doneDate:datePlus(d,-1)}];
+    const p=s.plans[d]={start:480,end:490,items:[]};
+    const count=()=>pastMissionCandidates(p,d).length;
+    const newer=count();
+    s.tasks[1].doneDate=datePlus(d,-4);
+    const early=count();
+    s.tasks[1].doneDate=datePlus(d,-8);
+    return [newer,early,count()];
+  })()`);
+  assert.deepEqual(result,[0,0,1]);
+});
+
+test('Preparar hoy dos veces conserva los conflictos y no duplica el avance parcial de ayer',()=>{
+  const run=engine(21);
+  const result=run(`(()=>{
+    const d=day(),prev=datePlus(d,-1);
+    s.dayPreferences={[d]:{context:'Mataró',training:'Hoy descanso',workToday:false}};
+    const base={name:'Recado',cat:'Organización',kind:'flex',date:prev,mins:10,done:false,priority:false};
+    s.tasks=[{...base,id:'a',continuation:{records:[{date:prev,elapsed:12}],steps:[{name:'Terminar',mins:10}]}},
+      {...base,id:'b',name:'Decidir'}, {...base,id:'c',name:'Pasado',keepDate:true},
+      {...base,id:'skipped',name:'Omitida'}];
+    const old=s.plans[prev]={start:480,end:1320,items:s.tasks.map(t=>({...planItem(t),start:480,end:490}))};
+    Object.assign(old.items[1],{needsDecision:true,unscheduled:true});
+    old.items[3].status='skipped';
+    for(let i=0;i<2;i++)buildDay(d,480,1320,dayPreferences(d));
+    return [old.items.map(i=>i.taskId),s.plans[d].items.filter(i=>i.taskId==='a').length,
+      s.tasks.find(t=>t.id==='a').continuation.records[0].elapsed,valid(s)];
+  })()`);
+  assert.deepEqual(result,[['b','c','skipped'],1,12,true]);
+});

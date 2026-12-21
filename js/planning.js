@@ -6,29 +6,85 @@ function indexTasksById(tasks) {
   for (const task of tasks) if (!index.has(task.id)) index.set(task.id, task);
   return index;
 }
-// Recupera pendientes manuales sin arrastrar rutinas ni compromisos de fecha fija.
-function recoverPastMissions(d) {
-  if (d !== day()) return;
-  const tasksById = indexTasksById(s.tasks);
-  for (const [date, p] of Object.entries(s.plans || {})) {
-    if (date >= d) continue;
-    p.items = p.items.filter((i) => {
-      let t = tasksById.get(i.taskId);
-      return !(
-        i.status === 'pending' &&
-        !i.run &&
-        !(i.needsDecision && manualConflictTask(i, t)) &&
-        t &&
-        !t.done &&
-        !t.routineKey &&
-        (!t.optionalKey || t.continuation || t.carryContinuation) &&
-        !t.autoGap &&
-        (!t.keepDate || t.continuation || t.carryContinuation) &&
-        !workTask(i, t) &&
-        i.kind !== 'fixed'
-      );
-    });
+// Las tareas con fecha anterior se evalúan contra huecos reales, no al crear la jornada.
+function automaticDayCandidate(task,date) {
+  return (!task.date || task.date>=date) && eligibleTask(task,date);
+}
+function pastMissionCandidates(plan,date) {
+  if (date!==day() || s.plans?.[date]!==plan) return [];
+  const prefs=dayPreferences(date);
+  const assigned=new Map();
+  for (const [source,old] of Object.entries(s.plans||{})) {
+    for (const item of old.items) {
+      const blocked=source>=date || item.status!=='pending' || item.run || item.needsDecision ||
+        item.reservationOnly || item.actualSteps?.length || item.actualPauses?.length;
+      assigned.set(item.taskId,blocked || assigned.has(item.taskId) ? null : {old,item,source});
+    }
   }
+  let catalog;
+  const candidates=[];
+  for(const task of s.tasks) {
+    if (!task.date || task.date>=date || task.done || task.autoGap || task.routineKey ||
+        task.kind==='fixed' || task.mealMoment || task.mealPreparationFor || task.treadmillMission ||
+        task.ventilationSource || task.textileReturnSource || task.packingFor || task.unpackingFor ||
+        task.departureHomeFor || task.outing || task.laundryStart || task.laundryFollowup ||
+        task.workMeeting || task.workFlexible || task.cat==='Trabajo' || task.treadmillSession ||
+        task.conflictOmittedThrough>=date || optionalActivityHidden(task)) continue;
+    const previous=assigned.get(task.id);
+    if (previous===null || previous?.item.kind==='fixed') continue;
+    const partial=task.continuation || task.carryContinuation;
+    if ((task.keepDate&&!partial) || (task.optionalKey && Object.hasOwn(laundryDependencies,task.optionalKey))) continue;
+    const origin=task.optionalContext || s.logs?.[task.date]?.morning?.context || s.dayPreferences?.[task.date]?.context;
+    if (task.cat==='Casa' && ((origin && origin!==prefs.context) || !['Valladolid','Mataró'].includes(prefs.context))) continue;
+    const entry=task.optionalKey ? (catalog??=activityCatalog(date)).find(a=>a[0]===task.optionalKey) : null;
+    if (task.optionalKey && (task.optionalKey==='poner-una-lavadora' || !entry ||
+        !dwellingAutomaticActivityAllowed(prefs.context,entry))) continue;
+    if (task.optionalKey && !partial && (!entry || entry[2]!=='Casa' || entry[4]==='conditional')) continue;
+    if (entry && !partial) {
+      const last=opportunityLast(entry,date);
+      if ((last && (last>=task.date || datePlus(last,Number(entry[5])||0)>date)) ||
+          s.autoGapDismissed?.[date]?.includes(task.optionalKey) ||
+          (isCollaborativeDwelling(prefs.context) && !collaborationActivityAllowed(prefs.context,task.optionalKey))) continue;
+    }
+    const age=Math.max(1,(Date.parse(date)-Date.parse(previous?.item.movedFrom || task.date))/86400000);
+    const score=(task.priority?1000:0)+(partial?500:0)+(prefs.priorities.includes(task.cat)?100:0)+
+      (entry?opportunityScore(entry,date):0)+Math.min(90,age*3);
+    candidates.push({task,previous,entry,origin,score});
+  }
+  return candidates.sort((a,b)=>b.score-a.score || a.task.date.localeCompare(b.task.date));
+}
+function placePastMission(candidates,plan,date,start,end,houseEnd,lightTravel) {
+  if (!candidates.length) return 0;
+  const prefs=dayPreferences(date);
+  for(const [index,{task,previous,entry,origin}] of candidates.entries()) {
+    const item=previous?.item || planItem(task);
+    const finish=start+item.duration;
+    if (finish>end || finish>householdLimit(task,houseEnd) ||
+        (item.kind==='window' && (start<item.from || finish>item.to))) continue;
+    if (task.cat==='Casa') {
+      if (entry && !domesticAllowanceFilter(date,plan,start)(entry)) continue;
+      if (finish>(departureHomeLatest(task,date)??Infinity)) continue;
+      const essential=householdLimit(task,houseEnd)===Infinity;
+      if (!essential && (lightTravel || prefs.energy==='Agotada' ||
+          (prefs.energy==='Baja' && item.duration>15) || domesticPause(plan,date,start))) continue;
+    }
+    if (entry && (!activityFitsTime(entry,start) || !weatherAllows(entry,date,start) ||
+        s.tasks.some(t=>t!==task && t.date===date && (!t.optionalContext||t.optionalContext===prefs.context) &&
+          equivalentActivity(entry,t)))) continue;
+    const dep=activityDependencies(plan,item,date,false,start);
+    if (dep.blocked || dep.earliest>start || finish>(poleTaskBounds(task,date).latest??Infinity)) continue;
+    // Confirmar el traslado solo tras comprobar que cabe. Mantener el identificador y el progreso.
+    if (previous) previous.old.items=previous.old.items.filter(i=>i!==item);
+    item.movedFrom??=previous?.source || task.date;
+    task.date=date;
+    if (task.cat==='Casa') task.optionalContext=origin || prefs.context;
+    delete item.deferUntil;
+    Object.assign(item,{start,end:finish,unscheduled:false});
+    plan.items.push(item);
+    candidates.splice(index,1);
+    return finish;
+  }
+  return 0;
 }
 function normalizePlans() {
   const seen = new Set();
@@ -423,6 +479,7 @@ function householdLimit(task,cutoff) {
 function fillIndexedAutoGaps(p, d, start) {
   const householdEnd=eveningHouseholdCutoff(dayPreferences(d));
   const lightTravel=typeof lightTravelDay==='function'&&lightTravelDay(d);
+  const past=pastMissionCandidates(p,d);
   const attendance = laundryAttentionBlocks(p,d);
   let cursor = Math.max(p.start, start, d === day() ? nowMinutes() : 0),
     priorities = dayPreferences(d).priorities,
@@ -508,6 +565,8 @@ function fillIndexedAutoGaps(p, d, start) {
         roomStreak = 0;
         continue;
       }
+      const recoveredEnd=placePastMission(past,p,d,n,slotEnd,householdEnd,lightTravel);
+      if (recoveredEnd) { n=recoveredEnd; continue; }
       if (!lightTravel && n===a && typeof extendLeisureIntoGap==='function') {
         const after=extendLeisureIntoGap(p,d,n,slotEnd);
         if (after>n) { n=after; continue; }
