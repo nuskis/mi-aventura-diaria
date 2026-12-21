@@ -283,3 +283,65 @@ test('Valladolid busca otra hora al empezar el día tarde con energía agotada',
   assert.ok(gym.start>=600);
   assert.equal(gym.duration,140);
 });
+
+test('Objetivo semanal sin crear planes, con descanso y cita de día completo',()=>{
+  const run=engine(14);
+  const result=run(`(()=>{
+    s.context='Valladolid';
+    const dates=workWeekDates(day());
+    const selected=()=>dates.filter(d=>trainingExpected(d,dayPreferences(d))).map(d=>dates.indexOf(d));
+    const normal=selected();
+    s.dayPreferences={[dates[1]]:{training:'Hoy descanso'}};
+    s.googleAgenda.blocks=[{date:dates[3],key:'full',name:'Cita',start:0,end:1440,busy:true}];
+    const adjusted=selected();
+    s.routineOmissions=['routine:'+dates[4]+':gym'];
+    const weekend=selected();
+    return {normal,adjusted,weekend,plans:Object.keys(s.plans),tasks:s.tasks.length};
+  })()`);
+  assert.deepEqual(result,{normal:[0,1,3,4],adjusted:[0,2,4,5],weekend:[0,2,5,6],plans:[],tasks:0});
+});
+
+test('El historial de ambas casas cuenta una vez por día y el lunes reinicia el objetivo',()=>{
+  const run=engine(18);
+  const result=run(`(()=>{
+    s.context='Valladolid';
+    const dates=workWeekDates(day());
+    s.habits=[{id:'gym',name:'Gimnasio',days:[dates[0],dates[1],datePlus(dates[0],-1)]}];
+    s.dayPreferences={[dates[0]]:{context:'Mataró'}};
+    s.tasks=dates.slice(0,4).map((d,i)=>({id:'g'+i,done:true,doneDate:d,routineKey:'routine:'+d+':gym'}));
+    const week=weeklyGymPlan(day());
+    const automatic=trainingExpected(day(),dayPreferences(day()));
+    const manual=trainingExpected(day(),{...dayPreferences(day()),training:'Sí'});
+    const next=weeklyGymPlan(datePlus(dates[0],7));
+    return [week.done.size,week.selected.size,automatic,manual,next.done.size,next.selected.size];
+  })()`);
+  assert.deepEqual(result,[4,0,false,true,0,4]);
+});
+
+test('Una sesión pendiente no suma al historial y se reserva el sí del domingo',()=>{
+  const run=engine(14);
+  const result=run(`(()=>{
+    s.context='Valladolid';
+    const dates=workWeekDates(day());
+    s.dayPreferences={[dates[6]]:{training:'Sí'}};
+    s.tasks=[{id:'gym',routineKey:'routine:'+day()+':gym',done:false}];
+    s.plans[day()]={items:[{taskId:'gym',status:'pending',unscheduled:true}]};
+    const week=weeklyGymPlan(day());
+    return [week.done.size,[...week.selected].map(d=>dates.indexOf(d)).sort()];
+  })()`);
+  assert.deepEqual(result,[0,[1,3,4,6]]);
+});
+
+test('El sábado recupera una sesión pendiente al construir la jornada real',()=>{
+  const run=engine(19);
+  const result=run(`(()=>{
+    const d=day(), dates=workWeekDates(d);
+    s.context='Valladolid';
+    s.habits=[{id:'gym',name:'Gimnasio',days:[dates[0],dates[1],dates[4]]}];
+    s.dayPreferences={[d]:{context:'Valladolid',training:'Si encuentro tiempo',workToday:false}};
+    buildDay(d,480,1320,dayPreferences(d));
+    const gym=s.plans[d].items.find(i=>s.tasks.find(t=>t.id===i.taskId)?.routineKey==='routine:'+d+':gym');
+    return [gym?.unscheduled,gym?.duration,weeklyGymPlan(d).done.size,trainingExpected(dates[6],dayPreferences(dates[6]))];
+  })()`);
+  assert.deepEqual(result,[false,140,3,false]);
+});

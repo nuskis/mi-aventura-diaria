@@ -105,7 +105,7 @@ function ritualCompleted(date) {
 function ritual() {
   const date = day(), l = dayPreferences(date);
   if (ritualCompleted(date) && !ritualEditing)
-    return `<div class="notice"><strong>✓ Jornada preparada</strong><p>${esc(l.context || s.context)} · Energía: ${esc(l.energy)} · Entreno: ${esc(l.training)}</p><button type="button" data-action="ritual-edit">Revisar decisiones</button></div>`;
+    return `<div class="notice"><strong>✓ Jornada preparada</strong><p>${esc(l.context || s.context)} · Energía: ${esc(l.energy)} · Entreno: ${esc(l.training)}</p>${l.context==='Valladolid' ? weeklyGymSummary(date) : ''}<button type="button" data-action="ritual-edit">Revisar decisiones</button></div>`;
   const choices = (key, values, selected) =>
     `<div class="ritual-options">${values.map(x => `<label class="ritual-choice"><input type="radio" name="${key}" value="${esc(x)}" ${x === selected ? 'checked' : ''} required><span>${esc(x)}</span></label>`).join('')}</div>`;
   const inferred = typeof travelLocationInference === 'function' ? travelLocationInference(date, true) : null;
@@ -118,6 +118,7 @@ function ritual() {
       (reviewLocation ? `<p>${inferred?.uncertain ? '⚠️ Confirma tu ubicación' : 'Ubicación sugerida: ' + esc(context)}</p>${location}` :
         `<details><summary>Ubicación: ${esc(context)}</summary>${location}</details>`)],
     ['Organiza tu jornada', `<label>¿A qué hora empiezas?<input type="time" name="start" value="${esc(start)}" required></label>
+      ${context==='Valladolid' ? weeklyGymSummary(date) : ''}
       <p>¿Quieres entrenar hoy?</p>${choices('training', ['Sí', 'Si encuentro tiempo', 'Hoy descanso'], l.training || 'Si encuentro tiempo')}
       <details><summary>Ajustar jornada laboral (opcional)</summary><label class="wish-check"><input type="checkbox" name="workToday" ${l.workToday ? 'checked' : ''}><span>Hoy trabajo</span></label><label>Inicio laboral<input type="time" name="workStart" value="${esc(l.workStart)}"></label><label>Fin laboral<input type="time" name="workEnd" value="${esc(l.workEnd)}"></label></details>`]
   ];
@@ -316,7 +317,73 @@ function gymTrainingWindowIssue(from, to, minutes) {
   return '';
 }
 
+const WEEKLY_GYM_GOAL = 4;
+
+// La previsión nunca crea tareas ni convierte una reserva en una sesión hecha.
+function weeklyGymSummary(date) {
+  const {done,selected}=weeklyGymPlan(date);
+  const names=['dom','lun','mar','mié','jue','vie','sáb'];
+  const days=[...selected].sort().map(d=>names[new Date(d+'T12:00:00').getDay()]).join(', ');
+  return '<p>Gimnasio · '+done.size+' de '+WEEKLY_GYM_GOAL+' sesiones completadas esta semana'+
+    (days ? ' · Previsión para '+days : '')+'</p>';
+}
+function weeklyGymPlan(date, overrides) {
+  const monday = datePlus(date,-((new Date(date+'T12:00:00').getDay()+6)%7));
+  const dates = Array.from({length:7},(_,i)=>datePlus(monday,i));
+  const habit = s.habits?.find(h=>h.name==='Gimnasio');
+  const done = new Set((habit?.days || []).filter(d=>dates.includes(d)));
+  const tasks = new Map();
+  for (const t of s.tasks || []) {
+    const match = /^routine:(\d{4}-\d{2}-\d{2}):gym$/.exec(t.routineKey || '');
+    if (!match && !(habit && t.habitId===habit.id)) continue;
+    const d = match?.[1] || t.date;
+    const completed = t.doneDate || d;
+    if (t.done && dates.includes(completed)) done.add(completed);
+    if (!match || !dates.includes(d)) continue;
+    const item = s.plans?.[d]?.items.find(i=>i.taskId===t.id);
+    if (!t.done && item?.status==='done') done.add(d);
+    tasks.set(d,{t,item});
+  }
+  const selected = new Set(), candidates = [];
+  const today = day();
+  for (const [index,d] of dates.entries()) {
+    if (d<today || done.has(d)) continue;
+    const p = d===date && overrides ? overrides : dayPreferences(d);
+    const {t,item} = tasks.get(d) || {};
+    if (item?.run) { selected.add(d); continue; }
+    if (item?.status==='skipped' || s.routineOmissions?.includes('routine:'+d+':gym') ||
+        !['Sí','Si encuentro tiempo'].includes(p.training)) continue;
+    if (p.context!=='Valladolid' && p.context!=='Mataró') continue;
+    if (p.context==='Mataró' && p.training!=='Sí' && !p.gymDecisionRecorded) continue;
+    const fixed = p.training==='Sí' || t?.keepDate || t?.gymAlternative || t?.manualMinutes || t?.continuation;
+    if (fixed || (p.context==='Mataró' && item && !item.unscheduled)) { selected.add(d); continue; }
+    if (p.context!=='Valladolid' || gymTrainingWindowIssue(p.gymFrom,p.gymTo,p.gymMins)) continue;
+    const from = Math.max(parseClock(p.wake)||0,d===today ? nowMinutes() : 0);
+    const to = parseClock(p.end)||1320;
+    const duration = (p.gymMins||90)+(p.gymOut??20)+(p.gymBack??20)+(p.gymDress??10);
+    const blocks = typeof forecastCommitments==='function' ? forecastCommitments(d) : [];
+    const free = typeof forecastFreeCapacity==='function' ? forecastFreeCapacity(blocks,from,to) :
+      {total:to-from,longest:to-from};
+    if (free.longest<duration || free.total<duration+(p.gymAfter??15)) continue;
+    // Si el motor diario ya ha descartado el hueco, dejar sitio a una alternativa.
+    const unavailable = item?.unscheduled && !item.run;
+    const usual = [0,1,3,4].includes(index);
+    candidates.push({d,rank:(unavailable?4:0)+(usual?0:1)});
+  }
+  candidates.sort((a,b)=>a.rank-b.rank || a.d.localeCompare(b.d));
+  for (const {d} of candidates) {
+    if (selected.size+done.size>=WEEKLY_GYM_GOAL) break;
+    selected.add(d);
+  }
+  return {done,selected};
+}
 function trainingExpected(date, preferences) {
+  if (preferences.context==='Valladolid') {
+    if (preferences.training==='Sí') return true;
+    if (preferences.training!=='Si encuentro tiempo') return false;
+    const week=weeklyGymPlan(date,preferences);
+    return week.done.has(date) || week.selected.has(date);
+  }
   const weekday = new Date(date + 'T12:00:00').getDay();
   if (typeof dwellingDailyGym === 'function' && dwellingDailyGym(preferences.context))
     return preferences.training === 'Sí' ||
