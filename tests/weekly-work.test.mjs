@@ -380,3 +380,36 @@ test('La selección evita unir dos rachas y respeta las sesiones manuales futura
   })()`);
   assert.deepEqual(result,['2026-12-17','2026-12-18']);
 });
+
+test('Pole dance entre sesiones no suma gimnasio ni prolonga la racha',()=>{
+  const run=engine(17);
+  const result=run(`(()=>{
+    s.context='Valladolid';
+    const dates=workWeekDates(day());
+    s.habits=[{name:'Gimnasio',id:'g',days:dates.slice(0,2)},
+      {name:'Pole dance',id:'p',days:[dates[2]]}];
+    s.tasks=[{id:'pole',name:'Pole dance',habitId:'p',done:true,doneDate:dates[2]}];
+    s.googleAgenda.blocks=[{date:dates[2],key:'pole',name:'Pole dance',start:1080,end:1140,busy:true}];
+    const week=weeklyGymPlan(day());
+    return [week.done.size,week.selected.size,week.selected.has(day())];
+  })()`);
+  assert.deepEqual(result,[2,2,true]);
+});
+
+test('El gimnasio cabe el mismo día que pole dance y respeta sus desplazamientos',()=>{
+  const run=engine(14);
+  const result=run(`(()=>{
+    const d=day();
+    s.context='Valladolid';
+    s.dayPreferences={[d]:{context:'Valladolid',training:'Si encuentro tiempo',workToday:false}};
+    s.googleAgenda.blocks=[{date:d,key:'pole',name:'Pole dance',start:1080,end:1140,busy:true}];
+    buildDay(d,480,1320,dayPreferences(d));
+    const gym=s.plans[d].items.find(i=>s.tasks.find(t=>t.id===i.taskId)?.routineKey==='routine:'+d+':gym');
+    return {gym,pole:poleSchedule(d),selected:weeklyGymPlan(d).selected.size};
+  })()`);
+  assert.equal(result.selected,4);
+  assert.deepEqual(result.pole,{leave:1045,back:1170});
+  assert.equal(result.gym.unscheduled,false);
+  assert.equal(result.gym.duration,140);
+  assert.ok(result.gym.start+result.gym.duration<=result.pole.leave || result.gym.start>=result.pole.back);
+});
