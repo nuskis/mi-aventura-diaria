@@ -728,6 +728,7 @@ for(const context of ['Valladolid','Mataró']) {
       return extras.map(i=>[i.start,i.end,i.duration]);
     })()`);
     assert.ok(result.length>=2,JSON.stringify(result));
+    assert.ok(result.slice(1).every(([start],i)=>start>=result[i][1]+15));
     assert.ok(result.every(([a,b,n])=>n<=15 && a>=960 && b<=1070 && (b<=980||a>=995) && (b<=1020||a>=1040)));
   });
 }
@@ -746,4 +747,53 @@ test('Las tareas breves adicionales se limitan a casa y no se añaden en viaje n
       trip(small),exhausted(small),exhausted(['sacar-la-basura','Basura','Casa',5])];
   })()`);
   assert.deepEqual(result,[true,false,false,false,false,true]);
+});
+
+test('Las pausas domésticas se ajustan a la energía y se conservan al recalcular',()=>{
+  const run=engine(14,16);
+  const result=run(`(()=>{
+    const d=day(),p={items:[]};
+    s.dayPreferences={[d]:{energy:'Baja'}};
+    s.tasks=[{id:'a',cat:'Casa',name:'Limpiar'}];
+    return ['Baja','Media','Alta'].map((energy,index)=>{
+      s.dayPreferences[d].energy=energy;
+      p.items=[];
+      for(let i=0;i<index;i++)p.items.push({taskId:'a',start:950-i*5,end:955-i*5,status:'done'});
+      const early=domesticPause(p,d,955);
+      p.items.push({taskId:'a',start:955,end:960,status:'done'});
+      const pause=domesticPause(p,d,960);
+      return [early,pause.until,domesticPause(p,d,962).offerLeisure,domesticPause(p,d,pause.until)];
+    });
+  })()`);
+  assert.deepEqual(result,[[null,975,false,null],[null,970,false,null],[null,965,false,null]]);
+});
+test('Alterna tareas, ocio y descanso sin proponer otra obligación durante la pausa',()=>{
+  const run=engine(14,16);
+  const result=run(`(()=>{
+    const d=day();
+    s.dayPreferences={[d]:{context:'Valladolid',energy:'Baja',training:'Hoy descanso',workToday:false}};
+    const keep=['limpiar-el-fregadero','limpiar-el-lavabo','limpiar-el-inodoro','limpiar-el-espejo-del-bano',
+      'escuchar-mis-discos-favoritos','escuchar-musica-sin-hacer-otra-cosa'];
+    s.optionalDisabled=activityCatalog(d).filter(x=>!keep.includes(x[0])&&(x[2]!=='Casa'||travelEssentialActivity(x))).map(x=>x[0]);
+    const p=s.plans[d]={start:960,end:1040,items:[{taskId:'done',status:'done',start:950,end:960}]};
+    s.tasks=[{id:'done',date:d,cat:'Casa',name:'Ordenar el escritorio',done:true}];
+    fillAutoGaps(p,d,960);
+    return p.items.slice(1).map(i=>[s.tasks.find(t=>t.id===i.taskId).optionalKey,i.start,i.end]);
+  })()`);
+  assert.match(result[0][0],/^escuchar/);
+  assert.ok(result[1][1]>=975);
+  assert.ok(result[2][1]>=result[1][2]+15);
+});
+test('La vista de hoy y el plan respetan el tiempo libre ya empezado tras una tarea doméstica',()=>{
+  const run=engine(14,16);
+  const result=run(`(()=>{
+    const d=day();
+    s.dayPreferences={[d]:{context:'Mataró',energy:'Baja',training:'Hoy descanso'}};
+    s.tasks=[{id:'house',name:'Ordenar',date:d,cat:'Casa',done:true}];
+    const p=s.plans[d]={start:950,end:969,items:[{taskId:'house',start:945,end:955,status:'done'}]};
+    const suggestion=gapSuggestion(d,960,969,new Set());
+    fillAutoGaps(p,d,960);
+    return [suggestion,p.items.length,domesticPause(p,d,960).until];
+  })()`);
+  assert.deepEqual(result,[null,1,970]);
 });

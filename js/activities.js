@@ -238,10 +238,44 @@ function automaticGapAllowance(date,plan,used=new Set(),lightTravel=false) {
       (activity[2]==='Casa' || !extraUsed));
 }
 
+// Reconstruir la pausa a partir de la agenda para conservarla al recalcular a mitad de un hueco.
+function domesticPause(plan,date,minute) {
+  if (!plan || !Number.isFinite(minute)) return null;
+  const energy=dayPreferences(date).energy;
+  const [limit,minutes]=({Baja:[1,15],Media:[2,10],Alta:[3,5]})[energy] || [];
+  if (!limit) return null;
+  const items=plan.items.filter(i=>!i.unscheduled && i.status!=='skipped' && i.end<=minute &&
+    i.end>i.start).sort((a,b)=>b.end-a.end);
+  if (!items.length || minute-items[0].end>=minutes) return null;
+  const tasks=indexTasksById(s.tasks);
+  if (tasks.get(items[0].taskId)?.domesticLeisure) {
+    const until=items[0].start+minutes;
+    return until>minute ? {until,offerLeisure:false,energy} : null;
+  }
+  let count=0, cursor=items[0].end;
+  for (const i of items) {
+    if (cursor-i.end>=minutes || tasks.get(i.taskId)?.cat!=='Casa') break;
+    count++;
+    cursor=i.start;
+  }
+  if (count<limit) return null;
+  const previous=items.find(i=>tasks.get(i.taskId)?.domesticLeisure);
+  // Tras un bloque de ocio, dejar la pausa siguiente completamente libre.
+  const offerLeisure=minute===items[0].end && (!previous ||
+    items.filter(i=>i.start>=previous.end && tasks.get(i.taskId)?.cat==='Casa').length>=2*limit);
+  return {until:items[0].end+minutes,offerLeisure,energy};
+}
+function domesticLeisureChoice(activity,energy) {
+  if (['escuchar-musica-sin-hacer-otra-cosa','escuchar-mis-discos-favoritos',
+      'leer-en-el-kindle','leer-libros-fisicos'].includes(activity[0])) return true;
+  return energy!=='Baja' && activity[2]==='Hobbies';
+}
+
 function gapSuggestion(d, a, b, used, voluntaryBreak = false) {
   let n = d === day() ? Math.max(a, nowMinutes()) : a;
   // Las propuestas de Hoy y Agenda respetan la misma reserva que el planificador.
   if (!voluntaryBreak) n = protectedWorkGap(s.plans?.[d], d, n, b);
+  if (!voluntaryBreak && domesticPause(s.plans?.[d],d,n)) return null;
   let mins = b - n;
   if (mins < 5 || d < day() || s.gapRest?.[d] >= b) return null;
   const lightTravel=typeof lightTravelDay==='function'&&lightTravelDay(d);

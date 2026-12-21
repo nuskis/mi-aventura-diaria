@@ -489,10 +489,11 @@ function fillIndexedAutoGaps(p, d, start) {
         continue;
       }
       const context = dayPreferences(d).context;
-      let candidates = optionalChoices(d, null, slotEnd - n, n, false, p).filter(
+      const pause = !lightTravel && typeof domesticPause==='function' && domesticPause(p,d,n);
+      const available = optionalChoices(d, null, slotEnd - n, n, false, p).filter(
           (x) => !used.has(x[0]) && !s.autoGapDismissed?.[d]?.includes(x[0])
-        ).filter(domesticAllowanceFilter(d, p, n))
-          .filter(typeof automaticGapAllowance==='function'?automaticGapAllowance(d,p,used,lightTravel):x=>!lightTravel||travelEssentialActivity(x)),
+        ).filter(domesticAllowanceFilter(d, p, n));
+      let candidates = available.filter(typeof automaticGapAllowance==='function'?automaticGapAllowance(d,p,used,lightTravel):x=>!lightTravel||travelEssentialActivity(x)),
         choices = candidates.filter(
           (x) =>
             x[4] !== 'conditional' &&
@@ -514,7 +515,17 @@ function fillIndexedAutoGaps(p, d, start) {
       const dependent = typeof domesticAdjacentPredecessor === 'function' &&
         choices.find(candidate => domesticAdjacentPredecessor(candidate,d,p,n) &&
           (!preferred || opportunityTier(candidate,priorities) >= opportunityTier(preferred,priorities)));
-      const x = ready || dependent || cluster || alternate || preferred;
+      let x = ready || dependent || cluster || alternate || preferred;
+      let leisure = false;
+      if (pause && !ready && !(x && typeof travelEssentialActivity==='function' && travelEssentialActivity(x))) {
+        x = pause.offerLeisure && available.find(a=>a[4]!=='conditional' && a[3]<=pause.until-n && domesticLeisureChoice(a,pause.energy));
+        if (!x) {
+          n=Math.min(slotEnd,pause.until);
+          roomStreak=0;
+          continue;
+        }
+        leisure=true;
+      }
       if (!x) {if(reservation){n=reservation.end;continue;}break;}
       let t = {
         id: uid(),
@@ -526,6 +537,7 @@ function fillIndexedAutoGaps(p, d, start) {
         from: n,
         to: n + x[3],
         optionalKey: x[0],
+        ...(leisure ? {domesticLeisure:true} : {}),
         optionalContext: context,
         ...(x[0] === 'poner-una-lavadora' ? {laundryDryingMode:'air'} : {}),
         autoGap: true,
