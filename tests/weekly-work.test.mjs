@@ -577,3 +577,17 @@ test('El exceso compensa primero el retraso y se recalcula al corregir las horas
   })()`);
   assert.deepEqual(result,[[510,510,330],[510,510,360]]);
 });
+
+test('El lunes no se recupera el déficit del viernes y se conservan las horas de la semana anterior',()=>{
+  const run=engine(21);
+  const result=run(`(()=>{
+    const monday=day(), friday=datePlus(monday,-3), previous=workWeekDates(friday);
+    for(const d of previous.slice(0,4)) updateWorkDayCorrection(d,510);
+    updateWorkDayCorrection(friday,240);
+    const current=weeklyWorkStats(monday), history=weeklyWorkStats(friday);
+    return {history:[history.actual,history.base],backlog:current.backlog,recovery:current.recovery,
+      actual:current.actual,targets:workWeekDates(monday).map(workTarget),friday:workActualOn(friday)};
+  })()`);
+  assert.deepEqual(result,{history:[2280,2400],backlog:0,recovery:0,actual:0,
+    targets:[510,510,510,510,360,0,0],friday:240});
+});
