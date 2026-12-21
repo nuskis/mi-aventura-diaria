@@ -523,3 +523,20 @@ test('Priorizar el miércoles sin trabajo en ambas viviendas y respetar descanso
     assert.deepEqual(result,{working:[0,1,3,4],off:[0,1,2,4],rest:[0,1,3,4],work:0,blocked:[0,1,3,4]});
   }
 });
+
+for (const dateNumber of [19,20]) {
+  test('Fin de semana '+dateNumber+': sin recuperación automática y con trabajo voluntario contabilizado',()=>{
+    const run=engine(dateNumber);
+    const result=run(`(()=>{
+      const d=day();
+      s.dayPreferences={[d]:{workToday:true,training:'Hoy descanso'}};
+      buildDay(d,480,1320,dayPreferences(d));
+      const p=s.plans[d], before=weeklyWorkStats(d);
+      const automatic=s.tasks.filter(t=>t.date===d && isAutoWork(t)).length;
+      s.tasks.push({id:'voluntary',date:d,name:'Trabajo voluntario',workFlexible:true,cat:'Trabajo',done:true,doneDate:d});
+      p.items.push({taskId:'voluntary',status:'done',start:420,end:465,duration:45});
+      return [before.backlog>0,before.recovery,automatic,workTarget(d),weeklyWorkStats(d).actual-before.actual];
+    })()`);
+    assert.deepEqual(result,[true,0,0,0,45]);
+  });
+}
