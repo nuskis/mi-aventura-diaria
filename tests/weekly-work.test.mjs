@@ -458,3 +458,21 @@ test('Tras cuatro sesiones entre ambas casas, Mataró solo añade otra con un s�
   })()`);
   assert.deepEqual(result,[false,true,4]);
 });
+
+test('El lunes no arrastra la cuarta sesión pendiente del domingo en ninguna vivienda',()=>{
+  for (const context of ['Valladolid','Mataró']) {
+    const run=engine(21);
+    const result=run(`(()=>{
+      s.context='${context}';
+      const monday=day(), sunday=datePlus(monday,-1);
+      s.habits=[{name:'Gimnasio',id:'g',days:[-7,-6,-4].map(n=>datePlus(monday,n))}];
+      s.tasks=[{id:'pending',name:'Ir al gimnasio',date:sunday,done:false,routineKey:'routine:'+sunday+':gym'}];
+      s.plans[sunday]={items:[{taskId:'pending',status:'pending',unscheduled:true}]};
+      const current=weeklyGymPlan(monday);
+      return [weeklyGymPlan(sunday).done.size,current.done.size,current.selected.size,
+        current.selected.has(monday),weeklyGymSummary(monday)];
+    })()`);
+    assert.deepEqual(result.slice(0,4),[3,0,4,true]);
+    assert.match(result[4],/0 de 4/);
+  }
+});
