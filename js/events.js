@@ -225,7 +225,7 @@ document.addEventListener('submit', (e) => {
       let l = {
         context: v.context,
         training: v.training,
-        workToday: !!v.workToday, holiday: !!v.holiday && !v.workToday,
+        workToday: !!v.workToday,
         workStart: v.workStart,
         workEnd: v.workEnd,
         wake: v.wake,
@@ -1725,11 +1725,6 @@ document.addEventListener('input', (e) => {
   }
 });
 document.addEventListener('change', async (e) => {
-  const fields = e.target.form?.elements;
-  if (fields?.holiday && fields.workToday && e.target.checked) {
-    if (e.target === fields.holiday) fields.workToday.checked = false;
-    if (e.target === fields.workToday) fields.holiday.checked = false;
-  }
   if (e.target.matches('[data-form="prepare-day"] [name="context"]') && typeof dwellingGymDefaults === 'function') {
     const defaults = dwellingGymSettings(e.target.value, s.dayPreferences?.[planDate()], null);
     for (const [field, value] of Object.entries(defaults)) {
@@ -1819,4 +1814,3 @@ document.addEventListener('change', async (e) => {
   }
 });
 if (!valid(s)) s = fresh();
-

@@ -117,7 +117,7 @@ test('Gimnasio: acepta menos trabajo hoy cuando las jornadas siguientes pueden r
   assert.equal(result.blocked,false);
   assert.ok(result.risk>120);
 });
-test('Capacidad sin tope fijo: reserva pausas, entrenamiento y obligaciones; excluye los festivos',()=>{
+test('Capacidad sin tope fijo: reserva pausas, entrenamiento y obligaciones; excluye los días sin trabajo',()=>{
   const run=engine();
   const result=run(`(()=>{const d=day(),next=datePlus(d,1),friday=datePlus(d,2);
     s.routineConfig.microbreaks=false;
@@ -501,25 +501,25 @@ test('Los viajes mantienen el objetivo de cuatro aunque solo quepan tres sesione
   assert.equal(result[4],4);
 });
 
-test('Priorizar el miércoles festivo en ambas viviendas sin forzar sesiones ni contar el día libre normal',()=>{
+test('Priorizar el miércoles sin trabajo en ambas viviendas y respetar descansos y compromisos',()=>{
   for (const context of ['Mataró','Valladolid']) {
     const run=engine(14);
     const result=run(`(()=>{
       s.context='${context}';
       const dates=workWeekDates(day()), wed=dates[2];
       const slots=()=>[...weeklyGymPlan(day()).selected].map(d=>dates.indexOf(d)).sort();
-      const p={context:s.context,workToday:false};
+      const p={context:s.context,workToday:true};
       s.dayPreferences={[wed]:p};
-      const free=slots();
-      p.holiday=true;
-      const holiday=slots();
+      const working=slots();
+      p.workToday=false;
+      const off=slots();
       const work=workBaseMinutes(wed);
       p.training='Hoy descanso';
       const rest=slots();
       p.training='Si encuentro tiempo';
       s.googleAgenda.blocks=[{date:wed,key:'busy',name:'Compromiso',start:300,end:1320,busy:true}];
-      return {free,holiday,rest,work,blocked:slots()};
+      return {working,off,rest,work,blocked:slots()};
     })()`);
-    assert.deepEqual(result,{free:[0,1,3,4],holiday:[0,1,2,4],rest:[0,1,3,4],work:0,blocked:[0,1,3,4]});
+    assert.deepEqual(result,{working:[0,1,3,4],off:[0,1,2,4],rest:[0,1,3,4],work:0,blocked:[0,1,3,4]});
   }
 });
