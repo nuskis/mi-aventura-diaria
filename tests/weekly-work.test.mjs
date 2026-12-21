@@ -6,8 +6,8 @@ const modules=['routines-state','dwelling-profiles','outings','weekly-work','pla
   'activities','adventure','missions','habit-history','alarms','activity-library','dashboard','future-forecast',
   'core','interface','state-validation','google-calendar','continuation','today-tasks','shopping',
   'recipes','weekly-recipes','meal-plan','meal-schedule'];
-function engine(){
-  const time=new Date(2026,11,16,8).getTime();
+function engine(dayOfMonth=16){
+  const time=new Date(2026,11,dayOfMonth,8).getTime();
   class FixedDate extends Date{
     constructor(...args){super(...(args.length?args:[time]));}
     static now(){return time;}
@@ -245,3 +245,41 @@ test(context+' conserva la franja manual y admite otra hora si no cabe',()=>{
   assert.equal(result.valid,true);
 });
 }
+for (const context of ['Mataró','Valladolid']) {
+  for (const energy of ['Baja','Agotada']) {
+    test(context+' con energía '+energy+' permite entrenar si cabe y respeta el descanso',()=>{
+      const run=engine();
+      const result=run(`(()=>{
+        const d=datePlus(day(),1);
+        s.routineConfig.enabled=true;
+        s.context='${context}';
+        s.dayPreferences={[d]:{context:s.context,energy:'${energy}',workToday:false,training:'Si encuentro tiempo',gymDecisionRecorded:true}};
+        s.googleAgenda={blocks:[{date:d,key:'appointment',name:'Cita',start:720,end:780,busy:true}]};
+        const prefs=dayPreferences(d);
+        buildDay(d,390,1320,prefs);
+        const gym=s.plans[d].items.find(i=>s.tasks.find(t=>t.id===i.taskId)?.routineKey==='routine:'+d+':gym');
+        return {gym,energy:prefs.energy,rest:trainingExpected(d,{...prefs,training:'Hoy descanso'}),
+          no:trainingExpected(d,{...prefs,training:'No'})};
+      })()`);
+      assert.equal(result.energy,energy);
+      assert.equal(result.rest,false);
+      assert.equal(result.no,false);
+      assert.equal(result.gym.unscheduled,false);
+      assert.ok(result.gym.start>=780 || result.gym.start+result.gym.duration<=720);
+      assert.equal(result.gym.duration,context==='Mataró'?170:140);
+    });
+  }
+}
+test('Valladolid busca otra hora al empezar el día tarde con energía agotada',()=>{
+  const run=engine(17);
+  const gym=run(`(()=>{
+    const d=day();
+    s.context='Valladolid';
+    s.dayPreferences={[d]:{context:s.context,energy:'Agotada',training:'Si encuentro tiempo',workToday:false}};
+    buildDay(d,600,1320,dayPreferences(d));
+    return s.plans[d].items.find(i=>s.tasks.find(t=>t.id===i.taskId)?.routineKey==='routine:'+d+':gym');
+  })()`);
+  assert.equal(gym.unscheduled,false);
+  assert.ok(gym.start>=600);
+  assert.equal(gym.duration,140);
+});

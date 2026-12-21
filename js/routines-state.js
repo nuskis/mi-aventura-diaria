@@ -321,13 +321,12 @@ function trainingExpected(date, preferences) {
   if (typeof dwellingDailyGym === 'function' && dwellingDailyGym(preferences.context))
     return preferences.training === 'Sí' ||
       (preferences.gymDecisionRecorded === true && preferences.training === 'Si encuentro tiempo' &&
-        !['Agotada','Baja'].includes(preferences.energy) &&
         !gymTrainingWindowIssue(preferences.gymFrom, preferences.gymTo, preferences.gymMins));
   return preferences.training === 'Sí' ||
     (preferences.training === 'Si encuentro tiempo' &&
       !gymTrainingWindowIssue(preferences.gymFrom, preferences.gymTo, preferences.gymMins) &&
       !['Viaje', 'De viaje', 'Otro'].includes(preferences.context) &&
-      !['Agotada', 'Baja'].includes(preferences.energy) && [1, 2, 4, 5].includes(weekday));
+      [1, 2, 4, 5].includes(weekday));
 }
 
 function routineTemplates(d, l) {
@@ -509,11 +508,14 @@ function splitWork(f, t, focus = 45, pause = 20, events = [], continuous = false
 function ensureRoutine(d, l, work) {
   let c = routineConfig();
   const pole = typeof poleSchedule === 'function' ? poleSchedule(d) : null;
+  const includeGym = l.training === 'Sí' || (trainingExpected(d,l) &&
+    [s.dayPreferences?.[d],s.logs?.[d]?.morning].some(saved =>
+      saved?.context === l.context && saved.training === 'Si encuentro tiempo'));
   const pendingPoleCare = typeof poleCareNeeded === 'function' && poleCareNeeded(d, pole);
   if (
     d < day() ||
     (!c.enabled && !pole && !pendingPoleCare &&
-      l.training !== 'Sí' &&
+      !includeGym &&
       !(l.context === 'Valladolid' && s.routineConfig?.petMeals === true))
   )
     return;
@@ -523,15 +525,14 @@ function ensureRoutine(d, l, work) {
   let templates = routineTemplates(d, l);
   if (!c.enabled)
     templates = templates.filter(
-      (x) => x[0].startsWith('pet') || (l.training === 'Sí' && ['gym', 'shower'].includes(x[0])) ||
+      (x) => x[0].startsWith('pet') || (includeGym && ['gym', 'shower'].includes(x[0])) ||
         (pole && x[0] === 'shower') || (pendingPoleCare && x[0] === 'polecare')
     );
   if (d === day())
     templates = templates.filter(
       (x) =>
         x[0].startsWith('pet') ||
-        (x[0] === 'gym' && (l.training === 'Sí' ||
-          typeof dwellingDailyGym === 'function' && dwellingDailyGym(l.context) && trainingExpected(d,l))) ||
+        (x[0] === 'gym' && trainingExpected(d,l)) ||
         (pole && x[0] === 'shower') || x[0] === 'polecare' ||
         Math.max(nowMinutes(), x[4]) + (['read','personal'].includes(x[0]) ? Math.min(5,x[3]) : x[3]) <= x[5] ||
         s.plans?.[d]?.items.some(
