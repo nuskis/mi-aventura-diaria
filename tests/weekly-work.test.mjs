@@ -988,3 +988,44 @@ test('El tiempo personal nocturno permite leer, mantiene alternativas y respeta 
   })()`);
   assert.deepEqual(result,['leer-en-el-kindle','jugar-a-un-videojuego','jugar-a-un-videojuego']);
 });
+
+for(const context of ['Valladolid','Mataró']) {
+  test(context+' protege la última hora y evita que una limpieza empiece justo antes y se solape',()=>{
+    const run=engine(14,20);
+    const result=run(`(()=>{
+      const d=day();
+      s.context='${context}';
+      s.dayPreferences={[d]:{context:s.context,end:'22:30',training:'Hoy descanso',workToday:false}};
+      const base={date:d,cat:'Casa',kind:'window',from:1285,to:1440,priority:false,done:false};
+      s.tasks=[{...base,id:'clean',name:'Limpiar cristales',mins:10},
+        {...base,id:'fixed',name:'Cita en casa',kind:'fixed',at:1320,mins:10},
+        {...base,id:'pet',name:'Comida húmeda de los animales',mins:5,from:1290,routineKey:'routine:'+d+':pet2'},
+        {...base,id:'windows',name:'Cerrar ventanas',mins:5,ventilationSource:'open',from:1295}];
+      const p=s.plans[d]={start:1285,end:1440,items:s.tasks.map(planItem)};
+      allocateDay(p,1285,d,false);
+      fillAutoGaps(p,d,1285);
+      const scheduled=id=>p.items.some(i=>i.taskId===id&&!i.unscheduled);
+      const optional=p.items.filter(i=>!i.unscheduled&&i.end>1290).filter(i=>{
+        const t=s.tasks.find(t=>t.id===i.taskId);
+        return t?.autoGap&&t.cat==='Casa'&&!nightEssentials.has(t.optionalKey);
+      });
+      return [scheduled('clean'),scheduled('fixed'),scheduled('pet'),scheduled('windows'),optional.length];
+    })()`);
+    assert.deepEqual(result,[false,true,true,true,0]);
+  });
+}
+test('El límite se ajusta al horario y permite acabar a tiempo, atender ropa húmeda y dejar la seca',()=>{
+  const run=engine(14,20);
+  const result=run(`(()=>{
+    const d=day();
+    s.context='Mataró';
+    s.dayPreferences={[d]:{context:s.context,end:'23:00'}};
+    const options=n=>optionalChoices(d,'Casa',30,n).map(x=>x[0]);
+    const task=activityCatalog(d).find(a=>a[0]==='limpiar-el-inodoro');
+    const before=options(1320-task[3]).includes(task[0]),cross=options(1321-task[3]).includes(task[0]);
+    const allowed=key=>householdLimit({cat:'Casa',optionalKey:key},1320)>1320;
+    return [before,cross,allowed('tender-la-ropa'),allowed('doblar-la-colada'),allowed('fregar-los-platos'),
+      eveningHouseholdCutoff({end:'00:00'})];
+  })()`);
+  assert.deepEqual(result,[true,false,true,false,true,1380]);
+});

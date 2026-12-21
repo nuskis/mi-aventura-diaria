@@ -404,7 +404,24 @@ function validatePlannedLaundryAttendance(plan,date) {
   for (const {item,window} of plannedLaundryAttendance(plan,date))
     if (!window) item.unscheduled = true;
 }
+// En una jornada abierta no reanudar la limpieza al pasar la hora prevista de dormir.
+function eveningHouseholdCutoff(preferences) {
+  const end=parseClock(preferences.end);
+  return Number.isFinite(end) ? Math.max(0,(end===0?1440:end)-60) : Infinity;
+}
+const nightEssentials=new Set([
+  'revisar-comida-y-agua-de-los-animales','limpiar-el-arenero','limpiar-comederos-y-bebederos',
+  'sacar-la-basura','fregar-los-platos','tender-la-ropa','poner-secadora-y-tender'
+]);
+function householdLimit(task,cutoff) {
+  if (task?.cat!=='Casa' || task.kind==='fixed' || task.ventilationSource || task.textileReturnSource ||
+      task.departureHomeFor || task.packingFor || task.mealPreparationFor || task.outing ||
+      isPetFeeding(task) || task.routineKey?.endsWith(':kitchen') || nightEssentials.has(task.optionalKey))
+    return Infinity;
+  return cutoff;
+}
 function fillIndexedAutoGaps(p, d, start) {
+  const householdEnd=eveningHouseholdCutoff(dayPreferences(d));
   const lightTravel=typeof lightTravelDay==='function'&&lightTravelDay(d);
   const attendance = laundryAttentionBlocks(p,d);
   let cursor = Math.max(p.start, start, d === day() ? nowMinutes() : 0),
@@ -466,7 +483,7 @@ function fillIndexedAutoGaps(p, d, start) {
           const limit = Math.min(typeof poleTaskBounds === 'function' ? poleTaskBounds(task,d).latest ?? Infinity : Infinity,
             typeof departureHomeLatest === 'function' ? departureHomeLatest(task,d) ?? Infinity : Infinity);
           const finish = Math.max(n,item.kind === 'window' ? item.from : 0) + item.duration;
-          return !dependency.blocked && dependency.earliest <= n && finish <= limit &&
+          return !dependency.blocked && dependency.earliest <= n && finish <= limit && finish <= householdLimit(task,householdEnd) &&
             (task?.optionalKey !== 'poner-una-lavadora' || laundryFitsPlanningSlot(p,d,task,finish,p.items
               .filter(i => !i.unscheduled && i.status !== 'skipped')
               .map(i => [i.start,i.end]).concat(blocks.map(e => [e.start,e.end]))));
@@ -727,6 +744,7 @@ function recoverWorkGaps(p, d, start, missing = plannedWorkTarget(p, d) - workMi
 }
 // Recupera tiempo laboral desplazando actividades de menor prioridad cuando procede.
 function recoverWorkPriority(p, d, start) {
+  const householdEnd=eveningHouseholdCutoff(dayPreferences(d));
   let lower = p.items.filter(
       (i) => i.status === 'pending' && !i.run && i.kind !== 'fixed' && planningPriority(i) < 85
     ),
@@ -761,6 +779,7 @@ function recoverWorkPriority(p, d, start) {
         i.kind === 'window' ? i.from : 0
       ),
       limit = Math.min(p.end, i.kind === 'window' ? i.to : p.end,
+        householdLimit(s.tasks.find(t=>t.id===i.taskId),householdEnd),
         typeof poleTaskBounds === 'function' ? poleTaskBounds(s.tasks.find(t=>t.id===i.taskId),d).latest ?? p.end : p.end,
         typeof departureHomeLatest === 'function' ? departureHomeLatest(s.tasks.find(t=>t.id===i.taskId),d) ?? p.end : p.end);
     for (let [a, b] of occupied.slice().sort((x, y) => x[0] - y[0]))
@@ -1671,6 +1690,7 @@ function alternativeMainMealSlot(item,task,prep,prepDuration,earliest,limit,occu
   return best;
 }
 function allocateDay(p, start, d, gymDeferred) {
+  const householdEnd=eveningHouseholdCutoff(dayPreferences(d));
   const tasksById = indexTasksById(s.tasks);
   const preparationIds = new Set(s.tasks.filter(task=>task.mealPreparationFor).map(task=>task.id));
   const afternoon = typeof afternoonGymDay === 'function' && afternoonGymDay(d,p);
@@ -1801,6 +1821,7 @@ function allocateDay(p, start, d, gymDeferred) {
       ),
       limit = Math.min(
         p.end,
+        householdLimit(task,householdEnd),
         task?.routineKey?.endsWith(':teeth') ? p.end : i.kind === 'window' ? i.to : p.end,
         afternoon && key === 'postbreakfast' ? 780 : p.end,
         typeof poleTaskBounds === 'function' ? poleTaskBounds(task, d, pole).latest ?? p.end : p.end,

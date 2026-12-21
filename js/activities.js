@@ -151,6 +151,7 @@ function selectOptionalChoices(d, cat, mins, n, ignoreTime, planningSlot) {
   const reserved = s.workClosedDays?.[d]?.automatic ? s.tasks.filter(t=>
     t.date>d && !t.done && !t.autoGap && !t.routineKey && t.cat==='Casa' &&
     (!t.optionalContext || t.optionalContext===l.context)) : [];
+  const houseEnd=typeof eveningHouseholdCutoff==='function' ? eveningHouseholdCutoff(l) : Infinity;
   const catalog = activityCatalog(d).map(x =>
     collaboration && x[2] === 'Casa' && x[4] !== 'conditional'
       ? [x[0], x[1], x[2], x[3], 'optional', x[5]]
@@ -160,6 +161,7 @@ function selectOptionalChoices(d, cat, mins, n, ignoreTime, planningSlot) {
   return rankOpportunities(
     catalog.filter(
       (x) =>
+        (ignoreTime || x[2]!=='Casa' || n+x[3]<=houseEnd || nightEssentials.has(x[0])) &&
         (x[2]!=='Casa' || !reserved.some(t=>equivalentActivity(x,t))) &&
         (!cycleBound(x) || (typeof dwellingStandaloneCare === 'function' && dwellingStandaloneCare(l.context, x[0]))) &&
         (typeof dwellingAutomaticActivityAllowed !== 'function' || dwellingAutomaticActivityAllowed(l.context, x)) &&
