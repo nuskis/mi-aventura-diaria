@@ -476,3 +476,27 @@ test('El lunes no arrastra la cuarta sesión pendiente del domingo en ninguna vi
     assert.match(result[4],/0 de 4/);
   }
 });
+
+test('Los viajes mantienen el objetivo de cuatro aunque solo quepan tres sesiones',()=>{
+  const run=engine(14);
+  const result=run(`(()=>{
+    const dates=workWeekDates(day());
+    s.context='Valladolid';
+    s.dayPreferences=Object.fromEntries(dates.map((date,i)=>[date,{context:i<2?'Valladolid':'Mataró'}]));
+    s.googleAgenda.blocks=[1,4].map(i=>({date:dates[i],key:'trip'+i,name:i===1?'Tren a Barcelona':'Tren a Valladolid',
+      start:300,end:1320,busy:true}));
+    s.dayPreferences[dates[5]].context='Valladolid';
+    s.dayPreferences[dates[6]].context='Valladolid';
+    const slots=()=>[...weeklyGymPlan(day()).selected].map(d=>dates.indexOf(d)).sort();
+    const available=slots();
+    s.dayPreferences[dates[0]].context='De viaje';
+    const consecutive=slots();
+    s.dayPreferences[dates[6]].context='De viaje';
+    return [available,consecutive,slots(),weeklyGymSummary(day()),weeklyGymPlan(datePlus(day(),7)).selected.size];
+  })()`);
+  assert.deepEqual(result[0],[0,2,3,5]);
+  assert.deepEqual(result[1],[2,3,5,6]);
+  assert.deepEqual(result[2],[2,3,5]);
+  assert.match(result[3],/0 de 4/);
+  assert.equal(result[4],4);
+});
