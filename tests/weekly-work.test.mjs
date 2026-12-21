@@ -540,3 +540,40 @@ for (const dateNumber of [19,20]) {
     assert.deepEqual(result,[true,0,0,0,45]);
   });
 }
+
+test('El exceso del lunes acorta primero el viernes sin modificar lo trabajado',()=>{
+  const run=engine(14);
+  const result=run(`(()=>{
+    const d=day(),dates=workWeekDates(d);
+    updateWorkDayCorrection(d,540);
+    const targets=dates.map(workTarget);
+    const panel=workWeekPanel(d);
+    s.workClosedDays={[d]:true};
+    const friday=workTarget(dates[4]);
+    return [targets,friday,weeklyWorkStats(d).actual,panel.includes('viernes'),workTarget(datePlus(d,7))];
+  })()`);
+  assert.deepEqual(result,[[510,510,510,510,330,0,0],330,540,true,510]);
+});
+test('Viernes libre y exceso superior al objetivo del viernes',()=>{
+  const run=engine(15);
+  const result=run(`(()=>{
+    const dates=workWeekDates(day());
+    updateWorkDayCorrection(dates[0],900);
+    const first=dates.slice(1,5).map(workTarget);
+    s.dayPreferences={[dates[4]]:{workToday:false}};
+    return [first,dates.slice(1,5).map(workTarget)];
+  })()`);
+  assert.deepEqual(result,[[510,510,480,0],[510,510,120,0]]);
+});
+test('El exceso compensa primero el retraso y se recalcula al corregir las horas',()=>{
+  const run=engine(15);
+  const result=run(`(()=>{
+    const dates=workWeekDates(day());
+    updateWorkDayCorrection(dates[0],450);
+    updateWorkDayCorrection(day(),600);
+    const first=dates.slice(2,5).map(workTarget);
+    updateWorkDayCorrection(day(),570);
+    return [first,dates.slice(2,5).map(workTarget)];
+  })()`);
+  assert.deepEqual(result,[[510,510,330],[510,510,360]]);
+});
