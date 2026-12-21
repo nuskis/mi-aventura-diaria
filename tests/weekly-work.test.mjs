@@ -895,3 +895,58 @@ test('El tiempo sin practicar influye sin imponer una afición por encima de las
   })()`);
   assert.deepEqual(result,['montar-miniaturas','jugar-a-un-videojuego','jugar-a-un-videojuego']);
 });
+
+test('Se evita repetir si cabe otra afición y se permite la realizada si es la única compatible',()=>{
+  const run=engine(14,16);
+  const result=run(`(()=>{
+    const d=day(),game='jugar-a-un-videojuego',film='ver-una-pelicula';
+    s.context='Valladolid';
+    s.dayPreferences={[d]:{context:'Valladolid',energy:'Media',priorities:['Hobbies']}};
+    s.optionalDisabled=activityCatalog(d).filter(x=>![game,film].includes(x[0])).map(x=>x[0]);
+    s.activityPrefs={[game]:{priority:'alta'}};
+    s.tasks=[{id:'played',name:'Jugar a un videojuego',leisureKey:game,done:true,date:d,doneDate:d}];
+    const pick=mins=>gapSuggestion(d,960,960+mins,new Set())?.[0]||null;
+    const long=pick(120),short=pick(30);
+    const p=s.plans[d]={start:960,end:990,items:[]};
+    fillAutoGaps(p,d,960);
+    const planned=s.tasks.find(t=>t.id===p.items[0]?.taskId)?.optionalKey;
+    const pending=pick(30);
+    s.tasks=s.tasks.slice(0,1);
+    s.activityPrefs[game].freq=2;
+    return [long,short,planned,pending,pick(30)];
+  })()`);
+  assert.deepEqual(result,['ver-una-pelicula','jugar-a-un-videojuego','jugar-a-un-videojuego',null,null]);
+});
+
+test('Variar por tema y no tratar el ocio de mañana como realizado hoy',()=>{
+  const run=engine();
+  const result=run(`(()=>{
+    const d=day(),english='leer-textos-en-ingles',other='ver-videos-en-ingles',game='jugar-a-un-videojuego';
+    s.tasks=[{id:'english',date:d,optionalKey:english,done:true,doneDate:d},
+      {id:'tomorrow',date:datePlus(d,1),leisureKey:game}];
+    const choices=activityCatalog(d).filter(x=>[other,game].includes(x[0]));
+    return [variedHobbies(choices,d).map(x=>x[0]),variedHobbies(choices.filter(x=>x[0]===other),d).length];
+  })()`);
+  assert.deepEqual(result,[['jugar-a-un-videojuego'],1]);
+});
+
+test('El tiempo personal prefiere otra afición, permite volver a jugar y nunca duplica una partida pendiente',()=>{
+  const run=engine(14,16);
+  const result=run(`(()=>{
+    const d=day(),game='jugar-a-un-videojuego',series='continuar-una-serie-empezada';
+    s.context='Mataró';
+    s.activityPrefs={[game]:{priority:'alta'}};
+    const played={id:'played',name:'Jugar a un videojuego',date:d,done:true,doneDate:d,optionalKey:game};
+    const pick=keys=>{
+      const task={id:'p',date:d,name:'Tiempo personal sin obligaciones',routineKey:'routine:'+d+':personal'};
+      s.tasks=[played,task];
+      s.optionalDisabled=activityCatalog(d).filter(x=>!keys.includes(x[0])).map(x=>x[0]);
+      choosePersonalLeisure({items:[{taskId:'p',status:'pending',duration:30}]},d);
+      return task.leisureKey||null;
+    };
+    const other=pick([game,series]),repeat=pick([game]);
+    played.done=false;delete played.doneDate;
+    return [other,repeat,pick([game])];
+  })()`);
+  assert.deepEqual(result,['continuar-una-serie-empezada','jugar-a-un-videojuego',null]);
+});

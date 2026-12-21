@@ -504,6 +504,7 @@ function fillIndexedAutoGaps(p, d, start) {
             !/regar-las-plantas|recoger-la-ropa-seca|hacer-la-compra|comprar-/.test(x[0]) &&
             x[0] !== 'poner-una-lavadora'
         );
+      if (typeof variedHobbies==='function') choices=variedHobbies(choices,d);
       let ready = candidates.find(
         (x) => Object.hasOwn(laundryDependencies, x[0]) && laundryReady(x, d, n)
       );
@@ -524,7 +525,8 @@ function fillIndexedAutoGaps(p, d, start) {
         x=chooseGapHobby(x,choices,d,dayPreferences(d).energy,slotEnd-n,priorities);
       let leisure = false;
       if (pause && !ready && !(x && typeof travelEssentialActivity==='function' && travelEssentialActivity(x))) {
-        x = pause.offerLeisure && available.find(a=>a[4]!=='conditional' && a[3]<=pause.until-n && domesticLeisureChoice(a,pause.energy));
+        const relaxing=available.filter(a=>a[4]!=='conditional' && a[3]<=pause.until-n && domesticLeisureChoice(a,pause.energy));
+        x = pause.offerLeisure && variedHobbies(relaxing,d)[0];
         if (!x) {
           n=Math.min(slotEnd,pause.until);
           roomStreak=0;
