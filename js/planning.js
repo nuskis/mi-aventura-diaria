@@ -270,7 +270,7 @@ function workSummary(p, d) {
       '"><div class="work-progress-head"><strong>✓ Jornada laboral cerrada</strong></div><strong class="work-actual" data-closed-actual>' +
       durationText(actual) +
       '</strong><small>Trabajo registrado · Sin objetivo pendiente. Las reuniones fijas se conservan.</small>' +
-      (d === day() ? '<button data-action="work-reopen">Reabrir jornada</button>' : '') + treadmillPanel(d) + (typeof workWeekPanel==='function'?workWeekPanel(d):'') +
+      (d === day() ? '<button data-action="work-reopen">'+(s.workClosedDays[d].automatic ? 'Reabrir para seguir trabajando' : 'Reabrir jornada')+'</button>' : '') + treadmillPanel(d) + (typeof workWeekPanel==='function'?workWeekPanel(d):'') +
       '</div>'
     );
   }
@@ -1294,7 +1294,22 @@ function tryAfternoonGym(plan, start, date) {
   }
 }
 
+function closeCompletedWork(p,d) {
+  if (d!==day() || s.plans?.[d]!==p || p.closedAt!=null) return;
+  const closed=s.workClosedDays?.[d];
+  if (closed && !closed.automatic) return;
+  const now=nowMinutes(), actual=workMinutes(p,d,now);
+  if (closed) {
+    if (actual>=closed.target) return;
+    delete s.workClosedDays[d];
+  }
+  if (!actual || p.voluntaryWork || p.items.some(i=>i.run && workTask(i))) return;
+  const target=workTarget(d);
+  if (target>0 && actual>=target)
+    (s.workClosedDays??={})[d]={closedAt:now,automatic:true,target};
+}
 function reschedule(p, start, d = planDate(), includeNeighbors = true) {
+  closeCompletedWork(p,d);
   if(s.weeklyWorkEnabled&&typeof withWeeklyWorkCalculation==='function')
     return withWeeklyWorkCalculation(()=>rescheduleInternal(p,start,d,includeNeighbors));
   return rescheduleInternal(p,start,d,includeNeighbors);
@@ -2288,4 +2303,3 @@ function syncTextileReturns(plan,date){
     task.date=date;plan.items.push(planItem(task));
   }
 }
-

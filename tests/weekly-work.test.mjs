@@ -591,3 +591,48 @@ test('El lunes no se recupera el déficit del viernes y se conservan las horas d
   assert.deepEqual(result,{history:[2280,2400],backlog:0,recovery:0,actual:0,
     targets:[510,510,510,510,360,0,0],friday:240});
 });
+
+test('Cierre automático por tiempo efectivo, con reunión futura y corrección posterior',()=>{
+  const run=engine(14);
+  const result=run(`(()=>{
+    const d=day();
+    s.tasks=[{id:'meet',name:'Reunión',cat:'Trabajo',workMeeting:true,kind:'fixed',date:d,at:780,mins:30,done:false,priority:false}];
+    buildDay(d,480,1320,dayPreferences(d));
+    const p=s.plans[d];
+    updateWorkDayCorrection(d,480);
+    reschedule(p,480,d);
+    const forecastOnly=workClosed(d);
+    updateWorkDayCorrection(d,510);
+    reschedule(p,480,d);
+    const closed=workClosed(d),minutes=workActualOn(d);
+    const meeting=p.items.some(i=>i.taskId==='meet'&&i.start===780);
+    const pending=p.items.some(i=>i.status==='pending'&&isAutoWork(s.tasks.find(t=>t.id===i.taskId)));
+    updateWorkDayCorrection(d,420);
+    reschedule(p,480,d);
+    return {forecastOnly,closed,minutes,meeting,pending,reopened:!workClosed(d),valid:valid(s)};
+  })()`);
+  assert.deepEqual(result,{forecastOnly:false,closed:true,minutes:510,meeting:true,pending:false,reopened:true,valid:true});
+});
+
+test('El cierre respeta temporizadores, reapertura voluntaria y cierre manual',()=>{
+  const run=engine(14);
+  const result=run(`(()=>{
+    const d=day(),p={items:[{taskId:'active',start:470,run:{}}]};
+    s.tasks=[{id:'active',workFlexible:true,name:'Trabajo'}];
+    s.plans[d]=p;
+    updateWorkDayCorrection(d,510);
+    closeCompletedWork(p,d);
+    const active=!!p.items[0].run&&!workClosed(d);
+    p.items=[];
+    closeCompletedWork(p,d);
+    const automatic=s.workClosedDays[d]?.automatic;
+    delete s.workClosedDays[d];p.voluntaryWork=true;
+    closeCompletedWork(p,d);
+    const voluntary=!workClosed(d);
+    s.workClosedDays[d]={closedAt:480};
+    updateWorkDayCorrection(d,0);
+    closeCompletedWork(p,d);
+    return [active,automatic,voluntary,workClosed(d)];
+  })()`);
+  assert.deepEqual(result,[true,true,true,true]);
+});

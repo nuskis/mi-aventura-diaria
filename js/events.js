@@ -1164,6 +1164,7 @@ document.addEventListener('click', async (e) => {
       let d = day(),
         p = s.plans?.[d];
       if (!p || !workClosed(d)) return;
+      if (s.workClosedDays[d].automatic) p.voluntaryWork=true;
       delete s.workClosedDays[d];
       reschedule(p, nowMinutes(), d);
       break;
