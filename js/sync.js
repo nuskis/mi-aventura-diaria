@@ -562,6 +562,7 @@ document.addEventListener('click', autoUnlockAlarm, true);
 document.addEventListener('keydown', autoUnlockAlarm, true);
 document.addEventListener('pointerup', autoUnlockAlarm, true);
 setInterval(() => {
+  refreshTodayAtMidnight();
   updateRunClocks();
   updateWorkProgress();
   alarmTick();
@@ -574,6 +575,7 @@ setInterval(() => {
 }, 15000);
 async function resumeAdventure() {
   if (!canUpdateVisibleState()) return;
+  refreshTodayAtMidnight();
   await refresh();
   if (canUpdateVisibleState() && catchUpOverdueRun()) save();
 }

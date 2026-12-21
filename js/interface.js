@@ -54,6 +54,14 @@ function renderNavigation(nav, activeTab, group) {
   renderedNavigation.set(nav,markup);
 }
 
+// Comparar la fecha local, también al recuperar una pestaña suspendida.
+let renderedTodayDate=null;
+function refreshTodayAtMidnight() {
+  if (tab!=='Hoy' || !renderedTodayDate || renderedTodayDate===day() || !canUpdateVisibleState()) return false;
+  render();
+  return true;
+}
+
 function render() {
   if (tab === 'Hoy') prepareVisibleMorning();
   if (!conflict && (tab === 'Hoy' || tab === 'Agenda')) refreshVisibleMealSchedule(planDate());
@@ -101,6 +109,7 @@ function render() {
       !/^Completadas \(/.test(e.firstElementChild.textContent)
     )
       e.open = true;
+  renderedTodayDate=tab==='Hoy' ? day() : null;
   if (tab === 'Hoy' || tab === 'Agenda') loadWeather(planDate());
   if (tab === 'Dinero' && financeAccessGranted()) finTouch();
 }

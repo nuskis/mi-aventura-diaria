@@ -1079,3 +1079,35 @@ test('La hora de dormir no corta el temporizador ni afecta al plan de mañana',(
   })()`);
   assert.deepEqual(result,[1,1340,true,false,true]);
 });
+
+test('A medianoche Hoy cambia una sola vez, sin cerrar ayer ni modificar la fecha de Agenda',()=>{
+  const run=engine(21,0);
+  const result=run(`(()=>{
+    const yesterday=datePlus(day(),-1);
+    s.plans[yesterday]={openEnded:true,items:[{taskId:'pending',status:'pending'}]};
+    renderedTodayDate=yesterday;
+    let calls=0;
+    globalThis.canUpdateVisibleState=()=>true;
+    render=()=>{calls++;renderedTodayDate=planDate();};
+    tab='Agenda';agendaDate=yesterday;
+    const agenda=refreshTodayAtMidnight();
+    tab='Hoy';
+    const changed=refreshTodayAtMidnight(),repeat=refreshTodayAtMidnight();
+    return [agenda,agendaDate,changed,repeat,calls,renderedTodayDate,s.plans[yesterday].closedAt==null,
+      s.plans[yesterday].items[0].status];
+  })()`);
+  assert.deepEqual(result,[false,'2026-12-20',true,false,1,'2026-12-21',true,'pending']);
+});
+
+test('Al volver a Hoy tras varios días se espera a que la pantalla pueda actualizarse',()=>{
+  const run=engine(21,8);
+  const result=run(`(()=>{
+    renderedTodayDate=datePlus(day(),-3);
+    globalThis.canUpdateVisibleState=()=>false;
+    render=()=>{renderedTodayDate=day();};
+    const blocked=refreshTodayAtMidnight(),before=renderedTodayDate;
+    globalThis.canUpdateVisibleState=()=>true;
+    return [blocked,before,refreshTodayAtMidnight(),renderedTodayDate];
+  })()`);
+  assert.deepEqual(result,[false,'2026-12-18',true,'2026-12-21']);
+});
