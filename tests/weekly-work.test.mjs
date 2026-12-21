@@ -345,3 +345,38 @@ test('El sábado recupera una sesión pendiente al construir la jornada real',()
   })()`);
   assert.deepEqual(result,[false,140,3,false]);
 });
+
+test('Tras viernes, sábado y domingo de gimnasio, el lunes queda libre sin perder el objetivo',()=>{
+  const run=engine(14);
+  const result=run(`(()=>{
+    s.context='Valladolid';
+    const dates=workWeekDates(day());
+    s.habits=[{name:'Gimnasio',id:'g',days:[datePlus(day(),-3),datePlus(day(),-2)]}];
+    s.tasks=[{id:'su',done:true,routineKey:'routine:'+datePlus(day(),-1)+':gym'}];
+    const week=weeklyGymPlan(day());
+    return [week.done.size,week.selected.size,week.selected.has(day()),trainingExpected(day(),{...dayPreferences(day()),training:'Sí'})];
+  })()`);
+  assert.deepEqual(result,[0,4,false,true]);
+});
+
+test('Cuatro días seguidos como única opción dejan una sesión sin proponer',()=>{
+  const run=engine(17);
+  const result=run(`(()=>{
+    s.context='Valladolid';
+    const week=weeklyGymPlan(day());
+    return [...week.selected].sort();
+  })()`);
+  assert.deepEqual(result,['2026-12-17','2026-12-18','2026-12-19']);
+});
+
+test('La selección evita unir dos rachas y respeta las sesiones manuales futuras',()=>{
+  const run=engine(16);
+  const result=run(`(()=>{
+    s.context='Valladolid';
+    const dates=workWeekDates(day());
+    s.habits=[{name:'Gimnasio',id:'g',days:dates.slice(0,2)}];
+    s.dayPreferences={[dates[3]]:{training:'Sí'}};
+    return [...weeklyGymPlan(day()).selected].sort();
+  })()`);
+  assert.deepEqual(result,['2026-12-17','2026-12-18']);
+});

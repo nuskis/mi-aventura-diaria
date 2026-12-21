@@ -318,6 +318,7 @@ function gymTrainingWindowIssue(from, to, minutes) {
 }
 
 const WEEKLY_GYM_GOAL = 4;
+const MAX_GYM_STREAK = 3;
 
 // La previsión nunca crea tareas ni convierte una reserva en una sesión hecha.
 function weeklyGymSummary(date) {
@@ -331,19 +332,23 @@ function weeklyGymPlan(date, overrides) {
   const monday = datePlus(date,-((new Date(date+'T12:00:00').getDay()+6)%7));
   const dates = Array.from({length:7},(_,i)=>datePlus(monday,i));
   const habit = s.habits?.find(h=>h.name==='Gimnasio');
-  const done = new Set((habit?.days || []).filter(d=>dates.includes(d)));
+  // El objetivo se reinicia el lunes, la racha continúa a través del domingo.
+  const adjacent = [-3,-2,-1,7,8,9].map(offset=>datePlus(monday,offset));
+  const relevant = new Set([...dates,...adjacent]);
+  const history = new Set((habit?.days || []).filter(d=>relevant.has(d)));
   const tasks = new Map();
   for (const t of s.tasks || []) {
     const match = /^routine:(\d{4}-\d{2}-\d{2}):gym$/.exec(t.routineKey || '');
     if (!match && !(habit && t.habitId===habit.id)) continue;
     const d = match?.[1] || t.date;
     const completed = t.doneDate || d;
-    if (t.done && dates.includes(completed)) done.add(completed);
-    if (!match || !dates.includes(d)) continue;
+    if (t.done && relevant.has(completed)) history.add(completed);
+    if (!match || !relevant.has(d)) continue;
     const item = s.plans?.[d]?.items.find(i=>i.taskId===t.id);
-    if (!t.done && item?.status==='done') done.add(d);
+    if (!t.done && item?.status==='done') history.add(d);
     tasks.set(d,{t,item});
   }
+  const done = new Set(dates.filter(d=>history.has(d)));
   const selected = new Set(), candidates = [];
   const today = day();
   for (const [index,d] of dates.entries()) {
@@ -371,10 +376,44 @@ function weeklyGymPlan(date, overrides) {
     candidates.push({d,rank:(unavailable?4:0)+(usual?0:1)});
   }
   candidates.sort((a,b)=>a.rank-b.rank || a.d.localeCompare(b.d));
-  for (const {d} of candidates) {
-    if (selected.size+done.size>=WEEKLY_GYM_GOAL) break;
-    selected.add(d);
+  const remaining = WEEKLY_GYM_GOAL - selected.size - done.size;
+  if (remaining<=0 || !candidates.length) return {done,selected};
+  const occupied = new Set([...history,...selected]);
+  for (const d of adjacent) {
+    if (d<today) continue;
+    const {item,t}=tasks.get(d) || {};
+    if (item?.status==='skipped' || s.routineOmissions?.includes('routine:'+d+':gym')) continue;
+    const decision=s.logs?.[d]?.morning?.training ?? s.dayPreferences?.[d]?.training;
+    if (item?.run || decision==='Sí' || (item && !item.unscheduled &&
+        item.status==='pending' && (t.keepDate || t.gymAlternative || t.manualMinutes))) occupied.add(d);
   }
+  if (today<monday && today>=datePlus(monday,-7)) {
+    for (const d of weeklyGymPlan(today).selected) if (relevant.has(d)) occupied.add(d);
+  }
+  const neighbors=candidates.map(({d})=>[-1,1].map(sign=>
+    Array.from({length:MAX_GYM_STREAK},(_,i)=>datePlus(d,sign*(i+1)))));
+  // Como máximo siete fechas. Probar otras combinaciones si la primera impide llegar a cuatro.
+  let best=[];
+  function choose(start,chosen) {
+    if (chosen.length>best.length) best=chosen.slice();
+    if (best.length===remaining || chosen.length+candidates.length-start<=best.length) return;
+    for (let i=start;i<candidates.length && best.length<remaining;i++) {
+      let streak=1;
+      for (const side of neighbors[i]) for (const other of side) {
+        if (!occupied.has(other)) break;
+        streak++;
+      }
+      if (streak>MAX_GYM_STREAK) continue;
+      const d=candidates[i].d;
+      occupied.add(d);
+      chosen.push(d);
+      choose(i+1,chosen);
+      chosen.pop();
+      occupied.delete(d);
+    }
+  }
+  choose(0,[]);
+  for (const d of best) selected.add(d);
   return {done,selected};
 }
 function trainingExpected(date, preferences) {
