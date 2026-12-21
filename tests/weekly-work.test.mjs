@@ -797,3 +797,62 @@ test('La vista de hoy y el plan respetan el tiempo libre ya empezado tras una ta
   })()`);
   assert.deepEqual(result,[null,1,970]);
 });
+
+test('Una hora libre se adapta a la antigüedad de cada afición, energía y duración manual',()=>{
+  const run=engine(14,16);
+  const result=run(`(()=>{
+    const d=day(),game='jugar-a-un-videojuego',mini='montar-miniaturas';
+    s.context='Valladolid';
+    s.dayPreferences={[d]:{context:s.context,energy:'Media',priorities:['Hobbies']}};
+    s.optionalDisabled=activityCatalog(d).filter(x=>![game,mini].includes(x[0])).map(x=>x[0]);
+    function simulate(age,energy,custom) {
+      s.dayPreferences[d].energy=energy;
+      s.activityPrefs=custom?{[mini]:{mins:custom}}:{};
+      s.tasks=[game,mini].map((key,i)=>({id:'h'+i,name:key,optionalKey:key,done:true,
+        date:datePlus(d,i?-age:-1),doneDate:datePlus(d,i?-age:-1)}));
+      const p=s.plans[d]={start:960,end:1020,items:[]};
+      fillAutoGaps(p,d,960);
+      return p.items.map(i=>[s.tasks.find(t=>t.id===i.taskId).optionalKey,i.duration]);
+    }
+    return [simulate(12,'Media'),simulate(3,'Media'),simulate(3,'Alta'),simulate(12,'Media',25)];
+  })()`);
+  const game='jugar-a-un-videojuego',mini='montar-miniaturas';
+  assert.deepEqual(result,[[[mini,60]],[[mini,30],[game,30]],[[mini,60]],[[mini,25],[game,30]]]);
+});
+
+test('La lectura aprovecha el hueco hasta la cita y una película solo se ofrece completa',()=>{
+  const run=engine(14,16);
+  const result=run(`(()=>{
+    const d=day();
+    s.context='Valladolid';
+    s.dayPreferences={[d]:{energy:'Alta',context:s.context}};
+    s.optionalDisabled=activityCatalog(d).filter(a=>a[0]!=='ver-una-pelicula').map(a=>a[0]);
+    s.tasks=[{id:'r',name:'Leer',date:d,cat:'Hobbies',routineKey:'routine:'+d+':read',mins:30}];
+    const p=s.plans[d]={start:1200,end:1320,items:[{taskId:'r',status:'pending',start:1200,end:1230,duration:30,to:1320}]};
+    s.googleAgenda.blocks=[{date:d,key:'event',name:'Cita',start:1250,end:1320,busy:true}];
+    fillAutoGaps(p,d,1200);
+    const film=mins=>optionalChoices(d,null,mins,960).find(a=>a[0]==='ver-una-pelicula')?.[3]||0;
+    return [p.items[0].end,p.items[0].duration,s.tasks[0].mins,film(60),film(100)];
+  })()`);
+  assert.deepEqual(result,[1250,50,30,0,100]);
+});
+
+test('El ocio automático conserva las pausas, la energía baja y las restricciones de Mataró',()=>{
+  const run=engine(14,16);
+  const result=run(`(()=>{
+    const d=day(),game='jugar-a-un-videojuego',mini='montar-miniaturas',book='leer-en-el-kindle';
+    s.context='Mataró';
+    s.dayPreferences={[d]:{context:s.context,energy:'Alta',priorities:['Hobbies']}};
+    s.restSlots={[d+':995:1020']:true};
+    const simulate=(energy,keys)=>{
+      s.dayPreferences[d].energy=energy;
+      s.tasks=[];
+      s.optionalDisabled=activityCatalog(d).filter(x=>!keys.includes(x[0])).map(x=>x[0]);
+      const p=s.plans[d]={start:960,end:1020,items:[]};
+      fillAutoGaps(p,d,960);
+      return p.items.map(i=>[s.tasks.find(t=>t.id===i.taskId).optionalKey,executionSteps(i,d)[0].mins]);
+    };
+    return [simulate('Alta',[game,mini]),simulate('Baja',[game,book]),simulate('Alta',[mini])];
+  })()`);
+  assert.deepEqual(result,[[['jugar-a-un-videojuego',35]],[['leer-en-el-kindle',15]],[]]);
+});

@@ -388,6 +388,47 @@ function completeOptionalActivity(plan, key, date, now) {
 
 // Tiempo personal: reutiliza actividades de ocio sencillas, no estudio ni gestiones.
 // No crea una misión adicional ni presupone que los materiales de casa viajan contigo.
+// Adaptar solo la sesión propuesta. La duración del catálogo y los ajustes manuales se conservan.
+const extendedHobbies = new Set(['leer-en-el-kindle','leer-libros-fisicos','montar-miniaturas',
+  'montar-puzzles','jugar-a-un-videojuego','continuar-una-serie-empezada','escuchar-audiolibros']);
+function leisureSessionMinutes(activity,date,energy,available) {
+  const [key,,,base]=activity;
+  if (!extendedHobbies.has(key) || s.activityPrefs?.[key]?.mins!=null || available<base) return base;
+  const age=opportunityAge(activity,date);
+  const recent=age!=null && age<7;
+  const limit=energy==='Alta'?60:energy==='Media'?(recent?30:60):15;
+  return Math.max(base,Math.min(limit,Math.floor(available/5)*5));
+}
+function chooseGapHobby(first,choices,date,energy,available,priorities) {
+  if (first?.[2]!=='Hobbies') return first;
+  const tier=opportunityTier(first,priorities);
+  const hobbies=choices.filter(a=>a[2]==='Hobbies' && opportunityTier(a,priorities)===tier);
+  // A igualdad de antigüedad se mantiene la clasificación habitual del planificador.
+  const choice=hobbies.map(a=>({a,last:opportunityLast(a,date)||''}))
+    .sort((a,b)=>a.last.localeCompare(b.last))[0]?.a || first;
+  const result=choice.slice();
+  result[3]=leisureSessionMinutes(choice,date,energy,available);
+  return result;
+}
+function extendLeisureIntoGap(plan,date,minute,end) {
+  const previous=plan.items.find(i=>i.end===minute && (date!==day() || i.start>=nowMinutes()) &&
+    !i.unscheduled && i.status==='pending' &&
+    !i.run && !i.actualSteps?.length && !i.actualPauses?.length && !i.deferUntil &&
+    s.tasks.some(t=>t.id===i.taskId && ['routine:'+date+':personal','routine:'+date+':read'].includes(t.routineKey)));
+  if (!previous) return minute;
+  const task=s.tasks.find(t=>t.id===previous.taskId);
+  if (task.manualMinutes || task.priority || task.keepDate || task.continuation || task.carryContinuation) return minute;
+  const reading=task.routineKey.endsWith(':read');
+  const key=reading?'leer-en-el-kindle':task.leisureKey;
+  if (!extendedHobbies.has(key)) return minute;
+  const activity=[key,task.name,'Hobbies',previous.duration];
+  const duration=leisureSessionMinutes(activity,date,dayPreferences(date).energy,
+    Math.min(end,previous.to??end)-previous.start);
+  previous.duration=duration;
+  previous.end=previous.start+duration;
+  return previous.end;
+}
+
 function choosePersonalLeisure(plan, date) {
   const item = plan.items.find(entry => {
     const task = s.tasks.find(t=>t.id===entry.taskId);

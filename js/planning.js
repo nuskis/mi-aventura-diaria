@@ -488,6 +488,10 @@ function fillIndexedAutoGaps(p, d, start) {
         roomStreak = 0;
         continue;
       }
+      if (!lightTravel && n===a && typeof extendLeisureIntoGap==='function') {
+        const after=extendLeisureIntoGap(p,d,n,slotEnd);
+        if (after>n) { n=after; continue; }
+      }
       const context = dayPreferences(d).context;
       const pause = !lightTravel && typeof domesticPause==='function' && domesticPause(p,d,n);
       const available = optionalChoices(d, null, slotEnd - n, n, false, p).filter(
@@ -516,6 +520,8 @@ function fillIndexedAutoGaps(p, d, start) {
         choices.find(candidate => domesticAdjacentPredecessor(candidate,d,p,n) &&
           (!preferred || opportunityTier(candidate,priorities) >= opportunityTier(preferred,priorities)));
       let x = ready || dependent || cluster || alternate || preferred;
+      if (!pause && !lightTravel && x?.[2]==='Hobbies' && typeof chooseGapHobby==='function')
+        x=chooseGapHobby(x,choices,d,dayPreferences(d).energy,slotEnd-n,priorities);
       let leisure = false;
       if (pause && !ready && !(x && typeof travelEssentialActivity==='function' && travelEssentialActivity(x))) {
         x = pause.offerLeisure && available.find(a=>a[4]!=='conditional' && a[3]<=pause.until-n && domesticLeisureChoice(a,pause.energy));
