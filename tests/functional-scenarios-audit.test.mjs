@@ -12,7 +12,8 @@ const scripts=modules.map(name=>new vm.Script(readFileSync(new URL('../js/'+name
 const cases=[
   {name:'weekday',work:true,training:'Sí'},
   {name:'gym-and-pole',work:true,training:'Sí',events:[{name:'Pole dance',start:1110,end:1170}]},
-  {name:'early-flight',work:false,training:'Si encuentro tiempo',events:[{name:'Vuelo a Barcelona',start:420,end:510,travel:true}]},
+  {name:'early-flight-pending',work:false,training:'Si encuentro tiempo',events:[{name:'Vuelo a Barcelona',start:420,end:510,travel:true}]},
+  {name:'early-flight',packed:true,work:false,training:'Si encuentro tiempo',events:[{name:'Vuelo a Barcelona',start:420,end:510,travel:true}]},
   {name:'very-early-flight',work:false,training:'Hoy descanso',events:[{name:'Vuelo a Barcelona',start:380,end:510,travel:true}]},
   {name:'long-travel',work:false,training:'Hoy descanso',events:[{name:'Tren a Mataró',start:690,end:1110,travel:true}]},
   {name:'low-energy',work:false,training:'Si encuentro tiempo',energy:'Agotada'},
@@ -49,6 +50,15 @@ function simulate(spec){
     for(const event of s.googleAgenda.blocks){
       if(event.work)s.googleWork[googlePreferenceKey(event)]=true;
       if(event.travel)s.outingPreferences[googleOutingPreferenceKey(event)]={type:'none',outbound:30,travel:{origin:'Casa',terminal:'Terminal',arrivalMargin:30,destinationContext:event.name.includes('Valladolid')?'Valladolid':'Mataró'}};
+    }
+    if(spec.packed){
+      const yesterday=datePlus(today,-1);
+      const old=s.plans[yesterday]={start:300,end:1320,items:[]};
+      const id=JSON.stringify(['trip-packing',today]);
+      const bag={id,name:'Preparar la maleta',cat:'Organización',date:yesterday,kind:'flex',
+        mins:20,optionalKey:'preparar-la-maleta',packingFor:today,done:true,doneDate:yesterday,priority:false};
+      s.tasks.push(bag);
+      old.items.push({...planItem(bag),start:900,end:920,status:'done'});
     }
     buildDay(today,300,1320,dayPreferences(today));
     buildDay(tomorrow,300,1320,dayPreferences(tomorrow));
@@ -110,14 +120,20 @@ for(const spec of cases)test('Auditoría integral: '+spec.name,t=>{
     assert.deepEqual(state.afterDeparture,[],'No programa tareas de casa después de salir');
     assert.ok(state.important.filter(i=>/^pet/.test(i.key)).some(i=>i.unscheduled),'Cuidados posteriores quedan pendientes, no se marcan realizados');
   }
-  if(['early-flight','very-early-flight','long-travel'].includes(spec.name))for(const state of [result.first,result.repeated]){
+  if(['early-flight','early-flight-pending','very-early-flight','long-travel'].includes(spec.name))for(const state of [result.first,result.repeated]){
     const night=state.routines.find(r=>r.key==='night');
     assert.ok(night&&!night.unscheduled&&night.personal,'Rutina de noche adaptada');
     assert.ok(!night.steps.some(name=>/arenero|agua de los animales|ventanas|persianas/i.test(name)));
     assert.ok(night.steps.includes('Cepillarme los dientes y el pelo'));
     const morning=state.routines.find(r=>r.key==='morning');
     assert.ok(morning&&!morning.unscheduled);
-    assert.equal(morning.personal,spec.name==='very-early-flight');
+    assert.equal(morning.personal,['very-early-flight','early-flight-pending'].includes(spec.name));
+    const bags=state.important.filter(i=>i.key==='preparar-la-maleta');
+    if(spec.packed)assert.equal(bags.length,0);
+    if(spec.name==='early-flight-pending'){
+      assert.equal(bags.length,1);
+      assert.ok(!bags[0].unscheduled && bags[0].end<=state.homeCutoff && morning.end<=state.homeCutoff);
+    }
     for(const routine of state.routines)assert.equal(routine.duration,routine.stepMinutes,'Duración coherente con sus pasos');
   }
   if(spec.cancel)assert.ok(result.cancelled.today.routines.every(r=>!r.personal),'Cancelar recupera rutina completa');

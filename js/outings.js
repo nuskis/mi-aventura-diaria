@@ -114,8 +114,37 @@ function outingSources(p, d) {
       work: googleIsWork(event),
     })),
   ];
-  return events.filter((event) => !event.work && Number.isFinite(event.start))
+  const sources=events.filter((event) => !event.work && Number.isFinite(event.start))
     .map((event) => ({ ...event, sourceDate: d }));
+  const trains=sources.filter(e=>travelType(e.name)==='train').sort((a,b)=>a.start-b.start);
+  for (let i=0;i<trains.length;i++) {
+    const train=trains[i],next=trains[i+1];
+    train.firstTrain=i===0;
+    train.lastTrain=i===trains.length-1;
+    train.viaMadrid=train.firstTrain && trains.length===2 &&
+      /madrid.*atocha/i.test(train.name) && campoGrandeArrival(next.name) &&
+      next.start>train.end && next.start-train.end<=180;
+  }
+  return sources;
+}
+
+function campoGrandeArrival(name) {
+  return /\b(?:to|a|hasta)\s+valladolid[ -]+campo[ -]+grande\b/i.test(name);
+}
+
+// Solo reutilizar tiempos en el sentido confirmado. No deducir una estación por la ciudad sola.
+function familiarTrainSettings(event) {
+  const d=event.sourceDate;
+  const context=s.logs?.[d]?.morning?.context || s.dayPreferences?.[d]?.context || (d===day()?s.context:null);
+  const fromSants=event.departureStation==='Barcelona Sants' ||
+    /\b(?:from|de|desde)\s+(?:barcelona[ -]+)?sants\b/i.test(event.name);
+  const settings={type:'none'};
+  if(event.firstTrain && context==='Mataró' && (fromSants || (!event.departureStation && event.viaMadrid))) {
+    settings.outbound=60;
+    settings.travel={origin:'Mataró',terminal:'Barcelona Sants',arrivalMargin:25};
+  }
+  if(event.lastTrain && campoGrandeArrival(event.name)) settings.return=20;
+  return settings;
 }
 
 // Los enlaces cortos se reservan completos. Un trayecto editado conserva sus minutos.
@@ -135,12 +164,7 @@ function outingPreferences(event) {
     s.outingPreferences?.[event.key];
   if (isPoleDance(event.name) && event.key?.startsWith('google:'))
     return { ...poleOutingDefaults(event.sourceDate), ...saved, shower: 0, arrivalMargin: 5 };
-  if(!saved && event.sourceDate==='2026-12-22' && event.start===985 &&
-      travelType(event.name)==='train' && /MADRID.*ATOCHA/i.test(event.name))
-    return {type:'none',outbound:60,travel:{origin:'Mataró',terminal:'Barcelona Sants',arrivalMargin:25}};
-  if(!saved && event.sourceDate==='2026-12-22' && event.start===1290 &&
-      travelType(event.name)==='train' && /VALLADOLID/i.test(event.name))
-    return {type:'none',outbound:0,return:20,travel:{origin:'Madrid',terminal:'Estación de enlace',arrivalMargin:0,destinationContext:'Valladolid'}};
+  if(!saved && event.sourceDate && travelType(event.name)==='train') return familiarTrainSettings(event);
   return saved ?? { type: outingType(event.name) };
 }
 
@@ -242,6 +266,7 @@ function findOutingEvent(key, date) {
 function travelDestinationContext(event, suggestBarcelona = false) {
   const saved=outingPreferences(event).travel?.destinationContext;
   if(['Valladolid','Mataró','De viaje','Otro'].includes(saved))return saved;
+  if(campoGrandeArrival(event.name))return 'Valladolid';
   const title=String(event.name||'').trim().normalize('NFD').replace(/\p{Diacritic}/gu,'').toLowerCase();
   const match=title.match(/\b(?:a|to|hasta)\s+(valladolid|mataro|barcelona)\s*(?:\([a-z0-9]{2}\s*\d+\))?\s*$/);
   return match?.[1]==='valladolid'?'Valladolid':match?.[1]==='mataro'||(suggestBarcelona&&match?.[1]==='barcelona')?'Mataró':null;
@@ -301,7 +326,17 @@ function packingTravelSources(plan,date) {
 
 function recoverDeparturePacking(plan,date) {
   const id=JSON.stringify(['trip-packing',date]);
-  const task=s.tasks.find(t=>t.id===id);
+  let task=s.tasks.find(t=>t.id===id);
+  const events=outingSources(plan,date).filter(e=>travelType(e.name));
+  const leave=Math.min(...events.map(e=>e.start-outingLeadMinutes(outingPreferences(e))));
+  if(!task && events.length && leave>nowMinutes() && !s.tasks.some(t=>
+    [date,datePlus(date,-1)].includes(t.date) && !t.packingFor &&
+    (t.optionalKey==='preparar-la-maleta'||/^preparar la maleta$/i.test(t.name)))){
+    task={id,name:'Preparar la maleta',cat:'Organización',date,kind:'window',
+      mins:s.activityPrefs?.['preparar-la-maleta']?.mins??20,optionalKey:'preparar-la-maleta',
+      packingFor:date,done:false,priority:false};
+    s.tasks.push(task);
+  }
   if(!task || task.done || task.keepDate || task.continuation || task.carryContinuation ||
      ![datePlus(date,-1),date].includes(task.date) ||
      s.tasks.some(t=>t.continuation?.after===id || (t.id!==id && t.date===date &&
@@ -309,9 +344,14 @@ function recoverDeparturePacking(plan,date) {
   const old=s.plans?.[task.date]||plan;
   const item=old.items.find(i=>i.taskId===id);
   if(item && (item.status!=='pending'||item.run||item.actualSteps?.length||item.actualPauses?.length))return;
-  const events=outingSources(plan,date).filter(e=>travelType(e.name));
-  if(!events.length)return;
-  const to=Math.min(plan.end,...events.map(e=>e.start-outingLeadMinutes(outingPreferences(e))));
+  if(!events.length){
+    if(task.date===date && !task.manualMinutes && !task.priority && !item?.deferUntil){
+      plan.items=plan.items.filter(i=>i.taskId!==id);
+      s.tasks=s.tasks.filter(t=>t.id!==id);
+    }
+    return;
+  }
+  const to=Math.min(plan.end,leave);
   if(old!==plan)old.items=old.items.filter(i=>i.taskId!==id);
   Object.assign(task,{date,from:plan.start,to,kind:'window'});
   let current=plan.items.find(i=>i.taskId===id);
@@ -677,8 +717,10 @@ function outingButton(key, name) {
 }
 
 function travelDepartureSummary(event) {
+  if(!event.sourceDate && travelType(event.name)==='train' && typeof planDate==='function')
+    event=findOutingEvent(event.key,planDate())||event;
   const settings = outingPreferences(event);
-  if (!settings.travel) return '';
+  if (!settings.travel || !outingLeadMinutes(settings)) return '';
   const departure = event.start - outingLeadMinutes(settings);
   const arrival = event.start - settings.travel.arrivalMargin;
   const time = (minute) => clock((minute + 1440) % 1440) + (minute < 0 ? ' (día anterior)' : '');

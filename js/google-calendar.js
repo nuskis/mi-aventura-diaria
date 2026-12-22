@@ -328,6 +328,9 @@ function googleEventBlocks(e, from, until, mode = 'busy') {
         identity: all ? undefined : e.iCalUID
           ? googleOccurrenceIdentity(e.iCalUID, e.originalStartTime?.dateTime || '')
           : e.id ? JSON.stringify(['calendar', e.calendarKey || '', e.id]) : undefined,
+        ...(e.location && travelType(e.summary)==='train' ? {
+          departureStation:/\bbarcelona[ -]+sants\b/i.test(e.location) ? 'Barcelona Sants' : 'Otra'
+        } : {}),
         type: e.eventType || 'default',
       });
   }

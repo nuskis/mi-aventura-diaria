@@ -1252,3 +1252,45 @@ test('Hoy recupera una misión protegida una sola vez y conserva el progreso y l
   })()`);
   assert.deepEqual(result,[[['a','Al volver a Valladolid'],['b','']],true,true,true,true,true,false,1,12]);
 });
+
+test('Un nuevo viaje desde Mataró con enlace en Madrid adapta salida, conexión, maleta y llegada',()=>{
+  const run=engine(23);
+  const result=run(`(()=>{
+    const d=day(),prev=datePlus(d,-1);
+    s.dayPreferences={[d]:{context:'Mataró',training:'Hoy descanso',workToday:false}};
+    const p=s.plans[d]={items:[],start:480,end:1440};
+    s.googleAgenda.blocks=[
+      {date:d,key:'a',name:'Train to MADRID-PUERTA DE ATOCHA',start:900,end:1080,busy:true},
+      {date:d,key:'b',name:'Train to VALLADOLID-CAMPO GRANDE',start:1170,end:1240,busy:true}
+    ];
+    syncTripPacking(p,d);syncTripPacking(p,d);
+    const blocks=outingPlanSegments(p,d).map(x=>[x.key,x.at,x.duration]);
+    const bags=p.items.map(i=>[i.name,i.to]);
+    const first=outingSources(p,d)[0];
+    s.outingPreferences={[first.preferenceKey]:{type:'none',outbound:75,travel:{arrivalMargin:30,terminal:'Sants',origin:'Casa'}}};
+    syncTripPacking(p,d);
+    const adjusted=p.items[0].to;
+    const arrival=unpackingArrival(d);
+    s.googleAgenda.blocks=[];
+    syncTripPacking(p,d);
+    return [blocks,bags,adjusted,arrival,p.items.length];
+  })()`);
+  assert.deepEqual(result,[[['outbound',815,60],['travel-buffer',875,25],['connection',1080,90],
+    ['return',1240,20]],[['Preparar la maleta',815]],795,1260,0]);
+});
+
+test('El trayecto a Sants precisa origen compatible y los tiempos de llegada no se invierten',()=>{
+  const run=engine(23);
+  const result=run(`(()=>{
+    const d=day(),p={items:[]};
+    const train={date:d,key:'a',name:'Train to Zaragoza',start:900,end:1080,busy:true};
+    s.googleAgenda.blocks=[train];
+    const get=()=>outingPreferences(outingSources(p,d)[0]).outbound||0;
+    const unknown=get();
+    train.departureStation='Barcelona Sants';
+    const known=get();
+    s.context='Valladolid';
+    return [unknown,known,get()];
+  })()`);
+  assert.deepEqual(result,[0,60,0]);
+});
