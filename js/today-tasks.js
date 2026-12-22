@@ -1,11 +1,34 @@
 'use strict';
 
+function previousDayTasks(date) {
+  if (date!==day() || s.plans?.[date]?.closedAt!=null) return [];
+  return pastMissionCandidates(s.plans?.[date],date,true);
+}
+
+function previousDayPanel(date) {
+  const entries=previousDayTasks(date);
+  if (!entries.length) return '';
+  const rows=entries.map(({task,previous:{item,source},waiting})=>{
+    const details=[spanishDate(item.movedFrom||source),durationText(item.duration)];
+    if (task.continuation) details.push('Avance guardado');
+    if (waiting) details.push(waiting);
+    else if (task.keepDate) details.push('Fecha protegida');
+    return '<div class="row"><div class="grow"><strong>'+esc(task.name)+'</strong><br><small>'+
+      esc(details.join(' · '))+'</small></div>'+(waiting?'':'<button data-action="recover-today" data-id="'+
+      esc(task.id)+'">Programar hoy</button>')+'</div>';
+  });
+  return fold('Pendientes de días anteriores · '+entries.length,rows.join(''));
+}
+
 function todayTaskChoices(date = day()) {
   const assigned = new Set(Object.entries(s.plans || {}).flatMap(([planDay, plan]) =>
     plan.items.filter((item) => item.status !== 'skipped' || planDay >= date).map((item) => item.taskId)
   ));
   const pending = s.tasks.filter((task) => eligibleTask(task, date) && !assigned.has(task.id))
     .map((task) => ({ value: 'task:' + task.id, name: task.name, mins: task.mins, task }));
+  for (const {task,previous,waiting} of previousDayTasks(date)) {
+    if (!waiting) pending.push({value:'task:'+task.id,name:task.name,mins:previous.item.duration,task,previous});
+  }
   const suggestions = optionalChoices(date, null, 1440, nowMinutes(), true)
     .filter((entry) => entry[4] !== 'conditional')
     .map(([key, name, category, mins]) => ({ value: 'catalog:' + key, key, name, category, mins }));
@@ -49,7 +72,7 @@ function addTaskToToday(value, priority = false) {
   const date = day();
   const { pending, suggestions } = todayTaskChoices(date);
   const choice = [...pending, ...suggestions].find((entry) => entry.value === value);
-  if (!choice) return null;
+  if (!choice || s.plans?.[date]?.closedAt!=null) return null;
   const preferences = dayPreferences(date);
   const now = nowMinutes();
   const plan = getOrCreateDayPlan(date);
@@ -61,7 +84,15 @@ function addTaskToToday(value, priority = false) {
   if (!choice.task) s.tasks.push(task);
   if (priority) task.priority = true;
   task.keepDate = true;
-  const item = planItem(task);
+  const item = choice.previous?.item || planItem(task);
+  if (choice.previous) {
+    const {old,source}=choice.previous;
+    old.items=old.items.filter(entry=>entry!==item);
+    item.movedFrom??=source;
+    delete item.deferUntil;
+  }
+  task.date=date;
+  if (task.cat==='Casa') task.optionalContext??=preferences.context;
   plan.items.push(item);
   reschedule(plan, now, date);
   return item;

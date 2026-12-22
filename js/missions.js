@@ -334,8 +334,11 @@ function moveActivityTomorrow(plan, item, date) {
     delete item.from;
     delete item.to;
   }
+  if (task.cat==='Casa' && !task.routineKey) {
+    task.optionalContext??=dayPreferences(date).context;
+    task.carryContinuation=true;
+  }
   task.date = targetDate;
-  if(task.cat==='Casa'&&task.optionalKey&&task.optionalContext)task.carryContinuation=true;
   delete task.autoGap;
   delete item.deferUntil;
   delete item.needsDecision;

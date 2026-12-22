@@ -10,7 +10,7 @@ function indexTasksById(tasks) {
 function automaticDayCandidate(task,date) {
   return (!task.date || task.date>=date) && eligibleTask(task,date);
 }
-function pastMissionCandidates(plan,date) {
+function pastMissionCandidates(plan,date,review=false) {
   if (date!==day() || s.plans?.[date]!==plan) return [];
   const prefs=dayPreferences(date);
   const assigned=new Map();
@@ -33,9 +33,20 @@ function pastMissionCandidates(plan,date) {
     const previous=assigned.get(task.id);
     if (previous===null || previous?.item.kind==='fixed') continue;
     const partial=task.continuation || task.carryContinuation;
-    if ((task.keepDate&&!partial) || (task.optionalKey && Object.hasOwn(laundryDependencies,task.optionalKey))) continue;
+    if (task.optionalKey && Object.hasOwn(laundryDependencies,task.optionalKey)) continue;
     const origin=task.optionalContext || s.logs?.[task.date]?.morning?.context || s.dayPreferences?.[task.date]?.context;
-    if (task.cat==='Casa' && ((origin && origin!==prefs.context) || !['Valladolid','Mataró'].includes(prefs.context))) continue;
+    const away=task.cat==='Casa' && ((origin && origin!==prefs.context) || !['Valladolid','Mataró'].includes(prefs.context));
+    // Las misiones con fecha protegida solo se mueven por decisión expresa.
+    // Una propuesta del catálogo sin progreso sigue su propia periodicidad.
+    if (review) {
+      if (!previous || (task.optionalKey && !partial) || task.optionalKey==='poner-una-lavadora') continue;
+      const blocker=continuationBlocker(previous.item);
+      const waiting=away ? (origin ? 'Al volver a '+origin : 'Al volver a casa') :
+        blocker ? 'Después de '+blocker.name : '';
+      candidates.push({task,previous,origin,waiting});
+      continue;
+    }
+    if (away || (task.keepDate&&!partial)) continue;
     const entry=task.optionalKey ? (catalog??=activityCatalog(date)).find(a=>a[0]===task.optionalKey) : null;
     if (task.optionalKey==='poner-una-lavadora') continue;
     // Una continuación manual conserva su vivienda aunque se retire la actividad del catálogo.
@@ -53,6 +64,7 @@ function pastMissionCandidates(plan,date) {
       (entry?opportunityScore(entry,date):0)+Math.min(90,age*3);
     candidates.push({task,previous,entry,origin,score});
   }
+  if (review) return candidates.sort((a,b)=>a.previous.source.localeCompare(b.previous.source));
   return candidates.sort((a,b)=>b.score-a.score || a.task.date.localeCompare(b.task.date));
 }
 function placePastMission(candidates,plan,date,start,end,houseEnd,lightTravel) {

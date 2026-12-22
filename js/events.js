@@ -1046,6 +1046,12 @@ document.addEventListener('click', async (e) => {
       s.equipped = s.equipped.includes(n) ? s.equipped.filter((v) => v !== n) : [...s.equipped, n];
       break;
     }
+    case 'recover-today': {
+      const item=addTaskToToday('task:'+id);
+      if (!item) return;
+      if (item.unscheduled) alert('La tarea queda en la Agenda de hoy porque no hay hueco.');
+      break;
+    }
     case 'past-conflict': {
       if (!resolvePastManualConflict(b.dataset.date, id, b.dataset.choice)) return;
       break;

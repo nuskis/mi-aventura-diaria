@@ -1227,3 +1227,28 @@ test('Los huecos entre citas adelantan el trabajo antes de la limpieza flexible,
   assert.ok(work.every(([a,b],i)=>b>a&&b-a<=50&&(!i||a-work[i-1][1]>=5)&&
     (b<=635||a>=665)&&(b<=760||a>=790)));
 });
+
+test('Hoy recupera una misión protegida una sola vez y conserva el progreso y la vivienda',()=>{
+  const run=engine(21);
+  const result=run(`(()=>{
+    const d=day(),prev=datePlus(d,-2);
+    s.dayPreferences={[d]:{context:'Mataró',training:'Hoy descanso',workToday:false}};
+    const base={name:'Ordenar',cat:'Casa',date:prev,mins:10,kind:'flex',done:false,
+      priority:false,keepDate:true,optionalContext:'Valladolid'};
+    s.tasks=[{...base,id:'a',continuation:{records:[{date:prev,elapsed:12}],steps:[{name:'Terminar',mins:10}]}},
+      {...base,id:'b',cat:'Organización',name:'Recado'},{...base,id:'omitted'},{...base,id:'decision'}];
+    const old=s.plans[prev]={start:480,end:1320,items:s.tasks.map(t=>({...planItem(t),start:480,end:490}))};
+    old.items[2].status='skipped';
+    Object.assign(old.items[3],{needsDecision:true,unscheduled:true});
+    const id=old.items[0].id;
+    const away=previousDayTasks(d).map(e=>[e.task.id,e.waiting]);
+    const choices=todayTaskChoices(d).pending.map(t=>t.value);
+    const blocked=addTaskToToday('task:a')===null;
+    s.context=s.dayPreferences[d].context='Valladolid';
+    const item=addTaskToToday('task:a');
+    return [away,choices.includes('task:b'),blocked,item?.id===id,item?.movedFrom===prev,
+      addTaskToToday('task:a')===null,old.items.some(i=>i.taskId==='a'),
+      s.plans[d].items.filter(i=>i.taskId==='a').length,s.tasks.find(t=>t.id==='a').continuation.records[0].elapsed];
+  })()`);
+  assert.deepEqual(result,[[['a','Al volver a Valladolid'],['b','']],true,true,true,true,true,false,1,12]);
+});
