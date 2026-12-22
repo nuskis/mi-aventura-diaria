@@ -1134,6 +1134,15 @@ document.addEventListener('click', async (e) => {
       reschedule(p, nowMinutes(), d);
       break;
     }
+    case 'work-reduction-accept': {
+      if(!acceptWeeklyReduction(day()))return;
+      if(s.plans?.[day()])reschedule(s.plans[day()],nowMinutes(),day());
+      break;
+    }
+    case 'work-reduction-decline': {
+      declinedWorkReduction=weeklyReductionProposal(day())?.key||'';
+      break;
+    }
     case 'work-week-enable': {
       s.weeklyWorkEnabled=true;
       if(s.plans?.[day()])reschedule(s.plans[day()],nowMinutes(),day());
