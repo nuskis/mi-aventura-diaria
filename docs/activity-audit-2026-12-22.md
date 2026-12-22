@@ -66,3 +66,6 @@ No se ha cambiado código ni ejecutado pruebas en esta fase.
 - Proyectos domésticos: PR #138, agrupación por vivienda, progreso y un paso pendiente por proyecto, definido manualmente. Pruebas unitarias añadidas; validación de navegador pendiente.
 - Materiales por vivienda: PR #135 aparcado por decisión de la usuaria; no integrar. La detección de conectividad y generación mediante IA no son prioritarias ahora.
 - Priorizar utilidad cotidiana, continuidad y planificación antes de pedir más datos. No exigir aprobaciones intermedias para correcciones técnicas.
+
+## Ajuste posterior: pausas laborales
+- No sustituir automáticamente una pausa sin propuestas por más trabajo. Buscar una actividad compatible y ampliar la pausa cuando sea necesario para que quepa, respetando compromisos y recalculando el objetivo laboral. Evitar bloques vacíos como propuesta por defecto; conservar la posibilidad de descansar voluntariamente. Priorizar tareas breves, movilidad y alternativas de descanso activo cuando no haya tareas domésticas adecuadas. Pendiente de implementación y pruebas; no se ha acordado un nuevo máximo de duración.
