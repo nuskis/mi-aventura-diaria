@@ -97,3 +97,38 @@ function addTaskToToday(value, priority = false) {
   reschedule(plan, now, date);
   return item;
 }
+
+function homeProjectGroups(context) {
+  const groups=new Map();
+  for(const task of s.tasks) {
+    if(task.cat!=='Casa'||!task.homeProject||task.optionalContext!==context)continue;
+    if(!groups.has(task.homeProject))groups.set(task.homeProject,[]);
+    groups.get(task.homeProject).push(task);
+  }
+  return groups;
+}
+function homeProjectPanel(date) {
+  const context=dayPreferences(date).context;
+  if(!['Valladolid','Mataró'].includes(context))return '';
+  const groups=homeProjectGroups(context);
+  const rows=[...groups].map(([name,tasks])=>{
+    const pending=tasks.filter(t=>!t.done);
+    return '<div class="row"><div class="grow"><strong>'+esc(name)+'</strong><br><small>'+
+      tasks.filter(t=>t.done).length+' pasos realizados · '+(pending.length?'Siguiente: '+esc(pending[0].name):'Sin pasos pendientes')+'</small></div></div>';
+  }).join('');
+  return fold('Proyectos de casa · '+esc(context),rows+
+    '<form data-form="home-project-step"><label>Proyecto<input name="project" maxlength="100" required list="home-project-names"></label>'+
+    '<datalist id="home-project-names">'+[...groups.keys()].map(name=>'<option value="'+esc(name)+'"></option>').join('')+'</datalist>'+
+    '<label>Siguiente paso<input name="name" maxlength="160" required></label>'+
+    '<label>Minutos<input name="mins" type="number" min="5" max="60" value="15" required></label>'+
+    '<button class="primary">Añadir paso</button></form>');
+}
+function addHomeProjectStep(date,project,name,mins) {
+  const context=dayPreferences(date).context;
+  project=String(project||'').trim();name=String(name||'').trim();
+  if(!['Valladolid','Mataró'].includes(context)||!project||project.length>100||!name||name.length>160||
+     !Number.isInteger(mins)||mins<5||mins>60||s.plans?.[date]?.closedAt!=null)return false;
+  if(homeProjectGroups(context).get(project)?.some(t=>!t.done))return false;
+  s.tasks.push({id:uid(),name,homeProject:project,cat:'Casa',optionalContext:context,mins,date,kind:'flex',done:false,priority:false});
+  return true;
+}
