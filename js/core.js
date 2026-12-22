@@ -499,7 +499,7 @@ function chooseActivityPanel(d, showChoice = true) {
           ? '<p>Finaliza o detén la actividad en curso para empezar otra.</p>'
           : '<p class="muted">Actividades que caben antes del próximo compromiso fijo. Se reajustará lo flexible.</p>' +
             choices
-              .slice(0, 12)
+              .slice(0, 3)
               .map(
                 (x) =>
                   '<div class="row"><div class="grow">' +
