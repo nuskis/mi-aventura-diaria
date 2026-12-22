@@ -1,5 +1,13 @@
 'use strict';
 // Preferencias, aprendizaje y selección de actividades.
+function hobbyMaterialPreferences(v) {
+  const valid=value=>['available','missing'].includes(value)?value:'unknown';
+  return {material:String(v.material||'').trim().slice(0,160),
+    materialLocations:{Valladolid:valid(v.material0),'Mataró':valid(v.material1)}};
+}
+function hobbyMaterialAvailable(x,context) {
+  return x[2]!=='Hobbies' || s.activityPrefs?.[x[0]]?.materialLocations?.[context]!=='missing';
+}
 function activityTime(x) {
   if (x[0] === 'sacar-la-basura' && !s.activityPrefs?.[x[0]]?.time) return 'evening';
   let custom = s.activityPrefs?.[x[0]]?.time;
@@ -196,6 +204,7 @@ function selectOptionalChoices(d, cat, mins, n, ignoreTime, planningSlot) {
         (!cat || x[2] === cat) &&
         x[3] <= mins &&
         (ignoreTime || (activityFitsTime(x, n) && weatherAllows(x, d, n))) &&
+        (ignoreTime || hobbyMaterialAvailable(x,l.context)) &&
         !s.optionalDisabled?.includes(x[0]) &&
         !s.autoGapDismissed?.[d]?.includes(x[0]) &&
         (x[4] !== 'conditional' || laundryReady(x, d, n)) &&

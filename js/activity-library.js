@@ -78,6 +78,15 @@ function activityMomentOptions(v) {
     )
     .join('');
 }
+function hobbyMaterialFields(x) {
+  if(x && x[2]!=='Hobbies')return '';
+  const prefs=s.activityPrefs?.[x?.[0]]||{};
+  return '<label>Material necesario (opcional)<input name="material" maxlength="160" value="'+esc(prefs.material||'')+'"></label>'+
+    ['Valladolid','Mataró'].map((context,i)=>'<label>Material en '+context+'<select name="material'+i+'">'+
+      [['unknown','Sin comprobar'],['available','Disponible'],['missing','No disponible']].map(([value,label])=>
+        '<option value="'+value+'" '+((prefs.materialLocations?.[context]||'unknown')===value?'selected':'')+'>'+label+'</option>').join('')+
+      '</select></label>').join('');
+}
 function optionalPanel() {
   let x = activityCatalog().find((x) => x[0] === librarySelected),
     r = libraryRows(),
@@ -105,6 +114,7 @@ function optionalPanel() {
       '</select></label><label class="wish-check"><input type="checkbox" name="enabled" ' +
       (!x || !s.optionalDisabled?.includes(x[0]) ? 'checked' : '') +
       '><span>Proponer esta actividad</span></label>' +
+      hobbyMaterialFields(x) +
       (x
         ? '<p class="muted">' + esc(opportunityReason(x, day())) + ' · ' + esc(x[2]) + '</p>'
         : '') +
