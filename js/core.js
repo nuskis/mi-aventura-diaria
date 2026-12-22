@@ -456,6 +456,21 @@ function chooseActivityButton() {
   return '<button data-action="quick-choose" aria-expanded="' + assistantExpanded + '">' +
     (assistantExpanded ? 'Cerrar alternativas' : 'Elegir otra actividad') + '</button>';
 }
+function diverseActivityAlternatives(choices, limit = 3) {
+  const selected=[], seen=new Set();
+  for (const activity of choices) {
+    const group=activity[2]==='Hobbies' ? 'hobby:'+hobbyGroup(activity[0]) : activity[2];
+    if(seen.has(group)) continue;
+    seen.add(group); selected.push(activity);
+    if(selected.length===limit) return selected;
+  }
+  for(const activity of choices) {
+    if(selected.includes(activity)) continue;
+    selected.push(activity);
+    if(selected.length===limit) break;
+  }
+  return selected;
+}
 function chooseActivityPanel(d, showChoice = true) {
   let p = s.plans?.[d],
     n = nowMinutes();
@@ -498,8 +513,7 @@ function chooseActivityPanel(d, showChoice = true) {
         (active
           ? '<p>Finaliza o detén la actividad en curso para empezar otra.</p>'
           : '<p class="muted">Actividades que caben antes del próximo compromiso fijo. Se reajustará lo flexible.</p>' +
-            choices
-              .slice(0, 3)
+            diverseActivityAlternatives(choices, 3)
               .map(
                 (x) =>
                   '<div class="row"><div class="grow">' +
