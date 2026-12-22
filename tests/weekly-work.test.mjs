@@ -1190,3 +1190,40 @@ test('Preparar hoy dos veces conserva los conflictos y no duplica el avance parc
   })()`);
   assert.deepEqual(result,[['b','c','skipped'],1,12,true]);
 });
+
+test('Los huecos entre citas adelantan el trabajo antes de la limpieza flexible, incluso al recalcular',()=>{
+  const run=engine(16,9);
+  const result=run(`(()=>{
+    const d=day();
+    s.weeklyWorkEnabled=false;
+    s.routineConfig={enabled:false,work:true,workTarget:510,microbreaks:true,breakMins:5};
+    s.dayPreferences={[d]:{training:'Hoy descanso',workToday:true,energy:'Media'}};
+    s.googleAgenda={blocks:[
+      {date:d,key:'a',name:'Cita',start:635,end:665,busy:true},
+      {date:d,key:'b',name:'Otra cita',start:760,end:790,busy:true}
+    ]};
+    s.tasks=[{id:'home',name:'Ordenar',cat:'Casa',date:d,kind:'window',
+      from:540,to:1440,mins:25,done:false,priority:false}];
+    s.optionalDisabled=opportunityCatalog.map(x=>x[0]);
+    buildDay(d,540,1440,dayPreferences(d));
+    const p=s.plans[d];
+    function snapshot(){
+      const work=p.items.filter(i=>!i.unscheduled&&isAutoWork(s.tasks.find(t=>t.id===i.taskId)))
+        .map(i=>[i.start,i.end]).sort((a,b)=>a[0]-b[0]);
+      const home=p.items.find(i=>i.taskId==='home');
+      return {work,minutes:workMinutes(p,d,1440,true),valid:valid(s),
+        home:home && (home.unscheduled||home.start>=work.at(-1)[1])};
+    }
+    const first=snapshot();
+    reschedule(p,540,d);
+    return [first,snapshot()];
+  })()`);
+  assert.deepEqual(result[0],result[1]);
+  const {work,minutes,valid,home}=result[0];
+  assert.ok(valid && home);
+  assert.equal(minutes,510);
+  assert.ok(work.at(-1)[1]<=1230);
+  assert.ok(work.some(([a,b])=>a>=665&&b<=760&&b>725));
+  assert.ok(work.every(([a,b],i)=>b>a&&b-a<=50&&(!i||a-work[i-1][1]>=5)&&
+    (b<=635||a>=665)&&(b<=760||a>=790)));
+});

@@ -1831,8 +1831,9 @@ function allocateDay(p, start, d, gymDeferred) {
   }
   const pending = p.items.filter(i => !preparationIds.has(i.taskId) &&
     i.status === 'pending' && i.kind !== 'fixed' && !i.run);
-  let pairedTravelShower=null, earlyWorkPlaced=false;
-  for (const i of sortPlanningItems(pending,d,tasksById)) {
+  let pairedTravelShower=null;
+  const queue=sortPlanningItems(pending,d,tasksById);
+  for (const i of queue) {
     if(i===pairedTravelShower)continue;
     let task = tasksById.get(i.taskId),
       shower = task?.routineKey?.endsWith(':shower'),
@@ -1902,7 +1903,9 @@ function allocateDay(p, start, d, gymDeferred) {
       );
     // Conservar los límites de la misión al buscar otro hueco por aplazamiento.
     const earliestStart = c;
-    if(auto&&!earlyWorkPlaced&&!pole&&!(typeof afterPlannedBedtime==='function'&&afterPlannedBedtime(d))&&!p.items.some(entry=>tasksById.get(entry.taskId)?.routineKey?.endsWith(':gym')&&entry.status==='pending'&&!entry.unscheduled)&&!task.manualMinutes&&i.duration>20&&!i.deferUntil){
+    // Aprovechar también los huecos entre compromisos posteriores al primer bloque.
+    // La cola ordenada debe recibir la parte restante durante esta misma asignación.
+    if(auto&&!pole&&!(typeof afterPlannedBedtime==='function'&&afterPlannedBedtime(d))&&!task.manualMinutes&&i.duration>20&&!i.deferUntil){
       let probe=c;
       for(const [a,b] of occupied.slice().sort((x,y)=>x[0]-y[0])){
         if(b<=probe)continue;
@@ -1910,7 +1913,7 @@ function allocateDay(p, start, d, gymDeferred) {
         if(gap>=i.duration)break;
         const pause=routineConfig().microbreaks===false?0:adaptiveWorkPause(routineConfig(),dayPreferences(d),40);
         const part=Math.min(i.duration-5,gap-pause);
-        if(part>=20){
+        if(part>=10){
           let k=0;
           while(s.tasks.some(t=>t.routineKey==='routine:'+d+':work'+k))k++;
           const remainder={...task,id:uid(),routineKey:'routine:'+d+':work'+k,mins:i.duration-part,
@@ -1921,7 +1924,7 @@ function allocateDay(p, start, d, gymDeferred) {
           task.workPause=adaptiveWorkPause(routineConfig(),dayPreferences(d),part);
           const next=planItem(remainder);
           s.tasks.push(remainder);tasksById.set(remainder.id,remainder);p.items.push(next);
-          pending.splice(pending.indexOf(i)+1,0,next);
+          queue.splice(queue.indexOf(i)+1,0,next);
           break;
         }
         probe=Math.max(probe,b);
@@ -2048,7 +2051,6 @@ function allocateDay(p, start, d, gymDeferred) {
         const window = laundryAttendanceWindow(p,d,i.end,occupied,task.laundryDryingMode);
         if (window) occupied.push(window);
       }
-      if (auto) earlyWorkPlaced=true;
       if (auto)
         occupied.push([
           i.end,
