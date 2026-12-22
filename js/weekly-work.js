@@ -180,6 +180,33 @@ function updateWorkWeekCorrection(date,reduction) {
   (s.workWeekCorrections??={})[date]=reduction;
   return true;
 }
+// Propuesta voluntaria: solo dispensar saldo previo o trabajo pendiente de hoy.
+let declinedWorkReduction='';
+function weeklyReductionProposal(date) {
+  const p=s.plans?.[date];
+  if(!s.weeklyWorkEnabled||date!==day()||!p||workClosed(date)||p.closedAt!=null)return null;
+  const forecast=workMinutes(p,date,1440,true);
+  const risk=weeklyTrainingRecovery(date,forecast);
+  if(!risk||risk.shortfall<=0)return null;
+  const prior=Math.min(workPriorBalance(date),Math.ceil(risk.shortfall));
+  const today=Math.min(Math.max(0,workBaseMinutes(date)-workDayCorrection(date).waived-forecast),
+    Math.max(0,Math.ceil(risk.shortfall)-prior));
+  const reduction=prior+today;
+  return reduction>0?{prior,today,reduction,key:date+':'+reduction}:null;
+}
+function acceptWeeklyReduction(date) {
+  const proposal=weeklyReductionProposal(date);
+  if(!proposal)return false;
+  const c=workDayCorrection(date);
+  if(proposal.today&&!updateWorkDayCorrection(date,c.manual,c.waived+proposal.today,c.zeroed))return false;
+  if(proposal.prior&&!updateWorkWeekCorrection(date,(s.workWeekCorrections?.[date]||0)+proposal.prior))return false;
+  return true;
+}
+function weeklyReductionNotice(date) {
+  const p=weeklyReductionProposal(date);
+  if(!p||p.key===declinedWorkReduction)return '';
+  return '<div class="notice"><strong>⚠️ Ajustar objetivo semanal</strong><p>Según la planificación, puedes reducir el objetivo en '+durationText(p.reduction)+' sin registrar horas ficticias.</p><button data-action="work-reduction-accept">Aceptar reducción</button><button data-action="work-reduction-decline">Mantener objetivo</button></div>';
+}
 function workWeekPanel(date) {
   if(!s.weeklyWorkEnabled)return date===day()?'<details><summary>Objetivo semanal</summary><p>40 h de lunes a viernes, con ajustes manuales. Activar no modifica el historial.</p><button data-action="work-week-enable">Activar objetivo semanal</button></details>':'';
   if(date>day())return '';
