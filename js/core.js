@@ -659,20 +659,26 @@ function dayLoad(p, d) {
 function overdueCommitmentNotice(plan, date) {
   if (date !== day()) return '';
   const active = plan.items.find((item) => item.run && item.status === 'pending');
-  if (!active || active.run.pausedAt != null) return '';
+  if (!active) return '';
   const deadline = runDeadline(active.run);
   const now = nowMinutes();
-  if (now <= deadline) return '';
+  // El ocio iniciado expresamente durante el viaje puede coexistir con ese tramo.
+  // Revalidar la reserva: si ha cambiado, no ocultar el conflicto general.
+  const slot=runTravelSlot(plan,date,active.run);
+  const arrivalWarning=slot && now>=slot.until
+    ? '<div class="notice load-warning"><strong>⚠️ Termina la actividad y prepárate para continuar el viaje.</strong></div>' : '';
+  if (active.run.pausedAt != null || now <= deadline) return arrivalWarning;
   const end = executionEnd(active, now);
   const commitments = [
     ...googleBlocks(date).filter((event) => !event.allDay),
     ...plan.items.filter((item) => item !== active && item.kind === 'fixed' &&
       item.status === 'pending' && !item.outing &&
       !isAutoWork(s.tasks.find((task) => task.id === item.taskId))),
-  ].filter((item) => item.start < end && item.end > deadline)
+  ].filter((item) => item.start < end && item.end > deadline &&
+    !(slot && item.name===slot.name && item.start===slot.start && item.end===slot.end))
     .sort((a, b) => a.start - b.start);
-  if (!commitments.length) return '';
-  return '<div class="notice load-warning"><strong>⚠️ La actividad en curso coincide con un compromiso</strong><ul>' +
+  if (!commitments.length) return arrivalWarning;
+  return arrivalWarning + '<div class="notice load-warning"><strong>⚠️ La actividad en curso coincide con un compromiso</strong><ul>' +
     commitments.map((item) => '<li>' + clock(item.start) + ' · ' + esc(item.name) + '</li>').join('') +
     '</ul></div>';
 }

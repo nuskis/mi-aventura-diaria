@@ -66,7 +66,14 @@ function refreshTodayAtMidnight() {
 let renderedTravelKey='', lastTravelRefreshMinute=null;
 function todayTravelKey(date,now) {
   const plan=s.plans?.[date];
-  if (!plan || plan.items.some(i=>i.run)) return '';
+  if (!plan) return '';
+  const active=plan.items.find(i=>i.run);
+  if(active){
+    if(!active.run.travel)return '';
+    const slot=runTravelSlot(plan,date,active.run);
+    // Actualizar los avisos al agotar el tiempo o alcanzar el margen, sin repintar cada minuto.
+    return JSON.stringify([active.id,now>runDeadline(active.run),slot?now>=slot.until:null]);
+  }
   const slot=currentTravelSlot(plan,date,now);
   return slot ? JSON.stringify([slot.start,slot.end,slot.name,Math.floor((slot.until-now)/5)]) : '';
 }

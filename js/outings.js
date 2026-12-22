@@ -49,6 +49,14 @@ function currentTravelSlot(plan,date,now) {
   return {...trip,until};
 }
 
+// Solo una actividad iniciada desde la tarjeta de viaje permite compartir esa reserva.
+function runTravelSlot(plan,date,run) {
+  const travel=run?.travel;
+  if(!travel)return null;
+  const slot=currentTravelSlot(plan,date,run.started);
+  return slot && slot.name===travel.name && slot.start===travel.start && slot.end===travel.end ? slot : null;
+}
+
 function outingEligible(event) {
   if (event.busy === false || event.allDay || event.continues) return false;
   // Las reservas importadas desde Gmail también pueden exigir preparación y trayecto.

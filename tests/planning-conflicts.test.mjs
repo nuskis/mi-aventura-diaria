@@ -60,3 +60,28 @@ test('Una decisión antigua no se arrastra automáticamente; se puede programar 
       pastManualConflicts(d).length===0&&valid(s);
   })()`),true);
 });
+
+
+test('Ocio en viaje: el tren no es un conflicto hasta el margen; las citas y otros inicios conservan avisos',()=>{
+  const run=engine();
+  assert.equal(run(`(()=>{
+    s=fresh();const d=day(),n=nowMinutes();
+    const trip={date:d,name:'Tren a Ciudad A',start:n-60,end:n+20,busy:true,type:'fromGmail',key:'trip'};
+    s.googleAgenda={blocks:[trip]};
+    const activity={id:'a',name:'Leer',taskId:'a',status:'pending',kind:'flex',duration:10,start:n-30,end:n-20,
+      run:{started:n-30,stepStart:n-30,index:0,steps:[{name:'Leer',mins:10}],actual:[],travel:{name:trip.name,start:trip.start,end:trip.end}}};
+    const p={start:0,end:1440,items:[activity]};s.plans={[d]:p};
+    if(overdueCommitmentNotice(p,d)!=='')return false;
+    if(todayTravelKey(d,n)===todayTravelKey(d,n+10))return false;
+    trip.end=n+5;activity.run.travel.end=trip.end;
+    if(!overdueCommitmentNotice(p,d).includes('prepárate para continuar el viaje'))return false;
+    activity.run.pausedAt=n-1;
+    if(!overdueCommitmentNotice(p,d).includes('prepárate para continuar el viaje'))return false;
+    delete activity.run.pausedAt;
+    const meeting={date:d,name:'Cita ficticia',start:n-5,end:n+5,busy:true,key:'meeting'};s.googleAgenda.blocks.push(meeting);
+    const warning=overdueCommitmentNotice(p,d);
+    if(!warning.includes('Cita ficticia')||warning.includes(trip.name))return false;
+    delete activity.run.travel;
+    return overdueCommitmentNotice(p,d).includes(trip.name);
+  })()`),true);
+});

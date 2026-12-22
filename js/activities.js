@@ -582,17 +582,23 @@ function travelActivityChoices(plan,date,now,slot=currentTravelSlot(plan,date,no
   return result;
 }
 function startTravelActivity(plan,date,now,key,itemId) {
-  const choice=travelActivityChoices(plan,date,now).find(x=>x.key===key&&(x.itemId||'')===(itemId||''));
+  const slot=currentTravelSlot(plan,date,now);
+  const choice=travelActivityChoices(plan,date,now,slot).find(x=>x.key===key&&(x.itemId||'')===(itemId||''));
   if (!choice) return false;
   if (choice.itemId) {
     const item=plan.items.find(i=>i.id===choice.itemId);
-    return executionStart(plan,item,now,date);
+    if(!executionStart(plan,item,now,date))return false;
+    item.run.travel={name:slot.name,start:slot.start,end:slot.end};
+    return true;
   }
   const task={id:uid(),name:choice.name,cat:'Hobbies',mins:choice.minutes,date,kind:'flex',
     optionalKey:choice.key,optionalContext:dayPreferences(date).context,priority:false,done:false};
   const item=planItem(task);
   s.tasks.push(task);plan.items.push(item);
-  if(executionStart(plan,item,now,date))return true;
+  if(executionStart(plan,item,now,date)){
+    item.run.travel={name:slot.name,start:slot.start,end:slot.end};
+    return true;
+  }
   plan.items=plan.items.filter(i=>i!==item);
   s.tasks=s.tasks.filter(t=>t!==task);
   return false;

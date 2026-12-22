@@ -7,6 +7,10 @@ Supabase y Google Calendar se describen en la [arquitectura](architecture.md) y 
 
 ## Entregas verificadas
 
+### 0.17.188 · Avisos de ocio durante el viaje
+
+El ocio iniciado desde la tarjeta de tren o vuelo conserva la identificación del tramo en el temporizador. No se avisa de un conflicto con ese mismo trayecto al superar el tiempo previsto, pero se mantienen los avisos de otros compromisos y se indica cuándo termina el margen disponible. Se revalida el tramo si cambia la agenda; no cambia ninguna reserva.
+
 ### 0.17.187 · Alarmas silenciosas por defecto
 
 El temporizador mantiene el aviso visual sin requerir AudioContext. El sonido es optativo, se puede activar o silenciar en Más → Ajustes → Avisos sonoros y su preferencia se sincroniza. Al silenciar se detienen los osciladores activos sin cerrar el aviso.

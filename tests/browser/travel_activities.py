@@ -53,7 +53,13 @@ with sync_playwright() as playwright:
     assert page.evaluate("s.plans[day()].items.filter(i=>i.run).length===1")
     assert page.evaluate("JSON.stringify(s.googleAgenda)") == before
     assert page.evaluate("s.plans[day()].items.some(i=>i.taskId==='transfer' && i.at===780 && i.duration===50)")
-    page.clock.set_fixed_time(datetime(2026, 10, 10, 10, 30, tzinfo=timezone.utc))
+    deadline=page.evaluate('runDeadline(s.plans[day()].items.find(i=>i.run).run)')+1
+    page.clock.set_fixed_time(datetime(2026, 10, 10, deadline//60, deadline%60, tzinfo=timezone.utc))
+    page.evaluate('render()')
+    expect(page.get_by_text('La actividad en curso coincide con un compromiso')).to_have_count(0)
+    page.clock.set_fixed_time(datetime(2026, 10, 10, 12, 50, tzinfo=timezone.utc))
+    page.evaluate('render()')
+    expect(page.get_by_text('Termina la actividad y prepárate para continuar el viaje.',exact=False)).to_be_visible()
     card.get_by_role('button',name='Finalizar actividad',exact=True).click()
     expect(card).to_contain_text('EN VIAJE')
     page.clock.set_fixed_time(datetime(2026, 10, 10, 12, 53, tzinfo=timezone.utc))

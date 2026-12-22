@@ -60,6 +60,8 @@ test('Start validates again, creates one normal timed hobby, and does not change
   assert.equal(f.start('leer-textos-en-ingles','',766),false);
   assert.equal(f.start('leer-textos-en-ingles'),true);
   assert.equal(f.plan.items.length,1);assert.equal(f.plan.items[0].run.started,620);
+  assert.equal(f.plan.items[0].run.travel.name,trip.name);
+  assert.equal(f.box.runTravelSlot(f.plan,date,f.plan.items[0].run).until,770);
   assert.equal(f.state.tasks[0].cat,'Hobbies');
   assert.equal(f.slot().end,780);
   assert.equal(f.start('escuchar-mis-discos-favoritos'),false);
@@ -71,6 +73,7 @@ test('Reuses existing reading routine without duplicating and protects explicitl
   assert.equal(f.choices()[0].itemId,'r');
   assert.equal(f.start('leer-en-el-kindle','r'),true);
   assert.equal(f.state.tasks.length,1);
+  assert.equal(item.run.travel.end,780);
   const g=fixture({items:[{...item,run:undefined}],tasks:[{...task,priority:true}]});
   assert.ok(!g.choices().some(c=>c.itemId));
 });
