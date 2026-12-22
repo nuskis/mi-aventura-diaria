@@ -1191,6 +1191,12 @@ document.addEventListener('click', async (e) => {
       reschedule(p, nowMinutes(), d);
       break;
     }
+    case 'gap-reject-hobby': {
+      const activity=activityCatalog(d).find(x=>x[0]===id && x[2]==='Hobbies');
+      if(!activity || !confirm('¿Dejar de proponer esta afición? Puedes reactivarla en la biblioteca.')) return;
+      hideOptionalActivity(id);
+      break;
+    }
     case 'gap-change': {
       let key = b.dataset.slot;
       if (!key) return;
