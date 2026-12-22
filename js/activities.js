@@ -351,7 +351,8 @@ function gapSuggestion(d, a, b, used, voluntaryBreak = false) {
     skip = s.gapAlternatives?.[key] || [];
   if (s.restSlots?.[key]) return null;
   let eligible = choices.filter((x) => !skip.includes(x[0]));
-  if (!eligible.length) eligible = choices;
+  // Una idea descartada no debe reaparecer en el mismo hueco al agotar alternativas.
+  if (!eligible.length) return null;
   eligible = rankOpportunities(variedHobbies(eligible,d), d, key + ':' + skip.length);
   const preferences=dayPreferences(d);
   eligible=eveningHobbies(eligible,preferences,n);
