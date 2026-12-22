@@ -125,11 +125,14 @@ document.addEventListener('submit', (e) => {
         const terminal = v.terminal?.trim();
         const outbound = numeric('outbound');
         const arrivalMargin = numeric('arrivalMargin');
+        const connection=railLinks(p||{items:[]},d).has(event.key);
+        const onward=v.return==null?undefined:numeric('return');
+        if(onward!==undefined&&!validMinutes(onward))return;
         if (!origin || !terminal || origin.length > 120 || terminal.length > 120 ||
-            !v.arrivalMargin || !validMinutes(arrivalMargin) || !validMinutes(outbound) || outbound === 0) return;
+            !v.arrivalMargin || !validMinutes(arrivalMargin) || !validMinutes(outbound) || (!connection && outbound === 0)) return;
         const destinationContext = ['Valladolid','Mataró','De viaje','Otro'].includes(v.destinationContext)
           ? v.destinationContext : '';
-        settings = { type: 'none', outbound, travel: { origin, terminal, arrivalMargin, destinationContext } };
+        settings = { type: 'none', outbound, return:onward, travel: { origin, terminal, arrivalMargin, destinationContext } };
       } else {
         const durations = ['shower', 'outbound', 'return'].map(numeric);
         if (!['none', 'basic', 'full'].includes(v.type) || !durations.every(validMinutes)) return;

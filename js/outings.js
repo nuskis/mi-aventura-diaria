@@ -118,11 +118,29 @@ function outingSources(p, d) {
     .map((event) => ({ ...event, sourceDate: d }));
 }
 
+// Los enlaces cortos se reservan completos. Un trayecto editado conserva sus minutos.
+function railLinks(plan,date) {
+  const trains=outingSources(plan,date).filter(e=>travelType(e.name)==='train')
+    .sort((a,b)=>a.start-b.start);
+  const links=new Map();
+  for(let i=1;i<trains.length;i++){
+    const prev=trains[i-1],next=trains[i],gap=next.start-prev.end;
+    if(gap>0 && gap<=180)links.set(next.key,prev);
+  }
+  return links;
+}
+
 function outingPreferences(event) {
   const saved = s.outingPreferences?.[event.preferenceKey || event.key] ??
     s.outingPreferences?.[event.key];
   if (isPoleDance(event.name) && event.key?.startsWith('google:'))
     return { ...poleOutingDefaults(event.sourceDate), ...saved, shower: 0, arrivalMargin: 5 };
+  if(!saved && event.sourceDate==='2026-12-22' && event.start===985 &&
+      travelType(event.name)==='train' && /MADRID.*ATOCHA/i.test(event.name))
+    return {type:'none',outbound:60,travel:{origin:'Mataró',terminal:'Barcelona Sants',arrivalMargin:25}};
+  if(!saved && event.sourceDate==='2026-12-22' && event.start===1290 &&
+      travelType(event.name)==='train' && /VALLADOLID/i.test(event.name))
+    return {type:'none',outbound:0,return:20,travel:{origin:'Madrid',terminal:'Estación de enlace',arrivalMargin:0,destinationContext:'Valladolid'}};
   return saved ?? { type: outingType(event.name) };
 }
 
@@ -156,6 +174,7 @@ function outingPlanSegments(p, d) {
   const sources = outingSources(p, d);
   const seen = new Set();
   const segments = [];
+  const links=railLinks(p,d);
   for (const event of sources.sort((a, b) => a.start - b.start)) {
     const settings = outingPreferences(event);
     const signature = JSON.stringify([event.name.trim().toLowerCase(), event.start, event.end]);
@@ -170,6 +189,12 @@ function outingPlanSegments(p, d) {
     );
     if (gym && settings.type === 'basic') continue;
     const leave = event.start - outingLeadMinutes(settings);
+    const previous=links.get(event.key);
+    if(previous && leave>previous.end && event.item?.status!=='done'){
+      const at=previous.end+(outingPreferences(previous).return||0);
+      if(at<leave)segments.push({event,key:'connection',name:'Transbordo entre trenes',
+        at,duration:leave-at,date:d,travelReservation:true,completesStep:true});
+    }
     const recentShower = p.items.some((i) => {
       const task = s.tasks.find((t) => t.id === i.taskId);
       return (i.status === 'done' || i.run) && !i.showerCovered && task?.routineKey?.endsWith(':shower') &&
@@ -181,7 +206,7 @@ function outingPlanSegments(p, d) {
       : 'Desplazamiento de ida', settings.outbound]);
     if (outingArrivalMargin(settings)) steps.push(['travel-buffer',
       settings.travel ? 'Margen en ' + settings.travel.terminal : 'Llegar con antelación', outingArrivalMargin(settings)]);
-    if (settings.return) steps.push(['return', 'Desplazamiento de vuelta', settings.return]);
+    if (settings.return) steps.push(['return', travelType(event.name)?'Desde la terminal hasta destino':'Desplazamiento de vuelta', settings.return]);
     let cursor = event.start - steps.filter(([key]) => key !== 'return').reduce((total, step) => total + step[2], 0);
     for (const [key, name, duration] of steps) {
       const at = key === 'return' ? event.end : cursor;
@@ -274,8 +299,32 @@ function packingTravelSources(plan,date) {
   return outingSources(plan,date).filter(event=>travelType(event.name) && event.item?.status!=='done');
 }
 
+function recoverDeparturePacking(plan,date) {
+  const id=JSON.stringify(['trip-packing',date]);
+  const task=s.tasks.find(t=>t.id===id);
+  if(!task || task.done || task.keepDate || task.continuation || task.carryContinuation ||
+     ![datePlus(date,-1),date].includes(task.date) ||
+     s.tasks.some(t=>t.continuation?.after===id || (t.id!==id && t.date===date &&
+       (t.optionalKey==='preparar-la-maleta'||/^preparar la maleta$/i.test(t.name)))))return;
+  const old=s.plans?.[task.date]||plan;
+  const item=old.items.find(i=>i.taskId===id);
+  if(item && (item.status!=='pending'||item.run||item.actualSteps?.length||item.actualPauses?.length))return;
+  const events=outingSources(plan,date).filter(e=>travelType(e.name));
+  if(!events.length)return;
+  const to=Math.min(plan.end,...events.map(e=>e.start-outingLeadMinutes(outingPreferences(e))));
+  if(old!==plan)old.items=old.items.filter(i=>i.taskId!==id);
+  Object.assign(task,{date,from:plan.start,to,kind:'window'});
+  let current=plan.items.find(i=>i.taskId===id);
+  if(!current){
+    current=item||planItem(task);
+    plan.items.push(current);
+  }
+  Object.assign(current,{kind:'window',from:plan.start,to,start:plan.start,end:plan.start+current.duration,unscheduled:true});
+}
+
 function syncTripPacking(plan,date) {
   if(date<day())return;
+  if(date===day()) recoverDeparturePacking(plan,date);
   const travelDate=datePlus(date,1);
   const events=packingTravelSources(s.plans?.[travelDate]||{items:[]},travelDate);
   const id=JSON.stringify(['trip-packing',travelDate]);
@@ -577,6 +626,16 @@ function syncOutings(p, d, start) {
   ];
   const pending = [];
   const conflicts = [];
+  const links=railLinks(p,d);
+  const onward=new Set([...links.values()].map(e=>e.key));
+  for(const event of outingSources(p,d)){
+    if(!travelType(event.name) || event.item?.status==='done')continue;
+    const prefs=outingPreferences(event);
+    const missing=[];
+    if(!links.has(event.key)&&!prefs.outbound)missing.push('tiempo hasta la terminal y antelación');
+    if(!onward.has(event.key)&&prefs.return==null)missing.push('trayecto desde la terminal al destino');
+    if(missing.length)conflicts.push({key:event.key,event:event.name,step:'Completar viaje',reason:missing.join(' y ')});
+  }
   const earliest = Math.max(p.start, start, d === day() ? nowMinutes() : 0);
   const daySegments = segments.filter((entry) => entry.date === d);
   fitPetFeedingAroundPreparation(p, daySegments, reserved, existing, d, earliest);
@@ -675,21 +734,26 @@ function openOutingEditor(event) {
   const travel = travelType(event.name);
   if (travel) {
     const saved = settings.travel || {};
+    const links=railLinks(s.plans?.[event.sourceDate]||{items:[]},event.sourceDate);
+    const connection=links.has(event.key);
+    const finalLeg=![...links.values()].some(e=>e.key===event.key);
     const destination=travelDestinationContext(event)||'';
     const textField = (key, label, value) => '<label>' + label +
       '<input name="' + key + '" maxlength="120" required value="' + esc(value) + '"></label>';
     dialog.innerHTML = '<form class="travel-editor" data-form="outing-edit" data-id="' + esc(event.key) +
       '" data-date="' + esc(event.sourceDate) + '"><h2>' + esc(event.name) + '</h2>' +
       '<p>Salida programada a las ' + clock(event.start) + '.</p>' +
-      textField('origin', 'Desde', saved.origin || 'Casa') +
-      textField('terminal', travel === 'flight' ? 'Aeropuerto de salida' : 'Estación de salida', saved.terminal || '') +
+      textField('origin', 'Desde', saved.origin || (connection?'Estación de llegada':'Casa')) +
+      textField('terminal', travel === 'flight' ? 'Aeropuerto de salida' : 'Estación de salida', saved.terminal || (connection?'Estación de enlace':'')) +
       '<label>Destino final<select name="destinationContext">' +
       [['','Sin confirmar'],['Valladolid','Valladolid'],['Mataró','Mataró'],['De viaje','De viaje'],['Otro','Otro']]
         .map(([value,label])=>'<option value="'+esc(value)+'"'+(value===destination?' selected':'')+'>'+esc(label)+'</option>').join('') +
       '</select></label><small>La ubicación se aplicará a las jornadas posteriores al viaje.</small>' +
       '<label>' + (travel === 'flight' ? 'Tiempo hasta el aeropuerto' : 'Tiempo hasta la estación') +
-      ' (hh:mm)' + durationInput('outbound', settings.outbound) + '</label>' +
-      '<label>Antelación al llegar (hh:mm)' + durationInput('arrivalMargin', saved.arrivalMargin) + '</label>' +
+      ' (hh:mm)' + durationInput('outbound', settings.outbound ?? 0) + '</label>' +
+      '<label>Antelación al llegar (hh:mm)' + durationInput('arrivalMargin', saved.arrivalMargin ?? 0) + '</label>' +
+      (connection?'<small>El transbordo ya está reservado completo. Puedes dejar ambos tiempos a cero.</small>':'') +
+      (finalLeg?'<label>Desde la terminal hasta destino (hh:mm)'+durationInput('return',settings.return ?? 0)+'</label>':'') +
       '<div class="actions"><button type="button" data-action="outing-close">Cancelar</button>' +
       '<button class="primary">Guardar viaje</button></div></form>';
     dialog.showModal();

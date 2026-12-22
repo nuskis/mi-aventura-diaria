@@ -1624,6 +1624,7 @@ function basePlanningPriority(i) {
   let t = s.tasks.find((t) => t.id === i.taskId) || {},
     k = t.routineKey?.split(':').at(-1);
   if (k === 'polecare') return 101;
+  if (t.packingFor && t.packingFor===t.date) return 118;
   if (t.packingFor && !t.priority) return 84;
   if (t.unpackingFor && !t.priority) return 77;
   if (!t.priority && typeof departureHomePriority === 'function' && departureHomePriority(t,t.date||day())) return 84;
