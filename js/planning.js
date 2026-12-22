@@ -1203,6 +1203,29 @@ function rememberPlanChanges(plan, previous) {
 }
 
 // Conserva las seis opciones de ajuste; reutiliza el total de la última asignación.
+function fitPlannedWorkBreakActivities(p,d,start) {
+  if(routineConfig().microbreaks===false||typeof gapSuggestion!=='function')return;
+  const used=new Set();
+  const items=p.items.filter(i=>!i.unscheduled&&i.status!=='skipped').sort((a,b)=>a.start-b.start);
+  let changed=false;
+  for(let j=0;j<items.length-1;j++){
+    const i=items[j],next=items[j+1],task=s.tasks.find(t=>t.id===i.taskId);
+    if(i.status!=='pending'||i.run||i.end<start||!isAutoWork(task)||
+      !isAutoWork(s.tasks.find(t=>t.id===next.taskId)))continue;
+    const a=i.end,b=next.start;
+    if(b-a<5||b-a>20)continue;
+    if(gapSuggestion(d,a,b,used,true))continue;
+    const hardEnd=Math.min(p.end,a+20,
+      ...googleBlocks(d).filter(e=>e.end>a).map(e=>Math.max(a,e.start)),
+      ...items.filter(x=>x.start>=b&&!isAutoWork(s.tasks.find(t=>t.id===x.taskId))).map(x=>x.start));
+    for(let end=b+5;end<=hardEnd;end+=5){
+      if(!gapSuggestion(d,a,end,used,true))continue;
+      task.workPause=end-a;changed=true;break;
+    }
+  }
+  if(changed)replan(p,start,d);
+  return changed;
+}
 function adjustWorkPauses(p,d,start) {
   const tasksById = indexTasksById(s.tasks);
   const work = p.items.filter(i=>i.status==='pending'&&!i.run)
@@ -1216,7 +1239,7 @@ function adjustWorkPauses(p,d,start) {
     missing=plannedWorkTarget(p,d)-workMinutes(p,d,1440,true);
     if(missing<=0||!work.length) break;
   }
-  return missing;
+  return fitPlannedWorkBreakActivities(p,d,start) ? plannedWorkTarget(p,d)-workMinutes(p,d,1440,true) : missing;
 }
 // Recupera lectura y tiempo personal en huecos reales, sin desplazar otras actividades.
 // Prioriza conservar ambos bloques; después, la suma y el equilibrio de sus duraciones.
@@ -2110,7 +2133,7 @@ function freeRow(a, b, used = new Set()) {
   let d = planDate(),
     key = d + ':' + a + ':' + b,
     pause = protectedWorkGap(s.plans?.[d], d, a, b) >= b,
-    x = pause ? null : gapSuggestion(d, a, b, used),
+    x = gapSuggestion(d, a, b, used, pause),
     today = d === day(),
     rest = s.restSlots?.[key],
     active = today && a <= nowMinutes() && b > nowMinutes();
@@ -2119,7 +2142,7 @@ function freeRow(a, b, used = new Set()) {
   return {
     start: a,
     end: b,
-    html: `<div class="slot free"><time>${clock(a)}<br>${clock(b)}</time><div class="quest"><small>${pause ? 'Descanso laboral' : 'Tiempo aprovechable'} · ${durationText(b - a)}</small>${rest ? '<p>Descanso elegido</p><button data-action="gap-unrest"' + attrs + '>Recuperar propuestas</button>' : x ? '<br><strong>' + esc(x[1]) + '</strong><br><small>Propuesta · ' + durationText(x[3]) + ' · ' + esc(opportunityReason(x, d)) + '</small><div class="actions">' + (today && !busy ? '<button class="primary" data-action="optional-start" data-id="' + esc(x[0]) + '">Empezar ahora</button>' + optionalQuickActions(x) : '') + '<details class="slot-more"><summary>Opciones</summary><div class="actions"><button data-action="optional-accept" data-id="' + esc(x[0]) + '"' + attrs + '>Programar</button><button data-action="gap-change" data-id="' + esc(x[0]) + '"' + attrs + '>Otra idea</button><button data-action="gap-slot-rest"' + attrs + '>Descansar</button></div></details></div>' : ''}</div></div>`,
+    html: `<div class="slot free"><time>${clock(a)}<br>${clock(b)}</time><div class="quest"><small>${pause ? 'Descanso laboral' : 'Tiempo aprovechable'} · ${durationText(b - a)}</small>${rest ? '<p>Descanso elegido</p><button data-action="gap-unrest"' + attrs + '>Recuperar propuestas</button>' : x ? '<br><strong>' + esc(x[1]) + '</strong><br><small>Propuesta · ' + durationText(x[3]) + ' · ' + esc(opportunityReason(x, d)) + '</small><div class="actions">' + (today && !busy ? '<button class="primary" data-action="optional-start" data-id="' + esc(x[0]) + '">Empezar ahora</button>' + optionalQuickActions(x) : '') + '<details class="slot-more"><summary>Opciones</summary><div class="actions"><button data-action="optional-accept" data-id="' + esc(x[0]) + '"' + attrs + '>Programar</button><button data-action="gap-change" data-id="' + esc(x[0]) + '"' + attrs + '>Otra idea</button><button data-action="gap-slot-rest"' + attrs + '>Descansar</button></div></details></div>' : pause ? '<p>Descanso activo: levantarte, beber agua y descansar la vista.</p>' : ''}</div></div>`,
   };
 }
 function taskColor(i) {
