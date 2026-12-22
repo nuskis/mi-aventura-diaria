@@ -137,10 +137,10 @@ with sync_playwright() as playwright:
       s.customActivities=[['fixture-cocina','Ordenar cocina','Casa',5,'habitual',1],['fixture-dormitorio','Ordenar dormitorio','Casa',5,'habitual',1]];
       const t={id:'fixture-previous',name:'Fregar platos',cat:'Casa',date:d,optionalKey:'fregar-los-platos',optionalContext:'Valladolid',mins:5,done:true,doneDate:d};
       s.tasks=[t];
-      const p={start:n-5,end:n+10,items:[{...planItem(t),status:'done',start:n-5,end:n}]};
+      const p={start:n-5,end:n+20,items:[{...planItem(t),status:'done',start:n-5,end:n}]};
       s.plans={[d]:p};
       fillAutoGaps(p,d,n);
-      return p.items.find(i=>i.start===n)?.name==='Ordenar cocina' && p.items.some(i=>i.name==='Ordenar dormitorio');
+      return p.items.find(i=>i.start===n)?.name==='Ordenar cocina' && p.items.some(i=>i.name==='Ordenar dormitorio' && i.start===n+15 && i.end===n+20);
     }""")
     print('Casa: continuidad de habitación en huecos comparables sin eliminar otras tareas')
 

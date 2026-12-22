@@ -24,7 +24,7 @@ with sync_playwright() as playwright:
     page.clock.set_fixed_time(datetime(2026, 12, 6, 6, tzinfo=timezone.utc))
     page.goto(origin)
     page.evaluate("""() => {
-      window.prepareMorning = (withMeeting) => {
+      window.prepareMorning = (withMeeting, locked=false) => {
         s = fresh();
         const d = day();
         s.dayPreferences = {[d]:{training:'Sí', gymFrom:'07:00', gymTo:'09:00', workToday:false}};
@@ -32,6 +32,10 @@ with sync_playwright() as playwright:
           id:'meeting', name:'Reunión de proyecto', cat:'Trabajo', mins:60,
           date:d, kind:'fixed', at:480, workMeeting:true, priority:false, done:false,
         });
+        if (locked) {
+          ensureRoutine(d,dayPreferences(d),{enabled:false});
+          s.tasks.find(t=>t.routineKey==='routine:'+d+':gym').keepDate=true;
+        }
         document.querySelector('main').hidden = false;
         document.querySelector('#authbox').hidden = true;
         buildDay(d, 360, 1320, dayPreferences(d));
@@ -56,6 +60,16 @@ with sync_playwright() as playwright:
     }""")
     page.evaluate("prepareMorning(true)")
     warning = page.locator('.notice').filter(has_text='Gimnasio pendiente')
+    expect(warning).to_have_count(0)
+    assert page.evaluate("""() => {
+      const items=s.plans[day()].items;
+      const gym=items.find(i=>i.name==='Ir al gimnasio');
+      const meeting=items.find(i=>i.taskId==='meeting');
+      return meeting.start===480 && meeting.end===540 && !gym.unscheduled &&
+        gym.start>=meeting.end && gym.end-gym.start===140;
+    }""")
+    # La franja protegida requiere confirmación para mover el entrenamiento.
+    page.evaluate("prepareMorning(true,true)")
     expect(warning).to_be_visible()
     expect(warning).to_contain_text('Reunión de proyecto (08:00–09:00)')
     assert page.evaluate("""() => {
