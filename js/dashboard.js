@@ -154,7 +154,7 @@ function currentTravelCard(plan,date,slot) {
       '<div class="actions">'+choices.slice(0,3).map(button).join('')+'</div>'+
       (choices.length>3?'<details class="slot-more"><summary>Más ideas</summary><div class="actions">'+
         choices.slice(3).map(choice=>button(choice,-1)).join('')+'</div></details>':'')+
-      '<small>También puedes descansar. No se añade nada hasta que lo elijas.</small>':
+      '<small>También puedes descansar. No se añade nada hasta que lo elijas.</small>'+ (slot.travel==='flight'?'<p class="muted">Usa contenido descargado o actividades sin conexión. Comprueba que tienes el material antes de empezar.</p>':'<p class="muted">Si no tienes conexión, elige contenido descargado o una actividad que puedas hacer sin internet.</p>'):
       '<p class="muted">Puedes descansar y prepararte para continuar el viaje.</p>')+
     '</div></div>';
 }
