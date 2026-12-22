@@ -504,7 +504,7 @@ document.addEventListener('submit', (e) => {
         freq === 1 ? 'habitual' : freq ? 'periodic' : 'optional',
         freq,
       ]);
-      (s.activityPrefs ??= {})[key] = { mins, freq, time: v.time };
+      (s.activityPrefs ??= {})[key] = { mins, freq, time: v.time, ...(v.cat==='Hobbies'?hobbyMaterialPreferences(v):{}) };
       if (!v.enabled) (s.optionalDisabled ??= []).push(key);
       libraryMode = '';
       librarySelected = '';
@@ -543,7 +543,8 @@ document.addEventListener('submit', (e) => {
         !['any', 'morning', 'day', 'evening'].includes(v.time)
       )
         return;
-      (s.activityPrefs ??= {})[x[0]] = { mins, freq, time: v.time };
+      (s.activityPrefs ??= {})[x[0]] = { ...s.activityPrefs?.[x[0]], mins, freq, time: v.time,
+        ...(x[2]==='Hobbies' ? hobbyMaterialPreferences(v) : {}) };
       s.optionalDisabled = (s.optionalDisabled || []).filter((k) => k !== x[0]);
       if (!v.enabled) {
         if (x[4] === 'conditional') s.optionalDisabled.push(x[0]);
