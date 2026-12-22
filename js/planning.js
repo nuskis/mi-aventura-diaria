@@ -1224,6 +1224,7 @@ function fitPlannedWorkBreakActivities(p,d,start) {
     }
   }
   if(changed)replan(p,start,d);
+  return changed;
 }
 function adjustWorkPauses(p,d,start) {
   const tasksById = indexTasksById(s.tasks);
@@ -1238,8 +1239,7 @@ function adjustWorkPauses(p,d,start) {
     missing=plannedWorkTarget(p,d)-workMinutes(p,d,1440,true);
     if(missing<=0||!work.length) break;
   }
-  fitPlannedWorkBreakActivities(p,d,start);
-  return plannedWorkTarget(p,d)-workMinutes(p,d,1440,true);
+  return fitPlannedWorkBreakActivities(p,d,start) ? plannedWorkTarget(p,d)-workMinutes(p,d,1440,true) : missing;
 }
 // Recupera lectura y tiempo personal en huecos reales, sin desplazar otras actividades.
 // Prioriza conservar ambos bloques; después, la suma y el equilibrio de sus duraciones.
