@@ -42,7 +42,7 @@ function weatherHour(d, n) {
   };
 }
 function outdoorActivity(x) {
-  return /paseo|caminar|aire-libre|naturaleza|descubrir-lugares-nuevos|fotografia-urbana|exploracion-urbana/.test(x[0]);
+  return /paseo|caminar|aire-libre|naturaleza|descubrir-lugares-nuevos|fotografia-urbana|exploracion-urbana|limpiar-coche|revisar-neumaticos/.test(x[0]);
 }
 function weatherAllows(x, d, n) {
   if (!outdoorActivity(x)) return true;
@@ -55,7 +55,7 @@ function weatherAllows(x, d, n) {
       h &&
       (h.rain >= 60 ||
         h.wind >= 45 ||
-        h.code >= 95 ||
+        h.code >= 95 || h.code === 85 || h.code === 86 ||
         (h.code >= 71 && h.code <= 77) ||
         h.temp <= 0 ||
         h.temp >= 35)
