@@ -94,6 +94,17 @@ function cycleBound(x) {
 }
 function hobbyGroup(key) {
   if (!key) return null;
+  const auditGroups = {
+    'dibujar-un-objeto':'art','experimentar-con-pintura':'art',
+    'fotografia-urbana':'photography','editar-fotografias':'photography',
+    'experimentar-maquillaje':'style','combinar-ropa':'style','probar-peinados-diferentes':'style',
+    'experimentar-con-mi-estetica-alternativa':'style',
+    'explorar-musica-instrumental':'music','practicar-canto':'music',
+    'escritura-creativa':'writing','escribir-como-me-siento':'writing',
+    'respiracion-consciente':'rest','descansar-sin-obligaciones':'rest',
+    'dedicarme-un-rato-sin-movil':'rest'
+  };
+  if (Object.hasOwn(auditGroups,key)) return auditGroups[key];
   if (['leer-en-el-kindle','leer-libros-fisicos','avanzar-en-mi-lectura-compartida-con-una-amiga','escuchar-audiolibros'].includes(key)) return 'reading';
   if (['escuchar-mis-discos-favoritos','descubrir-nuevos-grupos-de-metal','escuchar-musica-sin-hacer-otra-cosa'].includes(key)) return 'music';
   return typeof learningTopicByKey!=='undefined' && learningTopicByKey.get(key) || key;
@@ -549,7 +560,8 @@ const portableTravelActivities = new Set([
   'practicar-gramatica-inglesa','practicar-comprension-oral-en-ingles',
   'aprender-vocabulario-cotidiano','repasar-vocabulario-aprendido',
   'aprender-vocabulario-en-catalan','aprender-expresiones-coloquiales-en-catalan',
-  'leer-textos-en-catalan','escuchar-contenido-en-catalan','repasar-conocimientos-anteriores-de-catalan'
+  'leer-textos-en-catalan','escuchar-contenido-en-catalan','repasar-conocimientos-anteriores-de-catalan',
+  'respiracion-consciente','escritura-creativa','juego-logica','editar-fotografias','explorar-musica-instrumental'
 ]);
 function travelActivityChoices(plan,date,now,slot=currentTravelSlot(plan,date,now)) {
   if (!plan || !slot || plan.items.some(i=>i.run) || slot.until-now<5) return [];
