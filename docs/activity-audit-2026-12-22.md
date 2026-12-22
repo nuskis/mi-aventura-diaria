@@ -50,3 +50,12 @@ Estado: decisiones aprobadas en conversación; implementación pendiente de cont
 5. Materiales, descubrimiento y generación/búsqueda reutilizable. Validar viabilidad y costes antes de introducir servicios externos.
 
 No se ha cambiado código ni ejecutado pruebas en esta fase.
+
+
+## Implementación autorizada posteriormente
+- Catálogo: 31 entradas nuevas, sin repetir claves existentes; bienestar y experimentación pasan a ocio opcional. Duraciones y frecuencias iniciales son propuestas técnicas editables.
+- Selector manual: tres alternativas con diversidad de categorías/grupos; aún no se activa automáticamente en cada hueco libre.
+- Meteorología: fotografía y exploración urbana pasan por el filtro exterior existente.
+- Viajes: ampliación del catálogo portátil; todavía no distingue materiales ni disponibilidad de conexión.
+- Pruebas: primera ejecución detectó regresión de duración de ocio al cierre laboral (35 frente a 30 minutos); se ha aplicado una corrección pendiente de verificar.
+- Pendientes: proyectos domésticos por vivienda, progreso/materiales, descubrimiento con IA y búsqueda, adaptación completa del viaje y oferta automática de tres opciones. No incorporar servicios externos ni gastos sin validar su viabilidad.

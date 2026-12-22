@@ -399,7 +399,7 @@ const legacyOpportunityCatalog = [
   ['hidratar-el-cuerpo', 'Hidratar el cuerpo', 'Salud', 5, 'periodic', 2],
   ['lavarme-el-pelo', 'Lavarme el pelo', 'Salud', 15, 'periodic', 3],
   ['aplicar-mascarilla-capilar', 'Aplicar mascarilla capilar', 'Salud', 15, 'periodic', 7],
-  ['probar-peinados-diferentes', 'Probar peinados diferentes', 'Salud', 15, 'periodic', 7],
+  ['probar-peinados-diferentes', 'Probar peinados diferentes', 'Hobbies', 15, 'optional', 0],
   ['exfoliar-el-cuerpo', 'Exfoliar el cuerpo', 'Salud', 15, 'periodic', 7],
   ['hidratar-los-pies', 'Hidratar los pies', 'Salud', 15, 'periodic', 7],
   ['revisar-y-cuidar-mi-calzado', 'Revisar y cuidar mi calzado', 'Salud', 15, 'periodic', 7],
@@ -441,14 +441,13 @@ const legacyOpportunityCatalog = [
   [
     'escuchar-musica-sin-hacer-otra-cosa',
     'Escuchar música sin hacer otra cosa',
-    'Salud',
+    'Hobbies',
     10,
-    'periodic',
-    3,
+    'optional', 0,
   ],
-  ['dedicarme-un-rato-sin-movil', 'Dedicarme un rato sin móvil', 'Salud', 10, 'periodic', 3],
-  ['escribir-como-me-siento', 'Escribir cómo me siento', 'Salud', 10, 'periodic', 3],
-  ['descansar-sin-obligaciones', 'Descansar sin obligaciones', 'Salud', 10, 'periodic', 3],
+  ['dedicarme-un-rato-sin-movil', 'Dedicarme un rato sin móvil', 'Hobbies', 10, 'optional', 0],
+  ['escribir-como-me-siento', 'Escribir cómo me siento', 'Hobbies', 10, 'optional', 0],
+  ['descansar-sin-obligaciones', 'Descansar sin obligaciones', 'Hobbies', 10, 'optional', 0],
   [
     'dar-pequenos-paseos-durante-el-teletrabajo',
     'Dar pequeños paseos durante el teletrabajo',
@@ -457,7 +456,7 @@ const legacyOpportunityCatalog = [
     'periodic',
     3,
   ],
-  ['dar-un-paseo-sola', 'Dar un paseo sola', 'Salud', 25, 'periodic', 7],
+  ['dar-un-paseo-sola', 'Dar un paseo sola', 'Hobbies', 25, 'optional', 0],
   ['hacer-algo-creativo', 'Hacer algo creativo', 'Salud', 25, 'periodic', 7],
   ['tener-una-cita-conmigo-misma', 'Tener una cita conmigo misma', 'Salud', 25, 'periodic', 7],
   ['salir-a-caminar', 'Salir a caminar', 'Salud', 25, 'periodic', 7],
@@ -1189,7 +1188,257 @@ const retiredPlanningActivityKeys = new Set([
   'planificar-las-comidas-de-la-semana',
   'establecer-prioridades-del-dia',
 ]);
-const opportunityCatalog = [...legacyOpportunityCatalog.filter(x => !retiredRoomActivityKeys.has(x[0]) && !retiredPlanningActivityKeys.has(x[0])), ...reviewedRoomActivities.filter(x => !pendingRoomActivityKeys.has(x[0]) && !integratedRoomActivityKeys.has(x[0]))];
+const auditActivityAdditions = [
+  [
+    "dibujar-un-objeto",
+    "Dibujar un objeto cotidiano",
+    "Hobbies",
+    20,
+    "optional",
+    0
+  ],
+  [
+    "experimentar-con-pintura",
+    "Experimentar con una técnica de pintura",
+    "Hobbies",
+    30,
+    "optional",
+    0
+  ],
+  [
+    "fotografia-urbana",
+    "Practicar fotografía urbana",
+    "Hobbies",
+    45,
+    "optional",
+    0
+  ],
+  [
+    "editar-fotografias",
+    "Experimentar con la edición fotográfica",
+    "Hobbies",
+    20,
+    "optional",
+    0
+  ],
+  [
+    "explorar-manualidades",
+    "Descubrir una técnica de manualidades o bricolaje",
+    "Hobbies",
+    20,
+    "optional",
+    0
+  ],
+  [
+    "escritura-creativa",
+    "Escribir un relato breve",
+    "Hobbies",
+    20,
+    "optional",
+    0
+  ],
+  [
+    "experimentar-maquillaje",
+    "Experimentar con un maquillaje diferente",
+    "Hobbies",
+    25,
+    "optional",
+    0
+  ],
+  [
+    "combinar-ropa",
+    "Crear nuevas combinaciones de ropa",
+    "Hobbies",
+    20,
+    "optional",
+    0
+  ],
+  [
+    "respiracion-consciente",
+    "Practicar respiración consciente",
+    "Hobbies",
+    5,
+    "optional",
+    0
+  ],
+  [
+    "juego-logica",
+    "Resolver un juego de lógica o estrategia",
+    "Hobbies",
+    15,
+    "optional",
+    0
+  ],
+  [
+    "investigar-curiosidad-cientifica",
+    "Investigar una curiosidad científica",
+    "Hobbies",
+    15,
+    "optional",
+    0
+  ],
+  [
+    "descubrir-gastronomia",
+    "Investigar una tradición gastronómica",
+    "Hobbies",
+    20,
+    "optional",
+    0
+  ],
+  [
+    "exploracion-urbana",
+    "Explorar un rincón desconocido de la ciudad",
+    "Hobbies",
+    60,
+    "optional",
+    0
+  ],
+  [
+    "visitar-mercadillo",
+    "Visitar un mercadillo o tienda de segunda mano",
+    "Hobbies",
+    60,
+    "optional",
+    0
+  ],
+  [
+    "explorar-musica-instrumental",
+    "Descubrir música instrumental",
+    "Hobbies",
+    15,
+    "optional",
+    0
+  ],
+  [
+    "practicar-canto",
+    "Practicar canto",
+    "Hobbies",
+    15,
+    "optional",
+    0
+  ],
+  [
+    "buscar-eventos-siete-dias",
+    "Buscar eventos interesantes para los próximos siete días",
+    "Hobbies",
+    15,
+    "optional",
+    0
+  ],
+  [
+    "descubrir-aficion-nueva",
+    "Investigar una afición que nunca he probado",
+    "Hobbies",
+    15,
+    "optional",
+    0
+  ],
+  [
+    "preparar-ambiente-agradable",
+    "Preparar un ambiente agradable en casa",
+    "Hobbies",
+    10,
+    "optional",
+    0
+  ],
+  [
+    "revisar-botiquin",
+    "Revisar el botiquín y las caducidades",
+    "Casa",
+    15,
+    "periodic",
+    90
+  ],
+  [
+    "limpiar-bolsos-mochilas",
+    "Limpiar un bolso o mochila",
+    "Casa",
+    15,
+    "periodic",
+    30
+  ],
+  [
+    "limpiar-dispositivos",
+    "Limpiar dispositivos electrónicos",
+    "Casa",
+    10,
+    "periodic",
+    30
+  ],
+  [
+    "limpiar-coche",
+    "Limpiar el coche",
+    "Casa",
+    30,
+    "periodic",
+    30
+  ],
+  [
+    "revisar-neumaticos",
+    "Comprobar presión y estado de los neumáticos",
+    "Casa",
+    15,
+    "periodic",
+    30
+  ],
+  [
+    "revisar-calefaccion",
+    "Revisar el funcionamiento de la calefacción",
+    "Casa",
+    10,
+    "periodic",
+    90
+  ],
+  [
+    "revisar-cejas",
+    "Cuidar las cejas",
+    "Salud",
+    10,
+    "periodic",
+    14
+  ],
+  [
+    "automasaje",
+    "Darme un automasaje",
+    "Salud",
+    15,
+    "optional",
+    0
+  ],
+  [
+    "movilidad-estiramientos",
+    "Hacer movilidad y estiramientos suaves",
+    "Salud",
+    15,
+    "optional",
+    0
+  ],
+  [
+    "revisar-caducidad-documentos",
+    "Revisar documentación y fechas de caducidad",
+    "Organización",
+    15,
+    "periodic",
+    90
+  ],
+  [
+    "preparar-regalos-cumpleanos",
+    "Revisar próximos cumpleaños y preparar regalos",
+    "Organización",
+    15,
+    "optional",
+    0
+  ],
+  [
+    "revisar-viajes-reservas",
+    "Revisar viajes y próximas reservas",
+    "Organización",
+    15,
+    "optional",
+    0
+  ]
+];
+const opportunityCatalog = [...auditActivityAdditions, ...legacyOpportunityCatalog.filter(x => !retiredRoomActivityKeys.has(x[0]) && !retiredPlanningActivityKeys.has(x[0])), ...reviewedRoomActivities.filter(x => !pendingRoomActivityKeys.has(x[0]) && !integratedRoomActivityKeys.has(x[0]))];
 function availableGap(p, d, n) {
   let blocks = [
     ...googleBlocks(d),

@@ -42,7 +42,7 @@ function weatherHour(d, n) {
   };
 }
 function outdoorActivity(x) {
-  return /paseo|caminar|aire-libre|naturaleza|descubrir-lugares-nuevos/.test(x[0]);
+  return /paseo|caminar|aire-libre|naturaleza|descubrir-lugares-nuevos|fotografia-urbana|exploracion-urbana/.test(x[0]);
 }
 function weatherAllows(x, d, n) {
   if (!outdoorActivity(x)) return true;
