@@ -368,6 +368,15 @@ function currentWorkBreak(plan,date,now) {
   const end=protectedWorkGap(plan,date,now,gap.b);
   return end-now>=5 ? {a:gap.a,b:end} : null;
 }
+function gapActivityAlternatives(d,a,b,workBreak=false) {
+  const used=new Set(), candidates=[];
+  for(let i=0;i<6;i++){
+    const choice=gapSuggestion(d,a,b,used,workBreak);
+    if(!choice || candidates.some(x=>x[0]===choice[0]))break;
+    candidates.push(choice);
+  }
+  return diverseActivityAlternatives(candidates,3);
+}
 function opportunityPanel(d, breakOnly = false) {
   let p = s.plans?.[d],
     n = nowMinutes();
@@ -385,7 +394,7 @@ function opportunityPanel(d, breakOnly = false) {
   if (!g && !gym) return '';
   let key = g ? d + ':' + g.a + ':' + g.b : '',
     rest = g && (s.restSlots?.[key] || s.gapRest?.[d] > n),
-    x = g && !rest ? gapSuggestion(d, g.a, g.b, new Set(), !!workBreak) : null,
+    choices = g && !rest ? gapActivityAlternatives(d,g.a,g.b,!!workBreak) : [],
     work = p.items.find(
       (i) =>
         i.status === 'pending' &&
@@ -404,8 +413,8 @@ function opportunityPanel(d, breakOnly = false) {
         ? '<p>Descanso elegido. Disfrútalo.</p><button data-action="assistant-unrest" data-slot="' +
           key +
           '">Ver propuestas</button>'
-        : x
-          ? '<div class="assistant-pick"><small>' +
+        : choices.length
+          ? choices.map(x => '<div class="assistant-pick"><small>' +
             esc(x[2]) +
             ' · ' +
             durationText(x[3]) +
@@ -420,7 +429,7 @@ function opportunityPanel(d, breakOnly = false) {
             esc(x[0]) +
             '" data-slot="' +
             key +
-            '">Otra idea</button></div></div>'
+            '">Otra idea</button></div></div>').join('')
           : '') +
       (g && !rest
         ? '<div class="actions"><button data-action="gap-rest">Descansar</button>' +
