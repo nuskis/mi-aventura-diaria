@@ -114,7 +114,9 @@ test('Auditar continuación doméstica al viajar y regresar a la vivienda',t=>{
   const returned=e.run(`prepareAuditDay(day(),'Valladolid');auditSnapshot('home-partial')`);
   t.diagnostic('CONTINUITY RETURN '+JSON.stringify({initial,away,returned}));
   assert.equal(away.valid,true);assert.equal(returned.valid,true);
-  assert.equal(away.placements.length,0);
+  // Hasta encontrar un hueco al volver, conservar el registro pendiente en origen.
+  assert.deepEqual(away.placements,initial.placements);
+  assert.deepEqual(away.task.continuation,initial.task.continuation);
   assert.deepEqual(returned.task.continuation,initial.task.continuation);
   assert.equal(returned.placements.length,1);
   assert.equal(returned.placements[0].date,'2026-12-12');

@@ -422,7 +422,7 @@ function weeklyGymPlan(date, overrides) {
 function trainingExpected(date, preferences) {
   if (usesWeeklyGym(preferences.context)) {
     if (preferences.training==='Sí') return true;
-    if (preferences.training!=='Si encuentro tiempo') return false;
+    if (preferences.training!=='Si encuentro tiempo' || preferences.gymDecisionRecorded===false) return false;
     const week=weeklyGymPlan(date,preferences);
     return week.done.has(date) || week.selected.has(date);
   }

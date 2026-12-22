@@ -51,7 +51,8 @@ test('Una decisión antigua no se arrastra automáticamente; se puede programar 
     s.tasks=['a','b'].map(id=>({id,name:'Misión '+id,cat:'Hobbies',date:y,kind:'flex',mins:10,done:false,priority:false}));
     s.plans={[y]:{start:420,end:1320,items:s.tasks.map(t=>({...planItem(t),start:1320,end:1320,unscheduled:true,needsDecision:true}))}};
     const ids=s.plans[y].items.map(i=>i.id);
-    recoverPastMissions(d);
+    s.plans[d]={items:[],start:420,end:1320};
+    if(pastMissionCandidates(s.plans[d],d).length)return false;
     if(pastManualConflicts(d).length!==2||s.plans[y].items.length!==2)return false;
     if(!resolvePastManualConflict(y,ids[0],'today')||!resolvePastManualConflict(y,ids[1],'omit'))return false;
     return s.plans[d].items.some(i=>i.id===ids[0]&&i.status==='pending')&&

@@ -4,7 +4,7 @@ import vm from 'node:vm';
 import { readFileSync } from 'node:fs';
 const date='2026-01-03';
 test('Mataró has independent defaults and no training on an undecided date',()=>{
-  const box=vm.createContext({localStorage:{getItem:()=>null},alert:()=>{},date,Date});
+  const box=vm.createContext({localStorage:{getItem:()=>null},alert:()=>{},date,Date:class extends Date{constructor(...a){super(...(a.length?a:[2026,0,3,6]))}}});
   for(const script of ['routines-state','dwelling-profiles'])
     vm.runInContext(readFileSync('js/'+script+'.js','utf8'),box);
   const run=code=>vm.runInContext(code,box);

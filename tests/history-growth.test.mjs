@@ -13,12 +13,23 @@ test('Recuperar pendientes históricos conserva omisiones, rutinas y avances',()
     {id:'carry',done:false,optionalKey:'key',carryContinuation:true,keepDate:true},
   ];
   const items=tasks.map(t=>({taskId:t.id,status:t.id==='skip'?'skipped':'pending',kind:t.id==='fixed'?'fixed':'flex',...(t.id==='running'?{run:{index:0}}:{})}));
-  const s={tasks,plans:{'2026-01-01':{items:[...items]},[date]:{items:[...items]}}};
-  const box=vm.createContext({s,day:()=>date,isAutoWork:()=>false});
+  for(const t of tasks)Object.assign(t,{date:'2026-01-01',mins:10,cat:'Organización'});
+  for(const i of items)i.duration=10;
+  const s={tasks,plans:{'2026-01-01':{items:[...items]},[date]:{items:[]}}};
+  const box=vm.createContext({s,date,day:()=>date,dayPreferences:()=>({priorities:[]}),
+    optionalActivityHidden:()=>false,laundryDependencies:{},activityCatalog:()=>[],
+    poleTaskBounds:()=>({}),isPetFeeding:()=>false});
   load(box,'planning');
-  vm.runInContext('recoverPastMissions(day())',box);
+  box.activityDependencies=()=>({blocked:false,earliest:0});
+  vm.runInContext('const plan=s.plans[date], pending=pastMissionCandidates(plan,date)',box);
+  const place=(start,end)=>vm.runInContext('placePastMission(pending,plan,date,'+start+','+end+',1200,false)',box);
+  assert.equal(place(300,305),0);
+  assert.equal(s.plans['2026-01-01'].items.length,9);
+  assert.equal(place(300,310),310);
+  assert.equal(place(310,320),320);
+  assert.deepEqual(s.plans[date].items.map(i=>i.taskId),['carry','manual']);
   assert.deepEqual(s.plans['2026-01-01'].items.map(x=>x.taskId),['skip','routine','running','work','auto','fixed','done']);
-  assert.equal(s.plans[date].items.length,9);
+  assert.equal(s.plans[date].items.length,2);
   assert.equal(s.tasks.length,9);
 });
 test('Intervalos laborales conservan trabajo parcial, reuniones, pausas y omisiones',()=>{

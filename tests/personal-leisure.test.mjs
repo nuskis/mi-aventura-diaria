@@ -18,11 +18,16 @@ function fixture({energy='Alta',context='Valladolid',minutes=30,taskFields={},it
   ];
   const s={tasks:[task,...otherTasks],optionalDisabled:disabled};
   const plan={items:[item]};
-  const box=vm.createContext({s,plan,day:()=>date,dayPreferences:()=>({context,energy}),
+  const box=vm.createContext({s,plan,day:()=>date,dayPreferences:()=>({context,energy,priorities:[]}),
     equivalentActivity:(x,t)=>x[0]===t.leisureKey||x[0]===t.optionalKey||x[1]===t.name,
     withOpportunityHistory:(d,fn)=>fn(),opportunityLast:x=>history[x[0]],opportunityRandom:()=>0,
     datePlus:(d,n)=>new Date(Date.parse(d)+n*86400000).toISOString().slice(0,10)});
   vm.runInContext(readFileSync('js/activities.js','utf8'),box);
+  vm.runInContext(readFileSync('js/household-catalog.js','utf8'),box);
+  box.domesticFocus=()=>null;
+  box.opportunityLast=x=>history[x[0]];
+  box.opportunityRandom=()=>0;
+  box.withOpportunityHistory=(d,fn)=>fn();
   box.activityCatalog=()=>catalog;
   return {task,item,s,run:()=>vm.runInContext('choosePersonalLeisure(plan,"'+date+'")',box)};
 }
@@ -33,14 +38,14 @@ test('Personal time selects a real leisure activity, preserves the existing miss
   const previous=JSON.stringify(f.task);f.run();assert.equal(JSON.stringify(f.task),previous);
 });
 test('Five minutes and low energy work with music; unavailable materials and duplicates are excluded',()=>{
-  const f=fixture({energy:'Baja',minutes:5,context:'Mataró',otherTasks:[{id:'m',date,optionalKey:'escuchar-mis-discos-favoritos'}]});
+  const f=fixture({energy:'Baja',minutes:5,context:'Mataró',otherTasks:[{id:'m',name:'Escuchar mis discos favoritos',date,optionalKey:'escuchar-mis-discos-favoritos'}]});
   f.run();assert.equal(f.task.leisureKey,'descubrir-nuevos-grupos-de-metal');
   const g=fixture({context:'De viaje',disabled:['escuchar-mis-discos-favoritos','descubrir-nuevos-grupos-de-metal','continuar-una-serie-empezada']});
   g.run();assert.equal(g.task.name,'Tiempo personal sin obligaciones');assert.equal(g.task.leisureKey,undefined);
 });
 test('History rotates new choices but a valid existing choice stays stable',()=>{
   const f=fixture({history:{'escuchar-mis-discos-favoritos':'2026-12-08','descubrir-nuevos-grupos-de-metal':'2026-12-07',
-    'continuar-una-serie-empezada':'2026-12-06','montar-puzzles':'2026-12-05'}});
+    'continuar-una-serie-empezada':'2026-12-06','montar-puzzles':'2026-12-05','jugar-a-un-videojuego':'2026-11-09'}});
   f.run();assert.equal(f.task.leisureKey,'jugar-a-un-videojuego');
   f.item.duration=10;f.run();assert.equal(f.task.leisureKey,'descubrir-nuevos-grupos-de-metal');
 });

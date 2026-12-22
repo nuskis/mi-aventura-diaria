@@ -5,7 +5,7 @@ import { readFileSync } from 'node:fs';
 import { performance } from 'node:perf_hooks';
 
 const source = readFileSync(new URL('../js/planning.js', import.meta.url), 'utf8');
-const indexSource = source.slice(source.indexOf('function indexTasksById('), source.indexOf('// Recupera pendientes manuales'));
+const indexSource = source.slice(source.indexOf('function indexTasksById('), source.indexOf('function automaticDayCandidate('));
 const clearSource = source.slice(source.indexOf('function clearAutoGaps('), source.indexOf('// Protege el descanso'));
 // Referencia anterior: conserva la semántica de la primera coincidencia y cualquier dependencia.
 function previous(state, plan) {

@@ -37,9 +37,11 @@ function pastMissionCandidates(plan,date) {
     const origin=task.optionalContext || s.logs?.[task.date]?.morning?.context || s.dayPreferences?.[task.date]?.context;
     if (task.cat==='Casa' && ((origin && origin!==prefs.context) || !['Valladolid','Mataró'].includes(prefs.context))) continue;
     const entry=task.optionalKey ? (catalog??=activityCatalog(date)).find(a=>a[0]===task.optionalKey) : null;
-    if (task.optionalKey && (task.optionalKey==='poner-una-lavadora' || !entry ||
+    if (task.optionalKey==='poner-una-lavadora') continue;
+    // Una continuación manual conserva su vivienda aunque se retire la actividad del catálogo.
+    if (task.optionalKey && !partial && (!entry ||
         !dwellingAutomaticActivityAllowed(prefs.context,entry))) continue;
-    if (task.optionalKey && !partial && (!entry || entry[2]!=='Casa' || entry[4]==='conditional')) continue;
+    if (task.optionalKey && !partial && (entry[2]!=='Casa' || entry[4]==='conditional')) continue;
     if (entry && !partial) {
       const last=opportunityLast(entry,date);
       if ((last && (last>=task.date || datePlus(last,Number(entry[5])||0)>date)) ||
@@ -462,6 +464,7 @@ function validatePlannedLaundryAttendance(plan,date) {
 }
 // En una jornada abierta no reanudar la limpieza al pasar la hora prevista de dormir.
 function eveningHouseholdCutoff(preferences) {
+  if (!preferences?.end) return Infinity;
   const end=parseClock(preferences.end);
   return Number.isFinite(end) ? Math.max(0,(end===0?1440:end)-60) : Infinity;
 }
@@ -605,7 +608,7 @@ function fillIndexedAutoGaps(p, d, start) {
         x=chooseGapHobby(x,choices,d,dayPreferences(d).energy,slotEnd-n,priorities,n);
       let leisure = false;
       if (pause && !ready && !(x && typeof travelEssentialActivity==='function' && travelEssentialActivity(x))) {
-        const relaxing=available.filter(a=>a[4]!=='conditional' && a[3]<=pause.until-n && domesticLeisureChoice(a,pause.energy));
+        const relaxing=candidates.filter(a=>a[4]!=='conditional' && a[3]<=pause.until-n && domesticLeisureChoice(a,pause.energy));
         x = pause.offerLeisure && eveningHobbies(variedHobbies(relaxing,d),dayPreferences(d),n)[0];
         if (!x) {
           n=Math.min(slotEnd,pause.until);

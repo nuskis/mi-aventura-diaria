@@ -133,6 +133,7 @@ test('Las áreas elegidas en el ritual favorecen las propuestas automáticas', (
   const score = loadFunction('js/household-catalog.js', 'opportunityScore', {
     s: {},
     opportunityAge: () => null,
+    hobbyHistoryBonus:loadFunction('js/household-catalog.js','hobbyHistoryBonus'),
     dayPreferences: () => ({ priorities: ['Casa', 'Organización'] }),
   });
   const date = '2026-12-05';
@@ -306,7 +307,7 @@ test('Domestic extras count scheduled and completed chores but not essential car
   const counts=loadFunction('js/activities.js','countsDomesticAllowance',{discretionaryDomestic:discretionary});
   const used=loadFunction('js/activities.js','domesticUsedMinutes',{s:state,countsDomesticAllowance:counts,
     baseActivityCatalog:()=>[chore,litter],pauseMinutes:()=>0});
-  const box=vm.createContext({s:state,discretionaryDomestic:discretionary,domesticUsedMinutes:used,domesticDailyAllowance:()=>15});
+  const box=vm.createContext({s:state,dayPreferences:()=>({energy:'Media'}),discretionaryDomestic:discretionary,domesticUsedMinutes:used,domesticDailyAllowance:()=>15});
   vm.runInContext(readFileSync('js/activities.js','utf8'),box);
   // El catálogo sintético contiene únicamente las actividades de este escenario.
   box.baseActivityCatalog=()=>[chore,litter];
