@@ -235,6 +235,7 @@ function today() {
     (!ritualPending ? fold('Ritual de la mañana · completado', ritual()) : '') +
     `<details class="fold" id="today-plan"><summary>Horario e historial</summary><div class="fold-body">${s.plans?.[d] ? '' : googleDay(d)}${planner()}</div></details>` +
     previousDayPanel(d) +
+    homeProjectPanel(d) +
     fold(
       'Misiones pendientes sin programar',
       '<div id="quick-add-target">' +

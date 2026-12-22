@@ -388,6 +388,13 @@ document.addEventListener('submit', (e) => {
       document.getElementById('meeting-dialog')?.close();
       break;
     }
+    case 'home-project-step': {
+      if(!addHomeProjectStep(day(),v.project,name,Number(v.mins))){
+        alert('Revisa los datos o termina el paso pendiente de ese proyecto.');
+        return;
+      }
+      break;
+    }
     case 'task': {
       if (!name) return;
       let mins = v.mins === 'custom' ? parseMissionDuration(v.customDuration) : Number(v.mins);

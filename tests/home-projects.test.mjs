@@ -1,0 +1,21 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import vm from 'node:vm';
+import {readFileSync} from 'node:fs';
+test('Proyectos por vivienda conservan progreso y limitan pasos pendientes',()=>{
+ const source=readFileSync('js/today-tasks.js','utf8');
+ const ctx=vm.createContext({s:{tasks:[],plans:{}},context:'Valladolid',uid:()=>String(Math.random()),dayPreferences:()=>({context:ctx.context})});
+ vm.runInContext(source.slice(source.indexOf('function homeProjectGroups(')),ctx);
+ const add=()=>vm.runInContext("addHomeProjectStep('2026-12-22','Vestidor','Ordenar cajón',15)",ctx);
+ assert.equal(add(),true);
+ assert.equal(add(),false);
+ ctx.context='Mataró';
+ assert.equal(add(),true);
+ ctx.context='Valladolid';
+ ctx.s.tasks[0].done=true;
+ assert.equal(add(),true);
+ assert.equal(vm.runInContext("homeProjectGroups('Valladolid').get('Vestidor').length",ctx),2);
+ assert.equal(vm.runInContext("homeProjectGroups('Mataró').get('Vestidor').length",ctx),1);
+ ctx.context='De viaje';
+ assert.equal(add(),false);
+});
