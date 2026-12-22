@@ -59,3 +59,10 @@ No se ha cambiado código ni ejecutado pruebas en esta fase.
 - Viajes: ampliación del catálogo portátil; todavía no distingue materiales ni disponibilidad de conexión.
 - Pruebas: primera ejecución detectó regresión de duración de ocio al cierre laboral (35 frente a 30 minutos); se ha aplicado una corrección pendiente de verificar.
 - Pendientes: proyectos domésticos por vivienda, progreso/materiales, descubrimiento con IA y búsqueda, adaptación completa del viaje y oferta automática de tres opciones. No incorporar servicios externos ni gastos sin validar su viabilidad.
+
+## Estado actualizado y cambio de prioridad (22 de diciembre)
+- Publicado: catálogo ampliado, tres alternativas en huecos libres, rechazo permanente recuperable desde biblioteca, filtros meteorológicos exteriores, sugerencias de contenido sin conexión y búsqueda voluntaria de eventos/aficiones. No se repiten ideas descartadas en el mismo hueco al agotar alternativas.
+- Continuidad: PR #137, visibilidad de continuaciones disponibles; conserva restricciones y planificación existente.
+- Proyectos domésticos: PR #138, agrupación por vivienda, progreso y un paso pendiente por proyecto, definido manualmente. Pruebas unitarias añadidas; validación de navegador pendiente.
+- Materiales por vivienda: PR #135 aparcado por decisión de la usuaria; no integrar. La detección de conectividad y generación mediante IA no son prioritarias ahora.
+- Priorizar utilidad cotidiana, continuidad y planificación antes de pedir más datos. No exigir aprobaciones intermedias para correcciones técnicas.
