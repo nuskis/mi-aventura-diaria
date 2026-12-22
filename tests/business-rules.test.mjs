@@ -285,7 +285,7 @@ test('Domestic allowance adapts to energy and at least three recorded days away'
   preferences.energy='Media';
   assert.equal(allowance('2026-12-07'),30);
   preferences.energy='Baja';
-  assert.equal(allowance('2026-12-07'),15);
+  assert.equal(allowance('2026-12-07'),30);
   preferences.energy='Agotada';
   assert.equal(allowance('2026-12-07'),0);
   preferences={context:'Valladolid',energy:'Alta'};

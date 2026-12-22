@@ -66,7 +66,10 @@ function simulate(spec){
       const homeCutoff=homeTravelCutoff(date);
       const afterDeparture=homeCutoff===undefined?[]:entries.filter(i=>tasks.get(i.taskId)?.cat==='Casa'&&i.kind!=='fixed'&&i.end>homeCutoff).map(i=>i.name);
       const automaticExtras=entries.filter(i=>tasks.get(i.taskId)?.autoGap)
-        .filter(i=>!travelEssentialActivity([tasks.get(i.taskId).optionalKey])).map(i=>i.name);
+        .filter(i=>!travelEssentialActivity([tasks.get(i.taskId).optionalKey])).map(i=>{
+          const task=tasks.get(i.taskId);
+          return {category:task.cat,minutes:i.duration,pause:!!task.domesticLeisure};
+        });
       const routines=plan.items.filter(i=>['morning','night'].includes(tasks.get(i.taskId)?.routineKey?.split(':').at(-1)))
         .map(i=>({key:tasks.get(i.taskId).routineKey.split(':').at(-1),start:i.start,end:i.end,unscheduled:!!i.unscheduled,
           personal:!!i.travelPersonalRoutine,steps:executionSteps(i,date).map(step=>step.name),
@@ -137,7 +140,11 @@ for(const spec of cases)test('Auditoría integral: '+spec.name,t=>{
     }
   }
   if(spec.name==='limited-energy')for(const state of [result.first,result.repeated])
-    assert.ok(state.automaticExtras.length<=1,'Como máximo una actividad extra con energía baja');
+  {
+    const extras=state.automaticExtras.filter(x=>!x.pause);
+    assert.ok(extras.every(x=>x.minutes<=15),'Cada extra con energía baja dura como máximo 15 minutos');
+    assert.ok(extras.slice(1).every(x=>x.category==='Casa'),'Solo se añaden tareas domésticas tras el primer extra');
+  }
   if(spec.cancel){
     assert.equal(result.cancelled.tomorrow.context,'Valladolid');
     assert.equal(result.cancelled.tomorrow.important.filter(i=>/^pet/.test(i.key)).length,3,'Recupera cuidado animal tras cancelar mediante la importación real');

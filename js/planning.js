@@ -608,7 +608,7 @@ function fillIndexedAutoGaps(p, d, start) {
         x=chooseGapHobby(x,choices,d,dayPreferences(d).energy,slotEnd-n,priorities,n);
       let leisure = false;
       if (pause && !ready && !(x && typeof travelEssentialActivity==='function' && travelEssentialActivity(x))) {
-        const relaxing=candidates.filter(a=>a[4]!=='conditional' && a[3]<=pause.until-n && domesticLeisureChoice(a,pause.energy));
+        const relaxing=available.filter(a=>a[4]!=='conditional' && a[3]<=pause.until-n && domesticLeisureChoice(a,pause.energy));
         x = pause.offerLeisure && eveningHobbies(variedHobbies(relaxing,d),dayPreferences(d),n)[0];
         if (!x) {
           n=Math.min(slotEnd,pause.until);

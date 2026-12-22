@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import vm from 'node:vm';
 import { readFileSync } from 'node:fs';
 const date='2026-01-03';
-test('Mataró has independent defaults and no training on an undecided date',()=>{
+test('Mataró has independent defaults and distinguishes a weekly proposal from a recorded decision',()=>{
   const box=vm.createContext({localStorage:{getItem:()=>null},alert:()=>{},date,Date:class extends Date{constructor(...a){super(...(a.length?a:[2026,0,3,6]))}}});
   for(const script of ['routines-state','dwelling-profiles'])
     vm.runInContext(readFileSync('js/'+script+'.js','utf8'),box);
@@ -11,8 +11,9 @@ test('Mataró has independent defaults and no training on an undecided date',()=
   run("s.context='Mataró'");
   assert.equal(run("dayPreferences(date).gymMins"),120);
   assert.equal(run("dayPreferences(date).gymTo"),'12:00');
-  assert.equal(run("trainingExpected(date,dayPreferences(date))"),false);
+  assert.equal(run("dayPreferences(date).gymDecisionRecorded"),false);
   run("s.dayPreferences={[date]:{context:'Mataró',training:'Si encuentro tiempo'}}");
+  assert.equal(run("dayPreferences(date).gymDecisionRecorded"),true);
   assert.equal(run("trainingExpected(date,dayPreferences(date))"),true);
   run("s.dayPreferences[date].gymMins=80");
   assert.equal(run("dayPreferences(date).gymMins"),80);

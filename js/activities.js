@@ -207,7 +207,7 @@ function discretionaryDomestic(activity) {
 }
 function domesticDailyAllowance(date) {
   const preferences = dayPreferences(date);
-  let allowance = ({Agotada:0,Baja:15,Media:45,Alta:90})[preferences.energy] ?? 45;
+  let allowance = ({Agotada:0,Baja:Infinity,Media:45,Alta:90})[preferences.energy] ?? 45;
   const collaborationLimit = typeof collaborationMinutes === 'function' ? collaborationMinutes(preferences.context, preferences.energy) : null;
   if (collaborationLimit !== null) return collaborationLimit;
   if (preferences.context !== 'Valladolid') return allowance;
@@ -287,7 +287,7 @@ function automaticGapAllowance(date,plan,used=new Set(),lightTravel=false) {
   }
   return activity=>travelEssentialActivity(activity)||
     (!lightTravel && energy==='Baja' && activity[3]<=15 &&
-      !extraUsed);
+      (activity[2]==='Casa' || !extraUsed));
 }
 
 // Reconstruir la pausa a partir de la agenda para conservarla al recalcular a mitad de un hueco.

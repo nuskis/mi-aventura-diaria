@@ -20,7 +20,7 @@ test('Collaboration allows basic tasks without importing Valladolid responsibili
   for(const key of ['limpiar-el-arenero','limpiar-radiadores','organizar-el-armario','planchar-ropa-pendiente','vaciar-secadora','cambiar-las-sabanas','cambiar-las-toallas'])
     assert.equal(run(`collaborationActivityAllowed('Mataró', '${key}')`),false);
   assert.equal(run('domesticDailyAllowance(date)'),20);
-  assert.equal(run("collaborationMinutes('Mataró','Baja')"),15);
+  assert.equal(run("collaborationMinutes('Mataró','Baja')===Infinity"),true);
   assert.equal(run("collaborationMinutes('Mataró','Alta')"),30);
   assert.equal(run("collaborationMinutes('Valladolid','Media')"),null);
 });
