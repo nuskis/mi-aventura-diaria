@@ -429,7 +429,7 @@ function opportunityPanel(d, breakOnly = false) {
             esc(x[0]) +
             '" data-slot="' +
             key +
-            '">Otra idea</button></div></div>').join('')
+            '">Otra idea</button>' + (x[2]==='Hobbies' ? '<button data-action="gap-reject-hobby" data-id="'+esc(x[0])+'">No volver a proponer</button>' : '') + '</div></div>').join('')
           : '') +
       (g && !rest
         ? '<div class="actions"><button data-action="gap-rest">Descansar</button>' +
