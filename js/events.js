@@ -867,9 +867,13 @@ document.addEventListener('click', async (e) => {
     case 'alarm-stop':
       stopAlarm();
       return;
+    case 'alarm-toggle':
+      setAlarmSound(!alarmSoundEnabled());
+      save();
+      return;
     case 'alarm-test':
       enableAlarms().then((ok) => {
-        if (ok) startAlarm([{ type: 'start', text: 'Prueba de alarma' }]);
+        if (ok) alarmTone();
       });
       return;
     case 'logout-proxy':

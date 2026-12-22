@@ -7,6 +7,10 @@ Supabase y Google Calendar se describen en la [arquitectura](architecture.md) y 
 
 ## Entregas verificadas
 
+### 0.17.187 · Alarmas silenciosas por defecto
+
+El temporizador mantiene el aviso visual sin requerir AudioContext. El sonido es optativo, se puede activar o silenciar en Más → Ajustes → Avisos sonoros y su preferencia se sincroniza. Al silenciar se detienen los osciladores activos sin cerrar el aviso.
+
 ### 0.17.186 · Ocio voluntario durante viajes
 
 Hoy identifica el tramo de tren o vuelo actual y ofrece actividades portátiles sin desbloquearlo en el plan. Las propuestas se vuelven a validar al pulsar y el inicio usa la ejecución normal; las reservas y conexiones siguen intactas. Margen de llegada: diez minutos. No se transforma automáticamente el viaje en trabajo ni en nuevas obligaciones.

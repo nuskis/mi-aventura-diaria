@@ -11,8 +11,18 @@ let alarmAudio = null,
   alarmRepeatAt = 0,
   alarmRepeatType = 'start',
   alarmNodes = new Set();
-function alarmSettings() {
-  return { finish: true, start: false, calendar: false };
+// La ausencia de preferencia (incluidas las cuentas existentes) significa silencio.
+function alarmSoundEnabled() {
+  return s.alarmSoundEnabled === true;
+}
+function setAlarmSound(enabled) {
+  s.alarmSoundEnabled = enabled === true;
+  if (alarmSoundEnabled()) {
+    enableAlarms();
+  } else {
+    stopAlarmSound();
+    refreshAlarmStatus();
+  }
 }
 function alarmEvents(p, d, n, previous) {
   let out = [];
@@ -39,7 +49,7 @@ function alarmEvents(p, d, n, previous) {
   return out;
 }
 function alarmTone(type = 'finish') {
-  if (!alarmAudio || alarmAudio.state !== 'running') return false;
+  if (!alarmSoundEnabled() || !alarmAudio || alarmAudio.state !== 'running') return false;
   let now = alarmAudio.currentTime,
     notes = [660, 880, 660];
   for (let j = 0; j < notes.length; j++) {
@@ -61,6 +71,7 @@ function alarmTone(type = 'finish') {
   return true;
 }
 function alarmStatus() {
+  if (!alarmSoundEnabled()) return 'Sonido desactivado';
   return alarmAudio?.state === 'running'
     ? 'Sonido activo'
     : 'Sonido automático · pendiente de interacción';
@@ -69,6 +80,7 @@ function refreshAlarmStatus() {
   for (const el of document.querySelectorAll('[data-alarm-status]')) el.textContent = alarmStatus();
 }
 function enableAlarms() {
+  if (!alarmSoundEnabled()) return Promise.resolve(false);
   if (alarmAudio?.state === 'running') {
     alarmEnabled = true;
     refreshAlarmStatus();
@@ -80,13 +92,13 @@ function enableAlarms() {
     if (!C) return Promise.resolve(false);
     alarmAudio ??= new C();
     alarmAudio.onstatechange = () => {
-      alarmEnabled = alarmAudio.state === 'running';
+      alarmEnabled = alarmSoundEnabled() && alarmAudio.state === 'running';
       refreshAlarmStatus();
     };
     let resume = alarmAudio.resume();
     let attempt = Promise.resolve(resume)
       .then(() => {
-        alarmEnabled = alarmAudio.state === 'running';
+        alarmEnabled = alarmSoundEnabled() && alarmAudio.state === 'running';
         if (alarmEnabled && alarmLastCheck === null) alarmLastCheck = nowMinutes() - 1;
         refreshAlarmStatus();
         return alarmEnabled;
@@ -102,6 +114,7 @@ function enableAlarms() {
   }
 }
 function autoUnlockAlarm() {
+  if (!alarmSoundEnabled()) return;
   if (alarmAudio?.state === 'running') return;
   /* A pending resume from autoplay must not block a fresh user gesture. */ alarmUnlockPending =
     null;
@@ -111,16 +124,18 @@ function alarmPanel() {
   return (
     '<div class="alarm-compact"><span aria-hidden="true">🔔</span><small data-alarm-status>' +
     esc(alarmStatus()) +
-    '</small><button data-action="alarm-test" class="alarm-test">Probar</button></div>'
+    '</small><button data-action="alarm-toggle" aria-pressed="' + alarmSoundEnabled() + '">' +
+    (alarmSoundEnabled() ? 'Silenciar' : 'Activar sonido') + '</button>' +
+    (alarmSoundEnabled() ? '<button data-action="alarm-test" class="alarm-test">Probar</button>' : '') + '</div>'
   );
 }
 function alarmBanner() {
   return (
     '<div id="ringing-alarm" class="ringing-alarm" role="alert" ' +
     (alarmRinging ? '' : 'hidden') +
-    '><div><strong>🔔 Alarma</strong><div id="ringing-message">' +
+    '><div><strong>🔔 Aviso</strong><div id="ringing-message">' +
     esc(alarmMessage) +
-    '</div></div><button class="primary" data-action="alarm-stop">Parar alarma</button></div>'
+    '</div></div><button class="primary" data-action="alarm-stop">Cerrar aviso</button></div>'
   );
 }
 function refreshAlarmBanner() {
@@ -130,16 +145,19 @@ function refreshAlarmBanner() {
     el.querySelector('#ringing-message').textContent = alarmMessage;
   }
 }
-function stopAlarm() {
-  alarmRinging = false;
+function stopAlarmSound() {
   alarmRepeatAt = 0;
-  alarmMessage = '';
   for (const o of alarmNodes) {
     try {
       o.stop();
     } catch (e) {}
   }
   alarmNodes.clear();
+}
+function stopAlarm() {
+  alarmRinging = false;
+  alarmMessage = '';
+  stopAlarmSound();
   refreshAlarmBanner();
 }
 function repeatAlarm(ms) {
@@ -163,7 +181,8 @@ function alarmTick() {
     if (alarmRinging) stopAlarm();
     return;
   }
-  if (!alarmEnabled || alarmAudio?.state !== 'running') return;
+  // Los avisos visuales no dependen de que el dispositivo permita sonido.
+  if (!alarmSoundEnabled() && alarmNodes.size) stopAlarmSound();
   let d = day(),
     n = nowMinutes();
   if (alarmDate !== d) {
@@ -184,6 +203,6 @@ function alarmTick() {
 function alarmOptions() {
   return (
     alarmPanel() +
-    '<p>Solo suena al acabar el tiempo previsto de una actividad o paso que hayas iniciado. No hay alarmas de inicio ni de calendario.</p><p class="muted">El navegador puede suspender el sonido al bloquear la pantalla o dejar la aplicación en segundo plano.</p>'
+    '<p>Los avisos visuales aparecen al acabar el tiempo previsto de una actividad o paso que hayas iniciado. El sonido está desactivado por defecto y solo suena si lo activas aquí.</p><p class="muted">El navegador puede suspender el sonido al bloquear la pantalla o dejar la aplicación en segundo plano.</p>'
   );
 }

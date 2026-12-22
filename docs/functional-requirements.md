@@ -20,7 +20,8 @@ Evitar formularios repetidos, navegación innecesaria y saturar la pantalla de d
   y conservar tiempo individual. La vivienda de Valladolid no genera tareas cuando se está fuera.
 - Dar espacio a lectura cerca de la hora de acostarse (referencia de las 22:00), entrenamiento,
   autocuidado, aficiones, descanso, vida social y tiempo personal. La noche es flexible.
-- Sonido únicamente al finalizar el temporizador iniciado expresamente. No generar alarmas de
+- Avisos visuales al finalizar el temporizador iniciado expresamente. Sonido desactivado por defecto,
+  con activación voluntaria en Ajustes y preferencia sincronizada por cuenta. No generar alarmas de
   inicio, reuniones, calendario o recordatorios generales.
 
 ## Trabajo, entrenamiento y hogar

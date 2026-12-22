@@ -60,6 +60,7 @@ function valid(v) {
     bool = (x) => typeof x === 'boolean';
   return (
     v &&
+    (!Object.hasOwn(v,'alarmSoundEnabled')||bool(v.alarmSoundEnabled)) &&
     (!Object.hasOwn(v,'weeklyWorkEnabled')||bool(v.weeklyWorkEnabled)) &&
     (!Object.hasOwn(v,'workDayCorrections')||(v.workDayCorrections&&typeof v.workDayCorrections==='object'&&
       !Array.isArray(v.workDayCorrections)&&Object.entries(v.workDayCorrections).every(([d,c])=>date(d)&&c&&
