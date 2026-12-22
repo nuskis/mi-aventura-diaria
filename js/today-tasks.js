@@ -8,16 +8,20 @@ function previousDayTasks(date) {
 function previousDayPanel(date) {
   const entries=previousDayTasks(date);
   if (!entries.length) return '';
-  const rows=entries.map(({task,previous:{item,source},waiting})=>{
+  const resumable=entry=>!entry.waiting && Boolean(entry.task.continuation || entry.task.carryContinuation);
+  const ordered=[...entries].sort((a,b)=>Number(resumable(b))-Number(resumable(a)));
+  const rows=ordered.map(({task,previous:{item,source},waiting})=>{
     const details=[spanishDate(item.movedFrom||source),durationText(item.duration)];
-    if (task.continuation) details.push('Avance guardado');
+    if (task.continuation || task.carryContinuation) details.push('Continuación pendiente');
     if (waiting) details.push(waiting);
     else if (task.keepDate) details.push('Fecha protegida');
     return '<div class="row"><div class="grow"><strong>'+esc(task.name)+'</strong><br><small>'+
       esc(details.join(' · '))+'</small></div>'+(waiting?'':'<button data-action="recover-today" data-id="'+
       esc(task.id)+'">Programar hoy</button>')+'</div>';
   });
-  return fold('Pendientes de días anteriores · '+entries.length,rows.join(''));
+  const title='Pendientes de días anteriores · '+entries.length;
+  if(ordered.some(resumable)) return '<details class="fold" open><summary>'+title+'</summary><div class="fold-body">'+rows.join('')+'</div></details>';
+  return fold(title,rows.join(''));
 }
 
 function todayTaskChoices(date = day()) {
