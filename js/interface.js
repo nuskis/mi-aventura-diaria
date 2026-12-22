@@ -62,8 +62,24 @@ function refreshTodayAtMidnight() {
   return true;
 }
 
+// Actualizar también los horarios guardados antes de introducir las reservas de viaje.
+function refreshSavedTravelDay(date) {
+  const plan=s.plans?.[date];
+  if(!plan || plan.closedAt!=null || date!==day() || plan.travelScheduleVersion===1 ||
+     typeof outingSources!=='function' || !outingSources(plan,date).some(e=>travelType(e.name)))return;
+  const before=structuredClone(s);
+  try {
+    reschedule(plan,Math.max(plan.start,nowMinutes()),date,false);
+    plan.travelScheduleVersion=1;
+    queueSync();
+  } catch(error) {
+    s=before;
+    console.error('No se pudo actualizar el día de viaje',error);
+  }
+}
 function render() {
   if (tab === 'Hoy') prepareVisibleMorning();
+  if (ready && !conflict && (tab==='Hoy'||tab==='Agenda')) refreshSavedTravelDay(day());
   if (!conflict && (tab === 'Hoy' || tab === 'Agenda')) refreshVisibleMealSchedule(planDate());
   if (ready && !conflict && ['Hoy','Agenda','Alimentación','Compra'].includes(tab) && typeof rememberMealPlan === 'function' &&
       rememberMealPlan(proposedMealPlan())) queueSync();
