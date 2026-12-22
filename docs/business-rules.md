@@ -133,6 +133,8 @@ Los eventos importados de Google se consultan como compromisos de calendario.
 
 ## Viajes
 
+- Durante un tren o vuelo personal y ocupado que esté transcurriendo, Hoy muestra el trayecto y propone aficiones portátiles elegibles (lectura, música, idiomas, series o juegos). Son voluntarias: elegir una inicia su temporizador habitual, no libera la reserva de calendario ni crea tareas sin consentimiento. Se intenta reutilizar lectura y ocio ya previstos sin avances ni cambios manuales; se respetan energía, actividades desactivadas y tiempo restante. Termina la oferta diez minutos antes de llegar y no se invade otro compromiso, la preparación ni el transbordo. No se presupone conexión ni material disponible y no se cambia el objetivo laboral.
+
 - Un vuelo o tren reconocido conserva su hora de salida. La persona confirma el origen, el aeropuerto o estación, la duración del trayecto y el margen deseado. El plan reserva hacia atrás el trayecto y el margen, incluso antes de la hora habitual de inicio de la jornada.
 
 - Las horas y duraciones se muestran en formato HH:MM. El reloj de una actividad en curso usa MM:SS. El estado guarda duraciones en minutos.

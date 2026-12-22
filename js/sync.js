@@ -563,6 +563,7 @@ document.addEventListener('keydown', autoUnlockAlarm, true);
 document.addEventListener('pointerup', autoUnlockAlarm, true);
 setInterval(() => {
   refreshTodayAtMidnight();
+  if (typeof refreshTodayTravel === 'function') refreshTodayTravel();
   updateRunClocks();
   updateWorkProgress();
   alarmTick();

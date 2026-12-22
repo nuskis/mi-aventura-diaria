@@ -1217,6 +1217,14 @@ document.addEventListener('click', async (e) => {
       reschedule(p,n,d);
       break;
     }
+    case 'travel-start': {
+      const d=day(),p=s.plans?.[d],n=nowMinutes();
+      if(!startTravelActivity(p,d,n,id,b.dataset.item)){
+        alert('Esta propuesta ya no cabe durante el viaje.');return;
+      }
+      reschedule(p,n,d);
+      break;
+    }
     case 'optional-accept':
     case 'optional-start': {
       let d = a === 'optional-start' ? day() : planDate(),

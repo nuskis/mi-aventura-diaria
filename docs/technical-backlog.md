@@ -7,6 +7,11 @@ Supabase y Google Calendar se describen en la [arquitectura](architecture.md) y 
 
 ## Entregas verificadas
 
+### 0.17.186 · Ocio voluntario durante viajes
+
+Hoy identifica el tramo de tren o vuelo actual y ofrece actividades portátiles sin desbloquearlo en el plan. Las propuestas se vuelven a validar al pulsar y el inicio usa la ejecución normal; las reservas y conexiones siguen intactas. Margen de llegada: diez minutos. No se transforma automáticamente el viaje en trabajo ni en nuevas obligaciones.
+
+
 | Versión | Entrega |
 | --- | --- |
 | 0.16.80 | Omitir y aplazar en Hoy, conservar omisiones y evitar regenerar el mismo trabajo automático. PR #5. |

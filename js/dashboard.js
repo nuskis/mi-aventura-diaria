@@ -144,6 +144,21 @@ function currentActivityCard(item, date) {
     currentActivityOptions(item) + '</div></div>';
 }
 
+function currentTravelCard(plan,date,slot) {
+  const choices=travelActivityChoices(plan,date,nowMinutes(),slot);
+  const button=(choice,index)=>'<button'+(index===0?' class="primary"':'')+' data-action="travel-start" data-id="'+esc(choice.key)+'" data-item="'+
+    esc(choice.itemId||'')+'">'+esc(choice.name)+' · '+durationText(choice.minutes)+'</button>';
+  return '<div class="mission"><div class="current-activity"><small>EN VIAJE · Llegada '+clock(slot.end)+
+    '</small><h3>'+esc(slot.name)+'</h3>'+
+    (choices.length?'<p class="muted">Si te apetece, puedes aprovechar el trayecto. Hasta las '+clock(slot.until)+'.</p>'+
+      '<div class="actions">'+choices.slice(0,3).map(button).join('')+'</div>'+
+      (choices.length>3?'<details class="slot-more"><summary>Más ideas</summary><div class="actions">'+
+        choices.slice(3).map(choice=>button(choice,-1)).join('')+'</div></details>':'')+
+      '<small>También puedes descansar. No se añade nada hasta que lo elijas.</small>':
+      '<p class="muted">Puedes descansar y prepararte para continuar el viaje.</p>')+
+    '</div></div>';
+}
+
 function morningBrief(plan, date, current) {
   if (!plan || current?.run || nowMinutes() >= morningBriefEnd) return '';
   const tasks = new Map(s.tasks.map((task) => [task.id, task]));
@@ -194,14 +209,16 @@ function today() {
   const meetingCard = meeting ? '<div class="mission"><div class="current-activity"><small>REUNIÓN LABORAL · ' +
     clock(meeting.start) + '</small><h3>' + esc(meeting.name) + '</h3>' +
     googleMeetingStartButton(meeting,d) + '</div></div>' : '';
-  const pauseCard = !meeting && !i?.run ? opportunityPanel(d,true) : '';
+  const travel = !meeting && !i?.run ? currentTravelSlot(p,d,nowMinutes()) : null;
+  const travelCard = travel ? currentTravelCard(p,d,travel) : '';
+  const pauseCard = !meeting && !travel && !i?.run ? opportunityPanel(d,true) : '';
   const brief = morningBrief(p, d, i);
   const ritualPending = !ritualCompleted(d) || ritualEditing;
   return (
     (ritualPending ? panel('Ritual de la mañana', ritual()) : '') +
     `<div class="today-focus">
-      ${meeting || pauseCard || i || brief ? `<section class="panel lunar-command" aria-label="Actividad actual">${meetingCard || pauseCard || (i ? currentActivityCard(i, d) : '')}${brief}</section>` : ''}
-      <section class="panel today-upcoming" aria-label="Lo que queda hoy">${nextActivity(p, meeting || pauseCard ? null : i, d, meeting)}</section>
+      ${meeting || travelCard || pauseCard || i || brief ? `<section class="panel lunar-command" aria-label="Actividad actual">${meetingCard || travelCard || pauseCard || (i ? currentActivityCard(i, d) : '')}${brief}</section>` : ''}
+      <section class="panel today-upcoming" aria-label="Lo que queda hoy">${nextActivity(p, meeting || travelCard || pauseCard ? null : i, d, meeting)}</section>
       <aside class="lunar-side">${workSummary(p, d)}${brief ? '' : nextFixedPanel(p, d)}</aside></div>` +
     expiredOutingPanel(p, d) +
     (p ? overdueCommitmentNotice(p, d) + outingConflictPanel(p) : '') +

@@ -62,6 +62,24 @@ function refreshTodayAtMidnight() {
   return true;
 }
 
+// Cambiar la tarjeta al entrar o salir de un trayecto sin esperar a una sincronización.
+let renderedTravelKey='', lastTravelRefreshMinute=null;
+function todayTravelKey(date,now) {
+  const plan=s.plans?.[date];
+  if (!plan || plan.items.some(i=>i.run)) return '';
+  const slot=currentTravelSlot(plan,date,now);
+  return slot ? JSON.stringify([slot.start,slot.end,slot.name,Math.floor((slot.until-now)/5)]) : '';
+}
+function refreshTodayTravel() {
+  if(tab!=='Hoy' || !canUpdateVisibleState())return false;
+  const date=day(),now=nowMinutes(),minute=date+':'+now;
+  if(lastTravelRefreshMinute===minute)return false;
+  lastTravelRefreshMinute=minute;
+  if(todayTravelKey(date,now)===renderedTravelKey)return false;
+  render();
+  return true;
+}
+
 // Actualizar también los horarios guardados antes de introducir las reservas de viaje.
 function refreshSavedTravelDay(date) {
   const plan=s.plans?.[date];
@@ -126,6 +144,7 @@ function render() {
     )
       e.open = true;
   renderedTodayDate=tab==='Hoy' ? day() : null;
+  renderedTravelKey=tab==='Hoy' ? todayTravelKey(day(),nowMinutes()) : '';
   if (tab === 'Hoy' || tab === 'Agenda') loadWeather(planDate());
   if (tab === 'Dinero' && financeAccessGranted()) finTouch();
 }

@@ -25,6 +25,30 @@ function travelType(name) {
   return '';
 }
 
+// El trayecto sentado es aprovechable sin liberar la reserva del calendario.
+const travelActivityArrivalBuffer = 10;
+function currentTravelSlot(plan,date,now) {
+  if (date!==day() || plan?.closedAt!=null) return null;
+  const blocks = [
+    ...googleBlocks(date).filter(e=>!e.allDay).map(e=>({
+      name:e.name,start:e.start,end:e.end,
+      travel: !googleIsWork(e) && [undefined,null,'default','fromGmail'].includes(e.type) && travelType(e.name),
+    })),
+    ...(plan?.items||[]).filter(i=>i.kind==='fixed' && !i.unscheduled &&
+      i.status==='pending' && !isAutoWork(s.tasks.find(t=>t.id===i.taskId))).map(i=>({
+      name:i.name,start:i.at,end:i.at+i.duration,
+      travel: !i.outing && !workTask(i) && travelType(i.name),
+    })),
+  ].filter(e=>Number.isFinite(e.start)&&Number.isFinite(e.end)&&e.end>e.start);
+  const active = blocks.filter(e=>e.travel && e.start<=now && now<e.end);
+  if (active.length!==1) return null;
+  const trip=active[0];
+  const other=blocks.filter(e=>e!==trip && e.end>now && e.start<trip.end);
+  const until=Math.max(now,Math.min(trip.end-travelActivityArrivalBuffer,plan?.end??1440,
+    ...other.map(e=>Math.max(now,e.start))));
+  return {...trip,until};
+}
+
 function outingEligible(event) {
   if (event.busy === false || event.allDay || event.continues) return false;
   // Las reservas importadas desde Gmail también pueden exigir preparación y trayecto.

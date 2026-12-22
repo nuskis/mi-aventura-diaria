@@ -538,3 +538,62 @@ function choosePersonalLeisure(plan, date) {
   if(selected){task.leisureKey=selected[0];task.name=item.name=selected[1];}
   else {delete task.leisureKey;task.name=item.name='Tiempo personal sin obligaciones';}
 }
+
+// Solo aficiones practicables sentada, con auriculares o sin conexión si es necesario.
+// No se da por hecho que lleve un dispositivo o tenga cobertura.
+const portableTravelActivities = new Set([
+  'leer-en-el-kindle','leer-libros-fisicos','avanzar-en-mi-lectura-compartida-con-una-amiga',
+  'escuchar-audiolibros','escuchar-mis-discos-favoritos','descubrir-nuevos-grupos-de-metal',
+  'escuchar-musica-sin-hacer-otra-cosa','continuar-una-serie-empezada','jugar-a-un-videojuego',
+  'leer-textos-en-ingles','ver-videos-en-ingles','escuchar-podcasts-en-ingles',
+  'practicar-gramatica-inglesa','practicar-comprension-oral-en-ingles',
+  'aprender-vocabulario-cotidiano','repasar-vocabulario-aprendido',
+  'aprender-vocabulario-en-catalan','aprender-expresiones-coloquiales-en-catalan',
+  'leer-textos-en-catalan','escuchar-contenido-en-catalan','repasar-conocimientos-anteriores-de-catalan'
+]);
+function travelActivityChoices(plan,date,now,slot=currentTravelSlot(plan,date,now)) {
+  if (!plan || !slot || plan.items.some(i=>i.run) || slot.until-now<5) return [];
+  const available=slot.until-now;
+  const prefs=dayPreferences(date);
+  const low=['Baja','Agotada'].includes(prefs.energy);
+  const candidates=optionalChoices(date,'Hobbies',available,now)
+    .filter(x=>portableTravelActivities.has(x[0]) && (!low||relaxingHobby(x)))
+    .map(x=>({key:x[0],name:x[1],minutes:leisureSessionMinutes(x,date,prefs.energy,available)}));
+  // Adelantar la lectura o el ocio ya previsto evita duplicarlos al llegar a casa.
+  const routines=plan.items.flatMap(item=>{
+    const task=s.tasks.find(t=>t.id===item.taskId);
+    if (!task || !['routine:'+date+':read','routine:'+date+':personal'].includes(task.routineKey) ||
+      item.status!=='pending' || item.run || item.deferUntil || item.actualSteps?.length ||
+      item.actualPauses?.length || task.priority || task.keepDate || task.manualMinutes ||
+      task.continuation || task.carryContinuation ||
+      s.tasks.some(t=>!t.done && t.continuation?.after===task.id)) return [];
+    const key=task.routineKey.endsWith(':read')?'leer-en-el-kindle':task.leisureKey;
+    if(!portableTravelActivities.has(key)||s.optionalDisabled?.includes(key) ||
+      (low && !relaxingHobby([key])) || item.duration>available ||
+      (low && item.duration>15))return [];
+    return [{key,name:item.name,minutes:item.duration,itemId:item.id}];
+  });
+  const result=[],groups=new Set();
+  for(const choice of [...routines,...candidates]){
+    const group=hobbyGroup(choice.key);
+    if(groups.has(group))continue;
+    groups.add(group);result.push(choice);
+  }
+  return result;
+}
+function startTravelActivity(plan,date,now,key,itemId) {
+  const choice=travelActivityChoices(plan,date,now).find(x=>x.key===key&&(x.itemId||'')===(itemId||''));
+  if (!choice) return false;
+  if (choice.itemId) {
+    const item=plan.items.find(i=>i.id===choice.itemId);
+    return executionStart(plan,item,now,date);
+  }
+  const task={id:uid(),name:choice.name,cat:'Hobbies',mins:choice.minutes,date,kind:'flex',
+    optionalKey:choice.key,optionalContext:dayPreferences(date).context,priority:false,done:false};
+  const item=planItem(task);
+  s.tasks.push(task);plan.items.push(item);
+  if(executionStart(plan,item,now,date))return true;
+  plan.items=plan.items.filter(i=>i!==item);
+  s.tasks=s.tasks.filter(t=>t!==task);
+  return false;
+}
