@@ -23,6 +23,17 @@ function frequencyLabel(x) {
         ? 'Según necesidad'
         : 'Flexible';
 }
+function discoveryActivityLink(x) {
+  const city=dayPreferences(day()).context;
+  const queries={
+    'buscar-eventos-siete-dias':'agenda cultural próximos siete días '+city,
+    'descubrir-aficion-nueva':'ideas de aficiones creativas individuales para principiantes',
+    'investigar-curiosidad-cientifica':'curiosidades científicas divulgación',
+    'descubrir-gastronomia':'tradiciones gastronómicas del mundo'
+  };
+  if(!Object.hasOwn(queries,x[0]))return '';
+  return '<a href="https://www.google.com/search?q='+esc(encodeURIComponent(queries[x[0]]))+'" target="_blank" rel="noopener noreferrer">Buscar ideas</a>';
+}
 function libraryRows() {
   let filtered = activityCatalog().filter(
     (x) =>
@@ -53,7 +64,7 @@ function libraryRows() {
             esc(x[0]) +
             '">Registrar</button><button data-action="activity-edit" data-id="' +
             esc(x[0]) +
-            '">Editar</button></div></div>'
+            '">Editar</button>' + discoveryActivityLink(x) + '</div></div>'
         )
         .join('') || empty('No hay actividades que coincidan.'),
   };
