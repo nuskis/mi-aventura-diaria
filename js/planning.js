@@ -363,7 +363,7 @@ function workSummary(p, d) {
     Math.min(w.target, w.actual) +
     '" aria-label="Progreso de trabajo efectivo"></progress><small data-work-forecast>' +
     esc(workForecastText(w,d)) +
-    '</small>' +
+    '</small>' + (typeof weeklyReductionNotice==='function'?weeklyReductionNotice(d):'') +
     (d === day()
       ? '<button class="work-close-button" data-action="work-close">Dar por terminada mi jornada laboral</button>'
       : '') +

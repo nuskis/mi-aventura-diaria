@@ -366,7 +366,18 @@ function currentWorkBreak(plan,date,now) {
   const gap = currentGap(plan,date,now);
   if (!gap) return null;
   const end=protectedWorkGap(plan,date,now,gap.b);
-  return end-now>=5 ? {a:gap.a,b:end} : null;
+  if(end-now<5)return null;
+  // Ampliar solo una pausa real, sin invadir compromisos ni superar 20 minutos.
+  if(gapActivityAlternatives(date,gap.a,end,true).length)return {a:gap.a,b:end};
+  const next=plan.items.find(i=>i.status==='pending'&&!i.unscheduled&&i.start===gap.b);
+  if(!next||!isAutoWork(s.tasks.find(t=>t.id===next.taskId)))return {a:gap.a,b:end};
+  const hardEnd=Math.min(plan.end,gap.a+20,
+    ...googleBlocks(date).filter(e=>e.end>now).map(e=>Math.max(now,e.start)),
+    ...plan.items.filter(i=>i.status==='pending'&&!i.unscheduled&&i.start>=gap.b&&
+      !isAutoWork(s.tasks.find(t=>t.id===i.taskId))).map(i=>i.start));
+  for(let b=end+5;b<=hardEnd;b+=5)
+    if(gapActivityAlternatives(date,gap.a,b,true).length)return {a:gap.a,b};
+  return {a:gap.a,b:end};
 }
 function gapActivityAlternatives(d,a,b,workBreak=false) {
   const used=new Set(), candidates=[];
@@ -430,7 +441,7 @@ function opportunityPanel(d, breakOnly = false) {
             '" data-slot="' +
             key +
             '">Otra idea</button>' + (x[2]==='Hobbies' ? '<button data-action="gap-reject-hobby" data-id="'+esc(x[0])+'">No volver a proponer</button>' : '') + '</div></div>').join('')
-          : '') +
+          : (workBreak ? '<p>Descansa la vista, bebe agua o camina un poco.</p>' : '')) +
       (g && !rest
         ? '<div class="actions"><button data-action="gap-rest">Descansar</button>' +
           (work && (!workBreak || n-g.a>=5)
