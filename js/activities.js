@@ -133,7 +133,7 @@ function lastLeisureHour(preferences,minute) {
   return minute>=bedtime-60 && minute<bedtime;
 }
 function relaxingHobby(activity) {
-  return ['reading','music'].includes(hobbyGroup(activity[0]));
+  return ['reading','music','rest'].includes(hobbyGroup(activity[0]));
 }
 function eveningHobbies(choices,preferences,minute) {
   if (!lastLeisureHour(preferences,minute)) return choices;
@@ -490,8 +490,13 @@ function extendLeisureIntoGap(plan,date,minute,end) {
   const key=reading?'leer-en-el-kindle':task.leisureKey;
   if (!extendedHobbies.has(key)) return minute;
   const activity=[key,task.name,'Hobbies',previous.duration];
-  const duration=leisureSessionMinutes(activity,date,dayPreferences(date).energy,
-    Math.min(end,previous.to??end)-previous.start);
+  const energy=dayPreferences(date).energy;
+  const available=Math.min(end,previous.to??end)-previous.start;
+  // El cierre de jornada conserva el bloque de ocio previsto para esa energía.
+  const ceiling=s.workClosedDays?.[date]?.automatic && task.routineKey.endsWith(':personal')
+    ? Math.max(previous.duration,energy==='Media'?30:energy==='Baja'||energy==='Agotada'?15:60)
+    : Infinity;
+  const duration=Math.min(ceiling,leisureSessionMinutes(activity,date,energy,available));
   previous.duration=duration;
   previous.end=previous.start+duration;
   return previous.end;
