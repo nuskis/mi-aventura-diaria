@@ -1519,3 +1519,27 @@ test('Al terminar antes o después se conserva el objetivo, la cita y el descans
     assert.deepEqual(result,[elapsed>50,false,elapsed,150,true]);
   }
 });
+
+test('Los huecos comparten el historial solo durante la generación del horario',()=>{
+  const result=engine()(`(()=>{
+    const d=day(), other=datePlus(d,1);
+    s.dayPreferences={[d]:{context:'Mataró'},[other]:{context:'Valladolid'}};
+    const p=s.plans[d]={start:480,end:810,items:[]};
+    const original=recordedHomeDays;
+    let reads=0;
+    recordedHomeDays=(...args)=>{reads++;return original(...args)};
+    const row=freeRow;
+    let gaps=0;
+    freeRow=(...args)=>{gaps++;return row(...args)};
+    const t={id:'fixed',name:'Cita',kind:'fixed',cat:'Casa',date:d,at:600,mins:30,done:false};
+    s.tasks.push(t);
+    p.items.push({...planItem(t),start:600,end:630});
+    planner();
+    const counts=[reads,gaps];
+    const nested=withOpportunityHistory(d,()=>[dayPreferences(d).context,
+      withOpportunityHistory(other,()=>dayPreferences(other).context),dayPreferences(d).context]);
+    s.dayPreferences[d].context='Valladolid';
+    return [counts,nested,withOpportunityHistory(d,()=>dayPreferences(d).context),opportunityHistoryScope];
+  })()`);
+  assert.deepEqual(result,[[1,2],['Mataró','Valladolid','Mataró'],'Valladolid',null]);
+});

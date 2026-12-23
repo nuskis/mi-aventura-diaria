@@ -942,6 +942,9 @@ function routinePreview(d) {
   );
 }
 function dayPreferences(d) {
+  // Durante la selección síncrona de sugerencias la vivienda y la jornada son estables.
+  if (typeof opportunityHistoryScope !== 'undefined' && opportunityHistoryScope && opportunityHistoryScope.date === d)
+    return { ...opportunityHistoryScope.preferences };
   let c = routineConfig(),
     w = routineWork(d);
   const inferred = typeof travelLocationInference === 'function' ? travelLocationInference(d) : null;

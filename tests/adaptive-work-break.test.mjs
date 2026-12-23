@@ -47,7 +47,7 @@ test('Pausa actual protegida: hacer una tarea cuenta como separación del trabaj
 });
 test('La sugerencia doméstica es voluntaria durante una pausa protegida y nunca automática',()=>{
   const box=vm.createContext({s:{plans:{},gapAlternatives:{}},day:()=> '2026-12-16',
-    nowMinutes:()=>480,domesticPause:()=>null,variedHobbies:x=>x,eveningHobbies:x=>x,lastLeisureHour:()=>false,protectedWorkGap:(p,d,a,b)=>b,
+    withOpportunityHistory:(d,fn)=>fn(),nowMinutes:()=>480,domesticPause:()=>null,variedHobbies:x=>x,eveningHobbies:x=>x,lastLeisureHour:()=>false,protectedWorkGap:(p,d,a,b)=>b,
     optionalChoices:()=>[['home','Recoger cocina','Casa',5]],domesticAllowanceFilter:()=>()=>true,
     automaticGapAllowance:()=>()=>true,baseActivityCatalog:()=>[],rankOpportunities:x=>x,
     opportunityScore:()=>1,opportunityTier:()=>1,dayPreferences:()=>({priorities:[]}),

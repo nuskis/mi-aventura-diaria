@@ -178,18 +178,22 @@ function planner() {
     const setup = slot?.setup === block.start;
     rows.push({start:block.start,end:block.end,block:true,html:'<div class="slot health"><time>'+clock(block.start)+'<br>'+clock(block.end)+'</time><div class="quest"><strong>'+(setup?'Colocar caminadora':'Retirar caminadora')+'</strong><br><small>Reserva flexible · 3 min · '+(setup?'iniciar cuando esté disponible':'retirar si se ha utilizado')+'</small>'+treadmillAgendaControl(slot,setup,planDate())+'</div></div>'});
   }
-  let cursor = p.start,
-    usedSuggestions = new Set();
+  const gaps = [];
+  let cursor = p.start;
   for (const e of rows
     .filter((x) => x.block && Number.isFinite(x.start))
     .sort((a, b) => a.start - b.start)) {
     let a = Math.min(e.start, p.end);
     if (a - cursor >= 5 && (planDate() !== day() || a > n))
-      rows.push(freeRow(cursor, a, usedSuggestions));
+      gaps.push([cursor, a]);
     cursor = Math.max(cursor, Math.min(p.end, e.end));
   }
   if (p.end - cursor >= 5 && (planDate() !== day() || p.end > n))
-    rows.push(freeRow(cursor, p.end, usedSuggestions));
+    gaps.push([cursor, p.end]);
+  if (gaps.length) withOpportunityHistory(planDate(), () => {
+    const usedSuggestions = new Set();
+    for (const [from, to] of gaps) rows.push(freeRow(from, to, usedSuggestions));
+  });
   let grouped = groupTimeline(rows),
     completed = grouped.done.map((x) => x.html).join(''),
     deferred = grouped.deferred.map((x) => x.html).join(''),

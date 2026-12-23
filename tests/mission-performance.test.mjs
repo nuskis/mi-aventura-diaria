@@ -27,15 +27,15 @@ test('El índice temporal conserva coincidencias por nombre, clave, fecha, ubica
     {id:'3', name:'Limpiar', optionalKey:'clean', done:true, doneDate:'2026-12-05', optionalContext:'Mataró'},
     {id:'4', name:'Limpiar', optionalKey:'clean', done:true, doneDate:'2026-12-09'},
     {id:'5', name:'Limpiar', optionalKey:'clean', done:false, doneDate:'2026-12-08'},
-    {id:'6', name:'Colada', optionalKey:'guardar-la-colada', done:true, doneDate:'2026-12-07'},
+    {id:'6', name:'Colada', optionalKey:'guardar-la-colada', leisureKey:'second-key', done:true, doneDate:'2026-12-07'},
   ]};
   const box = environment(s);
-  const x = [['clean','Limpiar','Casa'],['clean','Limpiar','Ocio'],['guardar-ropa-en-el-armario','Guardar ropa','Casa'],['unknown','Nada','Casa']];
+  const x = [['clean','Limpiar','Casa'],['clean','Limpiar','Ocio'],['guardar-ropa-en-el-armario','Guardar ropa','Casa'],['unknown','Nada','Casa'],['second-key','Otro nombre','Ocio']];
   box.activities = x;
   const old = vm.runInContext('activities.map(x => opportunityLast(x, day()))', box);
   const indexed = vm.runInContext('withOpportunityHistory(day(), () => activities.map(x => opportunityLast(x, day())))', box);
   assert.deepEqual(Array.from(indexed), Array.from(old));
-  assert.deepEqual(Array.from(indexed), ['2026-12-03','2026-12-05','2026-12-07',undefined]);
+  assert.deepEqual(Array.from(indexed), ['2026-12-03','2026-12-05','2026-12-07',undefined,'2026-12-07']);
   s.tasks[4].done = true;
   assert.equal(vm.runInContext('withOpportunityHistory(day(), () => opportunityLast(activities[0], day()))', box), date);
   assert.throws(() => vm.runInContext('withOpportunityHistory(day(), () => { throw Error("test"); })', box));

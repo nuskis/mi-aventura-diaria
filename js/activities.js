@@ -358,6 +358,10 @@ function gapSuggestion(d, a, b, used, voluntaryBreak = false) {
   const suggestionEnd=typeof plannedBedtime==='function'?Math.min(b,plannedBedtime(d)):b;
   let mins = suggestionEnd - n;
   if (mins < 5 || d < day() || s.gapRest?.[d] >= b) return null;
+  return withOpportunityHistory(d, () => selectGapSuggestion(d, a, b, used, voluntaryBreak, n, mins));
+}
+
+function selectGapSuggestion(d, a, b, used, voluntaryBreak, n, mins) {
   const lightTravel=typeof lightTravelDay==='function'&&lightTravelDay(d);
   let choices = optionalChoices(d, null, mins, n, false, voluntaryBreak ? s.plans?.[d] : null).filter((x) => !used.has(x[0]))
     .filter(domesticAllowanceFilter(d, s.plans?.[d], n))

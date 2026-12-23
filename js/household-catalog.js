@@ -1498,7 +1498,8 @@ let opportunityHistoryScope = null;
 function withOpportunityHistory(date, callback) {
   if (opportunityHistoryScope?.date === date) return callback();
   const previous = opportunityHistoryScope;
-  const context = dayPreferences(date).context;
+  const preferences = dayPreferences(date);
+  const context = preferences.context;
   const all = { keys: new Map(), names: new Map() };
   const home = { keys: new Map(), names: new Map() };
   const learning = new Map();
@@ -1511,11 +1512,12 @@ function withOpportunityHistory(date, callback) {
     const topic = learningTopicByKey.get(task.optionalKey) || learningTopicByName.get(name);
     if (topic) remember(learning, topic, task.doneDate);
     for (const index of (!task.optionalContext || task.optionalContext === context ? [all, home] : [all])) {
-      remember(index.keys, task.optionalKey || task.leisureKey, task.doneDate);
+      if (task.optionalKey) remember(index.keys, task.optionalKey, task.doneDate);
+      if (task.leisureKey) remember(index.keys, task.leisureKey, task.doneDate);
       remember(index.names, name, task.doneDate);
     }
   }
-  opportunityHistoryScope = { date, all, home, learning, homeDays: recordedHomeDays(date, context) };
+  opportunityHistoryScope = { date, preferences, all, home, learning, homeDays: recordedHomeDays(date, context) };
   try { return callback(); }
   finally { opportunityHistoryScope = previous; }
 }

@@ -729,3 +729,9 @@ Dependencias: el catálogo y las unidades preceden a las necesidades y movimient
 - Con «Horario e historial» cerrado, Hoy evita construir la línea temporal y calcular sugerencias de cada hueco. La Agenda completa sigue disponible.
 - Al abrir desde el resumen o los controles de horario se construye el contenido. Se conserva al volver a abrir durante el mismo minuto y se renueva en cada renderizado con el panel abierto.
 - Prueba móvil de contenido inicialmente vacío, apertura directa, actualización y reapertura manual. Pendiente optimizar el coste de abrir el horario completo y de recalcular la jornada.
+
+## 0.17.205 · Historial compartido al calcular los huecos
+
+- El horario consulta una vez las realizaciones y las preferencias de la fecha para valorar los huecos. Cada sugerencia conserva sus filtros de tiempo, alternativas y variedad. Las pausas laborales reutilizan el índice durante toda la selección.
+- El índice temporal admite tanto la clave de la actividad como la de ocio y se descarta al terminar. No se modifica el historial guardado.
+- Pruebas de una sola lectura para dos huecos, consultas anidadas en distintas viviendas y cambio de vivienda posterior. Pendiente reducir el coste de reasignar bloques de trabajo.
