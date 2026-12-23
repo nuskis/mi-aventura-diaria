@@ -718,3 +718,8 @@ Dependencias: el catálogo y las unidades preceden a las necesidades y movimient
 - Las tareas domésticas compatibles usan las últimas 30 jornadas anteriores de la vivienda correspondiente. Las rutinas con ubicación histórica desconocida ya no se atribuyen a la vivienda actual. Se conservan las muestras válidas, sin inventar días ni tiempos.
 - En la biblioteca, cambiar frecuencia, franja o activación conserva la estimación automática. Editar la duración marca la opción de fijarla en ambas viviendas. Desmarcarla recupera el cálculo local sin perder el resto de ajustes. Los valores fijos ya guardados se respetan.
 - Pruebas con 32 jornadas en Mataró tras tres en Valladolid, pausas, reajuste de la agenda, duración manual y ubicación desconocida. Prueba móvil de reactivación, edición y vuelta al cálculo automático.
+
+## 0.17.203 · Tiempo extra con la agenda abierta
+
+- Hoy y la Agenda del día actual revisan el retraso una vez por minuto visible. Se pospone la comprobación durante la edición o sincronización y solo se guarda si cambia el plan.
+- Simulación de un bloque de 50 minutos completado en 20, 50 o 65 minutos con objetivo de 150 minutos, cita y descanso reservado. Se mantiene la recuperación al volver a la pestaña.

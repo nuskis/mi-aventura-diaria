@@ -1493,3 +1493,29 @@ test('Las estancias largas no borran las estimaciones de otra casa al recalcular
   })()`);
   assert.deepEqual(result,[[8,6],[13,10],[13,10],[17,6],[17,8]]);
 });
+
+test('Al terminar antes o después se conserva el objetivo, la cita y el descanso elegido',()=>{
+  for(const elapsed of [20,50,65]){
+    const result=engine(16,15)(`(()=>{
+      const d=day(),n=900;
+      s.weeklyWorkEnabled=false;
+      s.routineConfig={enabled:false,work:true,workTarget:150,microbreaks:true,breakMins:5};
+      s.dayPreferences={[d]:{context:'Mataró',energy:'Media',training:'Hoy descanso',workToday:true}};
+      s.optionalDisabled=activityCatalog(d).map(x=>x[0]);
+      const t={id:'a',date:d,kind:'flex',name:'Trabajo · concentración',cat:'Organización',
+        mins:50,done:false,workPause:10,workFlexible:true,routineKey:'routine:'+d+':work0'};
+      s.tasks=[t];
+      const i=planItem(t),p=s.plans[d]={start:480,end:1320,items:[i]};
+      s.googleAgenda.blocks=[{date:d,key:'appointment',name:'Cita',start:940,end:960,busy:true}];
+      s.restSlots={[d+':1030:1040']:true};
+      executionStart(p,i,n-${elapsed},d);
+      const first=catchUpOverdueRun(),again=catchUpOverdueRun();
+      executionAdvance(p,i,n,d);
+      reschedule(p,n,d);
+      const free=p.items.filter(x=>!x.unscheduled&&workTask(x)).every(x=>
+        (x.end<=940||x.start>=960)&&(x.end<=1030||x.start>=1040));
+      return [first,again,workMinutes(p,d,n),workMinutes(p,d,1440,true),free];
+    })()`);
+    assert.deepEqual(result,[elapsed>50,false,elapsed,150,true]);
+  }
+});

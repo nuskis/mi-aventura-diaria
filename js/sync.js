@@ -561,8 +561,18 @@ else msg.textContent = 'No se pudo cargar la conexión. Recarga la página.';
 document.addEventListener('click', autoUnlockAlarm, true);
 document.addEventListener('keydown', autoUnlockAlarm, true);
 document.addEventListener('pointerup', autoUnlockAlarm, true);
+let lastOverdueMinute = '';
+function refreshOverduePlan() {
+  if (!ready || busy || !['Hoy', 'Agenda'].includes(tab) || planDate() !== day()) return;
+  const minute = day() + ':' + nowMinutes();
+  if (minute === lastOverdueMinute || !canUpdateVisibleState()) return;
+  lastOverdueMinute = minute;
+  if (catchUpOverdueRun()) save();
+}
+
 setInterval(() => {
   refreshTodayAtMidnight();
+  refreshOverduePlan();
   if (typeof refreshTodayTravel === 'function') refreshTodayTravel();
   updateRunClocks();
   updateWorkProgress();

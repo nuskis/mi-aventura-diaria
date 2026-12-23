@@ -309,3 +309,21 @@ test('Si no se confirma la copia limpia se conserva la pendiente y no se escribe
   assert.equal(h.writes.length,0);
   assert.deepEqual(JSON.parse(h.storage.get('test-pending-user')),pending);
 });
+
+test('El reloj espera al fin de la edición y solo guarda cambios una vez por minuto', async () => {
+  const harness = createHarness({ data: { tasks: [] }, updated_at: 'revision-1' });
+  await harness.enter();
+  const c = harness.context;
+  let minute = 900, checks = 0, saves = 0;
+  Object.assign(c, {tab:'Hoy', planDate:c.day, nowMinutes:()=>minute,
+    catchUpOverdueRun:()=>++checks === 1, save:()=>saves++});
+  c.document.activeElement = {tagName:'INPUT'};
+  c.refreshOverduePlan();
+  assert.equal(checks, 0);
+  c.document.activeElement = null;
+  c.refreshOverduePlan();
+  c.refreshOverduePlan();
+  minute++;
+  c.refreshOverduePlan();
+  assert.deepEqual([checks,saves], [2,1]);
+});
