@@ -50,7 +50,7 @@ function workDayCapacity(date) {
 function calculateWorkDayCapacity(date) {
   const prefs=dayPreferences(date),p=s.plans?.[date];
   const start=Math.max(parseClock(prefs.wake),p?.start||0,date===day()?nowMinutes():0);
-  const end=p?.end??parseClock(prefs.end);
+  const end=Math.min(p?.end??parseClock(prefs.end),p?.voluntaryWork?1440:1140);
   if(!Number.isFinite(start)||!Number.isFinite(end)||end<=start)return 0;
   const actual=date===day()?workActualOn(date):0;
   // Para fechas futuras, reservar las necesidades conocidas sin crear jornadas.
