@@ -1401,7 +1401,7 @@ function tryAfternoonGym(plan, start, date) {
     const protectedIds = new Set(plan.items.filter(item => {
       const entry = s.tasks.find(t => t.id === item.taskId);
       return item.status === 'pending' && !item.unscheduled && !isAutoWork(entry) &&
-        !entry?.autoGap && !['prebreakfast','read','personal','social'].includes(entry?.routineKey?.split(':').at(-1));
+        !entry?.autoGap && entry?.mealMoment!=='brunch' && !['prebreakfast','read','personal','social'].includes(entry?.routineKey?.split(':').at(-1));
     }).map(item => item.id));
     const baseline = workMinutes(plan,date,1440,true);
     const target = plannedWorkTarget(plan,date);
