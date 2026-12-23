@@ -1428,7 +1428,7 @@ function tryAfternoonGym(plan, start, date) {
         s.tasks.some(entry => entry.id === item.taskId && ['breakfast','postbreakfast','lunch','dinner','shower'].includes(entry.routineKey?.split(':').at(-1))));
       const trialFirstWork=Math.min(Infinity,...trial.items.filter(i=>i.status==='pending'&&!i.unscheduled&&isAutoWork(s.tasks.find(t=>t.id===i.taskId))).map(i=>i.start));
       if ((!lateWork || trialFirstWork<firstWork) && !candidate.unscheduled && candidate.start >= alternativeStart && candidate.start < latestStart && !lost && !essentialLost &&
-          (typeof gymWorkCompatible==='function' ? gymWorkCompatible(date,workMinutes(trial,date,1440,true),target,baseline) : workMinutes(trial,date,1440,true)>=Math.min(target,baseline))) {
+          (preferences.training==='Sí' || (typeof gymWorkCompatible==='function' ? gymWorkCompatible(date,workMinutes(trial,date,1440,true),target,baseline) : workMinutes(trial,date,1440,true)>=Math.min(target,baseline)))) {
         candidate.to = trial.end;
         accepted = {tasks:s.tasks,plan:trial};
       }
