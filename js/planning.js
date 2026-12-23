@@ -1838,7 +1838,18 @@ function alternativeMainMealSlot(item,task,prep,prepDuration,earliest,limit,occu
   }
   return best;
 }
-function allocateDay(p, start, d, gymDeferred) {
+// Mantener la fecha de una tarea manual no exige reservar la mañana.
+// Solo se cede el turno al trabajo si queda un hueco garantizado para la casa.
+function canWaitForWork(task, item) {
+  return task?.cat === 'Casa' && task.keepDate && item.kind === 'window' &&
+    !task.priority && !task.optionalKey && !task.routineKey && !task.outing &&
+    !task.continuation && !task.carryContinuation && !task.shoppingStore &&
+    !task.mealPreparationFor && !task.mealMoment && !task.packingFor &&
+    !task.departureHomeFor && !task.ventilationSource && !mandatoryActivity(item) &&
+    !s.tasks.some(t => !t.done && t.continuation?.after === task.id);
+}
+
+function allocateDay(p, start, d, gymDeferred, protectWindows = false) {
   const householdEnd=eveningHouseholdCutoff(dayPreferences(d));
   const tasksById = indexTasksById(s.tasks);
   const preparationIds = new Set(s.tasks.filter(task=>task.mealPreparationFor).map(task=>task.id));
@@ -1909,6 +1920,24 @@ function allocateDay(p, start, d, gymDeferred) {
     i.status === 'pending' && i.kind !== 'fixed' && !i.run);
   let pairedTravelShower=null;
   const queue=sortPlanningItems(pending,d,tasksById);
+  const lastWork = !protectWindows && queue.findLast(item => isAutoWork(tasksById.get(item.taskId)));
+  const chores = [];
+  if (lastWork) {
+    // Comprobar el margen real tras la jornada sin contar dos veces el mismo hueco.
+    const reserved = occupied.slice();
+    for (const i of queue.slice(0,queue.indexOf(lastWork))) {
+      const task = tasksById.get(i.taskId);
+      if (!canWaitForWork(task,i)) continue;
+      let at = Math.max(cursor, automaticWorkEnd(p), i.from, i.deferUntil || 0);
+      for (const [a,b] of reserved.sort((x,y) => x[0]-y[0]))
+        if (at < b && at + i.duration > a) at = b;
+      if (at + i.duration > Math.min(i.to,p.end,householdLimit(task,householdEnd))) continue;
+      chores.push(i);
+      reserved.push([at,at+i.duration]);
+    }
+    for (const i of chores) queue.splice(queue.indexOf(i),1);
+    queue.splice(queue.indexOf(lastWork)+1,0,...chores);
+  }
   for (const i of queue) {
     if(i===pairedTravelShower)continue;
     let task = tasksById.get(i.taskId),
@@ -2135,6 +2164,8 @@ function allocateDay(p, start, d, gymDeferred) {
         ]); /* preserve queue order where possible, but allow later short tasks in gaps */
     }
   }
+  // Las comidas u otras tareas obligatorias pueden haber ocupado el margen previsto.
+  if (chores.some(i => i.unscheduled)) allocateDay(p,start,d,gymDeferred,true);
 }
 // Convierte una misión persistida en una entrada del plan diario.
 function planItem(t) {

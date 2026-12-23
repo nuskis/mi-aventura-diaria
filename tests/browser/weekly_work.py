@@ -160,7 +160,7 @@ with sync_playwright() as pw:
       s=fresh();s.context='Mataró';s.routineConfig={enabled:false,work:true};s.weeklyWorkEnabled=true;
       updateWorkDayCorrection(m,510);updateWorkDayCorrection(datePlus(m,1),510);
       s.optionalDisabled=['poner-una-lavadora'];
-      s.tasks=[{id:'house',name:'Limpiar la casa',cat:'Casa',date:d,kind:'window',from:480,to:1320,mins:60,done:false,priority:false}];
+      s.tasks=[{id:'house',name:'Limpiar la casa',cat:'Casa',date:d,kind:'window',keepDate:true,from:480,to:1320,mins:60,done:false,priority:false}];
       s.googleAgenda={blocks:[{date:d,key:'appointment',name:'Cita',start:520,end:550,busy:true}]};
       buildDay(d,480,1320,dayPreferences(d));tab='Hoy';render();
     }""")

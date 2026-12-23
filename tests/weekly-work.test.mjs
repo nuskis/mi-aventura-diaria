@@ -1294,3 +1294,32 @@ test('El trayecto a Sants precisa origen compatible y los tiempos de llegada no 
   })()`);
   assert.deepEqual(result,[0,60,0]);
 });
+
+test('Una franja doméstica amplia conserva la fecha sin alargar la jornada ni perder minutos',()=>{
+  function simulate(house) {
+    const run=engine();
+    return run(`(()=>{
+      const d=day(),m=workWeekStart(d);
+      updateWorkDayCorrection(m,510);updateWorkDayCorrection(datePlus(m,1),510);
+      s.optionalDisabled=['poner-una-lavadora'];
+      const options=${JSON.stringify(house)};
+      if(options)s.tasks=[{id:'house',name:'Limpiar la casa',cat:'Casa',date:d,kind:'window',
+        keepDate:true,optionalContext:s.context,from:480,to:1320,mins:60,done:false,priority:false,...options}];
+      s.googleAgenda={blocks:[{date:d,key:'appointment',name:'Cita',start:520,end:550,busy:true}]};
+      buildDay(d,480,1320,dayPreferences(d));
+      const p=s.plans[d],item=p.items.find(i=>i.taskId==='house');
+      const work=p.items.filter(i=>!i.unscheduled&&workTask(i));
+      return {minutes:workMinutes(p,d,1440,true),finish:Math.max(...work.map(i=>i.end)),
+        start:item?.start,end:item?.end,scheduled:item && !item.unscheduled,
+        clear:work.every(i=>(i.end<=520||i.start>=550)&&(!item||i.end<=item.start||i.start>=item.end)),valid:valid(s)};
+    })()`);
+  }
+  const base=simulate(null), ordinary=simulate({});
+  assert.equal(ordinary.minutes,510);
+  assert.equal(ordinary.finish,base.finish);
+  assert.ok(ordinary.scheduled && ordinary.start>=ordinary.finish && ordinary.end<=1320 && ordinary.clear && ordinary.valid);
+  for(const options of [{to:620},{priority:true}]) {
+    const protectedDay=simulate(options);
+    assert.ok(protectedDay.scheduled && protectedDay.end<=620 && protectedDay.clear && protectedDay.valid);
+  }
+});

@@ -681,3 +681,9 @@ Dependencias: el catálogo y las unidades preceden a las necesidades y movimient
 - Durante la pausa se ofrece primero una tarea de Casa compatible con el tiempo restante. Dentro de la misma prioridad y situación de agenda se alternan las opciones según los bloques de trabajo completados. La tarjeta conserva la hora prevista o indica que faltaba hueco.
 - «Otra idea» se recuerda durante esa pausa aunque cambie la hora final. Descansar sigue siendo voluntario. Empezar vuelve a comprobar la disponibilidad e inicia la misión original.
 - Se excluyen citas, compras, rutinas y fases de colada gestionadas por el planificador. Pruebas de rotación, exclusiones, conservación de agenda e inicio desde la vista móvil.
+
+## 0.17.197 · Trabajo y tareas de casa con fecha protegida
+
+- Al crear una misión con franja, el formulario conserva su fecha. Antes, una limpieza ordinaria de una hora con esa marca podía dejar 27 minutos laborales sin planificar aunque hubiera sitio al final de la jornada.
+- Cuando cabe tras el límite laboral, el motor asigna primero el trabajo y después busca el primer hueco compatible para la limpieza. Respeta las prioridades expresas, los compromisos y las franjas ajustadas. Si se pierde el hueco, vuelve a asignar con la protección de fecha original.
+- Prueba comparativa con cita de 08:40 a 09:10 y 510 minutos laborales, con y sin limpieza, franja estrecha y prioridad explícita. Las lavadoras y sus fases conservan su tratamiento específico.
