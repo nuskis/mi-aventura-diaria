@@ -1401,3 +1401,61 @@ test('Tiempo personal y lectura alternan sin ocupar el descanso ni ampliar el bl
     if(context==='Mataró')assert.ok(days.every(d=>!['montar-miniaturas','montar-puzzles'].includes(d.group)));
   }
 });
+
+test('Regreso a Valladolid: repartir las pendientes manuales sin duplicar ni perder tareas',()=>{
+  const run=engine();
+  const result=run(`(()=>{
+    const first=day(),prev=datePlus(first,-7);
+    s.context='Valladolid';s.dayPreferences={};
+    for(let n=-6;n<=2;n++)s.dayPreferences[datePlus(first,n)]={
+      context:n<0?'Mataró':'Valladolid',energy:'Alta',training:'Hoy descanso'};
+    s.optionalDisabled=activityCatalog(first).map(x=>x[0]);
+    s.tasks=Array.from({length:8},(_,j)=>({id:'h'+j,name:'Limpieza '+j,cat:'Casa',date:prev,
+      kind:'flex',mins:15,done:false,priority:j===7,optionalContext:'Valladolid'}));
+    s.tasks.push({...s.tasks[0],id:'away',optionalContext:'Mataró'});
+    const old=s.plans[prev]={start:480,end:1320,items:s.tasks.map(t=>({...planItem(t),start:480,end:495}))};
+    const days=[];
+    for (let n=0;n<3;n++) {
+      const d=datePlus(first,n);
+      const instant=Date.parse(d+'T08:00:00');
+      Date=class extends Date {
+        constructor(...args){super(...(args.length?args:[instant]));}
+        static now(){return instant;}
+      };
+      const p=s.plans[d]={start:480,end:840,items:[]};
+      fillAutoGaps(p,d,480);
+      for(const i of p.items){
+        i.status='done';
+        Object.assign(s.tasks.find(t=>t.id===i.taskId),{done:true,doneDate:d});
+      }
+      fillAutoGaps(p,d,480);
+      days.push([domesticUsedMinutes(p,d),p.items.map(i=>i.taskId)]);
+    }
+    return [days,old.items.map(i=>i.taskId)];
+  })()`);
+  assert.deepEqual(result,[[[30,['h7','h0']],[45,['h1','h2','h3']],[45,['h4','h5','h6']]],['away']]);
+});
+
+test('El catálogo y las pendientes comparten el cupo del regreso sin bloquear prioridades ni atrasos largos',()=>{
+  const run=engine();
+  const result=run(`(()=>{
+    const d=day(),prev=datePlus(d,-7);
+    s.context='Valladolid';s.dayPreferences={[d]:{context:s.context,energy:'Media'}};
+    for(let n=1;n<=3;n++)s.dayPreferences[datePlus(d,-n)]={context:'Mataró'};
+    const base={name:'Ordenar',cat:'Casa',kind:'flex',date:prev,mins:15,done:false,optionalContext:s.context};
+    const catalog={...base,id:'a',optionalKey:'limpiar-el-inodoro',date:d,mins:20};
+    const p=s.plans[d]={start:480,end:900,items:[{...planItem(catalog),start:800,end:820}]};
+    s.tasks=[catalog,{...base,id:'small'},{...base,id:'long',mins:60}];
+    const place=()=>placePastMission(pastMissionCandidates(p,d),p,d,480,750,1200,false);
+    const limited=place();
+    s.tasks.push({...base,id:'urgent',priority:true});
+    const urgent=place();
+    s.tasks[1].done=true;
+    p.items=[];
+    const first=place();
+    s.dayPreferences[datePlus(d,-1)].context='Valladolid';
+    s.dayPreferences[datePlus(d,-2)].context='Valladolid';
+    return [limited,urgent,first,place()];
+  })()`);
+  assert.deepEqual(result,[0,495,0,540]);
+});

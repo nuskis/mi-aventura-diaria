@@ -70,15 +70,26 @@ function pastMissionCandidates(plan,date,review=false) {
 function placePastMission(candidates,plan,date,start,end,houseEnd,lightTravel) {
   if (!candidates.length) return 0;
   const prefs=dayPreferences(date);
+  let used, allowance, returning;
   for(const [index,{task,previous,entry,origin}] of candidates.entries()) {
     const item=previous?.item || planItem(task);
     const finish=start+item.duration;
     if (finish>end || finish>householdLimit(task,houseEnd) ||
         (item.kind==='window' && (start<item.from || finish>item.to))) continue;
     if (task.cat==='Casa') {
-      if (entry && !domesticAllowanceFilter(date,plan,start)(entry)) continue;
-      if (finish>(departureHomeLatest(task,date)??Infinity)) continue;
       const essential=householdLimit(task,houseEnd)===Infinity;
+      if (prefs.context==='Valladolid' && !essential && !task.priority &&
+          (!entry || countsDomesticAllowance(entry,date))) {
+        used ??= domesticUsedMinutes(plan,date);
+        allowance ??= domesticDailyAllowance(date);
+        // Tras los dos días de regreso, permitir una tarea indivisible como única extra.
+        if (used + item.duration > allowance) {
+          returning ??= Number.isFinite(domesticDailyAllowance(date,true));
+          if (returning || used > 0 || !allowance) continue;
+        }
+      } else if (entry && prefs.context!=='Valladolid' &&
+                 !domesticAllowanceFilter(date,plan,start)(entry)) continue;
+      if (finish>(departureHomeLatest(task,date)??Infinity)) continue;
       if (!essential && (lightTravel || prefs.energy==='Agotada' ||
           (prefs.energy==='Baja' && item.duration>15) || domesticPause(plan,date,start))) continue;
     }

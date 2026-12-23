@@ -216,10 +216,11 @@ function discretionaryDomestic(activity) {
   return category === 'Casa' && type !== 'conditional' &&
     !/^(limpiar-el-arenero|cambiar-la-arena-completamente|revisar-el-estado-de-las-plantas|sacar-la-basura|fregar-los-platos|pet-companionship|poner-una-lavadora|guardar-la-colada)$/.test(key);
 }
-function domesticDailyAllowance(date) {
+function domesticDailyAllowance(date, returnOnly = false) {
   const preferences = dayPreferences(date);
   let allowance = ({Agotada:0,Baja:Infinity,Media:45,Alta:90})[preferences.energy] ?? 45;
   const collaborationLimit = typeof collaborationMinutes === 'function' ? collaborationMinutes(preferences.context, preferences.energy) : null;
+  if (returnOnly && preferences.context !== 'Valladolid') return Infinity;
   if (collaborationLimit !== null) return collaborationLimit;
   if (preferences.context !== 'Valladolid') return allowance;
   // Solo usamos ubicaciones registradas explícitamente, nunca el valor global de hoy para ayer.
@@ -233,6 +234,7 @@ function domesticDailyAllowance(date) {
   if ([-1, -2, -3].every(away)) allowance = Math.min(allowance,30);
   else if (recordedContext(-1) === 'Valladolid' && [-2, -3, -4].every(away))
     allowance = Math.min(allowance,45);
+  else if (returnOnly) return Infinity;
   return allowance;
 }
 function countsDomesticAllowance(activity, date) {
@@ -242,11 +244,17 @@ function countsDomesticAllowance(activity, date) {
 }
 function domesticUsedMinutes(plan, date) {
   const catalog = baseActivityCatalog();
+  let home;
   const used = (plan?.items || []).reduce((total, item) => {
     if (item.status === 'skipped' || (item.unscheduled && item.status !== 'done')) return total;
     const task = s.tasks.find(t => t.id === item.taskId);
     const entry = catalog.find(x => x[0] === task?.optionalKey);
-    if (!entry || !countsDomesticAllowance(entry, date)) return total;
+    // Las pendientes manuales recuperadas comparten el cupo con las propuestas del catálogo.
+    const recovered = !entry && item.movedFrom && task?.cat === 'Casa' &&
+      !task.shoppingStore && !task.routineKey && !task.laundryStart && !task.laundryFollowup &&
+      !task.mealPreparationFor && !task.mealMoment && !task.outing &&
+      (home ??= dayPreferences(date).context) === 'Valladolid';
+    if (!recovered && (!entry || !countsDomesticAllowance(entry, date))) return total;
     const actual = item.status === 'done' && Number.isFinite(item.start) && Number.isFinite(item.end) &&
       !item.resolvedWithoutTime ? Math.max(0,item.end-item.start-pauseMinutes(item.actualPauses,item.start,item.end)) : item.duration;
     return total + Math.max(0,Number(actual) || 0);

@@ -700,3 +700,9 @@ Dependencias: el catálogo y las unidades preceden a las necesidades y movimient
 - Si ayer se programó música y la última hora vuelve a favorecerla, valorar un intercambio con la lectura anterior. Solo con bloques automáticos de igual duración, compatibles en ambas franjas y sin avances. No se amplía la lectura intercambiada ni se desplazan otras reservas.
 - Con música en el bloque personal de ayer y en al menos otro de los dos días anteriores, favorecer otra afición del mismo nivel de prioridad cuando sea viable. Se mantienen los límites de vivienda, energía y viaje.
 - Aplicar los descartes diarios y las preferencias horarias también antes de la última hora. Pruebas en Valladolid y Mataró con descanso reservado y protección de ajustes manuales.
+
+## 0.17.200 · Recuperación gradual de tareas domésticas
+
+- En Valladolid, las tareas manuales de Casa recuperadas de días anteriores comparten el límite del catálogo. Se suman los minutos reservados y los completados sin contar las pausas. La prioridad explícita puede superar el cupo, pero se sigue respetando la vivienda, la energía y los compromisos.
+- Tras tres días registrados fuera, se mantienen los máximos de 30 y 45 minutos los dos primeros días. Después se recupera el criterio por energía y se admite una tarea manual indivisible que supere el límite ordinario si es la única extra y cabe.
+- Pruebas con ocho pendientes de 15 minutos, una tarea de otra vivienda, recálculo tras completar, catálogo, prioridad y tarea larga. La recuperación evalúa cada día al abrirlo, sin reservar fechas futuras.
