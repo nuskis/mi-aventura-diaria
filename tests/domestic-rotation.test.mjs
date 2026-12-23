@@ -193,3 +193,25 @@ test('Cuatro semanas de estancia dan paso a tareas frecuentes sin historial dent
   assert.ok(result[0]<=45);
   assert.ok(result.slice(1).every(Boolean));
 });
+
+test('Una franja doméstica puede abrir dentro del hueco sin invadir reservas ni recuperar descartes',()=>{
+  const run=engine();
+  const result=run(`(()=>{
+    const d=day(),key='sacar-la-basura';
+    function check(context,start,end,mode){
+      s=fresh();s.context=context;s.plans={};s.routineConfig={enabled:false,work:false};
+      s.optionalDisabled=activityCatalog(d).filter(x=>x[0]!==key||mode==='disabled').map(x=>x[0]);
+      if(mode==='dismissed')s.autoGapDismissed={[d]:[key]};
+      if(mode==='rest')s.restSlots={[d+':1080:1095']:true};
+      if(mode==='morning')s.activityPrefs={[key]:{time:'morning'}};
+      const p=s.plans[d]={start,end,items:[]};
+      fillAutoGaps(p,d,start);
+      return p.items.map(i=>[i.name,i.start,i.end]);
+    }
+    return [check('Valladolid',1070,1090),check('Mataró',1070,1100),
+      check('Valladolid',1070,1089),...['disabled','dismissed','rest','morning']
+        .map(mode=>check('Valladolid',1070,1100,mode))];
+  })()`);
+  const trash=[['Sacar la basura',1080,1090]];
+  assert.deepEqual(JSON.parse(JSON.stringify(result)),[trash,trash,[],[],[],[],[]]);
+});

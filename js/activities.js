@@ -14,15 +14,30 @@ function activityTime(x) {
     return 'morning';
   return 'any';
 }
+function activityWindowStart(x, time = activityTime(x)) {
+  if (time === 'evening') return x[0] === 'sacar-la-basura' ? 1080 : 1140;
+  if (time === 'day') return 540;
+  if (time === 'morning') return 300;
+  return 0;
+}
 function activityFitsTime(x, n) {
-  let t = activityTime(x);
-  if (x[0] === 'sacar-la-basura' && t === 'evening') return n >= 1080 && n < 1320;
-  return (
-    t === 'any' ||
-    (t === 'morning' && n >= 300 && n < 660) ||
-    (t === 'day' && n >= 540 && n < 1140) ||
-    (t === 'evening' && n >= 1140)
-  );
+  const time = activityTime(x);
+  if (n < activityWindowStart(x, time)) return false;
+  if (time === 'morning') return n < 660;
+  if (time === 'day') return n < 1140;
+  return time !== 'evening' || x[0] !== 'sacar-la-basura' || n < 1320;
+}
+// Un hueco puede comenzar antes de que abra la franja de una tarea doméstica.
+function nextDomesticWindow(date, minute, end, used) {
+  let next = end;
+  const disabled = new Set([...(s.optionalDisabled || []), ...(s.autoGapDismissed?.[date] || [])]);
+  for (const activity of baseActivityCatalog()) {
+    const [key, , category] = activity;
+    if (category !== 'Casa' || used.has(key) || disabled.has(key)) continue;
+    const start = activityWindowStart(activity);
+    if (start > minute && start < next && start + 5 <= end) next = start;
+  }
+  return next;
 }
 function baseActivityCatalog() {
   return [...opportunityCatalog, ...(s.customActivities || [])];

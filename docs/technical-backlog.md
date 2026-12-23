@@ -766,3 +766,9 @@ Dependencias: el catálogo y las unidades preceden a las necesidades y movimient
 - La prueba de estructura compara los paquetes con sus fuentes, comprueba la cobertura y detecta duplicados. Regenerar con `node scripts/refresh-assets.mjs`.
 - Simulación local de pantalla móvil, espera de 35 ms por recurso y servicios externos simulados. Las solicitudes locales de scripts y estilos bajan de 60 a 26. Con caché vigente, modificar un módulo descarga su paquete completo o su archivo independiente.
 - Pendiente contrastar la mejora con la conexión y el dispositivo reales. El volumen de código ejecutado apenas cambia.
+
+## 0.17.211 · Tareas domésticas con franja dentro de un hueco
+
+- Auditoría con 90 mañanas ficticias por vivienda, 110 minutos libres, energía media y registro de las propuestas de Casa. Aparecieron 188 actividades distintas en Valladolid y 22 en Mataró. Esta simulación de huecos no evalúa el ciclo completo de lavandería ni la recogida de cocina por la tarde.
+- Si no hay una propuesta al principio del hueco, se vuelve a evaluar al abrir la siguiente franja doméstica dentro del tiempo libre. No se desplaza una actividad ya asignada.
+- Caso reproducido en Valladolid con basura de 18:00 a 18:10 y hueco desde las 17:50. Pruebas en ambas viviendas, límite exacto, tiempo insuficiente, descanso reservado, desactivación, omisión y preferencia de mañana.

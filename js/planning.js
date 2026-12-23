@@ -708,7 +708,13 @@ function fillIndexedAutoGaps(p, d, start, breaks = []) {
         }
         leisure=true;
       }
-      if (!x) {if(reservation){n=reservation.end;continue;}break;}
+      if (!x) {
+        // Revalidar duración, preferencias y dependencias al abrir la siguiente franja.
+        const next = nextDomesticWindow(d, n, slotEnd, used);
+        if (next < slotEnd) { n = next; continue; }
+        if (reservation) { n = reservation.end; continue; }
+        break;
+      }
       let t = {
         id: uid(),
         name: x[1],

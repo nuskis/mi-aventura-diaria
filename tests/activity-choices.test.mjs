@@ -41,6 +41,7 @@ function scenario(kind = 'flex', taskFields = {}, itemFields = {}) {
     },
     googleEvents: () => [],
     optionalChoices: () => [],
+    nextDomesticWindow: (date, minute, end) => end,
     domesticAllowanceFilter: () => () => true, // Sin candidatos domésticos en este escenario aislado.
     activityCatalog: () => [['guardar-ropa-en-el-armario', 'Guardar ropa en el armario', 'Casa', 5]],
 

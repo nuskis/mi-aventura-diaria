@@ -16,6 +16,7 @@ function scenario(start,end,events=[],mode='air'){
     s:{tasks:[task],restSlots:{}}, date, plan,
     day:()=>date,nowMinutes:()=>start,dayPreferences:()=>({context:'Valladolid',priorities:[]}),
     googleBlocks:()=>events,recentDomesticRoom:()=>null,optionalChoices:()=>[],
+    nextDomesticWindow: (date, minute, end) => end,
     domesticAllowanceFilter:()=>()=>true,clusteredOpportunity:()=>null,isAutoWork:()=>false,
     isPetFeeding:()=>false,continuationBlocker:()=>false,laundryDependencies:{},
     routineConfig:()=>({microbreaks:false}),

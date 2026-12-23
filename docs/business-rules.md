@@ -354,3 +354,7 @@ Invariantes de aceptación:
 - El margen de recuperación futuro se estima sin generar jornadas, descontando compromisos no laborales, necesidades conocidas y pausas adaptativas; las reuniones laborales cuentan como trabajo. No se aplica el límite artificial de 720 minutos diarios. Las fechas no laborables y jornadas cerradas no aportan margen de recuperación.
 - Las alternativas de gimnasio respetan la duración completa y las actividades protegidas; en modo semanal pueden reducir la previsión de hoy si la recuperación estimada cubre el saldo. Se conserva la preferencia matinal, con alternativa automática de tarde en las dos viviendas para la franja habitual. La alternativa manual continúa disponible. No se garantiza el margen futuro, que se recalcula al cambiar las circunstancias.
 - Las tareas domésticas ordinarias flexibles con franja dejan de adelantarse al trabajo. El primer bloque laboral puede dividirse para utilizar un hueco útil temprano, sin cambiar la suma prevista; se conserva el algoritmo anterior en jornadas con entrenamiento o pole para evitar fragmentación. Se mantienen los cuidados y las actuaciones domésticas que tienen consecuencias o prioridad expresa.
+
+### Franjas domésticas dentro del tiempo libre (0.17.211)
+
+Cuando no hay actividad que asignar al inicio de un hueco, el planificador puede retomar la búsqueda al abrir una franja doméstica dentro del mismo hueco. Se comprueba de nuevo que la actividad completa cabe antes de la siguiente reserva y se mantienen las preferencias, omisiones, pausas y límites diarios.
