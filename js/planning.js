@@ -440,9 +440,73 @@ function protectedWorkGap(plan, date, start, end) {
   if (next && end - previous.end <= 20 && end - restUntil < 10) return end;
   return restUntil;
 }
-function fillAutoGaps(p, d, start) {
+// Las tareas ya asignadas también necesitan las pausas que se aplican al catálogo.
+// Desplazar solo la cadena afectada, sin perder tareas ni alargar la jornada laboral.
+function afterWorkHomeBreaks(plan, date, start) {
+  const breaks = [];
+  if (typeof domesticPause !== 'function' || (typeof lightTravelDay === 'function' && lightTravelDay(date))) return breaks;
+  const tasks = indexTasksById(s.tasks);
+  const items = plan.items.filter(i => !i.unscheduled && i.status !== 'skipped')
+    .sort((a,b) => a.start - b.start);
+  const lastWork = items.findLast(i => workTask(i,tasks.get(i.taskId)));
+  if (!lastWork) return breaks;
+  const cutoff = Math.min(plan.end, eveningHouseholdCutoff(dayPreferences(date)),
+    typeof plannedBedtime === 'function' ? plannedBedtime(date) : Infinity);
+  const blocked = [...googleBlocks(date), ...treadmillReservedBlocks(plan), ...laundryAttentionBlocks(plan,date)];
+  for (const [key, active] of Object.entries(s.restSlots || {})) {
+    const [dayKey,a,b] = key.split(':');
+    if (active && dayKey === date) blocked.push({start:+a,end:+b});
+  }
+  function movable(i) {
+    const t = tasks.get(i.taskId);
+    return i.status === 'pending' && !i.run && i.kind !== 'fixed' && !i.reservationOnly &&
+      t?.cat === 'Casa' && !t.priority && !t.routineKey && !t.outing && !t.shoppingStore &&
+      !t.mealPreparationFor && !t.mealMoment && !t.packingFor && !t.departureHomeFor &&
+      !t.ventilationSource && !t.textileReturnSource && !t.laundryStart && !t.laundryFollowup &&
+      !t.continuation && !t.carryContinuation && !mandatoryActivity(i) &&
+      !nightEssentials.has(t.optionalKey) && !Object.hasOwn(laundryDependencies,t.optionalKey) &&
+      !s.tasks.some(next => !next.done && next.continuation?.after === t.id);
+  }
+  function tryShift(j, until) {
+    const moves = [];
+    let cursor = until;
+    for (let k=j; k<items.length && items[k].start<cursor; k++) {
+      const item = items[k], end = cursor + item.duration;
+      const task = tasks.get(item.taskId);
+      if (!movable(item) || end > cutoff || (item.kind === 'window' && end > item.to) ||
+          blocked.some(e => e.start < end && e.end > item.start) ||
+          (task.optionalKey && (!activityFitsTime([task.optionalKey],cursor) ||
+            !weatherAllows([task.optionalKey,task.name,task.cat,item.duration],date,cursor)))) {
+        return [];
+      }
+      moves.push({item,start:cursor,end});
+      cursor = end;
+    }
+    return moves;
+  }
+  for (let j = items.indexOf(lastWork)+1; j < items.length; j++) {
+    const first = items[j];
+    if (first.start < start || !movable(first)) continue;
+    const pause = domesticPause(plan,date,first.start,true);
+    if (!pause) continue;
+    let until = pause.until;
+    let moves = tryShift(j,until);
+    // Si la tarde está ajustada, aprovechar al menos cinco minutos tras una tanda larga.
+    const previous = items[j-1];
+    if (!moves.length && (previous.duration >= 50 ||
+        (items[j-2]?.end === previous.start && tasks.get(items[j-2].taskId)?.cat === 'Casa'))) {
+      while (!moves.length && until - first.start > 5) moves = tryShift(j,--until);
+    }
+    if (!moves.length) continue;
+    breaks.push({start:first.start,end:until});
+    for (const move of moves) Object.assign(move.item,{start:move.start,end:move.end});
+  }
+  return breaks;
+}
+
+function fillAutoGaps(p, d, start, breaks = []) {
   if (d < day()) return;
-  return withOpportunityHistory(d, () => fillIndexedAutoGaps(p, d, start));
+  return withOpportunityHistory(d, () => fillIndexedAutoGaps(p, d, start, breaks));
 }
 // Las fases de recuperación también deben respetar la disponibilidad posterior de la colada.
 function laundryFitsPlanningSlot(plan, date, task, finish, occupied) {
@@ -494,7 +558,7 @@ function householdLimit(task,cutoff) {
     return Infinity;
   return cutoff;
 }
-function fillIndexedAutoGaps(p, d, start) {
+function fillIndexedAutoGaps(p, d, start, breaks = []) {
   const householdEnd=eveningHouseholdCutoff(dayPreferences(d));
   const lightTravel=typeof lightTravelDay==='function'&&lightTravelDay(d);
   const past=pastMissionCandidates(p,d);
@@ -506,6 +570,7 @@ function fillIndexedAutoGaps(p, d, start) {
       ...googleBlocks(d),
       ...treadmillReservedBlocks(p),
       ...attendance,
+      ...breaks,
       ...p.items
         .filter((i) => !i.unscheduled && i.status !== 'skipped')
         .map((i) => ({ start: i.start, end: i.end })),
@@ -1552,7 +1617,7 @@ function rescheduleInternal(p,start,d,includeNeighbors) {
   if (typeof choosePersonalLeisure === 'function') choosePersonalLeisure(p,d);
   if (d >= day() && typeof deferTripUnpacking === 'function') deferTripUnpacking(p,d);
   if (d >= day() && typeof fitTravelMealPacking === 'function') fitTravelMealPacking(p,d,start);
-  fillAutoGaps(p, d, start);
+  fillAutoGaps(p, d, start, afterWorkHomeBreaks(p,d,start));
   syncBedMaking(p, d);
   validatePlannedLaundryAttendance(p,d);
   overflow(p, d);

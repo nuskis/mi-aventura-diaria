@@ -302,10 +302,10 @@ function automaticGapAllowance(date,plan,used=new Set(),lightTravel=false) {
 }
 
 // Reconstruir la pausa a partir de la agenda para conservarla al recalcular a mitad de un hueco.
-function domesticPause(plan,date,minute) {
+function domesticPause(plan,date,minute,afterWork = false) {
   if (!plan || !Number.isFinite(minute)) return null;
   const energy=dayPreferences(date).energy;
-  const [limit,minutes]=({Baja:[1,15],Media:[2,10],Alta:[3,5]})[energy] || [];
+  const [limit,minutes]=({Baja:[1,15],Media:[2,10],Alta:[3,5],Agotada:afterWork?[1,15]:null})[energy] || [];
   if (!limit) return null;
   const items=plan.items.filter(i=>!i.unscheduled && i.status!=='skipped' && i.end<=minute &&
     i.end>i.start).sort((a,b)=>b.end-a.end);
@@ -321,7 +321,8 @@ function domesticPause(plan,date,minute) {
     count++;
     cursor=i.start;
   }
-  if (count<limit) return null;
+  const longChore = afterWork && count > 0 && items[0].end - items[0].start >= 50;
+  if (count<limit && !longChore) return null;
   const previous=items.find(i=>tasks.get(i.taskId)?.domesticLeisure);
   // Tras un bloque de ocio, dejar la pausa siguiente completamente libre.
   const offerLeisure=minute===items[0].end && (!previous ||

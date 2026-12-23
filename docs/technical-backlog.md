@@ -687,3 +687,10 @@ Dependencias: el catálogo y las unidades preceden a las necesidades y movimient
 - Al crear una misión con franja, el formulario conserva su fecha. Antes, una limpieza ordinaria de una hora con esa marca podía dejar 27 minutos laborales sin planificar aunque hubiera sitio al final de la jornada.
 - Cuando cabe tras el límite laboral, el motor asigna primero el trabajo y después busca el primer hueco compatible para la limpieza. Respeta las prioridades expresas, los compromisos y las franjas ajustadas. Si se pierde el hueco, vuelve a asignar con la protección de fecha original.
 - Prueba comparativa con cita de 08:40 a 09:10 y 510 minutos laborales, con y sin limpieza, franja estrecha y prioridad explícita. Las lavadoras y sus fases conservan su tratamiento específico.
+
+## 0.17.198 · Descansos tras el trabajo
+
+- Se aplica la pauta de pausas domésticas a las tareas flexibles ya asignadas tras el último bloque laboral. La pausa se protege del relleno automático durante el cálculo.
+- Se conserva la pauta por energía. Tras una tarea de 50 minutos o más se puede descansar aunque no se alcance el número habitual de tareas. Con energía agotada se aplica la misma pauta que con energía baja.
+- Si no cabe una pausa completa tras una tanda larga, se busca un descanso de al menos cinco minutos. Si esto desplaza una obligación protegida o supera el horario, se conserva la asignación original. Las tareas individuales no se dividen.
+- Pruebas con cuatro tareas de 25 minutos, tres niveles de energía, una tarea larga, cita, franja ajustada, prioridad manual y recálculo.

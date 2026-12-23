@@ -1323,3 +1323,50 @@ test('Una franja doméstica amplia conserva la fecha sin alargar la jornada ni p
     assert.ok(protectedDay.scheduled && protectedDay.end<=620 && protectedDay.clear && protectedDay.valid);
   }
 });
+
+test('Tras la jornada, separar tareas manuales sin perder trabajo ni superar el límite de casa',()=>{
+  for (const [energy,expected] of [['Baja',[0,13,0]],['Media',[0,10,0]],['Alta',[0,0,5]]]) {
+    const run=engine();
+    const result=run(`(()=>{
+      const d=day(),m=workWeekStart(d);
+      updateWorkDayCorrection(m,510);
+      updateWorkDayCorrection(datePlus(m,1),510);
+      s.dayPreferences={[d]:{energy:'${energy}',context:'Mataró',training:'Hoy descanso'}};
+      s.optionalDisabled=activityCatalog(d).map(x=>x[0]);
+      s.tasks=[1,2,3,4].map(j=>({id:'h'+j,name:'Limpieza '+j,cat:'Casa',date:d,
+        kind:'flex',mins:25,done:false,priority:false}));
+      buildDay(d,480,1380,dayPreferences(d));
+      const p=s.plans[d];
+      const house=p.items.filter(i=>i.taskId.startsWith('h')&&!i.unscheduled).sort((a,b)=>a.start-b.start);
+      return [workMinutes(p,d,1440,true),house.slice(1).map((i,j)=>i.start-house[j].end),
+        house.every(i=>i.end-i.start===25 && i.end<=1260),valid(s)];
+    })()`);
+    assert.deepEqual(result,[510,expected,true,true]);
+  }
+});
+
+test('El descanso tras una limpieza larga respeta citas, tareas prioritarias y franjas cerradas',()=>{
+  const run=engine();
+  const result=run(`(()=>{
+    const d=day();
+    s.dayPreferences={[d]:{energy:'Media',context:'Mataró'}};
+    const w={id:'w',cat:'Organización',workFlexible:true};
+    const first={id:'a',cat:'Casa'},second={id:'b',cat:'Casa'};
+    s.tasks=[w,first,second];
+    const p=s.plans[d]={start:480,end:1320,items:[
+      {taskId:'w',start:910,end:960,status:'done',duration:50},
+      {taskId:'a',start:960,end:1020,status:'done',duration:60},
+      {taskId:'b',start:1020,end:1050,status:'pending',duration:30,kind:'window',from:1020,to:1050}]};
+    const item=p.items[2];
+    const check=()=>[afterWorkHomeBreaks(p,d,1020).length,item.start];
+    const tight=check();
+    item.to=1120;second.priority=true;
+    const priority=check();
+    second.priority=false;
+    s.googleAgenda.blocks=[{date:d,key:'appointment',name:'Cita',start:1050,end:1080,busy:true}];
+    const fixed=check();
+    s.googleAgenda.blocks=[];
+    return [tight,priority,fixed,check(),check()];
+  })()`);
+  assert.deepEqual(result,[[0,1020],[0,1020],[0,1020],[1,1030],[0,1030]]);
+});
