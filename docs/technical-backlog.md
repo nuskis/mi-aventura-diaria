@@ -712,3 +712,9 @@ Dependencias: el catálogo y las unidades preceden a las necesidades y movimient
 - Tras siete días registrados en casa, las tareas sin historial ganan prioridad según la espera y la frecuencia en Valladolid. No se simulan realizaciones ni se cuentan ausencias como días en casa. Mataró conserva la rotación de colaboración.
 - El fregado de la zona de gatos puede adelantar el aspirado y la sacudida previa de alfombrillas el mismo día. Omitir la tarea final no adelanta esos pasos por ese motivo. Se mantienen los requisitos de ejecución real.
 - Simulación de 28 mañanas con propuestas de Casa, energía media, 110 minutos disponibles cada mañana y registro ficticio de cada tarea propuesta. En Valladolid se pasó de 47 a 98 actividades distintas, manteniendo el límite de 45 minutos de mantenimiento adicional. Se verificaron aparte basura y fregadero en horario de tarde tras recoger la cocina en Mataró.
+
+## 0.17.202 · Duraciones aprendidas por vivienda
+
+- Las tareas domésticas compatibles usan las últimas 30 jornadas anteriores de la vivienda correspondiente. Las rutinas con ubicación histórica desconocida ya no se atribuyen a la vivienda actual. Se conservan las muestras válidas, sin inventar días ni tiempos.
+- En la biblioteca, cambiar frecuencia, franja o activación conserva la estimación automática. Editar la duración marca la opción de fijarla en ambas viviendas. Desmarcarla recupera el cálculo local sin perder el resto de ajustes. Los valores fijos ya guardados se respetan.
+- Pruebas con 32 jornadas en Mataró tras tres en Valladolid, pausas, reajuste de la agenda, duración manual y ubicación desconocida. Prueba móvil de reactivación, edición y vuelta al cálculo automático.

@@ -78,5 +78,23 @@ with sync_playwright() as playwright:
     page.get_by_label('Proponer esta actividad').check()
     page.get_by_role('button', name='Guardar cambios', exact=True).click()
     assert page.evaluate("!s.optionalDisabled.includes('aspirar-el-salon')")
+    assert page.evaluate("s.activityPrefs['aspirar-el-salon'].mins == null")
+    if not row.is_visible():
+        page.get_by_text('Actividades opcionales', exact=True).click()
+    row.get_by_role('button', name='Editar').click()
+    editor = page.locator('[data-form="activity-edit"]')
+    fixed = editor.get_by_label('Fijar esta duración en ambas viviendas')
+    expect(fixed).not_to_be_checked()
+    editor.locator('[name=mins]').fill('00:23')
+    expect(fixed).to_be_checked()
+    editor.locator('[name=freq]').fill('6')
+    editor.get_by_role('button', name='Guardar cambios').click()
+    assert page.evaluate("s.activityPrefs['aspirar-el-salon'].mins === 23")
+    if not row.is_visible():
+        page.get_by_text('Actividades opcionales', exact=True).click()
+    row.get_by_role('button', name='Editar').click()
+    fixed.uncheck()
+    editor.get_by_role('button', name='Guardar cambios').click()
+    assert page.evaluate("s.activityPrefs['aspirar-el-salon'].mins == null && s.activityPrefs['aspirar-el-salon'].freq === 6")
     assert not errors, errors
     print('Móvil: retirar de Hoy y mañana, conservar el historial, eliminar una misión y reactivar desde Ajustes')

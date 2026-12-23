@@ -553,7 +553,10 @@ document.addEventListener('submit', (e) => {
         !['any', 'morning', 'day', 'evening'].includes(v.time)
       )
         return;
-      (s.activityPrefs ??= {})[x[0]] = { mins, freq, time: v.time };
+      const prefs = { ...s.activityPrefs?.[x[0]], freq, time: v.time };
+      if (!learnsHomeDuration(x) || v.fixedMinutes) prefs.mins = mins;
+      else delete prefs.mins;
+      (s.activityPrefs ??= {})[x[0]] = prefs;
       s.optionalDisabled = (s.optionalDisabled || []).filter((k) => k !== x[0]);
       if (!v.enabled) {
         if (x[4] === 'conditional') s.optionalDisabled.push(x[0]);
@@ -1771,6 +1774,10 @@ document.addEventListener('click', async (e) => {
   save();
 });
 document.addEventListener('input', (e) => {
+  if (e.target.matches('[data-form="activity-edit"] [name="mins"]')) {
+    const fixed = e.target.form.elements.namedItem('fixedMinutes');
+    if (fixed) fixed.checked = true;
+  }
   if (e.target.matches('[data-shopping-search]')) filterShoppingCatalog(e.target);
   if (e.target.matches('[data-mission-search]')) {
     missionSearch = e.target.value;

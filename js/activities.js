@@ -43,7 +43,14 @@ function completedActivityMinutes(task, item) {
     .reduce((sum, [a, b]) => sum + b - a, 0);
   return records.reduce((sum, record) => sum + record.elapsed, finalMinutes);
 }
-// Recorre los treinta días una sola vez para todas las actividades del catálogo.
+// Las estancias en otra vivienda no consumen el historial de esta casa.
+function recordedLearningContext(date) {
+  return s.logs?.[date]?.morning?.context || s.dayPreferences?.[date]?.context;
+}
+function learnsHomeDuration(x) {
+  return x?.[2] === 'Casa' && x[4] !== 'conditional' &&
+    !/lavadora|tender-la-ropa|recoger-la-ropa-seca|animales|arenero|comederos/.test(x[0]);
+}
 function learnedActivitySamples(d) {
   const ctx = dayPreferences(d).context;
   const tasks = new Map(s.tasks.filter(t => t.optionalKey && t.done &&
@@ -53,9 +60,12 @@ function learnedActivitySamples(d) {
   const seen = new Set();
   const plans = Object.entries(s.plans || {})
     .filter(([date]) => date < d)
-    .sort(([a], [b]) => b.localeCompare(a))
-    .slice(0, 30);
+    .sort(([a], [b]) => b.localeCompare(a));
+  let days = 0;
   for (const [date, plan] of plans) {
+    if (recordedLearningContext(date) !== ctx &&
+        !plan.items.some(item => tasks.get(item.taskId)?.doneDate === date)) continue;
+    if (++days > 30) break;
     for (const item of plan.items) {
       const task = tasks.get(item.taskId);
       if (!task || seen.has(task.id) || item.status !== 'done' || task.doneDate !== date) continue;
@@ -77,10 +87,7 @@ function activityCatalog(d = day()) {
     let p = s.activityPrefs?.[x[0]],
       base = p?.mins ?? x[3],
       mins =
-        p?.mins == null &&
-        x[2] === 'Casa' &&
-        x[4] !== 'conditional' &&
-        !/lavadora|tender-la-ropa|recoger-la-ropa-seca|animales|arenero|comederos/.test(x[0])
+        p?.mins == null && learnsHomeDuration(x)
           ? learnedActivityMinutes(x[0], base, d, samples ??= learnedActivitySamples(d))
           : base;
     if(x[0]==='cambiar-las-sabanas' && mattressDue(d)) mins+=10;

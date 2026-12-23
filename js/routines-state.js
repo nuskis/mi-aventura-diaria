@@ -214,7 +214,8 @@ function routineSteps(key, d) {
   let steps = baseRoutineSteps(key, d),
     ctx = dayPreferences(d).context;
   let history = Object.entries(s.plans || {})
-    .filter(([date]) => date < d && dayPreferences(date).context === ctx)
+    .filter(([date]) => date < d &&
+      (s.logs?.[date]?.morning?.context || s.dayPreferences?.[date]?.context) === ctx)
     .sort(([a], [b]) => b.localeCompare(a))
     .slice(0, 30)
     .flatMap(([date, p]) =>

@@ -1459,3 +1459,37 @@ test('El catálogo y las pendientes comparten el cupo del regreso sin bloquear p
   })()`);
   assert.deepEqual(result,[0,495,0,540]);
 });
+
+test('Las estancias largas no borran las estimaciones de otra casa al recalcular',()=>{
+  const run=engine();
+  const result=run(`(()=>{
+    const d=day(),key='limpiar-el-inodoro';
+    s.dayPreferences={};
+    for(let n=1;n<=35;n++) {
+      const date=datePlus(d,-n),context=n<=32?'Mataró':'Valladolid';
+      s.dayPreferences[date]={context};
+      const task={id:'t'+n,date,doneDate:date,done:true,name:'Limpiar el inodoro',
+        cat:'Casa',optionalContext:context,optionalKey:key};
+      const shower={id:'s'+n,date,doneDate:date,done:true,name:'Ducha',routineKey:'routine:'+date+':shower'};
+      s.tasks.push(task,shower);
+      s.plans[date]={items:[{taskId:task.id,status:'done',actualSteps:[{start:500,end:n<=32?508:520}],
+        actualPauses:[{start:502,end:504}]},{taskId:shower.id,status:'done',
+        actualSteps:[{name:'Ducharme',start:600,end:n<=32?604:612}]}]};
+    }
+    const estimate=context=>{
+      s.dayPreferences[d]={context};
+      return [activityCatalog(d).find(x=>x[0]===key)[3],
+        routineSteps('shower',d).find(x=>x[0]==='Ducharme')[1]];
+    };
+    const away=estimate('Mataró'),home=estimate('Valladolid');
+    const p=s.plans[d]={start:480,end:1320,items:[]};
+    reschedule(p,480,d);
+    const again=estimate('Valladolid');
+    s.activityPrefs={[key]:{mins:17}};
+    const fixed=estimate('Mataró');
+    s.dayPreferences={};
+    const unknown=estimate('Valladolid');
+    return [away,home,again,fixed,unknown];
+  })()`);
+  assert.deepEqual(result,[[8,6],[13,10],[13,10],[17,6],[17,8]]);
+});

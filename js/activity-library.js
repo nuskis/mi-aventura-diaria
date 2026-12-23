@@ -109,7 +109,14 @@ function optionalPanel() {
           '</select></label>'
         : '') +
       '<label>Duración (hh:mm)' + durationInput('mins', x?.[3] ?? 10) +
-      '</label><label>Frecuencia (días; 0 = flexible)<input type="number" name="freq" min="0" max="365" required value="' +
+      '</label>' +
+      (learnsHomeDuration(x)
+        ? '<label class="wish-check"><input type="checkbox" name="fixedMinutes" ' +
+          (s.activityPrefs?.[x[0]]?.mins != null ? 'checked' : '') +
+          '><span>Fijar esta duración en ambas viviendas</span></label>' +
+          '<small>Sin marcar, se estima por vivienda a partir de tres registros válidos con cronómetro. Editar la duración la fija.</small>'
+        : '') +
+      '<label>Frecuencia (días; 0 = flexible)<input type="number" name="freq" min="0" max="365" required value="' +
       (x?.[5] ?? 0) +
       '"></label><label>Momento preferente<select name="time">' +
       activityMomentOptions(x ? activityTime(x) : 'any') +
