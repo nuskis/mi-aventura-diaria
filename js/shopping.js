@@ -166,7 +166,7 @@ function syncShoppingReview(plan) {
   }
 }
 
-function openShoppingEditor(date, key = shoppingSuggestion(date)) {
+function openShoppingEditor(date, key = shoppingSuggestion(date), hours = {}) {
   const sunday = new Date(date + 'T12:00:00').getDay() === 0;
   if (!Object.hasOwn(shoppingStores, key)) key = sunday || dayPreferences(date).context !== 'Valladolid' ? 'other' : 'froiz';
   const store = shoppingStores[key];
@@ -180,14 +180,14 @@ function openShoppingEditor(date, key = shoppingSuggestion(date)) {
     '</label><label>Desde las (apertura)<input type="time" name="opens" value="' + store.opens +
     '" required></label><label>Hasta las (cierre)<input type="time" name="closes" value="' + store.closes +
     '" required></label><small>El plan reserva 00:05 para revisar la lista antes de salir. Revisa el horario en festivos.</small>' +
-    '<label>Si es imprescindible para cocinar, volver antes de<input type="time" name="mealDeadline"></label>' +
-    '<label>Salida fija (inicio de la revisión de la lista)<input type="time" name="fixedStart"></label>' +
-    '<small>Sin estas horas se dará prioridad al trabajo.</small>' +
+    '<label>Si es imprescindible para cocinar, volver antes de<input type="time" name="mealDeadline" value="' + esc(hours.mealDeadline || '') + '"></label>' +
+    '<label>Inicio fijo de la revisión antes de salir<input type="time" name="fixedStart" value="' + esc(hours.fixedStart || '') + '"></label>' +
+    '<small>Sin estas horas se dará prioridad al trabajo.</small><p role="alert" data-shopping-error hidden></p>' +
     '<div class="actions"><button type="button" data-action="shopping-close">Cancelar</button>' +
     '<button class="primary">Buscar hueco</button></div></form>');
 }
 
-function scheduleShopping(date, values) {
+function scheduleShopping(date, values, report = () => {}) {
   if (!Object.hasOwn(shoppingStores, values.store)) return null;
   const [out, shop, back] = ['out', 'shop', 'back'].map((key) => parseMissionDuration(values[key]));
   const opens = parseClock(values.opens), closes = parseClock(values.closes);
@@ -197,8 +197,25 @@ function scheduleShopping(date, values) {
   const to = Math.min(1440, closes + back, values.mealDeadline ? parseClock(values.mealDeadline) : 1440);
   const at = values.fixedStart ? parseClock(values.fixedStart) : undefined;
   const mins = shoppingReviewMinutes + out + shop + back;
-  if (!Number.isFinite(to) || (at ?? from) + mins > to ||
-      (at != null && (!Number.isFinite(at) || at < from || (date === day() && at < nowMinutes()) || fixedConflict(date, at, mins)))) return null;
+  const earliest = Math.max(from, date === day() ? nowMinutes() : 0);
+  if (!Number.isFinite(to) || (at != null && !Number.isFinite(at))) return null;
+  if (at != null && at < earliest) {
+    report('Elige un inicio a partir de las ' + clock(earliest) + ' o deja la hora fija en blanco.');
+    return null;
+  }
+  const finish = (at ?? earliest) + mins;
+  if (finish > to) {
+    if (finish > closes + back || finish > 1440)
+      report('Con estos tiempos no cabe la compra antes del cierre y el regreso dentro de hoy. Revisa el inicio o cambia de comercio.');
+    else
+      report('Incluso sin otros compromisos, volverías como pronto a las ' + clock(finish) +
+        '. El límite indicado es ' + clock(to) + '. Revisa los tiempos o cambia de comercio.');
+    return null;
+  }
+  if (at != null && fixedConflict(date, at, mins)) {
+    report('La compra coincide con un compromiso. Cambia el inicio o déjalo en blanco para buscar otro hueco.');
+    return null;
+  }
   const plan = getOrCreateDayPlan(date);
   const task = { id: uid(), name: 'Hacer la compra · ' + shoppingStores[values.store].name,
     shoppingStore: values.store, shoppingMinutes: { review: shoppingReviewMinutes, out, shop, back }, date, cat: 'Casa',

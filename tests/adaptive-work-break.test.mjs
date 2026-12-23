@@ -121,3 +121,18 @@ test('Unir 30 y 20 minutos conserva el total y respeta descansos elegidos y cita
     return [check(false,false),check(true,false),check(false,true),check(false,false,25)];
   })()`),[[50],[30,20],[30,20],[30,25]]);
 });
+
+test('Una compra que ya no llega a tiempo avisa antes de crear la misión',()=>{
+  const run=engine();
+  assert.deepEqual(run(`(()=>{
+    const d=day(), values={store:'froiz',out:'00:05',shop:'00:30',back:'00:05',
+      opens:'07:00',closes:'21:00',mealDeadline:'08:44'};
+    let error='';
+    const rejected=scheduleShopping(d,values,message=>{error=message;});
+    const unchanged=s.tasks.length===0 && !s.plans[d];
+    reschedule=()=>{};
+    s.plans[d]={items:[],start:420,end:1320};
+    const exact=scheduleShopping(d,{...values,mealDeadline:'08:45'});
+    return [rejected,unchanged,error.includes('08:45'),exact.to,s.tasks.length];
+  })()`),[null,true,true,525,1]);
+});

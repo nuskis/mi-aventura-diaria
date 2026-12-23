@@ -78,9 +78,12 @@ document.addEventListener('submit', (e) => {
       if (!addShoppingProduct(name)) return;
       break;
     case 'shopping-plan': {
-      const item = scheduleShopping(day(), v);
+      const error = f.querySelector('[data-shopping-error]');
+      let reason = 'Revisa las duraciones y el horario de apertura y cierre.';
+      const item = scheduleShopping(day(), v, message => { reason = message; });
       if (!item) {
-        alert('⚠️ Revisa las duraciones, el horario de la tienda y posibles conflictos con la hora elegida.');
+        error.textContent = '⚠️ ' + reason;
+        error.hidden = false;
         return;
       }
       document.getElementById('shopping-editor')?.close();
@@ -1816,8 +1819,11 @@ document.addEventListener('change', async (e) => {
     return;
   }
   if (e.target.matches('[data-shopping-store]')) {
+    const hours = new FormData(e.target.form);
     document.getElementById('shopping-editor')?.close();
-    openShoppingEditor(day(), e.target.value);
+    openShoppingEditor(day(), e.target.value, {
+      mealDeadline: hours.get('mealDeadline'), fixedStart: hours.get('fixedStart'),
+    });
     return;
   }
   if (e.target.matches('[data-duration]')) {

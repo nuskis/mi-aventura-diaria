@@ -669,3 +669,9 @@ Dependencias: el catálogo y las unidades preceden a las necesidades y movimient
 - La compra ordinaria, incluidas las antiguas con prioridad automática, cede ante el trabajo. En Compra se puede indicar el límite de regreso para cocinar o fijar el inicio de la revisión. El límite se indica manualmente porque la lista puede incluir productos de varios días.
 - Los bloques automáticos compatibles se unen hasta 50 minutos sin contabilizar la pausa como trabajo. Se respetan las citas y los descansos elegidos. La comparación histórica aplica la misma compactación a ambos motores.
 - Pendiente de seguimiento en uso real: compras imprescindibles cuando la franja de apertura resulta insuficiente.
+
+## 0.17.195 · Viabilidad de la compra
+
+- El editor conserva el inicio fijo y el límite de regreso al cambiar de tienda. Los desplazamientos y el horario se actualizan con los del comercio seleccionado.
+- Antes de crear una misión se contrasta la hora actual con la apertura, el cierre y el plazo para cocinar. Si el regreso ya es inviable, el formulario conserva los datos y explica el motivo. La estimación mínima incluye revisión, trayectos y compra. La disponibilidad real se comprueba después en la agenda.
+- Cubiertos el plazo vencido, la llegada justo al límite y el cambio de comercio con ambas horas cumplimentadas.
