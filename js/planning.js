@@ -254,6 +254,9 @@ function adaptiveWorkPause(config, preferences, minutes) {
   return Math.min(20, Math.max(5, base + energy + length));
 }
 // Reconstruye los bloques de trabajo pendientes sin alterar los ya ejecutados.
+function automaticWorkEnd(p) {
+  return Math.min(p.end,p.voluntaryWork ? p.end : 1140);
+}
 function rebuildWork(p, start, d) {
   if (d < day()) return;
   let remove = new Set(
@@ -279,7 +282,7 @@ function rebuildWork(p, start, d) {
     ? Math.max(5,Math.min(20,completedTask?.workPause || adaptiveWorkPause(c,l,completed.end-completed.start))) : 0;
   const reservedUntil = completed ? completed.end + completedPause : 0;
   let begin = Math.max(start, p.start, d === day() ? nowMinutes() : 0, p.deferWorkUntil || 0, reservedUntil),
-    end = p.end;
+    end = automaticWorkEnd(p);
   let used = new Set(s.tasks.filter((t) => t.date === d).map((t) => t.routineKey));
   let k = 0;
   while (remain > 0) {
@@ -668,7 +671,7 @@ function recoverWorkGaps(p, d, start, missing = plannedWorkTarget(p, d) - workMi
   if (missing <= 0) return;
   let l = dayPreferences(d),
     cfg = routineConfig(),
-    end = p.end,
+    end = automaticWorkEnd(p),
     cursor = Math.max(start, p.start, d === day() ? nowMinutes() : 0, p.deferWorkUntil || 0),
     pause = validated || cfg.microbreaks !== false ? 5 : 0;
   let blocks = [
@@ -1368,7 +1371,9 @@ function tryAfternoonGym(plan, start, date) {
   if (date < day() || typeof afternoonGymDay !== 'function' ||
     (!dwellingDailyGym(dayPreferences(date).context) && dayPreferences(date).context!=='Valladolid') || plan.gymAfternoon === true ||
     s.plans?.[date] !== plan || (typeof lightTravelDay === 'function' && lightTravelDay(date))) return false;
-  const gym = plan.items.find(item => item.status === 'pending' && !item.run && item.unscheduled &&
+  const firstWork = Math.min(Infinity,...plan.items.filter(i=>i.status==='pending'&&!i.unscheduled&&isAutoWork(s.tasks.find(t=>t.id===i.taskId))).map(i=>i.start));
+  const lateWork = dayPreferences(date).workToday && firstWork>=720 && start<720 && plan.items.some(i=>!i.unscheduled&&i.status==='pending'&&s.tasks.some(t=>t.id===i.taskId&&t.routineKey==='routine:'+date+':gym'));
+  const gym = plan.items.find(item => item.status === 'pending' && !item.run && (item.unscheduled || lateWork) &&
     s.tasks.some(task => task.id === item.taskId && task.routineKey === 'routine:' + date + ':gym'));
   const task = s.tasks.find(entry => entry.id === gym?.taskId);
   if (!task || task.gymAlternative || task.manualMinutes || task.continuation ||
@@ -1384,7 +1389,7 @@ function tryAfternoonGym(plan, start, date) {
   // Si salir inmediatamente desplaza una comida, probar tras las actividades previstas.
   const ends = plan.items.filter(i => !i.unscheduled && i.status === 'pending' && !isAutoWork(s.tasks.find(t => t.id === i.taskId)))
     .map(i => i.start + i.duration).filter(end => end > firstLaterStart && end < plan.end);
-  const starts = [...new Set([firstLaterStart, 840, ...ends])].sort((a,b) => a-b);
+  const starts = [...new Set([firstLaterStart, 840, ...ends])].filter(at=>!lateWork||at>=840).sort((a,b) => a-b);
   return starts.some(from => tryWindow(from, from < 840 ? 840 : plan.end));
 
   function tryWindow(alternativeStart, latestStart) {
@@ -1396,7 +1401,7 @@ function tryAfternoonGym(plan, start, date) {
     const protectedIds = new Set(plan.items.filter(item => {
       const entry = s.tasks.find(t => t.id === item.taskId);
       return item.status === 'pending' && !item.unscheduled && !isAutoWork(entry) &&
-        !entry?.autoGap && !['prebreakfast','read','personal','social'].includes(entry?.routineKey?.split(':').at(-1));
+        !entry?.autoGap && entry?.mealMoment!=='brunch' && !['prebreakfast','read','personal','social'].includes(entry?.routineKey?.split(':').at(-1));
     }).map(item => item.id));
     const baseline = workMinutes(plan,date,1440,true);
     const target = plannedWorkTarget(plan,date);
@@ -1421,8 +1426,9 @@ function tryAfternoonGym(plan, start, date) {
       const lost = [...protectedIds].some(id => !trial.items.some(item => item.id === id && !item.unscheduled));
       const essentialLost = trial.items.some(item => item.status === 'pending' && item.unscheduled &&
         s.tasks.some(entry => entry.id === item.taskId && ['breakfast','postbreakfast','lunch','dinner','shower'].includes(entry.routineKey?.split(':').at(-1))));
-      if (!candidate.unscheduled && candidate.start >= alternativeStart && candidate.start < latestStart && !lost && !essentialLost &&
-          (typeof gymWorkCompatible==='function' ? gymWorkCompatible(date,workMinutes(trial,date,1440,true),target,baseline) : workMinutes(trial,date,1440,true)>=Math.min(target,baseline))) {
+      const trialFirstWork=Math.min(Infinity,...trial.items.filter(i=>i.status==='pending'&&!i.unscheduled&&isAutoWork(s.tasks.find(t=>t.id===i.taskId))).map(i=>i.start));
+      if ((!lateWork || trialFirstWork<firstWork) && !candidate.unscheduled && candidate.start >= alternativeStart && candidate.start < latestStart && !lost && !essentialLost &&
+          (preferences.training==='Sí' || (typeof gymWorkCompatible==='function' ? gymWorkCompatible(date,workMinutes(trial,date,1440,true),target,baseline) : workMinutes(trial,date,1440,true)>=Math.min(target,baseline)))) {
         candidate.to = trial.end;
         accepted = {tasks:s.tasks,plan:trial};
       }
@@ -1614,6 +1620,12 @@ function activityDependencies(p, i, d, gymDeferred = false, planningMinute = nul
     }
     earliest = Math.max(earliest, predecessor.end + (rule.delay || 0));
   }
+  if(task?.mealMoment==='brunch') {
+    const breakfastItem=p.items.find(x=>x.status!=='skipped'&&s.tasks.some(t=>t.id===x.taskId&&['routine:'+d+':postbreakfast','routine:'+d+':breakfast'].includes(t.routineKey)));
+    if(breakfastItem){if(breakfastItem.unscheduled)return {blocked:true,earliest};earliest=Math.max(earliest,breakfastItem.end+60);}
+    const lunch=p.items.find(x=>!x.unscheduled&&x.status!=='skipped'&&s.tasks.some(t=>t.id===x.taskId&&t.routineKey==='routine:'+d+':lunch'));
+    if(lunch&&earliest+i.duration+60>lunch.start)return {blocked:true,earliest};
+  }
   return { blocked: false, earliest };
 }
 function mandatoryActivity(i) {
@@ -1666,7 +1678,7 @@ function basePlanningPriority(i) {
   if (t.packingFor && !t.priority) return 84;
   if (t.unpackingFor && !t.priority) return 77;
   if (!t.priority && typeof departureHomePriority === 'function' && departureHomePriority(t,t.date||day())) return 84;
-  if (t.mealMoment) return 91;
+  if (t.mealMoment) return t.mealMoment==='brunch' ? 87 : 91;
   if (t.mealPreparationFor) return 94;
   if (k === 'social' && !t.priority) return 0;
   if (t.laundryStart) return t.priority ? 91 : 77;
@@ -1930,6 +1942,7 @@ function allocateDay(p, start, d, gymDeferred) {
       ),
       limit = Math.min(
         p.end,
+        auto ? automaticWorkEnd(p) : p.end,
         householdLimit(task,householdEnd),
         task?.routineKey?.endsWith(':teeth') ? p.end : i.kind === 'window' ? i.to : p.end,
         afternoon && key === 'postbreakfast' ? 780 : p.end,

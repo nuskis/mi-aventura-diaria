@@ -145,7 +145,7 @@ with sync_playwright() as pw:
       const work=p.items.filter(i=>!i.unscheduled&&isAutoWork(s.tasks.find(t=>t.id===i.taskId))).sort((a,b)=>a.start-b.start);
       return work[0].start===480&&work[0].end<=520&&house.start>=work[0].end&&workMinutes(p,d,1440,true)===510&&valid(s);
     }""")
-    # El gimnasio completo se acepta con margen semanal; no se generan jornadas futuras.
+    # El gimnasio elegido se conserva; el límite de las 19:00 exige avisar del déficit semanal.
     page.evaluate("""() => {
       const d=day(),m=workWeekStart(d);s=fresh();s.context='Mataró';
       s.routineConfig={enabled:false,work:true};s.weeklyWorkEnabled=true;
@@ -155,7 +155,7 @@ with sync_playwright() as pw:
       s.optionalDisabled=['poner-una-lavadora'];
       buildDay(d,480,1320,dayPreferences(d));tab='Hoy';render();
     }""")
-    expect(page.locator('[data-work-forecast]')).to_contain_text('Recuperación semanal estimada')
+    expect(page.locator('[data-work-forecast]')).to_contain_text('Riesgo semanal')
     assert page.evaluate("""() => {
       const d=day(),p=s.plans[d],gym=p.items.find(i=>s.tasks.find(t=>t.id===i.taskId)?.routineKey==='routine:'+d+':gym');
       return p.gymAfternoon===true&&!gym.unscheduled&&gym.duration===170&&workMinutes(p,d,1440,true)<510&&

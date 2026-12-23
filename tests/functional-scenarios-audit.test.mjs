@@ -138,9 +138,10 @@ for(const spec of cases)test('Auditoría integral: '+spec.name,t=>{
   }
   if(spec.cancel)assert.ok(result.cancelled.today.routines.every(r=>!r.personal),'Cancelar recupera rutina completa');
   if(spec.name==='weekday')for(const state of [result.first,result.repeated])
-    assert.equal(state.work,420,'Recupera el objetivo laboral después de validar concentración');
+    assert.ok(state.work>=390&&state.work<=420,'Aprovecha la jornada sin superar el objetivo');
   if(spec.name==='gym-and-pole')for(const state of [result.first,result.repeated]){
-    assert.ok(state.work>=372&&state.work<=420,'Conserva o mejora la previsión sin superar el objetivo');
+    assert.ok(state.work>0&&state.work<=420,'Conserva trabajo sin superar el objetivo ni el límite horario');
+    assert.ok(state.important.filter(i=>/^work\\d+$/.test(i.key)&&!i.unscheduled).every(i=>i.end<=1140));
     assert.ok(state.important.some(i=>i.key==='gym'&&!i.unscheduled),'Mantiene el gimnasio');
     assert.ok(state.important.some(i=>i.key==='lunch'&&!i.unscheduled),'Mantiene la comida');
   }

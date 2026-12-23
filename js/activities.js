@@ -343,14 +343,18 @@ function gapSuggestion(d, a, b, used, voluntaryBreak = false) {
   let mins = suggestionEnd - n;
   if (mins < 5 || d < day() || s.gapRest?.[d] >= b) return null;
   const lightTravel=typeof lightTravelDay==='function'&&lightTravelDay(d);
-  let choices = optionalChoices(d, null, mins, n).filter((x) => !used.has(x[0]))
+  let choices = optionalChoices(d, null, mins, n, false, voluntaryBreak ? s.plans?.[d] : null).filter((x) => !used.has(x[0]))
     .filter(domesticAllowanceFilter(d, s.plans?.[d], n))
-    .filter(automaticGapAllowance(d,s.plans?.[d],used,lightTravel));
+    .filter(x=>voluntaryBreak && ['respiracion-consciente','movilidad-estiramientos','descansar-sin-obligaciones','automasaje','dedicarme-un-rato-sin-movil','escuchar-musica-sin-hacer-otra-cosa'].includes(x[0]) || automaticGapAllowance(d,s.plans?.[d],used,lightTravel)(x));
   let groups = new Set([...used].map((k) => baseActivityCatalog().find((x) => x[0] === k)?.[2]));
   let key = d + ':' + a + ':' + b,
     skip = s.gapAlternatives?.[key] || [];
   if (s.restSlots?.[key]) return null;
   let eligible = choices.filter((x) => !skip.includes(x[0]));
+  if(voluntaryBreak){
+    const active=eligible.filter(x=>x[2]==='Casa'||x[2]==='Salud');
+    if(active.length)eligible=active;
+  }
   // Una idea descartada no debe reaparecer en el mismo hueco al agotar alternativas.
   if (!eligible.length) return null;
   eligible = rankOpportunities(variedHobbies(eligible,d), d, key + ':' + skip.length);
