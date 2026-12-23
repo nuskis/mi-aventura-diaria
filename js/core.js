@@ -440,7 +440,7 @@ function opportunityPanel(d, breakOnly = false) {
             esc(x[0]) +
             '" data-slot="' +
             key +
-            '">Otra idea</button>' + (x[2]==='Hobbies' ? '<button data-action="gap-reject-hobby" data-id="'+esc(x[0])+'">No volver a proponer</button>' : '') + '</div></div>').join('')
+            '">Otra idea</button>' + (x[4]!=='conditional' && !isPetFeeding({name:x[1],optionalKey:x[0]}) ? '<button data-action="gap-hide" data-id="'+esc(x[0])+'">No volver a proponer</button>' : '') + '</div></div>').join('')
           : (workBreak ? '<p>Descansa la vista, bebe agua o camina un poco.</p>' : '')) +
       (g && !rest
         ? '<div class="actions"><button data-action="gap-rest">Descansar</button>' +

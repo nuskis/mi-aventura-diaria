@@ -180,6 +180,9 @@ function openShoppingEditor(date, key = shoppingSuggestion(date)) {
     '</label><label>Desde las (apertura)<input type="time" name="opens" value="' + store.opens +
     '" required></label><label>Hasta las (cierre)<input type="time" name="closes" value="' + store.closes +
     '" required></label><small>El plan reserva 00:05 para revisar la lista antes de salir. Revisa el horario en festivos.</small>' +
+    '<label>Si es imprescindible para cocinar, volver antes de<input type="time" name="mealDeadline"></label>' +
+    '<label>Salida fija (inicio de la revisión de la lista)<input type="time" name="fixedStart"></label>' +
+    '<small>Sin estas horas se dará prioridad al trabajo.</small>' +
     '<div class="actions"><button type="button" data-action="shopping-close">Cancelar</button>' +
     '<button class="primary">Buscar hueco</button></div></form>');
 }
@@ -190,12 +193,17 @@ function scheduleShopping(date, values) {
   const opens = parseClock(values.opens), closes = parseClock(values.closes);
   if (![out, shop, back, opens, closes].every(Number.isFinite) ||
       out > 180 || back > 180 || shop < 1 || shop > 360 || opens + shop > closes) return null;
+  const from = Math.max(0, opens - out - shoppingReviewMinutes);
+  const to = Math.min(1440, closes + back, values.mealDeadline ? parseClock(values.mealDeadline) : 1440);
+  const at = values.fixedStart ? parseClock(values.fixedStart) : undefined;
+  const mins = shoppingReviewMinutes + out + shop + back;
+  if (!Number.isFinite(to) || (at ?? from) + mins > to ||
+      (at != null && (!Number.isFinite(at) || at < from || (date === day() && at < nowMinutes()) || fixedConflict(date, at, mins)))) return null;
   const plan = getOrCreateDayPlan(date);
   const task = { id: uid(), name: 'Hacer la compra · ' + shoppingStores[values.store].name,
-    shoppingStore: values.store, shoppingMinutes: { review: shoppingReviewMinutes, out, shop, back }, date, cat: 'Casa', kind: 'window',
-    mins: shoppingReviewMinutes + out + shop + back,
-    from: Math.max(0, opens - out - shoppingReviewMinutes), to: Math.min(1440, closes + back),
-    priority: true, keepDate: true, done: false };
+    shoppingStore: values.store, shoppingMinutes: { review: shoppingReviewMinutes, out, shop, back }, date, cat: 'Casa',
+    kind: at == null ? 'window' : 'fixed', at, mins, from, to,
+    shoppingEssential: !!values.mealDeadline, priority: !!values.mealDeadline || at != null, keepDate: true, done: false };
   s.tasks.push(task);
   const item = planItem(task);
   plan.items.push(item);

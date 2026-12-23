@@ -918,10 +918,13 @@ function compactShortWorkBlocks(p,d) {
     const a=items[j],b=items[j+1],t=s.tasks.find(t=>t.id===a.taskId),u=s.tasks.find(t=>t.id===b.taskId);
     if(!isAutoWork(t)||!isAutoWork(u)||a.run||b.run||a.status!=='pending'||b.status!=='pending')continue;
     const gap=b.start-a.end;
-    if(gap<0||gap>5||a.duration>=25||b.end-a.start>50||events.some(e=>e.start<b.end&&e.end>a.start))continue;
+    if(gap<0||gap>20||a.duration+b.duration>50||events.some(e=>e.start<b.end&&e.end>a.start))continue;
     if(Object.keys(s.restSlots||{}).some(k=>{const [date,x,y]=k.split(':');return date===d&&s.restSlots[k]&&+x<b.end&&+y>a.start;}))continue;
-    if(workMinutes(p,d,1440,true)+gap>plannedWorkTarget(p,d))continue;
-    a.end=b.end;a.duration=a.end-a.start;a.to=Math.max(a.to,b.to,a.end);
+    // Adelantar el segundo tramo sin convertir la pausa en tiempo trabajado.
+    if (gap && (a.end < (b.deferUntil || 0) || a.end < (b.from || 0))) continue;
+    a.duration += b.duration;
+    a.end = a.start + a.duration;
+    a.to = Math.max(a.to,b.to,a.end);
     t.mins=a.duration;t.to=a.to;t.workPause=u.workPause;
     removed.add(b.taskId);items.splice(j+1,1);j--;
   }
@@ -1236,7 +1239,7 @@ function fitPlannedWorkBreakActivities(p,d,start) {
       !isAutoWork(s.tasks.find(t=>t.id===next.taskId)))continue;
     const a=i.end,b=next.start;
     if(b-a<5||b-a>20)continue;
-    if(gapSuggestion(d,a,b,used,true))continue;
+    if (i.duration + next.duration <= 50 || gapSuggestion(d,a,b,used,true)) continue;
     const hardEnd=Math.min(p.end,a+20,
       ...googleBlocks(d).filter(e=>e.end>a).map(e=>Math.max(a,e.start)),
       ...items.filter(x=>x.start>=b&&!isAutoWork(s.tasks.find(t=>t.id===x.taskId))).map(x=>x.start));
@@ -1694,6 +1697,11 @@ function basePlanningPriority(i) {
   if (s.tasks.find((task) => task.id === i.taskId)?.ventilationSource) return 119;
   let t = s.tasks.find((t) => t.id === i.taskId) || {},
     k = t.routineKey?.split(':').at(-1);
+  // Las compras antiguas recibían prioridad automáticamente al crearlas.
+  if (t.shoppingStore || t.optionalKey === 'hacer-la-compra') {
+    if (i.kind === 'fixed' || t.shoppingEssential || (t.shoppingEssential === false && t.priority)) return 96;
+    return 80;
+  }
   if (k === 'polecare') return 101;
   if (t.packingFor && t.packingFor===t.date) return 118;
   if (t.packingFor && !t.priority) return 84;

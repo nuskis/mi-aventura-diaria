@@ -662,3 +662,10 @@ Dependencias: el catálogo y las unidades preceden a las necesidades y movimient
 ### Compatibilidad semanal y prioridad de trabajo (0.17.157)
 - El cálculo futuro reutiliza necesidades de la previsión sin recursión ni crear jornadas; reserva pausas y entrenamiento previsto, sin tope fijo. La jornada actual mantiene la validación del motor real. La distribución efectiva se recalcula a medida que se registra trabajo; no se escriben horas futuras ficticias.
 - Alternativa de gimnasio en modo semanal si la capacidad estimada lo permite; advertencia semanal cuando el saldo no cabe. Las alternativas automáticas mantienen la franja habitual y prueban la tarde; queda pendiente ampliar la búsqueda a otras ventanas intermedias sin afectar comidas protegidas. Prioridad de trabajo frente a limpieza flexible y fragmentación limitada del primer bloque; evitar regresiones de gimnasio y pole. Sin migración.
+
+## 0.17.194 · Sugerencias, compras y pausas
+
+- Hoy permite desactivar sugerencias opcionales desde una pausa o un hueco. Se conserva el historial y la reactivación en la biblioteca. Se excluyen alimentación de mascotas y fases condicionales.
+- La compra ordinaria, incluidas las antiguas con prioridad automática, cede ante el trabajo. En Compra se puede indicar el límite de regreso para cocinar o fijar el inicio de la revisión. El límite se indica manualmente porque la lista puede incluir productos de varios días.
+- Los bloques automáticos compatibles se unen hasta 50 minutos sin contabilizar la pausa como trabajo. Se respetan las citas y los descansos elegidos. La comparación histórica aplica la misma compactación a ambos motores.
+- Pendiente de seguimiento en uso real: compras imprescindibles cuando la franja de apertura resulta insuficiente.

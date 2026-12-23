@@ -73,3 +73,51 @@ test('Replanificar después de terminar trabajo no rellena automáticamente la p
   assert.ok(r.unscheduled||r.start>=490);
   assert.deepEqual(r.pause,{a:480,b:490});
 });
+
+test('Descartar una sugerencia de pausa persiste al volver a calcular',()=>{
+  const run=engine();
+  const handler=readFileSync('js/events.js','utf8').split("case 'gap-hide':")[1].split("case 'gap-change':")[0];
+  assert.deepEqual(run(`(()=>{
+    const d=day(), id='registrar-medidas-corporales';
+    s.plans[d]={items:[],start:420,end:1320};
+    s.optionalDisabled=activityCatalog(d).filter(x=>x[0]!==id).map(x=>x[0]);
+    const choices=()=>gapActivityAlternatives(day(),480,500,true).map(x=>x[0]);
+    const before=choices();
+    (()=>{do ${handler} while(false)})();
+    s=JSON.parse(JSON.stringify(s));
+    return [before,choices(),s.optionalDisabled.includes(id)];
+  })()`),[['registrar-medidas-corporales'],[],true]);
+});
+
+test('Compra adaptable después del trabajo, con plazo antes y fija a su hora',()=>{
+  const run=engine();
+  assert.deepEqual(run(`(()=>{
+    const d=day(), p=s.plans[d]={items:[],start:420,end:1320};
+    reschedule=()=>{};
+    const values={store:'froiz',out:'00:05',shop:'00:30',back:'00:05',opens:'09:00',closes:'21:00'};
+    const buy=extra=>scheduleShopping(d,{...values,...extra});
+    const normal=buy({}), essential=buy({mealDeadline:'13:00'}), fixed=buy({fixedStart:'16:00'});
+    const work={id:'w',date:d,workFlexible:true,routineKey:'routine:'+d+':work0',kind:'window',mins:50};
+    s.tasks.push(work);
+    const order=sortPlanningItems([normal,planItem(work),essential],d);
+    return [order.map(x=>x.taskId).join() === [essential.taskId,'w',normal.taskId].join(),
+      essential.to,fixed.kind,fixed.at,buy({fixedStart:'12:50',mealDeadline:'13:00'})];
+  })()`),[true,780,'fixed',960,null]);
+});
+
+test('Unir 30 y 20 minutos conserva el total y respeta descansos elegidos y citas',()=>{
+  const run=engine();
+  assert.deepEqual(run(`(()=>{
+    const d=day();
+    function check(rest,meeting,minutes=20){
+      s.tasks=[30,minutes].map((mins,j)=>({id:'w'+j,date:d,mins,workFlexible:true,
+        routineKey:'routine:'+d+':work'+j,from:480,to:900,kind:'window'}));
+      const p={items:s.tasks.map((t,j)=>({...planItem(t),start:480+j*40,end:480+j*40+t.mins}))};
+      s.restSlots={[d+':510:520']:rest};
+      googleBlocks=()=>meeting?[{start:510,end:515}]:[];
+      compactShortWorkBlocks(p,d);
+      return p.items.map(i=>i.end-i.start);
+    }
+    return [check(false,false),check(true,false),check(false,true),check(false,false,25)];
+  })()`),[[50],[30,20],[30,20],[30,25]]);
+});

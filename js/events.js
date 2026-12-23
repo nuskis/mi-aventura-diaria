@@ -80,7 +80,7 @@ document.addEventListener('submit', (e) => {
     case 'shopping-plan': {
       const item = scheduleShopping(day(), v);
       if (!item) {
-        alert('⚠️ Revisa las duraciones y el horario de la tienda.');
+        alert('⚠️ Revisa las duraciones, el horario de la tienda y posibles conflictos con la hora elegida.');
         return;
       }
       document.getElementById('shopping-editor')?.close();
@@ -1207,9 +1207,10 @@ document.addEventListener('click', async (e) => {
       reschedule(p, nowMinutes(), d);
       break;
     }
-    case 'gap-reject-hobby': {
-      const activity=activityCatalog(d).find(x=>x[0]===id && x[2]==='Hobbies');
-      if(!activity || !confirm('¿Dejar de proponer esta afición? Puedes reactivarla en la biblioteca.')) return;
+    case 'gap-hide': {
+      const activity = activityCatalog(day()).find(x => x[0] === id);
+      if (!activity || activity[4] === 'conditional' ||
+          isPetFeeding({name:activity[1], optionalKey:id})) return;
       hideOptionalActivity(id);
       break;
     }

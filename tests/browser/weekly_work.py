@@ -127,6 +127,18 @@ with sync_playwright() as pw:
         s.autoGapDismissed[d].includes('registrar-medidas-corporales') && workActualOn(d)===50 && valid(s);
     }""")
     expect(focus.get_by_text('Registrar medidas corporales',exact=True)).to_have_count(0)
+    # Repetir la pausa con una única sugerencia y descartarla de forma permanente.
+    page.evaluate('''() => {
+      const d=day();
+      s.tasks=s.tasks.filter(t=>!t.optionalKey);
+      delete s.plans[datePlus(d,1)];
+      s.autoGapDismissed={};
+      render();
+    }''')
+    focus.get_by_role('button',name='No volver a proponer',exact=True).click(timeout=3000)
+    assert page.evaluate("s.optionalDisabled.includes('registrar-medidas-corporales') && valid(s)")
+    page.evaluate('render()')
+    expect(focus.get_by_text('Registrar medidas corporales',exact=True)).to_have_count(0)
     # El trabajo usa el hueco matinal antes de limpieza flexible y de una cita.
     page.clock.set_fixed_time(datetime(2026,12,16,8,tzinfo=timezone.utc))
     page.evaluate("""() => {

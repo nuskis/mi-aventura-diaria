@@ -74,7 +74,17 @@ function runScenario(historyDays, scenario, compareMode = null) {
   for (const script of scripts) script.runInContext(context);
   // La comparación mide exclusivamente las optimizaciones 0.17.107, no las funciones de ocio posteriores.
   if (compareMode) vm.runInContext('fitLeisureRoutines = () => {}; choosePersonalLeisure = () => {};', context);
-  if (compareMode === 'previous') previousPlanning.runInContext(context);
+  if (compareMode === 'previous') {
+    previousPlanning.runInContext(context);
+    // Aplicar la misma regla de pausas a ambos motores antes de validar la concentración.
+    vm.runInContext(`
+      const legacyMerge = mergeAdjacentFocus;
+      mergeAdjacentFocus = plan => {
+        legacyMerge(plan);
+        compactShortWorkBlocks(plan, day());
+      };
+    `, context);
+  }
   fixture.runInContext(context);
   const started = performance.now();
   build.runInContext(context, { timeout: 120_000 });
