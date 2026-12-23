@@ -61,14 +61,24 @@ function validatePrimaryArchive(archive) {
   return archive;
 }
 
-function readPrimaryArchive(db, owner) {
+function readPrimaryArchive(db, owner, existenceOnly = false) {
   return new Promise((resolve, reject) => {
     const tx = db.transaction('history', 'readonly');
-    const req = tx.objectStore('history').get(owner);
+    const store = tx.objectStore('history');
+    const req = existenceOnly ? store.count(owner) : store.get(owner);
     tx.oncomplete = () => resolve(req.result);
     tx.onabort = () => reject(tx.error || Error('Lectura cancelada'));
     tx.onerror = () => reject(tx.error || Error('Error de lectura'));
   });
+}
+
+// La mezcla conserva los objetos de la lectura actual si su revisión no cambia.
+// Comparar solo dentro de la misma transacción, nunca entre lecturas de IndexedDB.
+function unchangedPrimaryArchive(previous, result) {
+  return previous && previous.legacy === result.legacy &&
+    previous.retiredSource === result.retiredSource &&
+    previous.versions.length === result.versions.length &&
+    previous.versions.every((entry, index) => entry === result.versions[index]);
 }
 
 // Las escrituras de todas las pestañas nuevas se serializan dentro de IndexedDB.
@@ -105,7 +115,7 @@ function updatePrimaryArchive(db, owner, entries, seed, retire = false) {
           // Conserva una copia exacta del archivo antes de liberar la clave antigua.
           result.retiredSource = source.versions;
         }
-        if (JSON.stringify(previous) !== JSON.stringify(result)) store.put(result, owner);
+        if (!unchangedPrimaryArchive(previous, result)) store.put(result, owner);
       } catch (error) { failure = error; tx.abort(); }
     };
     tx.oncomplete = () => resolve(result);
@@ -136,7 +146,7 @@ async function initializePrimaryRecovery(owner) {
     } catch { seed = undefined; }
     finally { oldDb?.close(); }
     db = await openPrimaryRecovery();
-    existing = Boolean(await readPrimaryArchive(db,owner));
+    existing = Boolean(await readPrimaryArchive(db,owner,true));
     if (migrated && !existing) throw Error('Falta el historial principal');
     const archive = await updatePrimaryArchive(db,owner,[],seed);
     const confirmed = await readPrimaryArchive(db,owner);

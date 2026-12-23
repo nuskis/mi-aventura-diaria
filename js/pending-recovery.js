@@ -52,7 +52,7 @@ async function readPendingRecovery(owner) {
 }
 
 // La comparación y la escritura son atómicas entre pestañas; nunca se elige una copia por fecha.
-async function writePendingRecovery(owner, text, expectedToken, legacyDigest = undefined) {
+async function writePendingRecovery(owner, text, expectedToken, legacyDigest = undefined, sessionGuard = null) {
   if (typeof owner !== 'string' || !owner ||
       !(expectedToken === null || typeof expectedToken === 'string'))
     throw Error('Cuenta o revisión local inválida');
@@ -72,6 +72,14 @@ async function writePendingRecovery(owner, text, expectedToken, legacyDigest = u
           const previous = request.result === undefined ? null : validatePendingRecoveryRecord(request.result);
           if ((previous?.token ?? null) !== expectedToken)
             throw Error('Otra pestaña ha cambiado la copia pendiente');
+          // Comprobar la sesión y el token antes de omitir una escritura idéntica.
+          if (sessionGuard) {
+            sessionGuard();
+            if (previous?.text === text) {
+              record.token = previous.token;
+              return;
+            }
+          }
           if (record.legacyDigest === undefined && previous?.legacyDigest !== undefined)
             record.legacyDigest = previous.legacyDigest;
           store.put(record, owner);
@@ -174,16 +182,8 @@ async function openPendingRecoverySession(owner) {
       const operation = queue.then(async () => {
         if (blocked) throw Error('La copia local ha cambiado; recarga antes de guardar');
         checkLegacy();
-        const current = await readPendingRecovery(owner);
-        if ((current?.token ?? null) !== token) {
-          blocked = true;
-          throw Error('Otra pestaña ha cambiado la copia pendiente');
-        }
-        checkLegacy();
-        // Una copia idéntica ya confirmada no necesita otra transacción ni otro token.
-        if (current?.text === text) return;
         try {
-          token = await writePendingRecovery(owner, text, token, candidates.legacyDigest ?? undefined);
+          token = await writePendingRecovery(owner, text, token, candidates.legacyDigest ?? undefined, checkLegacy);
         } catch (error) {
           if (error.message.includes('Otra pestaña')) blocked = true;
           throw error;

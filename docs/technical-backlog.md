@@ -741,3 +741,10 @@ Dependencias: el catálogo y las unidades preceden a las necesidades y movimient
 - Si las pausas ya están en el mínimo configurado, se dejan de probar recortes idénticos. Si se divide un bloque, se vuelve a evaluar el reparto. La ampliación de descansos busca las tareas por identificador.
 - Cada propuesta de menú filtra una vez las tareas de comidas, preparaciones y rutinas en el orden original. La siguiente propuesta vuelve a consultar el estado actualizado.
 - Pruebas de déficit, pausas desactivadas y división de bloques. Comparación en Chromium con historial ficticio, jornada ordinaria y jornada corta con cita y descanso reservado. Pendiente reducir el coste de asignar prioridades en jornadas con mucho historial.
+
+## 0.17.207 · Arranque y guardado local
+
+- El arranque comprueba la existencia del historial por clave, sin cargar todas las versiones para esa comprobación. Se mantienen la validación y la lectura de confirmación tras la actualización.
+- Dentro de cada transacción, la mezcla conserva las referencias de las versiones retenidas. Comparar esas referencias y los originales evita serializar dos historiales completos. Nunca se comparan referencias entre transacciones.
+- La sesión de cambios pendientes verifica el token y la copia antigua dentro de la transacción de escritura antes de decidir si hay que guardar. La copia pendiente sigue confirmándose antes del envío.
+- Pruebas en Chromium con IndexedDB, dos sesiones, falta de cuota, pérdida de confirmación y recuperación. Mediciones locales con 45 días ficticios y siete versiones guardadas. No se midió la latencia real de Supabase.

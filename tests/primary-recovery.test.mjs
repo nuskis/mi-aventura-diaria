@@ -33,3 +33,15 @@ test('Una colisión de identificadores de seguridad no descarta copias silencios
   assert.throws(()=>merge([a],[{...a,data:{tasks:['different']}}]),/mismo identificador/);
   assert.throws(()=>merge([{id:'invalid',data:null}]),/incompatible/);
 });
+
+test('Solo se omite la escritura si se conservan las mismas entradas y originales',()=>{
+  const a=daily(1,'2026-01-01'),b=daily(2,'2026-01-02');
+  const previous={versions:[b,a],legacy:null,retiredSource:null};
+  const same=patch=>context.unchangedPrimaryArchive(previous,{...previous,...patch});
+  assert.ok(same({versions:[b,a]}));
+  assert.ok(!same({versions:[a,b]}));
+  assert.ok(!same({versions:[b]}));
+  assert.ok(!same({versions:[{...b,revision:'2026-01-03'},a]}));
+  assert.ok(!same({legacy:'original'}));
+  assert.ok(!same({retiredSource:'[]'}));
+});
