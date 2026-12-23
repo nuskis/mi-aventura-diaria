@@ -723,3 +723,9 @@ Dependencias: el catálogo y las unidades preceden a las necesidades y movimient
 
 - Hoy y la Agenda del día actual revisan el retraso una vez por minuto visible. Se pospone la comprobación durante la edición o sincronización y solo se guarda si cambia el plan.
 - Simulación de un bloque de 50 minutos completado en 20, 50 o 65 minutos con objetivo de 150 minutos, cita y descanso reservado. Se mantiene la recuperación al volver a la pestaña.
+
+## 0.17.204 · Horario bajo demanda en Hoy
+
+- Con «Horario e historial» cerrado, Hoy evita construir la línea temporal y calcular sugerencias de cada hueco. La Agenda completa sigue disponible.
+- Al abrir desde el resumen o los controles de horario se construye el contenido. Se conserva al volver a abrir durante el mismo minuto y se renueva en cada renderizado con el panel abierto.
+- Prueba móvil de contenido inicialmente vacío, apertura directa, actualización y reapertura manual. Pendiente optimizar el coste de abrir el horario completo y de recalcular la jornada.

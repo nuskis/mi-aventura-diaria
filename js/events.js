@@ -2,7 +2,10 @@
 
 function openTodayPlan() {
   const details = $('today-plan');
-  if (details) details.open = true;
+  if (details) {
+    details.open = true;
+    populateTodayPlan(details);
+  }
   return details;
 }
 

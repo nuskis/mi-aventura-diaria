@@ -102,6 +102,14 @@ function refreshSavedTravelDay(date) {
     console.error('No se pudo actualizar el día de viaje',error);
   }
 }
+function populateTodayPlan(details) {
+  const d = day();
+  const minute = d + ':' + nowMinutes();
+  if (details.dataset.planMinute === minute) return;
+  details.querySelector('.fold-body').innerHTML = (s.plans?.[d] ? '' : googleDay(d)) + planner();
+  details.dataset.planMinute = minute;
+}
+
 function render() {
   if (tab === 'Hoy') prepareVisibleMorning();
   if (ready && !conflict && (tab==='Hoy'||tab==='Agenda')) refreshSavedTravelDay(day());
@@ -144,6 +152,14 @@ function render() {
       Compra: () => shoppingPanel(day()),
       Dinero: () => financeAccessGranted() ? money() : moneyPinScreen(),
     }[tab]();
+  const timeline = tab === 'Hoy' && $('today-plan');
+  if (timeline) {
+    // Restaurar también los desplegables interiores si el horario ya estaba abierto.
+    if (open.has(timeline.firstElementChild.textContent)) populateTodayPlan(timeline);
+    timeline.addEventListener('toggle', () => {
+      if (timeline.open && timeline.isConnected) populateTodayPlan(timeline);
+    });
+  }
   for (const e of $('app').querySelectorAll('details.fold'))
     if (
       open.has(e.firstElementChild.textContent) &&

@@ -233,7 +233,7 @@ function today() {
     opportunityPanel(d) +
     starterRoutine() +
     (!ritualPending ? fold('Ritual de la mañana · completado', ritual()) : '') +
-    `<details class="fold" id="today-plan"><summary>Horario e historial</summary><div class="fold-body">${s.plans?.[d] ? '' : googleDay(d)}${planner()}</div></details>` +
+    `<details class="fold" id="today-plan"><summary>Horario e historial</summary><div class="fold-body"></div></details>` +
     previousDayPanel(d) +
     homeProjectPanel(d) +
     fold(
