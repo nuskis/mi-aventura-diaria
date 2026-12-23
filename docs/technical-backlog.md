@@ -753,3 +753,9 @@ Dependencias: el catálogo y las unidades preceden a las necesidades y movimient
 
 - En una prueba de recuperación en GitHub no llegó a mostrarse la segunda cuenta tras recargar. No se pudo confirmar la causa exacta. Se detectó que el formulario permitía enviar antes de instalar el controlador del acceso.
 - Entrar permanece deshabilitado hasta que se instala el controlador y hay cliente de autenticación. La prueba retiene el script de sincronización, comprueba el botón y continúa el flujo de recuperación y cambio de cuenta.
+
+## 0.17.209 · Reutilización de recursos entre versiones
+
+- Cada script y hoja de estilos local lleva una clave según su contenido. La primera actualización desde 0.17.208 renueva todas las claves. Después se pueden reutilizar los recursos sin cambios mientras su caché sea válida.
+- Los scripts clásicos se descargan sin bloquear el análisis del documento y mantienen el orden de ejecución. Se comprueba también el módulo de calendario y su reintento.
+- Simulación local en Chromium con ventana móvil, 35 ms de espera por recurso, servicios externos simulados y un solo script cambiado. Las descargas de JS y CSS en la segunda visita pasan de 60 a 1. La primera visita mantiene 60 recursos. Pendiente reducir ese coste sin romper la carga de las distintas secciones.

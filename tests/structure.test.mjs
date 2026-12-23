@@ -2,10 +2,11 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, existsSync } from 'node:fs';
 import vm from 'node:vm';
+import { createHash } from 'node:crypto';
 
 // Comprueba que las rutas activas existen y que los scripts comparten un ámbito válido.
 const html = readFileSync('index.html', 'utf8');
-const scripts = [...html.matchAll(/<script src="(js\/[^"?]+)\?[^"]+"[^>]*><\/script>/g)].map(match => match[1]);
+const scripts = [...html.matchAll(/<script (?:id="agenda-calendar-script" )?src="(js\/[^"?]+)\?[^"]+"[^>]*><\/script>/g)].map(match => match[1]);
 test('Active scripts exist and compile together', () => {
   assert.ok(scripts.length >= 16);
   assert.equal(new Set(scripts).size, scripts.length);
@@ -18,10 +19,17 @@ test('Local styles exist', () => {
   for (const path of styles) assert.ok(existsSync(path), path);
 });
 
-test('Version label and cache keys agree', () => {
+test('La versión visible coincide y cada recurso identifica su contenido', () => {
   const version = html.match(/class="app-version-badge">v([\d.]+)/)[1];
   assert.ok(html.includes('Versión ' + version));
-  for (const match of html.matchAll(/(?:src|href)="(?:js|assets)\/[^"?]+\?v=([^"]+)"/g)) assert.equal(match[1], version);
+  const paths = [...html.matchAll(/(?:src|href)="((?:js|assets)\/[^"?]+)([^"]*)"/g)];
+  assert.equal(paths.length, scripts.length + 6);
+  for (const [, path, query] of paths) {
+    const key = createHash('sha256').update(readFileSync(path)).digest('hex').slice(0, 16);
+    assert.equal(query, '?v=' + key, path + ' · Ejecuta node scripts/refresh-assets.mjs');
+  }
+  for (const [tag] of html.matchAll(/<script [^>]*src="(?:js\/|https:\/\/cdn\.jsdelivr\.net\/)[^>]+>/g))
+    assert.match(tag, /\sdefer\b/);
   for (const path of scripts) assert.doesNotMatch(readFileSync(path, 'utf8'), /footer small'\)\.textContent\s*=\s*'Versión \d/);
 });
 
