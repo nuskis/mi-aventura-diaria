@@ -60,12 +60,14 @@ function pastMissionCandidates(plan,date,review=false) {
           (isCollaborativeDwelling(prefs.context) && !collaborationActivityAllowed(prefs.context,task.optionalKey))) continue;
     }
     const age=Math.max(1,(Date.parse(date)-Date.parse(previous?.item.movedFrom || task.date))/86400000);
-    const score=(task.priority?1000:0)+(partial?500:0)+(prefs.priorities.includes(task.cat)?100:0)+
+    const score=(partial?500:0)+(prefs.priorities.includes(task.cat)?100:0)+
       (entry?opportunityScore(entry,date):0)+Math.min(90,age*3);
     candidates.push({task,previous,entry,origin,score});
   }
   if (review) return candidates.sort((a,b)=>a.previous.source.localeCompare(b.previous.source));
-  return candidates.sort((a,b)=>b.score-a.score || a.task.date.localeCompare(b.task.date));
+  // La antigüedad ordena dentro del nivel, sin desplazar una prioridad expresa.
+  return candidates.sort((a,b)=>Number(!!b.task.priority)-Number(!!a.task.priority) ||
+    b.score-a.score || a.task.date.localeCompare(b.task.date));
 }
 function placePastMission(candidates,plan,date,start,end,houseEnd,lightTravel) {
   if (!candidates.length) return 0;
@@ -1850,24 +1852,29 @@ function basePlanningPriority(i) {
                                   ? 0
                                   : 30;
 }
+function planningOrder(item, task, priorities) {
+  const priority = planningPriority(item);
+  // Solo desempatar misiones prioritarias. Las rutinas y sus dependencias
+  // conservan el orden original. Una franja vence antes que una misión flexible.
+  const deadline = priority === 96 && item.kind === 'window' && Number.isFinite(item.to)
+    ? item.to : 1441;
+  return { item, priority, deadline, preferredCategory: Number(priorities.includes(task?.cat)) };
+}
+function comparePlanningOrder(a, b) {
+  return b.priority - a.priority || a.deadline - b.deadline || b.preferredCategory - a.preferredCategory;
+}
 function comparePlanningPriority(a, b, date) {
-  const difference = planningPriority(b) - planningPriority(a);
-  if (difference) return difference;
   const priorities = dayPreferences(date).priorities;
-  const category = (item) => s.tasks.find((task) => task.id === item.taskId)?.cat;
-  return Number(priorities.includes(category(b))) - Number(priorities.includes(category(a)));
+  const order = item => planningOrder(item, s.tasks.find(t => t.id === item.taskId), priorities);
+  return comparePlanningOrder(order(a), order(b));
 }
 // Las prioridades son constantes durante una ordenación, no durante toda la jornada.
 function sortPlanningItems(items, date, tasksById = null) {
   if (items.length < 2) return items;
   tasksById ??= indexTasksById(s.tasks);
   const priorities = dayPreferences(date).priorities;
-  return items.map(item => ({
-    item,
-    priority: planningPriority(item),
-    preferredCategory: Number(priorities.includes(tasksById.get(item.taskId)?.cat)),
-  })).sort((a,b) => b.priority-a.priority || b.preferredCategory-a.preferredCategory)
-    .map(entry => entry.item);
+  return items.map(item => planningOrder(item, tasksById.get(item.taskId), priorities))
+    .sort(comparePlanningOrder).map(entry => entry.item);
 }
 function replan(p, start, d = planDate()) {
   const gym = p.items.find((item) => item.status === 'pending' && !item.run &&

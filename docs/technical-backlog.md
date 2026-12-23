@@ -772,3 +772,9 @@ Dependencias: el catálogo y las unidades preceden a las necesidades y movimient
 - Auditoría con 90 mañanas ficticias por vivienda, 110 minutos libres, energía media y registro de las propuestas de Casa. Aparecieron 188 actividades distintas en Valladolid y 22 en Mataró. Esta simulación de huecos no evalúa el ciclo completo de lavandería ni la recogida de cocina por la tarde.
 - Si no hay una propuesta al principio del hueco, se vuelve a evaluar al abrir la siguiente franja doméstica dentro del tiempo libre. No se desplaza una actividad ya asignada.
 - Caso reproducido en Valladolid con basura de 18:00 a 18:10 y hueco desde las 17:50. Pruebas en ambas viviendas, límite exacto, tiempo insuficiente, descanso reservado, desactivación, omisión y preferencia de mañana.
+
+## 0.17.212 · Prioridad explícita y fin de franja
+
+- En una simulación con un único hueco de 15 minutos, una limpieza de hace 20 días superaba por puntuación a una misión prioritaria de ayer. La prioridad ahora se compara antes de sumar los criterios de antigüedad y contexto. Si necesita 16 minutos, se conserva pendiente.
+- Entre dos prioridades del día, una flexible podía agotar la franja de la otra por haberse creado antes. Se desempata por hora límite sin modificar el nivel de las rutinas. Prueba en ambos órdenes con una cita entre las dos tareas.
+- Pendiente de seguimiento en uso real cuando coincidan varias prioridades con plazos incompatibles. El orden de asignación no garantiza que quepan todas.

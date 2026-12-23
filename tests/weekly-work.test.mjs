@@ -1543,3 +1543,22 @@ test('Los huecos comparten el historial solo durante la generación del horario'
   })()`);
   assert.deepEqual(result,[[1,2],['Mataró','Valladolid','Mataró'],'Valladolid',null]);
 });
+
+test('Una limpieza antigua no desplaza una prioridad pendiente que cabe en el único hueco',()=>{
+  const run=engine();
+  const result=run(`(()=>{
+    const d=day();
+    function check(mins){
+      s=fresh();s.context='Valladolid';s.plans={};s.dayPreferences={};
+      for(let n=0;n<28;n++)s.dayPreferences[datePlus(d,-n)]={context:s.context,energy:'Media',priorities:['Casa']};
+      const base={cat:'Casa',kind:'flex',mins:15,done:false,optionalContext:s.context};
+      s.tasks=[{...base,id:'clean',name:'Limpiar el inodoro',optionalKey:'limpiar-el-inodoro',date:datePlus(d,-20)},
+        {...base,id:'urgent',name:'Urgente',date:datePlus(d,-1),priority:true,mins}];
+      const p=s.plans[d]={start:540,end:555,items:[]};
+      fillAutoGaps(p,d,540);
+      return [p.items.map(i=>i.taskId),s.tasks.filter(t=>t.date<d).map(t=>t.id)];
+    }
+    return [check(15),check(16)];
+  })()`);
+  assert.deepEqual(result,[[['urgent'],['clean']],[['clean'],['urgent']]]);
+});

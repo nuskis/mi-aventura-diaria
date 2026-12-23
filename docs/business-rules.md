@@ -358,3 +358,8 @@ Invariantes de aceptación:
 ### Franjas domésticas dentro del tiempo libre (0.17.211)
 
 Cuando no hay actividad que asignar al inicio de un hueco, el planificador puede retomar la búsqueda al abrir una franja doméstica dentro del mismo hueco. Se comprueba de nuevo que la actividad completa cabe antes de la siguiente reserva y se mantienen las preferencias, omisiones, pausas y límites diarios.
+
+### Desempate de prioridades (0.17.212)
+
+- Al recuperar pendientes de días anteriores, probar primero las marcadas como prioritarias. Dentro de cada grupo siguen contando el avance, la espera, el catálogo y las áreas del ritual. Si una tarea no cabe, se conserva pendiente y se prueba la siguiente.
+- Al asignar las prioridades del día, reservar antes la que tiene un fin de franja más temprano. A igualdad de plazo se conservan el área elegida y el orden de entrada. Las citas y necesidades básicas mantienen su protección.

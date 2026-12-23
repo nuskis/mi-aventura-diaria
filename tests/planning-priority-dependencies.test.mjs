@@ -47,3 +47,16 @@ test('Una continuación eleva una misión ordinaria sin reducir una prioridad ma
   assert.equal(vm.runInContext("planningPriority({taskId:'ordinary',kind:'flex'})",box),92);
   assert.equal(vm.runInContext("planningPriority({taskId:'manual',kind:'flex'})",box),96);
 });
+
+test('Una prioridad con plazo reserva su hueco antes que otra flexible sin desplazar la cita',()=>{
+  for (const reverse of [false,true]) {
+    const items=[{...item('flex',30),kind:'flex'},item('early',15,360,375)];
+    if(reverse)items.reverse();
+    const {box,plan}=scenario([{id:'flex',priority:true,date},{id:'early',priority:true,date}],items);
+    box.googleBlocks=()=>[{start:375,end:400}];
+    plan.end=430;
+    vm.runInContext('allocateDay(plan,360,date,false)',box);
+    const byId=Object.fromEntries(plan.items.map(i=>[i.id,[i.start,i.end,i.unscheduled]]));
+    assert.deepEqual(byId,{early:[360,375,false],flex:[400,430,false]});
+  }
+});
