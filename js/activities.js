@@ -345,7 +345,7 @@ function gapSuggestion(d, a, b, used, voluntaryBreak = false) {
   const lightTravel=typeof lightTravelDay==='function'&&lightTravelDay(d);
   let choices = optionalChoices(d, null, mins, n, false, voluntaryBreak ? s.plans?.[d] : null).filter((x) => !used.has(x[0]))
     .filter(domesticAllowanceFilter(d, s.plans?.[d], n))
-    .filter(automaticGapAllowance(d,s.plans?.[d],used,lightTravel));
+    .filter(x=>voluntaryBreak && ['respiracion-consciente','movilidad-estiramientos','descansar-sin-obligaciones','automasaje','dedicarme-un-rato-sin-movil','escuchar-musica-sin-hacer-otra-cosa'].includes(x[0]) || automaticGapAllowance(d,s.plans?.[d],used,lightTravel)(x));
   let groups = new Set([...used].map((k) => baseActivityCatalog().find((x) => x[0] === k)?.[2]));
   let key = d + ':' + a + ':' + b,
     skip = s.gapAlternatives?.[key] || [];
