@@ -1372,7 +1372,7 @@ function tryAfternoonGym(plan, start, date) {
     (!dwellingDailyGym(dayPreferences(date).context) && dayPreferences(date).context!=='Valladolid') || plan.gymAfternoon === true ||
     s.plans?.[date] !== plan || (typeof lightTravelDay === 'function' && lightTravelDay(date))) return false;
   const firstWork = Math.min(Infinity,...plan.items.filter(i=>i.status==='pending'&&!i.unscheduled&&isAutoWork(s.tasks.find(t=>t.id===i.taskId))).map(i=>i.start));
-  const lateWork = dayPreferences(date).workToday && firstWork>=720 && start<720;
+  const lateWork = dayPreferences(date).workToday && firstWork>=720 && start<720 && plan.items.some(i=>!i.unscheduled&&i.status==='pending'&&s.tasks.some(t=>t.id===i.taskId&&t.routineKey==='routine:'+date+':gym'));
   const gym = plan.items.find(item => item.status === 'pending' && !item.run && (item.unscheduled || lateWork) &&
     s.tasks.some(task => task.id === item.taskId && task.routineKey === 'routine:' + date + ':gym'));
   const task = s.tasks.find(entry => entry.id === gym?.taskId);
