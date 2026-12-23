@@ -82,6 +82,20 @@ with sync_playwright() as pw:
     focus.get_by_role('button',name='Ver propuestas',exact=True).click()
     expect(focus.get_by_role('button',name='Descansar',exact=True)).to_be_visible()
     assert page.evaluate("!s.restSlots[day()+':500:510'] && !s.plans[day()].items.some(i=>i.run) && workActualOn(day())===50 && valid(s)")
+    # Adelantar una tarea desde una pausa reutiliza la misión original.
+    page.evaluate("""() => {
+      const t={id:'chores',name:'Recoger la mesa',cat:'Casa',kind:'flex',date:day(),mins:5,priority:true,done:false};
+      s.tasks.push(t);
+      s.plans[day()].items.push({...planItem(t),start:600,end:605});
+      render();
+    }""")
+    card=focus.locator('.assistant-pick').filter(has_text='Recoger la mesa')
+    expect(card).to_have_count(1)
+    card.get_by_role('button',name='Empezar',exact=True).click()
+    assert page.evaluate("""() => {
+      const rows=s.plans[day()].items.filter(i=>i.taskId==='chores');
+      return rows.length===1 && !!rows[0].run && workActualOn(day())===50;
+    }""")
     # Reproduce la propuesta de hacer la cama en Mataró, sin iniciar el reloj.
     page.clock.set_fixed_time(datetime(2026,12,16,10,55,tzinfo=timezone.utc))
     page.evaluate("""() => {

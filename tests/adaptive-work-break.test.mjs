@@ -136,3 +136,36 @@ test('Una compra que ya no llega a tiempo avisa antes de crear la misión',()=>{
     return [rejected,unchanged,error.includes('08:45'),exact.to,s.tasks.length];
   })()`),[null,true,true,525,1]);
 });
+
+test('Pausa: rotar pendientes compatibles, recordar Otra idea y conservar la agenda',()=>{
+  const run=engine();
+  assert.deepEqual(run(`(()=>{
+    const d=day(),p=s.plans[d]={start:420,end:1320,items:[]};
+    function add(id,extra={}) {
+      const task={id,name:id,cat:'Casa',kind:'flex',date:d,mins:5,...extra};
+      s.tasks.push(task);
+      const item={...planItem(task),start:600,end:600+task.mins};
+      p.items.push(item);
+      return item;
+    }
+    add('fija',{kind:'fixed',at:600});
+    add('larga',{mins:25});
+    add('luego',{kind:'window',from:600,to:700});
+    add('aplazada').deferUntil=520;
+    add('oculta',{optionalKey:'aspirar-el-salon'});
+    s.optionalDisabled=['aspirar-el-salon'];
+    add('mesa');add('platos');
+    const before=JSON.stringify(p);
+    const first=gapActivityAlternatives(d,480,490,true)[0];
+    s.gapAlternatives={[d+':480:490']:[first[0]]};
+    const second=gapActivityAlternatives(d,480,495,true)[0];
+    const same=before===JSON.stringify(p);
+    const valid=pendingBreakChores(d,490).map(x=>x.item.taskId);
+    for(let j=0;j<2;j++) {
+      const work=add('work'+j,{routineKey:'routine:'+d+':work'+j,cat:'Organización',done:true});
+      Object.assign(work,{status:'done',start:420+30*j,end:445+30*j});
+    }
+    return [first.pendingItem.taskId,second.pendingItem.taskId,same,valid,
+      nextBreakChore(d,490,new Set()).item.taskId];
+  })()`),['mesa','platos',true,['mesa','platos'],'platos']);
+});

@@ -6,7 +6,7 @@ const source=readFileSync('js/core.js','utf8');
 test('Las alternativas de hueco conservan filtros y diversifican sin repetir',()=>{
  const rows=[['a','A','Hobbies',10],['b','B','Hobbies',10],['c','C','Casa',5],['d','D','Salud',5]];
  const calls=[];
- const ctx=vm.createContext({hobbyGroup:()=> 'reading',gapSuggestion:(d,a,b,used,pause)=>{
+ const ctx=vm.createContext({s:{},nextBreakChore:()=>null,hobbyGroup:()=> 'reading',gapSuggestion:(d,a,b,used,pause)=>{
   calls.push([d,a,b,pause]);
   const row=rows.find(x=>!used.has(x[0]));
   if(row)used.add(row[0]);

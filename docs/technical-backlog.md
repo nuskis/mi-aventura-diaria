@@ -675,3 +675,9 @@ Dependencias: el catálogo y las unidades preceden a las necesidades y movimient
 - El editor conserva el inicio fijo y el límite de regreso al cambiar de tienda. Los desplazamientos y el horario se actualizan con los del comercio seleccionado.
 - Antes de crear una misión se contrasta la hora actual con la apertura, el cierre y el plazo para cocinar. Si el regreso ya es inviable, el formulario conserva los datos y explica el motivo. La estimación mínima incluye revisión, trayectos y compra. La disponibilidad real se comprueba después en la agenda.
 - Cubiertos el plazo vencido, la llegada justo al límite y el cambio de comercio con ambas horas cumplimentadas.
+
+## 0.17.196 · Tareas pendientes en descansos laborales
+
+- Durante la pausa se ofrece primero una tarea de Casa compatible con el tiempo restante. Dentro de la misma prioridad y situación de agenda se alternan las opciones según los bloques de trabajo completados. La tarjeta conserva la hora prevista o indica que faltaba hueco.
+- «Otra idea» se recuerda durante esa pausa aunque cambie la hora final. Descansar sigue siendo voluntario. Empezar vuelve a comprobar la disponibilidad e inicia la misión original.
+- Se excluyen citas, compras, rutinas y fases de colada gestionadas por el planificador. Pruebas de rotación, exclusiones, conservación de agenda e inicio desde la vista móvil.

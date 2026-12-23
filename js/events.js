@@ -1351,6 +1351,15 @@ document.addEventListener('click', async (e) => {
           alert('Este compromiso tiene una hora fija.');
           return;
         }
+        if (b.dataset.breakEnd) {
+          const pause = currentWorkBreak(p,d,n);
+          if (!pause || pause.b !== Number(b.dataset.breakEnd) ||
+              !pendingBreakChores(d,pause.b).some(row => row.item === i)) {
+            alert('La tarea ya no cabe en esta pausa. Elige otra propuesta.');
+            render();
+            return;
+          }
+        }
         const steps = executionSteps(i,d);
         let end = n + steps.reduce((a, x) => a + x.mins, 0),
           conflict = executionConflict(p, i, n, end, d);

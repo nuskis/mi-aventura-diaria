@@ -379,14 +379,80 @@ function currentWorkBreak(plan,date,now) {
     if(gapActivityAlternatives(date,gap.a,b,true).length)return {a:gap.a,b};
   return {a:gap.a,b:end};
 }
+function pendingBreakChores(d, b) {
+  const plan = s.plans?.[d], now = nowMinutes();
+  if (!plan || d !== day() || plan.closedAt != null || plan.items.some(i => i.run) ||
+      s.gapRest?.[d] > now || dayPreferences(d).context === 'De viaje') return [];
+  const tasks = indexTasksById(s.tasks);
+  const choices = [];
+  for (const item of plan.items) {
+    const task = tasks.get(item.taskId);
+    if (item.status !== 'pending' || item.kind === 'fixed' || item.reservationOnly ||
+        item.deferUntil > now || item.duration > b - now || !item.id ||
+        task?.cat !== 'Casa' || task.done || task.routineKey || task.outing || task.shoppingStore ||
+        task.mealPreparationFor || task.mealMoment || task.treadmillMission || task.ventilationSource ||
+        task.continuation || task.carryContinuation || task.laundryStart || task.laundryFollowup ||
+        task.optionalKey === 'poner-una-lavadora' || task.optionalKey === 'hacer-la-compra' ||
+        optionalActivityHidden(task) || mandatoryActivity(item) || cycleBound([task.optionalKey])) continue;
+    if (item.kind === 'window' && now < item.from) continue;
+    if (task.optionalKey && (!activityFitsTime([task.optionalKey],now) ||
+        !weatherAllows([task.optionalKey,task.name,task.cat,item.duration],d,now))) continue;
+    const dep = activityDependencies(plan, item, d);
+    if (dep.blocked || dep.earliest > now) continue;
+    const mins = executionSteps(item,d).reduce((total,step) => total + step.mins, 0);
+    if (!(mins > 0) || now + mins > b || (item.kind === 'window' && now + mins > item.to) ||
+        executionConflict(plan,item,now,now+mins,d)) continue;
+    const key = task.optionalKey || 'pending:' + task.id;
+    choices.push({key, item, mins, priority: !!task.priority});
+  }
+  return choices.sort((x,y) => Number(y.priority) - Number(x.priority) ||
+    Number(!!y.item.unscheduled) - Number(!!x.item.unscheduled) || x.mins - y.mins);
+}
+
+function nextBreakChore(d,b,used) {
+  const available = pendingBreakChores(d,b).filter(row => !used.has(row.key));
+  if (available.length < 2) return available[0];
+  const first = available[0];
+  const peers = available.filter(row => row.priority === first.priority &&
+    !!row.item.unscheduled === !!first.item.unscheduled);
+  const completed = s.plans[d].items.filter(i => i.status === 'done' && workTask(i)).length;
+  return peers[Math.max(0, completed - 1) % peers.length];
+}
+
 function gapActivityAlternatives(d,a,b,workBreak=false) {
   const used=new Set(), candidates=[];
+  if (workBreak) {
+    // Una ampliación de la misma pausa conserva las ideas descartadas.
+    for (const [slot, keys] of Object.entries(s.gapAlternatives || {})) {
+      if (slot.startsWith(d + ':' + a + ':')) for (const key of keys) used.add(key);
+    }
+    const pending = nextBreakChore(d,b,used);
+    if (pending) {
+      used.add(pending.key);
+      const row = [pending.key, pending.item.name, 'Casa', pending.mins];
+      row.pendingItem = pending.item;
+      candidates.push(row);
+    }
+  }
   for(let i=0;i<6;i++){
     const choice=gapSuggestion(d,a,b,used,workBreak);
     if(!choice || candidates.some(x=>x[0]===choice[0]))break;
-    candidates.push(choice);
+    if (!candidates.some(x => x[1].trim().toLowerCase() === choice[1].trim().toLowerCase()))
+      candidates.push(choice);
   }
   return diverseActivityAlternatives(candidates,3);
+}
+function pendingBreakCard(choice, slot, end) {
+  const item = choice.pendingItem;
+  const task = s.tasks.find(t => t.id === item.taskId);
+  const hide = task?.optionalKey ? retirementButton(task) : '';
+  const timing = item.unscheduled ? 'Sin hueco en la agenda' : 'Prevista a las ' + clock(item.start);
+  return '<div class="assistant-pick"><small>Casa · ' + durationText(choice[3]) +
+    '</small><h3>' + esc(item.name) + '</h3><small>' + timing +
+    '</small><div class="actions"><button class="primary" data-action="run-start" data-id="' +
+    esc(item.id) + '" data-break-end="' + end + '">Empezar</button>' +
+    '<button data-action="gap-change" data-id="' + esc(choice[0]) +
+    '" data-slot="' + esc(slot) + '">Otra idea</button>' + hide + '</div></div>';
 }
 function opportunityPanel(d, breakOnly = false) {
   let p = s.plans?.[d],
@@ -425,7 +491,7 @@ function opportunityPanel(d, breakOnly = false) {
           key +
           '">Ver propuestas</button>'
         : choices.length
-          ? choices.map(x => '<div class="assistant-pick"><small>' +
+          ? choices.map(x => x.pendingItem ? pendingBreakCard(x,key,g.b) : '<div class="assistant-pick"><small>' +
             esc(x[2]) +
             ' · ' +
             durationText(x[3]) +
