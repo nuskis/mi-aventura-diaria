@@ -548,7 +548,9 @@ $('logout').onclick = async () => {
   await client.auth.signOut({ scope: 'local' });
   location.reload();
 };
-if (client)
+// Evitar envíos nativos mientras aún se cargan los scripts de acceso.
+if (client) {
+  $('login-submit').disabled = false;
   client.auth
     .getSession()
     .then(({ data, error }) => {
@@ -557,7 +559,7 @@ if (client)
       else msg.textContent = 'Introduce tu correo y contraseña.';
     })
     .catch((e) => (msg.textContent = e.message));
-else msg.textContent = 'No se pudo cargar la conexión. Recarga la página.';
+} else msg.textContent = 'No se pudo cargar la conexión. Recarga la página.';
 document.addEventListener('click', autoUnlockAlarm, true);
 document.addEventListener('keydown', autoUnlockAlarm, true);
 document.addEventListener('pointerup', autoUnlockAlarm, true);

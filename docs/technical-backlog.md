@@ -748,3 +748,8 @@ Dependencias: el catálogo y las unidades preceden a las necesidades y movimient
 - Dentro de cada transacción, la mezcla conserva las referencias de las versiones retenidas. Comparar esas referencias y los originales evita serializar dos historiales completos. Nunca se comparan referencias entre transacciones.
 - La sesión de cambios pendientes verifica el token y la copia antigua dentro de la transacción de escritura antes de decidir si hay que guardar. La copia pendiente sigue confirmándose antes del envío.
 - Pruebas en Chromium con IndexedDB, dos sesiones, falta de cuota, pérdida de confirmación y recuperación. Mediciones locales con 45 días ficticios y siete versiones guardadas. No se midió la latencia real de Supabase.
+
+## 0.17.208 · Acceso durante la carga
+
+- En una prueba de recuperación en GitHub no llegó a mostrarse la segunda cuenta tras recargar. No se pudo confirmar la causa exacta. Se detectó que el formulario permitía enviar antes de instalar el controlador del acceso.
+- Entrar permanece deshabilitado hasta que se instala el controlador y hay cliente de autenticación. La prueba retiene el script de sincronización, comprueba el botón y continúa el flujo de recuperación y cambio de cuenta.

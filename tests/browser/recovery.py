@@ -56,9 +56,13 @@ with sync_playwright() as playwright:
 
     calendar_retries = []
     calendar_initial = []
+    delayed_sync = []
 
     def asset(route):
         url = route.request.url
+        if 'js/sync.js?' in url and not delayed_sync:
+            delayed_sync.append(route)
+            return
         if 'js/google-calendar.js?' in url:
             if '&retry=' in url:
                 calendar_retries.append(url)
@@ -87,7 +91,12 @@ with sync_playwright() as playwright:
         page.get_by_text('Historial y recuperación', exact=True).click()
 
     page.route('**/*', asset)
-    page.goto(origin)
+    with page.expect_request('**/js/sync.js?*'):
+        page.goto(origin, wait_until='commit')
+    expect(page.get_by_role('button', name='Entrar', exact=True)).to_be_disabled()
+    assert delayed_sync
+    asset(delayed_sync[0])
+    page.wait_for_load_state('load')
     page.evaluate("""() => localStorage.setItem(KEY + '-pending-ana@example.test', JSON.stringify({
       data: { ...fresh(), context: 'Valladolid' }, revision: '2026-01-01T00:00:00.000Z', dirty: true
     }))""")
