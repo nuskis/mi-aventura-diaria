@@ -909,6 +909,25 @@ function mergeAdjacentFocus(p) {
   p.items = p.items.filter((i) => !removed.has(i.taskId));
   s.tasks = s.tasks.filter((t) => !removed.has(t.id));
 }
+// Une bloques automáticos cortos separados únicamente por una pausa artificial.
+function compactShortWorkBlocks(p,d) {
+  const items=p.items.filter(i=>!i.unscheduled&&i.status!=='skipped').sort((a,b)=>a.start-b.start);
+  const events=googleBlocks(d);
+  const removed=new Set();
+  for(let j=0;j<items.length-1;j++){
+    const a=items[j],b=items[j+1],t=s.tasks.find(t=>t.id===a.taskId),u=s.tasks.find(t=>t.id===b.taskId);
+    if(!isAutoWork(t)||!isAutoWork(u)||a.run||b.run||a.status!=='pending'||b.status!=='pending')continue;
+    const gap=b.start-a.end;
+    if(gap<0||gap>5||a.duration>=25||b.end-a.start>50||events.some(e=>e.start<b.end&&e.end>a.start))continue;
+    if(Object.keys(s.restSlots||{}).some(k=>{const [date,x,y]=k.split(':');return date===d&&s.restSlots[k]&&+x<b.end&&+y>a.start;}))continue;
+    if(workMinutes(p,d,1440,true)+gap>plannedWorkTarget(p,d))continue;
+    a.end=b.end;a.duration=a.end-a.start;a.to=Math.max(a.to,b.to,a.end);
+    t.mins=a.duration;t.to=a.to;t.workPause=u.workPause;
+    removed.add(b.taskId);items.splice(j+1,1);j--;
+  }
+  p.items=p.items.filter(i=>!removed.has(i.taskId));
+  s.tasks=s.tasks.filter(t=>!removed.has(t.id));
+}
 function varyActualBreaks(p, d) {
   if (routineConfig().microbreaks === false) return;
   let items = p.items
@@ -1354,6 +1373,7 @@ function planWorkAroundActivities(p, start, d) {
     if (workMinutes(p,d,1440,true) < plannedWorkTarget(p,d)) recoverWorkPriority(p,d,start);
   }
   mergeAdjacentFocus(p);
+  compactShortWorkBlocks(p,d);
   validateFocus20(p, d);
   // La validación puede recortar concentración consecutiva tras haber alcanzado la previsión.
   // Recuperar una vez en huecos libres, preservando los bloques ya validados y sus pausas.
@@ -1361,6 +1381,7 @@ function planWorkAroundActivities(p, start, d) {
     const remaining=plannedWorkTarget(p,d)-workMinutes(p,d,1440,true);
     if(remaining>=5){
       recoverWorkGaps(p,d,start,remaining,true);
+      compactShortWorkBlocks(p,d);
       validateFocus20(p,d);
     }
   }
