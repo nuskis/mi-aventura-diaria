@@ -735,3 +735,9 @@ Dependencias: el catálogo y las unidades preceden a las necesidades y movimient
 - El horario consulta una vez las realizaciones y las preferencias de la fecha para valorar los huecos. Cada sugerencia conserva sus filtros de tiempo, alternativas y variedad. Las pausas laborales reutilizan el índice durante toda la selección.
 - El índice temporal admite tanto la clave de la actividad como la de ocio y se descarta al terminar. No se modifica el historial guardado.
 - Pruebas de una sola lectura para dos huecos, consultas anidadas en distintas viviendas y cambio de vivienda posterior. Pendiente reducir el coste de reasignar bloques de trabajo.
+
+## 0.17.206 · Reajuste de pausas y consulta del menú
+
+- Si las pausas ya están en el mínimo configurado, se dejan de probar recortes idénticos. Si se divide un bloque, se vuelve a evaluar el reparto. La ampliación de descansos busca las tareas por identificador.
+- Cada propuesta de menú filtra una vez las tareas de comidas, preparaciones y rutinas en el orden original. La siguiente propuesta vuelve a consultar el estado actualizado.
+- Pruebas de déficit, pausas desactivadas y división de bloques. Comparación en Chromium con historial ficticio, jornada ordinaria y jornada corta con cita y descanso reservado. Pendiente reducir el coste de asignar prioridades en jornadas con mucho historial.

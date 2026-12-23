@@ -1303,22 +1303,23 @@ function rememberPlanChanges(plan, previous) {
   else recentPlanChanges.delete(plan);
 }
 
-// Conserva las seis opciones de ajuste; reutiliza el total de la última asignación.
+// Ampliar una pausa solo si abre una oportunidad compatible.
 function fitPlannedWorkBreakActivities(p,d,start) {
   if(routineConfig().microbreaks===false||typeof gapSuggestion!=='function')return;
+  const tasksById=indexTasksById(s.tasks);
   const used=new Set();
   const items=p.items.filter(i=>!i.unscheduled&&i.status!=='skipped').sort((a,b)=>a.start-b.start);
   let changed=false;
   for(let j=0;j<items.length-1;j++){
-    const i=items[j],next=items[j+1],task=s.tasks.find(t=>t.id===i.taskId);
+    const i=items[j],next=items[j+1],task=tasksById.get(i.taskId);
     if(i.status!=='pending'||i.run||i.end<start||!isAutoWork(task)||
-      !isAutoWork(s.tasks.find(t=>t.id===next.taskId)))continue;
+      !isAutoWork(tasksById.get(next.taskId)))continue;
     const a=i.end,b=next.start;
     if(b-a<5||b-a>20)continue;
     if (i.duration + next.duration <= 50 || gapSuggestion(d,a,b,used,true)) continue;
     const hardEnd=Math.min(p.end,a+20,
       ...googleBlocks(d).filter(e=>e.end>a).map(e=>Math.max(a,e.start)),
-      ...items.filter(x=>x.start>=b&&!isAutoWork(s.tasks.find(t=>t.id===x.taskId))).map(x=>x.start));
+      ...items.filter(x=>x.start>=b&&!isAutoWork(tasksById.get(x.taskId))).map(x=>x.start));
     for(let end=b+5;end<=hardEnd;end+=5){
       if(!gapSuggestion(d,a,end,used,true))continue;
       task.workPause=end-a;changed=true;break;
@@ -1335,10 +1336,15 @@ function adjustWorkPauses(p,d,start) {
   const original = work.map(t=>t.workPause);
   let missing;
   for (let cut=0;cut<=25;cut+=5) {
+    const count = p.items.length;
     work.forEach((task,j)=>{task.workPause=Math.max(min,original[j]-cut);});
     replan(p,start,d);
     missing=plannedWorkTarget(p,d)-workMinutes(p,d,1440,true);
     if(missing<=0||!work.length) break;
+    // Si la asignación dividió un bloque, repetir con la nueva estructura.
+    // Con todas las pausas al mínimo, el siguiente recorte sería idéntico.
+    if (p.items.length === count && work.every((task,j) =>
+      task.workPause === min && original[j] - cut <= min)) break;
   }
   return fitPlannedWorkBreakActivities(p,d,start) ? plannedWorkTarget(p,d)-workMinutes(p,d,1440,true) : missing;
 }

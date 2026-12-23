@@ -45,14 +45,14 @@ function mealPlanPriorityProducts() {
 }
 
 // Se distingue una elección automática persistida de una elección manual.
-function mealPlanProgress(date, moment) {
+function mealPlanProgress(date, moment, tasks = s.tasks) {
   const keys = {before:'prebreakfast',after:'postbreakfast',breakfast:'breakfast'};
-  const task = s.tasks.find(t => t.mealMoment === moment && t.date === date ||
+  const task = tasks.find(t => t.mealMoment === moment && t.date === date ||
     t.routineKey === 'routine:' + date + ':' + (keys[moment] || moment));
   if (!task) return {};
   const items = s.plans?.[date]?.items || [];
   const item = items.find(i => i.taskId === task.id);
-  const prep = s.tasks.find(t => t.date === date && t.mealPreparationFor === task.id);
+  const prep = tasks.find(t => t.date === date && t.mealPreparationFor === task.id);
   const prepItem = prep && items.find(i => i.taskId === prep.id);
   const locked = Boolean(task.done || task.continuation || item?.run ||
     item?.status === 'done' || item?.status === 'skipped' || item?.actualSteps?.length ||
@@ -62,31 +62,31 @@ function mealPlanProgress(date, moment) {
 }
 
 // El desayuno completo ya registrado no se reclasifica como preentreno.
-function protectedBreakfast(date) {
-  const ordinary = mealPlanProgress(date,'breakfast');
+function protectedBreakfast(date, tasks = s.tasks) {
+  const ordinary = mealPlanProgress(date,'breakfast',tasks);
   if (ordinary.locked && !ordinary.skipped) return 'breakfast';
-  const after = mealPlanProgress(date,'after');
+  const after = mealPlanProgress(date,'after',tasks);
   if (after.locked && !after.skipped) return 'after';
   // Compatibilidad con desayunos completos reclasificados por versiones anteriores.
-  const before = mealPlanProgress(date,'before');
+  const before = mealPlanProgress(date,'before',tasks);
   if (before.locked && !before.skipped && recipesByMoment.breakfast.some(r => r[0] === before.title)) return 'before';
   return null;
 }
 
-function fallbackBreakfast(date) {
-  const after = mealPlanProgress(date,'after');
+function fallbackBreakfast(date, tasks = s.tasks) {
+  const after = mealPlanProgress(date,'after',tasks);
   return after.locked && !after.skipped &&
     (recipesByMoment.breakfast.some(r => r[0] === after.title) ||
       /^Desayuno(?: · |$)/.test(after.item?.name || ''));
 }
 
-function breakfastMoments(date, training) {
-  const anchor = protectedBreakfast(date);
-  const after = mealPlanProgress(date,'after');
+function breakfastMoments(date, training, tasks = s.tasks) {
+  const anchor = protectedBreakfast(date,tasks);
+  const after = mealPlanProgress(date,'after',tasks);
   const afterConsumed = after.task?.done || after.item?.status === 'done' || after.item?.run ||
     after.item?.actualSteps?.length || after.task?.continuation;
   if (anchor === 'breakfast' || anchor === 'before' ||
-      (anchor === 'after' && (!training || afterConsumed || fallbackBreakfast(date)))) return [anchor];
+      (anchor === 'after' && (!training || afterConsumed || fallbackBreakfast(date,tasks)))) return [anchor];
   if (training && typeof afternoonGymDay === 'function' && afternoonGymDay(date)) return ['after'];
   return training ? ['before','after'] : ['breakfast'];
 }
@@ -116,20 +116,22 @@ function proposedMealPlan({regenerate = false} = {}) {
   const recipeCounts = new Map();
   const remainingLots=new Map();
   const dates=mealPlanDates();
+  // Una pasada por el historial para toda la propuesta. Conservar el orden de búsqueda.
+  const mealTasks = s.tasks.filter(t => t.mealMoment || t.mealPreparationFor || t.routineKey?.startsWith('routine:'));
   const baskets=typeof menuProductsByHome==='function'?menuProductsByHome(dates,regenerate):null;
   const days=dates.map((date, offset) => {
     const basket=baskets?.get(foodHome(date));
     const saved = s.mealPlan?.[date] || {};
     const scheduledTraining = mealPlanTraining(date);
     const training = saved.mode === 'training' || (saved.mode !== 'rest' && scheduledTraining);
-    const breakfast = breakfastMoments(date,training);
-    const moments = mealPlanMoments.filter(moment => mealPlanProgress(date,moment).locked ||
+    const breakfast = breakfastMoments(date,training,mealTasks);
+    const moments = mealPlanMoments.filter(moment => mealPlanProgress(date,moment,mealTasks).locked ||
       !['before','after','breakfast'].includes(moment) || breakfast.includes(moment));
 
     const mealsForDay = new Map();
     const meals = moments.map((moment) => {
       const chosen = saved.meals?.[moment];
-      const progress = mealPlanProgress(date,moment);
+      const progress = mealPlanProgress(date,moment,mealTasks);
       if (progress.locked) {
         const catalog = recipesByMoment[moment];
         const index = catalog.findIndex(recipe => recipe[0] === progress.title);
@@ -179,7 +181,7 @@ function proposedMealPlan({regenerate = false} = {}) {
       if (selected && ['after','breakfast'].includes(moment) && referenceBananaBreakfast(selected.recipe)) {
         // Si el preentreno se omite o no lleva plátano, el desayuno conserva la unidad completa.
         // Si ya se tomó el preentreno y se cancela el gimnasio, solo se adapta el desayuno pendiente.
-        const before = mealPlanProgress(date,'before');
+        const before = mealPlanProgress(date,'before',mealTasks);
         const prior = mealsForDay.get('before');
         const units = !before.skipped && recipeBananaUnits(prior?.recipe) === 0.5 ? 0.5 : 1;
         selected = {...selected,recipe:breakfastWithBanana(selected.recipe,units),bananaUnits:units};

@@ -26,11 +26,11 @@ test('El ajuste termina en la primera pausa que permite alcanzar el objetivo',()
   assert.equal(calls.forecasts,2);
   assert.equal(tasks.at(-1).workPause,12);
 });
-test('Si no alcanza el objetivo, conserva todas las opciones de ajuste y el déficit final',()=>{
+test('Si no alcanza el objetivo, evita repetir pausas mínimas y conserva el déficit final',()=>{
   const {box,calls}=scenario([70]);
   assert.equal(vm.runInContext('adjustWorkPauses(plan,date,480)',box),30);
-  assert.deepEqual(JSON.parse(JSON.stringify(calls.replans)),[[15,10],[10,5],[5,5],[5,5],[5,5],[5,5]]);
-  assert.equal(calls.forecasts,6);
+  assert.deepEqual(JSON.parse(JSON.stringify(calls.replans)),[[15,10],[10,5],[5,5]]);
+  assert.equal(calls.forecasts,3);
 });
 test('Sin bloques laborales se conserva la asignación y una sola consulta de previsión',()=>{
   const {box,calls}=scenario([100],[]);
@@ -51,4 +51,14 @@ test('Recuperar huecos puede reutilizar la previsión sin volver a consultarla',
   vm.runInContext('recoverWorkGaps(plan,date,480)',box);
   assert.equal(calls.forecasts,1);
   assert.equal(calls.targets,1);
+});
+
+test('Si cambia la estructura al llegar al mínimo se vuelve a calcular',()=>{
+  const {box,calls}=scenario([80,100],[5,5]);
+  vm.runInContext(`
+    const record=replan;
+    replan=()=>{record();if(calls.replans.length===1) plan.items.push({taskId:'split',status:'pending'});};
+  `,box);
+  assert.equal(vm.runInContext('adjustWorkPauses(plan,date,480)',box),0);
+  assert.equal(calls.forecasts,2);
 });

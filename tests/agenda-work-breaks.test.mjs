@@ -13,7 +13,7 @@ test('Agenda muestra actividad o descanso activo en pausa protegida',()=>{
 test('Planificador amplía una pausa de cinco a diez minutos',()=>{
  const tasks=[{id:'a',workPause:5},{id:'b',workPause:5}];
  const p={end:900,items:[{taskId:'a',status:'pending',start:550,end:600},{taskId:'b',status:'pending',start:605,end:655}]};
- const ctx=vm.createContext({s:{tasks},p,routineConfig:()=>({}),gapSuggestion:(d,a,b)=>b-a>=10?['idea']:null,isAutoWork:t=>!!t,googleBlocks:()=>[],replan:()=>{}});
+ const ctx=vm.createContext({indexTasksById:list=>new Map(list.map(t=>[t.id,t])),s:{tasks},p,routineConfig:()=>({}),gapSuggestion:(d,a,b)=>b-a>=10?['idea']:null,isAutoWork:t=>!!t,googleBlocks:()=>[],replan:()=>{}});
  vm.runInContext(src.slice(src.indexOf('function fitPlannedWorkBreakActivities('),src.indexOf('function adjustWorkPauses(')),ctx);
  vm.runInContext("fitPlannedWorkBreakActivities(p,'2026-12-23',550)",ctx);
  assert.equal(tasks[0].workPause,10);
