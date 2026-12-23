@@ -1370,3 +1370,34 @@ test('El descanso tras una limpieza larga respeta citas, tareas prioritarias y f
   })()`);
   assert.deepEqual(result,[[0,1020],[0,1020],[0,1020],[1,1030],[0,1030]]);
 });
+
+test('Tiempo personal y lectura alternan sin ocupar el descanso ni ampliar el bloque intercambiado',()=>{
+  for (const context of ['Valladolid','Mataró']) {
+    const run=engine(14);
+    const days=run(`(()=>{
+      s.context='${context}';s.routineConfig={enabled:true,work:true};
+      s.optionalDisabled=['poner-una-lavadora'];
+      const result=[];
+      for(let n=0;n<4;n++){
+        const d=datePlus(day(),n);
+        (s.dayPreferences??={})[d]={context:s.context,energy:'Media',training:'Hoy descanso'};
+        (s.restSlots??={})[d+':1140:1170']=true;
+        buildDay(d,480,1320,dayPreferences(d));
+        const p=s.plans[d];
+        const task=key=>s.tasks.find(t=>t.routineKey==='routine:'+d+':'+key);
+        const item=key=>p.items.find(i=>i.taskId===task(key).id);
+        const personal=item('personal'),read=item('read');
+        result.push({group:hobbyGroup(task('personal').leisureKey),
+          clear:!p.items.some(i=>!i.unscheduled&&i.status!=='skipped'&&i.start<1170&&i.end>1140),
+          fits:[personal,read].every(i=>!i.unscheduled&&i.start>=i.from&&i.end<=i.to&&i.duration>=30),
+          lateRead:read.start>=1260 && read.duration===30 && personal.end<=read.start});
+      }
+      return result;
+    })()`);
+    assert.ok(days.every(d=>d.clear&&d.fits));
+    assert.equal(days[0].group,'music');
+    assert.ok(days[1].lateRead && days[1].group!=='music');
+    assert.ok(days.some(d=>d.group!=='music'));
+    if(context==='Mataró')assert.ok(days.every(d=>!['montar-miniaturas','montar-puzzles'].includes(d.group)));
+  }
+});

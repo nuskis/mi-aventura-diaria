@@ -484,12 +484,14 @@ function chooseGapHobby(first,choices,date,energy,available,priorities,minute) {
   result[3]=leisureSessionMinutes(choice,date,energy,available);
   return result;
 }
+// La permuta de dos reservas no debe consumir el hueco siguiente.
+const swappedReading = new WeakMap();
 function extendLeisureIntoGap(plan,date,minute,end) {
   const previous=plan.items.find(i=>i.end===minute && (date!==day() || i.start>=nowMinutes()) &&
     !i.unscheduled && i.status==='pending' &&
     !i.run && !i.actualSteps?.length && !i.actualPauses?.length && !i.deferUntil &&
     s.tasks.some(t=>t.id===i.taskId && ['routine:'+date+':personal','routine:'+date+':read'].includes(t.routineKey)));
-  if (!previous) return minute;
+  if (!previous || swappedReading.get(plan) === previous) return minute;
   const task=s.tasks.find(t=>t.id===previous.taskId);
   if (task.manualMinutes || task.priority || task.keepDate || task.continuation || task.carryContinuation) return minute;
   const reading=task.routineKey.endsWith(':read');
@@ -508,7 +510,25 @@ function extendLeisureIntoGap(plan,date,minute,end) {
   return previous.end;
 }
 
+// Solo intercambiar dos huecos ya reservados. No mover otras actividades ni ampliar el día.
+function earlierReadingSlot(plan,date,personal,preferences) {
+  const reading = plan.items.find(i => s.tasks.some(t => t.id === i.taskId &&
+    t.routineKey === 'routine:'+date+':read'));
+  if (!reading || reading.duration !== personal.duration || reading.end > personal.start ||
+      lastLeisureHour(preferences,reading.start) || (date === day() && reading.start < nowMinutes())) return null;
+  for (const [item,slot] of [[reading,personal],[personal,reading]]) {
+    const task = s.tasks.find(t => t.id === item.taskId);
+    if (item.kind !== 'window' || item.status !== 'pending' || item.run || item.unscheduled ||
+        item.deferUntil || item.actualSteps?.length || item.actualPauses?.length ||
+        task.priority || task.keepDate || task.manualMinutes || task.continuation || task.carryContinuation ||
+        !(slot.start >= item.from && slot.end <= item.to) ||
+        s.tasks.some(next => !next.done && next.continuation?.after === task.id)) return null;
+  }
+  return reading;
+}
+
 function choosePersonalLeisure(plan, date) {
+  swappedReading.delete(plan);
   const item = plan.items.find(entry => {
     const task = s.tasks.find(t=>t.id===entry.taskId);
     return task?.routineKey==='routine:'+date+':personal' &&
@@ -521,20 +541,21 @@ function choosePersonalLeisure(plan, date) {
   if (!item || date<day()) return;
   const task=s.tasks.find(t=>t.id===item.taskId);
   const preferences=dayPreferences(date);
-  const evening=lastLeisureHour(preferences,item.start);
+  let evening=lastLeisureHour(preferences,item.start);
   const portable=new Set(['escuchar-mis-discos-favoritos','descubrir-nuevos-grupos-de-metal',
     'continuar-una-serie-empezada','escuchar-musica-sin-hacer-otra-cosa']);
   const homeOnly=new Set(['montar-miniaturas','montar-puzzles','jugar-a-un-videojuego']);
   const low=['Baja','Agotada'].includes(preferences.energy);
   const lightTravel=typeof lightTravelDay==='function'&&lightTravelDay(date);
-  const candidates=activityCatalog(date).filter(activity=>{
+  const catalog=activityCatalog(date);
+  const choicesAt = minute => catalog.filter(activity=>{
     const [key,, ,mins,type]=activity;
     const music=['escuchar-mis-discos-favoritos','descubrir-nuevos-grupos-de-metal','escuchar-musica-sin-hacer-otra-cosa'].includes(key);
     const localLeisure = !lightTravel && !low && (preferences.context==='Valladolid' && homeOnly.has(key) ||
       typeof dwellingPersonalLeisure === 'function' && dwellingPersonalLeisure(preferences.context,key));
-    const reading=evening && hobbyGroup(key)==='reading';
+    const reading=lastLeisureHour(preferences,minute) && hobbyGroup(key)==='reading';
     return (portable.has(key)||localLeisure||reading) &&
-      (!evening || (activityFitsTime(activity,item.start) && !s.autoGapDismissed?.[date]?.includes(key))) &&
+      activityFitsTime(activity,minute) && !s.autoGapDismissed?.[date]?.includes(key) &&
       (typeof dwellingAutomaticActivityAllowed !== 'function' || dwellingAutomaticActivityAllowed(preferences.context,activity)) &&
       type!=='conditional' && (music?Math.min(mins,5):mins)<=item.duration &&
       (!low||music||reading) && !s.optionalDisabled?.includes(key) &&
@@ -549,11 +570,43 @@ function choosePersonalLeisure(plan, date) {
     (other.routineKey==='routine:'+yesterday+':personal' ||
       (other.done && other.doneDate===yesterday)))
     .map(other=>other.leisureKey||other.optionalKey).filter(Boolean));
+  let candidates=choicesAt(item.start);
+  const yesterdayMusic=s.tasks.some(t=>t.routineKey==='routine:'+yesterday+':personal' &&
+    hobbyGroup(t.leisureKey)==='music');
+  const preferredMusic=candidates.some(x=>hobbyGroup(x[0])==='music' &&
+    s.activityPrefs?.[x[0]]?.priority==='alta');
+  if (evening && yesterdayMusic && !preferredMusic && !low && !lightTravel && !task.manualMinutes) {
+    const reading=earlierReadingSlot(plan,date,item,preferences);
+    if (reading) {
+      const earlier=choicesAt(reading.start).filter(x=>hobbyGroup(x[0])!=='music' && !recent.has(x[0]));
+      const fresh=variedHobbies(earlier,date,task.id).filter(x=>s.activityPrefs?.[x[0]]?.priority!=='baja');
+      if (fresh.length && !variedHobbies(candidates,date,task.id).some(x=>relaxingHobby(x) && hobbyGroup(x[0])!=='music')) {
+        [reading.start,item.start]=[item.start,reading.start];
+        [reading.end,item.end]=[item.end,reading.end];
+        swappedReading.set(plan,reading);
+        candidates=fresh;
+        evening=false;
+      }
+    }
+  }
   const varied=variedHobbies(candidates,date,task.id);
   const calm=evening ? varied.filter(relaxingHobby) : [];
   const eligible=calm.length?calm:varied;
   const distinct=eligible.filter(x=>!recent.has(x[0]));
-  const pool=distinct.length?distinct:eligible;
+  let pool=distinct.length?distinct:eligible;
+  // Con varios días de música reciente, variar de afición si la prioridad es equivalente.
+  if (!evening && yesterdayMusic && !low && !task.leisureKey && pool.length > 1) {
+    const priorDays = new Set([datePlus(date,-2),datePlus(date,-3)]);
+    const repeated = s.tasks.some(t => priorDays.has(t.date) &&
+      t.routineKey==='routine:'+t.date+':personal' && hobbyGroup(t.leisureKey)==='music');
+    if (repeated) {
+      const best = rankOpportunities(pool,date,'leisure')[0];
+      const alternatives = pool.filter(x => hobbyGroup(x[0])!=='music' &&
+        opportunityTier(x,preferences.priorities)===opportunityTier(best,preferences.priorities) &&
+        (s.activityPrefs?.[x[0]]?.priority || 'normal')===(s.activityPrefs?.[best[0]]?.priority || 'normal'));
+      if (alternatives.length) pool=alternatives;
+    }
+  }
   // Mantiene la elección del día mientras sea compatible con la variedad y las restricciones.
   const selected=pool.find(x=>x[0]===task.leisureKey) ||
     rankOpportunities(pool,date,'leisure')[0];

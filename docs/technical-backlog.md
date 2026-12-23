@@ -694,3 +694,9 @@ Dependencias: el catálogo y las unidades preceden a las necesidades y movimient
 - Se conserva la pauta por energía. Tras una tarea de 50 minutos o más se puede descansar aunque no se alcance el número habitual de tareas. Con energía agotada se aplica la misma pauta que con energía baja.
 - Si no cabe una pausa completa tras una tanda larga, se busca un descanso de al menos cinco minutos. Si esto desplaza una obligación protegida o supera el horario, se conserva la asignación original. Las tareas individuales no se dividen.
 - Pruebas con cuatro tareas de 25 minutos, tres niveles de energía, una tarea larga, cita, franja ajustada, prioridad manual y recálculo.
+
+## 0.17.199 · Variedad del tiempo personal
+
+- Si ayer se programó música y la última hora vuelve a favorecerla, valorar un intercambio con la lectura anterior. Solo con bloques automáticos de igual duración, compatibles en ambas franjas y sin avances. No se amplía la lectura intercambiada ni se desplazan otras reservas.
+- Con música en el bloque personal de ayer y en al menos otro de los dos días anteriores, favorecer otra afición del mismo nivel de prioridad cuando sea viable. Se mantienen los límites de vivienda, energía y viaje.
+- Aplicar los descartes diarios y las preferencias horarias también antes de la última hora. Pruebas en Valladolid y Mataró con descanso reservado y protección de ajustes manuales.

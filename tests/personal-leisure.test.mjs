@@ -18,7 +18,8 @@ function fixture({energy='Alta',context='Valladolid',minutes=30,taskFields={},it
   ];
   const s={tasks:[task,...otherTasks],optionalDisabled:disabled};
   const plan={items:[item]};
-  const box=vm.createContext({s,plan,day:()=>date,dayPreferences:()=>({context,energy,priorities:[]}),
+  const box=vm.createContext({s,plan,day:()=>date,nowMinutes:()=>480,parseClock:()=>1320,
+    dayPreferences:()=>({context,energy,priorities:[],end:'22:00'}),
     equivalentActivity:(x,t)=>x[0]===t.leisureKey||x[0]===t.optionalKey||x[1]===t.name,
     withOpportunityHistory:(d,fn)=>fn(),opportunityLast:x=>history[x[0]],opportunityRandom:()=>0,
     datePlus:(d,n)=>new Date(Date.parse(d)+n*86400000).toISOString().slice(0,10)});
@@ -29,7 +30,7 @@ function fixture({energy='Alta',context='Valladolid',minutes=30,taskFields={},it
   box.opportunityRandom=()=>0;
   box.withOpportunityHistory=(d,fn)=>fn();
   box.activityCatalog=()=>catalog;
-  return {task,item,s,run:()=>vm.runInContext('choosePersonalLeisure(plan,"'+date+'")',box)};
+  return {task,item,s,plan,run:()=>vm.runInContext('choosePersonalLeisure(plan,"'+date+'")',box)};
 }
 test('Personal time selects a real leisure activity, preserves the existing mission and avoids work and reading',()=>{
   const f=fixture({disabled:['escuchar-mis-discos-favoritos','descubrir-nuevos-grupos-de-metal','continuar-una-serie-empezada','montar-puzzles']});
@@ -74,4 +75,29 @@ test('Repeating a compatible activity is allowed when all other options are unav
   const f=fixture({energy:'Baja',minutes:5,disabled:['descubrir-nuevos-grupos-de-metal'],
     otherTasks:[{id:'yesterday',date:'2026-12-08',routineKey:'routine:2026-12-08:personal',leisureKey:'escuchar-mis-discos-favoritos'}]});
   f.run();assert.equal(f.task.leisureKey,'escuchar-mis-discos-favoritos');
+});
+
+test('Respetar durante todo el día la hora elegida y las aficiones descartadas',()=>{
+  const game='jugar-a-un-videojuego',series='continuar-una-serie-empezada';
+  const f=fixture({disabled:['escuchar-mis-discos-favoritos','descubrir-nuevos-grupos-de-metal','montar-puzzles']});
+  f.s.autoGapDismissed={[date]:[game]};
+  f.s.activityPrefs={[series]:{time:'morning'}};
+  f.run();
+  assert.equal(f.task.leisureKey,undefined);
+  assert.equal(f.item.name,'Tiempo personal sin obligaciones');
+});
+
+test('Nunca intercambiar una lectura protegida o una actividad con avance',()=>{
+  for(const flags of [{keepDate:true},{priority:true},{manualMinutes:true},{deferUntil:1220},{actualSteps:[{mins:5}]}]) {
+    const f=fixture({otherTasks:[{id:'y',routineKey:'routine:2026-12-08:personal',
+      date:'2026-12-08',leisureKey:'escuchar-mis-discos-favoritos'}]});
+    const read={id:'r',date,name:'Leer',routineKey:'routine:'+date+':read',...flags};
+    f.s.tasks.push(read);
+    Object.assign(f.item,{kind:'window',from:1020,to:1320,start:1270,end:1300});
+    f.plan.items.push({taskId:'r',kind:'window',status:'pending',duration:30,start:1230,end:1260,
+      from:1200,to:1320,deferUntil:flags.deferUntil,actualSteps:flags.actualSteps});
+    f.run();
+    assert.equal(f.item.start,1270);
+    assert.equal(f.plan.items[1].start,1230);
+  }
 });
