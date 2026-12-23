@@ -146,3 +146,50 @@ test('La limpieza usa únicamente huecos reales, conservando el trabajo, entrena
     return q.items.length>0&&p.items[0].end===720&&p.items[1].start===750&&p.items[1].end===870;
   })()`),true);
 });
+
+test('El fregado adelanta los dos pasos previos sin saltar descartes ni dar por hecha la limpieza',()=>{
+  const run=engine();
+  const result=run(`(()=>{
+    const d=day();s=fresh();s.context='Valladolid';s.plans={};
+    const keys=['cagadero-shake-mats','cagadero-vacuum','limpiar-suelo-cagadero'];
+    s.optionalDisabled=activityCatalog(d).filter(x=>!keys.includes(x[0])).map(x=>x[0]);
+    s.tasks=keys.map((optionalKey,j)=>{
+      const date=datePlus(d,j===2?-3:-1);
+      return {id:'old'+j,optionalKey,optionalContext:s.context,done:true,name:optionalKey,date,doneDate:date};
+    });
+    const p=s.plans[d]={start:600,end:640,items:[]};
+    const check=omit=>{
+      clearAutoGaps(p,d);
+      s.autoGapDismissed={[d]:omit};
+      fillAutoGaps(p,d,600);
+      return p.items.map(i=>s.tasks.find(t=>t.id===i.taskId).optionalKey);
+    };
+    return [check([keys[2]]),check([keys[1]]),check([]),floorReady(keys[2],d,s.context)];
+  })()`);
+  assert.deepEqual(JSON.parse(JSON.stringify(result)),[[],[],['cagadero-shake-mats','cagadero-vacuum','limpiar-suelo-cagadero'],false]);
+});
+
+test('Cuatro semanas de estancia dan paso a tareas frecuentes sin historial dentro del cupo',()=>{
+  const run=engine();
+  const result=run(`(()=>{
+    s=fresh();s.context='Valladolid';s.dayPreferences={};s.plans={};
+    s.routineConfig={enabled:false,work:false};
+    s.optionalDisabled=activityCatalog(day()).filter(x=>x[2]!=='Casa').map(x=>x[0]);
+    const seen=new Set(),loads=[];
+    for(let n=0;n<28;n++){
+      const d=datePlus(day(),n);
+      s.dayPreferences[d]={context:s.context,energy:'Media',workToday:false};
+      const p=s.plans[d]={start:600,end:710,items:[]};
+      fillAutoGaps(p,d,600);
+      loads.push(domesticUsedMinutes(p,d));
+      for(const i of p.items){
+        const t=s.tasks.find(t=>t.id===i.taskId);
+        t.done=true;t.doneDate=d;i.status='done';seen.add(t.optionalKey);
+      }
+    }
+    return [Math.max(...loads),...['limpiar-el-inodoro','barrer-la-cocina','limpiar-comederos-y-bebederos']
+      .map(key=>seen.has(key))];
+  })()`);
+  assert.ok(result[0]<=45);
+  assert.ok(result.slice(1).every(Boolean));
+});

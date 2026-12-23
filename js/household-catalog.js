@@ -1611,14 +1611,17 @@ function opportunityScore(x, d) {
   if (x[4] === 'conditional') return 100000;
   // La preferencia del ritual orienta las propuestas de los huecos, tras las dependencias.
   const dayPriority = dayPreferences(d).priorities.includes(x[2]) ? 150 : 0;
-  const waitingBonus = x[2] === 'Casa' && typeof domesticWaitingDays === 'function'
-    ? Math.min(500, Math.max(0, domesticWaitingDays(x,d) - 1) * 35) : 0;
+  const homeDays = x[2] === 'Casa' && typeof domesticWaitingDays === 'function'
+    ? domesticWaitingDays(x,d) : 0;
+  const waitingBonus = Math.min(500, Math.max(0, homeDays - 1) * 35);
   if (x[2] === 'Casa' && Number(x[5]) > 0 && !(typeof isCollaborativeDwelling === 'function' && isCollaborativeDwelling(dayPreferences(d).context))) {
-    let freq = Number(x[5]),
-      late = age === null ? 0 : Math.max(0, age - freq);
+    const freq = Number(x[5]);
+    // Sin historial, valorar la espera real en casa sin inventar una fecha de realización.
+    const waiting = age === null && homeDays >= 7 && homeDays - 1 > freq ? homeDays - 1 : age;
+    const late = Math.max(0, (waiting ?? 0) - freq);
     return dayPriority + waitingBonus + Math.min(
       800,
-      base + Math.min(450, late * 25 + Math.floor((late / freq) * 100)) + (age === null ? 30 : 0)
+      base + Math.min(450, late * 25 + Math.floor((late / freq) * 100)) + (waiting === null ? 30 : 0)
     );
   }
   const learningBonus = x[2] === 'Hobbies' && typeof learningTopicBonus === 'function' ? learningTopicBonus(x,d) : 0;
@@ -1855,7 +1858,7 @@ function floorTaskReady(task, date) {
 // Adelanta el aspirado cuando vence el fregado, aunque su frecuencia aún no se haya cumplido.
 function floorPredecessorDue(key, date, catalog) {
   return Object.entries(floorPrerequisites).some(([mop, previous]) => {
-    if (previous !== key || s.optionalDisabled?.includes(mop)) return false;
+    if (previous !== key || s.optionalDisabled?.includes(mop) || s.autoGapDismissed?.[date]?.includes(mop)) return false;
     const activity = catalog.find(x => x[0] === mop);
     if (!activity) return false;
     const last = opportunityLast(activity, date);
@@ -1936,11 +1939,13 @@ function surfaceTaskReady(task, date) {
 }
 function surfacePredecessorDue(key, date, catalog) {
   return Object.entries(surfacePrerequisites).some(([clean, prerequisites]) => {
-    if (!prerequisites.includes(key) || s.optionalDisabled?.includes(clean)) return false;
+    if (!prerequisites.includes(key) || s.optionalDisabled?.includes(clean) || s.autoGapDismissed?.[date]?.includes(clean)) return false;
     const activity = catalog.find(x => x[0] === clean);
     if (!activity) return false;
     const last = opportunityLast(activity, date);
-    return !last || (last !== date && datePlus(last, activity[5]) <= date);
+    // Si toca fregar, el aspirado puede necesitar otro paso previo ese mismo día.
+    return !last || (last !== date && (datePlus(last, activity[5]) <= date ||
+      floorPredecessorDue(clean, date, catalog)));
   });
 }
 

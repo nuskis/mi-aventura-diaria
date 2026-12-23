@@ -706,3 +706,9 @@ Dependencias: el catálogo y las unidades preceden a las necesidades y movimient
 - En Valladolid, las tareas manuales de Casa recuperadas de días anteriores comparten el límite del catálogo. Se suman los minutos reservados y los completados sin contar las pausas. La prioridad explícita puede superar el cupo, pero se sigue respetando la vivienda, la energía y los compromisos.
 - Tras tres días registrados fuera, se mantienen los máximos de 30 y 45 minutos los dos primeros días. Después se recupera el criterio por energía y se admite una tarea manual indivisible que supere el límite ordinario si es la única extra y cabe.
 - Pruebas con ocho pendientes de 15 minutos, una tarea de otra vivienda, recálculo tras completar, catálogo, prioridad y tarea larga. La recuperación evalúa cada día al abrirlo, sin reservar fechas futuras.
+
+## 0.17.201 · Rotación y dependencias de limpieza
+
+- Tras siete días registrados en casa, las tareas sin historial ganan prioridad según la espera y la frecuencia en Valladolid. No se simulan realizaciones ni se cuentan ausencias como días en casa. Mataró conserva la rotación de colaboración.
+- El fregado de la zona de gatos puede adelantar el aspirado y la sacudida previa de alfombrillas el mismo día. Omitir la tarea final no adelanta esos pasos por ese motivo. Se mantienen los requisitos de ejecución real.
+- Simulación de 28 mañanas con propuestas de Casa, energía media, 110 minutos disponibles cada mañana y registro ficticio de cada tarea propuesta. En Valladolid se pasó de 47 a 98 actividades distintas, manteniendo el límite de 45 minutos de mantenimiento adicional. Se verificaron aparte basura y fregadero en horario de tarde tras recoger la cocina en Mataró.
