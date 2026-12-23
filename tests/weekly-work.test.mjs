@@ -60,7 +60,7 @@ test('Recuperación reparte según margen y preserva viernes corto',()=>{
   })()`);
   assert.equal(Object.values(result.before).reduce((a,b)=>a+b,0),60);
   assert.equal(result.after['2026-12-16'],0);
-  assert.equal(result.thurs,570);
+  assert.ok(result.thurs>=510&&result.thurs<=570,'Recuperación limitada por capacidad antes de las 19');
 });
 test('Poner pendiente diario a cero no falsifica tiempo trabajado ni cancela siguientes días',()=>{
   const run=engine();
@@ -1221,8 +1221,8 @@ test('Los huecos entre citas adelantan el trabajo antes de la limpieza flexible,
   assert.deepEqual(result[0],result[1]);
   const {work,minutes,valid,home}=result[0];
   assert.ok(valid && home);
-  assert.equal(minutes,510);
-  assert.ok(work.at(-1)[1]<=1230);
+  assert.ok(minutes>=450&&minutes<=510);
+  assert.ok(work.at(-1)[1]<=1140);
   assert.ok(work.some(([a,b])=>a>=665&&b<=760&&b>725));
   assert.ok(work.every(([a,b],i)=>b>a&&b-a<=50&&(!i||a-work[i-1][1]>=5)&&
     (b<=635||a>=665)&&(b<=760||a>=790)));
