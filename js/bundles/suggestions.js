@@ -779,17 +779,28 @@ function choosePersonalLeisure(plan, date) {
   const low=['Baja','Agotada'].includes(preferences.energy);
   const lightTravel=typeof lightTravelDay==='function'&&lightTravelDay(date);
   const catalog=activityCatalog(date);
+  const shortBreaks = new Set(['dedicarme-un-rato-sin-movil','descansar-sin-obligaciones']);
+  const shortHobbies = new Set(['escribir-como-me-siento','buscar-nuevas-lecturas','comentar-libros-con-amigas']);
   const choicesAt = minute => catalog.filter(activity=>{
     const [key,, ,mins,type]=activity;
     const music=['escuchar-mis-discos-favoritos','descubrir-nuevos-grupos-de-metal','escuchar-musica-sin-hacer-otra-cosa'].includes(key);
     const localLeisure = !lightTravel && !low && (preferences.context==='Valladolid' && homeOnly.has(key) ||
       typeof dwellingPersonalLeisure === 'function' && dwellingPersonalLeisure(preferences.context,key));
     const reading=lastLeisureHour(preferences,minute) && hobbyGroup(key)==='reading';
-    return (portable.has(key)||localLeisure||reading) &&
+    const brief = item.duration >= 5 && item.duration < 20;
+    const rest = brief && shortBreaks.has(key);
+    const hobby = brief && !low && !lightTravel && preferences.context!=='De viaje' && shortHobbies.has(key);
+    const frequency = s.activityPrefs?.[key]?.freq ?? activity[5];
+    if ((rest || hobby) && frequency > 0) {
+      const last = opportunityLast(activity,date);
+      if (last && datePlus(last,frequency)>date) return false;
+    }
+    const flexible = (music || rest) && s.activityPrefs?.[key]?.mins == null;
+    return (portable.has(key)||localLeisure||reading||rest||hobby) &&
       activityFitsTime(activity,minute) && !s.autoGapDismissed?.[date]?.includes(key) &&
       (typeof dwellingAutomaticActivityAllowed !== 'function' || dwellingAutomaticActivityAllowed(preferences.context,activity)) &&
-      type!=='conditional' && (music?Math.min(mins,5):mins)<=item.duration &&
-      (!low||music||reading) && !s.optionalDisabled?.includes(key) &&
+      type!=='conditional' && (flexible?Math.min(mins,5):mins)<=item.duration &&
+      (!low||music||reading||rest) && !s.optionalDisabled?.includes(key) &&
       !s.tasks.some(other=>other.id!==task.id &&
         ((other.doneDate||other.date||day())===date||(!other.done&&(other.continuation||other.carryContinuation))) &&
         equivalentActivity(activity,other) && !completedLeisure(activity,other,date));

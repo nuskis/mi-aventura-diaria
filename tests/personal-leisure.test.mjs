@@ -30,7 +30,7 @@ function fixture({energy='Alta',context='Valladolid',minutes=30,taskFields={},it
   box.opportunityRandom=()=>0;
   box.withOpportunityHistory=(d,fn)=>fn();
   box.activityCatalog=()=>catalog;
-  return {task,item,s,plan,run:()=>vm.runInContext('choosePersonalLeisure(plan,"'+date+'")',box)};
+  return {task,item,s,plan,catalog,run:()=>vm.runInContext('choosePersonalLeisure(plan,"'+date+'")',box)};
 }
 test('Personal time selects a real leisure activity, preserves the existing mission and avoids work and reading',()=>{
   const f=fixture({disabled:['escuchar-mis-discos-favoritos','descubrir-nuevos-grupos-de-metal','continuar-una-serie-empezada','montar-puzzles']});
@@ -110,4 +110,26 @@ test('Una afición sin estrenar entra en la rotación sin sustituir una priorida
   const g=fixture(options);
   g.s.activityPrefs={'jugar-a-un-videojuego':{priority:'alta'}};
   g.run();assert.equal(g.task.leisureKey,'jugar-a-un-videojuego');
+});
+
+test('Tiempo breve respeta mínimos, energía, frecuencia, descartes y duración manual',()=>{
+  function choose(minutes,key,base,energy='Media',prefs={},disabled=false){
+    const f=fixture({minutes,energy,disabled:disabled?[key]:[],history:{[key]:'2026-12-08'}});
+    f.catalog.splice(0,f.catalog.length,[key,key,'Hobbies',base,'optional',0]);
+    f.s.activityPrefs={[key]:prefs};
+    f.run();
+    assert.equal(f.item.duration,minutes);
+    return f.task.leisureKey;
+  }
+  const rest='dedicarme-un-rato-sin-movil',write='escribir-como-me-siento',books='comentar-libros-con-amigas';
+  assert.equal(choose(5,rest,10,'Baja'),rest);
+  assert.equal(choose(5,rest,10,'Media',{mins:10}),undefined);
+  assert.equal(choose(5,'escuchar-mis-discos-favoritos',10,'Media',{mins:10}),undefined);
+  assert.equal(choose(5,write,10),undefined);
+  assert.equal(choose(10,write,10),write);
+  assert.equal(choose(10,write,10,'Agotada'),undefined);
+  assert.equal(choose(15,books,15),books);
+  assert.equal(choose(15,books,15,'Media',{freq:3}),undefined);
+  assert.equal(choose(15,books,15,'Media',{},true),undefined);
+  assert.equal(choose(30,books,15),undefined);
 });

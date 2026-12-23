@@ -363,3 +363,7 @@ Cuando no hay actividad que asignar al inicio de un hueco, el planificador puede
 
 - Al recuperar pendientes de días anteriores, probar primero las marcadas como prioritarias. Dentro de cada grupo siguen contando el avance, la espera, el catálogo y las áreas del ritual. Si una tarea no cabe, se conserva pendiente y se prueba la siguiente.
 - Al asignar las prioridades del día, reservar antes la que tiene un fin de franja más temprano. A igualdad de plazo se conservan el área elegida y el orden de entrada. Las citas y necesidades básicas mantienen su protección.
+
+### Tiempo personal breve (0.17.214)
+
+Entre 5 y 19 minutos se admite descansar o pasar un rato sin móvil. En casa, con energía media o alta, también se puede escribir cómo te sientes, buscar lecturas o comentar libros con amigas si caben. Música y descanso pueden adaptarse a cinco minutos salvo duración manual. El bloque de lectura independiente se mantiene.

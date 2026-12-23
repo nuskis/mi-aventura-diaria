@@ -783,3 +783,8 @@ Dependencias: el catálogo y las unidades preceden a las necesidades y movimient
 
 - Simulación de 90 tardes de 30 minutos a las 18:00 con energía media, registrando cada propuesta como completada. Los puzles pasaron de 0 a 13 propuestas en Valladolid y siguieron excluidos en Mataró. En Mataró las repeticiones de grupo en días consecutivos pasaron de 22 a 1.
 - Se favorecen opciones sin historial con igual prioridad y nivel del ritual al elegir una nueva propuesta. No se altera una elección compatible ni se inventan realizaciones. En huecos de 5 y 15 minutos la oferta predeterminada a esa hora sigue limitada a música.
+
+## 0.17.214 · Variedad en bloques breves
+
+- Con 28 tardes ficticias por duración y vivienda a las 18:00 con energía media, se observaron cinco opciones en cinco minutos, siete en diez y ocho en quince. Comentar libros apareció 11 veces en 28 tardes de quince minutos por su prioridad de catálogo.
+- Se comprueban frecuencias, energía, duración personalizada, descartes y exclusión de las opciones breves en bloques de 30 minutos. No se altera la duración del bloque ni se envían mensajes.
