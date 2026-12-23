@@ -192,7 +192,7 @@ function breakfastWithBanana(recipe, units) {
   const ingredients = recipe[3].map(([name,value]) => [name,name === 'Plátano' ? amount : value]);
   const steps = recipe[4].map(step => step.startsWith('Añade el medio plátano reservado')
     ? 'Añade ' + portion + ' y la canela.'
-    : step.startsWith('Corta el plátano y añádelo') 
+    : step.startsWith('Corta el plátano y añádelo')
       ? 'Corta ' + portion + ' y añádelo con la canela y la cucharada de crema de cacahuete.' : step);
   const note = recipe[5].replace('plátano repartido con el preentreno','cantidad de plátano según el preentreno');
   return [recipe[0],recipe[1],recipe[2],ingredients,steps,note,recipe[6]];

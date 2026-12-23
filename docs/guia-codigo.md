@@ -2,9 +2,9 @@
 
 ## Guía de lectura del código
 
-La aplicación usa scripts clásicos que comparten estado global. El orden de carga está definido en `index.html`. No cambiarlo sin comprobar las dependencias. Los scripts locales y Supabase se ejecutan con defer en el orden del documento.
+La aplicación usa scripts clásicos que comparten estado global. El orden de carga está definido en `index.html` y, dentro de cada paquete, en `scripts/bundles.mjs`. No cambiarlo sin comprobar las dependencias. Los scripts locales y Supabase se ejecutan con defer en el orden del documento.
 
-Tras cambiar JavaScript o CSS, ejecutar `node scripts/refresh-assets.mjs` desde la raíz y publicar también `index.html`. La prueba de estructura comprueba las claves de caché por contenido. Al subir de versión, actualizar los textos visibles sin sustituir las claves por el número de versión.
+Tras cambiar JavaScript o CSS, ejecutar `node scripts/refresh-assets.mjs` desde la raíz y publicar también `index.html` y los archivos regenerados en `js/bundles/`. Editar únicamente los originales de `js/` y mantener juntos solo scripts consecutivos en modo estricto. La prueba de estructura comprueba las claves de caché por contenido. Al subir de versión, actualizar los textos visibles sin sustituir las claves por el número de versión.
 
 ## Archivos activos
 

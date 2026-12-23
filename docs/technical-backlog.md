@@ -759,3 +759,10 @@ Dependencias: el catálogo y las unidades preceden a las necesidades y movimient
 - Cada script y hoja de estilos local lleva una clave según su contenido. La primera actualización desde 0.17.208 renueva todas las claves. Después se pueden reutilizar los recursos sin cambios mientras su caché sea válida.
 - Los scripts clásicos se descargan sin bloquear el análisis del documento y mantienen el orden de ejecución. Se comprueba también el módulo de calendario y su reintento.
 - Simulación local en Chromium con ventana móvil, 35 ms de espera por recurso, servicios externos simulados y un solo script cambiado. Las descargas de JS y CSS en la segunda visita pasan de 60 a 1. La primera visita mantiene 60 recursos. Pendiente reducir ese coste sin romper la carga de las distintas secciones.
+
+## 0.17.210 · Primera carga con caché vacía
+
+- Se sirven diez paquetes y diez scripts independientes. Los 54 originales siguen separados para edición. Se conservan las seis hojas de estilos y el reintento independiente del calendario.
+- La prueba de estructura compara los paquetes con sus fuentes, comprueba la cobertura y detecta duplicados. Regenerar con `node scripts/refresh-assets.mjs`.
+- Simulación local de pantalla móvil, espera de 35 ms por recurso y servicios externos simulados. Las solicitudes locales de scripts y estilos bajan de 60 a 26. Con caché vigente, modificar un módulo descarga su paquete completo o su archivo independiente.
+- Pendiente contrastar la mejora con la conexión y el dispositivo reales. El volumen de código ejecutado apenas cambia.
