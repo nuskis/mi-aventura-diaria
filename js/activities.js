@@ -642,8 +642,16 @@ function choosePersonalLeisure(plan, date) {
     }
   }
   // Mantiene la elección del día mientras sea compatible con la variedad y las restricciones.
-  const selected=pool.find(x=>x[0]===task.leisureKey) ||
-    rankOpportunities(pool,date,'leisure')[0];
+  const selected=pool.find(x=>x[0]===task.leisureKey) || withOpportunityHistory(date,()=>{
+    const ranked=rankOpportunities(pool,date,'leisure');
+    const best=ranked[0];
+    if (!best) return;
+    // Una afición sin historial no debe quedar siempre por detrás de las ya practicadas.
+    const priority=x=>s.activityPrefs?.[x[0]]?.priority || 'normal';
+    return ranked.find(x=>priority(x)===priority(best) &&
+      opportunityTier(x,preferences.priorities)===opportunityTier(best,preferences.priorities) &&
+      !opportunityLast(x,date)) || best;
+  });
   if(selected){task.leisureKey=selected[0];task.name=item.name=selected[1];}
   else {delete task.leisureKey;task.name=item.name='Tiempo personal sin obligaciones';}
 }

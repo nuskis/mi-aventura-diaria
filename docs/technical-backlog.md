@@ -778,3 +778,8 @@ Dependencias: el catálogo y las unidades preceden a las necesidades y movimient
 - En una simulación con un único hueco de 15 minutos, una limpieza de hace 20 días superaba por puntuación a una misión prioritaria de ayer. La prioridad ahora se compara antes de sumar los criterios de antigüedad y contexto. Si necesita 16 minutos, se conserva pendiente.
 - Entre dos prioridades del día, una flexible podía agotar la franja de la otra por haberse creado antes. Se desempata por hora límite sin modificar el nivel de las rutinas. Prueba en ambos órdenes con una cita entre las dos tareas.
 - Pendiente de seguimiento en uso real cuando coincidan varias prioridades con plazos incompatibles. El orden de asignación no garantiza que quepan todas.
+
+## 0.17.213 · Rotación del tiempo personal
+
+- Simulación de 90 tardes de 30 minutos a las 18:00 con energía media, registrando cada propuesta como completada. Los puzles pasaron de 0 a 13 propuestas en Valladolid y siguieron excluidos en Mataró. En Mataró las repeticiones de grupo en días consecutivos pasaron de 22 a 1.
+- Se favorecen opciones sin historial con igual prioridad y nivel del ritual al elegir una nueva propuesta. No se altera una elección compatible ni se inventan realizaciones. En huecos de 5 y 15 minutos la oferta predeterminada a esa hora sigue limitada a música.

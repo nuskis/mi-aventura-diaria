@@ -101,3 +101,13 @@ test('Nunca intercambiar una lectura protegida o una actividad con avance',()=>{
     assert.equal(f.plan.items[1].start,1230);
   }
 });
+
+test('Una afición sin estrenar entra en la rotación sin sustituir una prioridad alta',()=>{
+  const options={disabled:['escuchar-mis-discos-favoritos','descubrir-nuevos-grupos-de-metal','continuar-una-serie-empezada'],
+    history:{'jugar-a-un-videojuego':'2026-11-09'}};
+  const f=fixture(options);
+  f.run();assert.equal(f.task.leisureKey,'montar-puzzles');
+  const g=fixture(options);
+  g.s.activityPrefs={'jugar-a-un-videojuego':{priority:'alta'}};
+  g.run();assert.equal(g.task.leisureKey,'jugar-a-un-videojuego');
+});
