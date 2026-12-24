@@ -58,3 +58,18 @@ test('Professional learning favours actual workdays without blocking rest days o
   assert.equal(fixture([],priority,true).score(key),fixture([],priority,false).score(key));
   assert.ok(Number.isFinite(rest.score(key)));
 });
+
+test('Rotación automática por jornadas, tema y vivienda sin alterar prioridades manuales',()=>{
+  const f=fixture([{name:'Catalán',optionalKey:catalan,autoGap:true,cat:'Hobbies',done:true,doneDate:'2026-12-08'}]);
+  f.s.dayPreferences=Object.fromEntries(Array.from({length:8},(_,i)=>['2026-12-0'+(i+1),{context:'Mataró'}]));
+  const bonus=(key,category='Hobbies')=>f.run(`withOpportunityHistory('${date}',()=>{
+    opportunityHistoryScope.rotation=new Map();
+    return varietyBonus(['${key}','Actividad','${category}',10,'optional'],'${date}');
+  })`);
+  assert.ok(bonus(english)>bonus('leer-textos-en-catalan'));
+  assert.ok(bonus('leer-textos-en-catalan')>bonus(catalan));
+  assert.ok(bonus('gestion','Organización')>bonus(english));
+  assert.equal(bonus('salon-clear-table','Casa'),0);
+  f.s.activityPrefs[english]={priority:'baja'};
+  assert.equal(bonus(english),0);
+});

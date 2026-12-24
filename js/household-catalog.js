@@ -1503,6 +1503,8 @@ function withOpportunityHistory(date, callback) {
   const all = { keys: new Map(), names: new Map() };
   const home = { keys: new Map(), names: new Map() };
   const learning = new Map();
+  const recent=new Set();
+  const recorded=[...new Set([...Object.keys(s.dayPreferences||{}),...Object.keys(s.logs||{})])].filter(d=>d<date).sort();
   const remember = (map, key, completed) => {
     if (!map.has(key) || map.get(key) < completed) map.set(key, completed);
   };
@@ -1511,13 +1513,17 @@ function withOpportunityHistory(date, callback) {
     const name = task.name.toLowerCase();
     const topic = learningTopicByKey.get(task.optionalKey) || learningTopicByName.get(name);
     if (topic) remember(learning, topic, task.doneDate);
+    if (task.doneDate===date || task.doneDate===recorded.at(-1)) {
+      if (topic) recent.add(topic);
+      if (task.autoGap) recent.add(task.cat);
+    }
     for (const index of (!task.optionalContext || task.optionalContext === context ? [all, home] : [all])) {
       if (task.optionalKey) remember(index.keys, task.optionalKey, task.doneDate);
       if (task.leisureKey) remember(index.keys, task.leisureKey, task.doneDate);
       remember(index.names, name, task.doneDate);
     }
   }
-  opportunityHistoryScope = { date, preferences, all, home, learning, homeDays: recordedHomeDays(date, context) };
+  opportunityHistoryScope = { date, preferences, all, home, learning, recent, recorded, homeDays: recordedHomeDays(date, context) };
   try { return callback(); }
   finally { opportunityHistoryScope = previous; }
 }
@@ -1593,7 +1599,30 @@ function hobbyHistoryBonus(age) {
   const days=Math.max(0,age);
   return 300*days/(days+28);
 }
+// La espera se mide en jornadas registradas, sin atribuir días de ausencia a la casa.
+function varietyBonus(activity,date) {
+  const scope=opportunityHistoryScope;
+  const [key,,category,,type]=activity;
+  if (category==='Casa' || !scope?.rotation || scope.date!==date || type==='conditional' || type==='habitual' ||
+      s.activityPrefs?.[key]?.priority || scope.preferences.priorities.includes(category) ||
+      (typeof travelEssentialActivity==='function' && travelEssentialActivity(activity))) return 0;
+  if (scope.rotation.has(key)) return scope.rotation.get(key);
+  const last=opportunityLast(activity,date);
+  // Casa ya tiene un cálculo propio por vivienda y frecuencia.
+  const days=scope.recorded;
+  const wait=days.filter(d=>d<date && (!last || d>last)).length;
+  // El descanso puede repetirse aunque haya muchas aficiones sin estrenar.
+  if (scope.recorded.length>=3 && ['descansar-sin-obligaciones','dedicarme-un-rato-sin-movil'].includes(key)) return 420;
+  const topic=learningTopicByKey.get(key);
+  const recent=scope.recent;
+  const repeat=recent.has(category)?25:0;
+  const sameTopic=topic && recent.has(topic)?55:0;
+  const bonus=Math.min(360,Math.max(0,wait-2)*32)-repeat-sameTopic;
+  scope.rotation.set(key,bonus);
+  return bonus;
+}
 function opportunityScore(x, d) {
+  const rotation=typeof varietyBonus==='function'?varietyBonus(x,d):0;
   let age = opportunityAge(x, d),
     p = s.activityPrefs?.[x[0]]?.priority,
     base =
@@ -1621,7 +1650,7 @@ function opportunityScore(x, d) {
     // Sin historial, valorar la espera real en casa sin inventar una fecha de realización.
     const waiting = age === null && homeDays >= 7 && homeDays - 1 > freq ? homeDays - 1 : age;
     const late = Math.max(0, (waiting ?? 0) - freq);
-    return dayPriority + waitingBonus + Math.min(
+    return rotation + dayPriority + waitingBonus + Math.min(
       800,
       base + Math.min(450, late * 25 + Math.floor((late / freq) * 100)) + (waiting === null ? 30 : 0)
     );
@@ -1629,7 +1658,7 @@ function opportunityScore(x, d) {
   const learningBonus = x[2] === 'Hobbies' && typeof learningTopicBonus === 'function' ? learningTopicBonus(x,d) : 0;
   const professionalPreference = x[2] === 'Hobbies' && typeof professionalLearningPreference === 'function'
     ? professionalLearningPreference(x,d) : 0;
-  return dayPriority + base + waitingBonus +
+  return rotation + dayPriority + base + waitingBonus +
     (x[2]==='Hobbies' ? hobbyHistoryBonus(age) :
       Math.min(90, age === null ? 30 : x[2] === 'Casa' ? 0 : Math.max(0, age) * 3)) +
     learningBonus + professionalPreference;

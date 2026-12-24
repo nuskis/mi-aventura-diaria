@@ -577,6 +577,8 @@ function fillIndexedAutoGaps(p, d, start, breaks = []) {
   const past=pastMissionCandidates(p,d);
   const balanceLeisure=!lightTravel && ['Media','Alta'].includes(dayPreferences(d).energy);
   let extraMinutes=0, preferRest=true;
+  if (balanceLeisure && typeof opportunityHistoryScope!=='undefined' && opportunityHistoryScope)
+    opportunityHistoryScope.rotation=new Map();
   const attendance = laundryAttentionBlocks(p,d);
   let cursor = Math.max(p.start, start, d === day() ? nowMinutes() : 0),
     priorities = dayPreferences(d).priorities,

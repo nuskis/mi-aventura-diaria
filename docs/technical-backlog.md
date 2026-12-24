@@ -800,3 +800,6 @@ Dependencias: el catálogo y las unidades preceden a las necesidades y movimient
 
 ### 0.17.218
 - Agrupación visual por habitación con pasos independientes. Prueba móvil de finalización directa y con temporizador. El grupo se reconstruye con los pasos pendientes y el historial sigue siendo individual.
+
+### 0.17.219
+- Rotación de propuestas por jornadas, categorías y temas en días con energía media o alta. Casa conserva su rotación independiente para evitar contabilizar dos veces la espera. Se usa el historial de realizaciones, sin registrar las propuestas vistas. No se garantiza recorrer todo el catálogo en tres semanas.

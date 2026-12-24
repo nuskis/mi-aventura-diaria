@@ -379,3 +379,6 @@ Con energía media o alta, si caben 40 minutos seguidos o más en un turno de oc
 
 ### Misiones por habitación
 Hoy y Agenda agrupan propuestas automáticas consecutivas de Casa en la misma vivienda y habitación, de hasta 10 minutos por paso y 20 en conjunto. Cada paso mantiene sus controles e historial. Tras completar uno, los demás se conservan al limpiar propuestas automáticas. Los descansos y compromisos intermedios separan grupos.
+
+### Variedad en los huecos automáticos
+Con energía media y alta fuera de viajes ligeros, dar más peso a las actividades sin realizar en jornadas registradas. Para Casa cuentan solo estancias de esa vivienda. Moderar la repetición de categorías automáticas y temas de aprendizaje recientes, manteniendo las prioridades explícitas, condiciones, cuidados y descansos. Una propuesta omitida no cuenta como realizada. La rotación no impone cuotas.
