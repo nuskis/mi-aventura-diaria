@@ -8,7 +8,7 @@ root = Path(__file__).resolve().parents[2]
 origin = 'http://mi-aventura.test'
 with sync_playwright() as playwright:
     browser = playwright.chromium.launch(executable_path=environ.get('PLAYWRIGHT_CHROMIUM_EXECUTABLE'), args=['--no-sandbox'])
-    page = browser.new_page(viewport={'width': 390, 'height': 844}, is_mobile=True, has_touch=True)
+    page = browser.new_page(viewport={'width': 390, 'height': 844}, is_mobile=True, has_touch=True, timezone_id='UTC')
     errors = []
     page.on('pageerror', lambda error: errors.append(str(error)))
     def asset(route):
@@ -51,7 +51,7 @@ with sync_playwright() as playwright:
     page.evaluate("render()")
     assert page.evaluate("""() => window.originalTodayNavigation === document.querySelector('#nav button[data-tab="Hoy"]')""")
     upcoming = page.locator('.next-preview')
-    expect(upcoming.locator('.next-activities > li:visible')).to_have_count(6)
+    expect(upcoming.locator('.next-activities > li:visible')).to_have_count(3)
     expect(upcoming.locator('time:visible').first).to_have_text('08:42–09:02')
     row = upcoming.locator('li').filter(has_text='Cambiar las sábanas')
     expect(row.get_by_role('button', name='Empezar', exact=True)).to_be_hidden()
@@ -60,7 +60,9 @@ with sync_playwright() as playwright:
     expect(row.get_by_role('button', name='Hecho', exact=True)).to_be_visible()
     expect(row.get_by_role('button', name='Mañana', exact=True)).to_be_visible()
     remaining = upcoming.get_by_text('Ver todas las pendientes', exact=False)
+    expect(upcoming.locator('.fold-body')).to_be_empty()
     remaining.click()
+    expect(upcoming.locator('.fold-body li').first).to_be_visible()
     assert upcoming.locator('.next-activities > li:visible').count() > 6
     remaining.click()
     expect(page.locator('.next-fixed')).to_contain_text('13:00 · Recados de prueba')
@@ -68,7 +70,7 @@ with sync_playwright() as playwright:
     expect(page.locator('#today-plan')).not_to_have_attribute('open', '')
     body = page.locator('#today-plan > .fold-body')
     expect(body).to_be_empty()
-    page.evaluate('openTodayPlan()')
+    page.get_by_role('button',name='Ver horario e historial').click()
     expect(body.locator('.timeline')).to_be_visible()
     page.evaluate('render()')
     expect(body.locator('.timeline')).to_be_visible()

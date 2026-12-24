@@ -390,3 +390,7 @@ Con energía media y alta fuera de viajes ligeros, dar más peso a las actividad
 ### Evolución visual de Personaje
 - El retrato muestra el equipamiento activo y los adornos del rango según la XP acumulada. A los 0, 300, 800 y 1600 XP se habilitan Bosque de medianoche, Observatorio de amatista, Fiordo de la aurora y Ciudad del eclipse.
 - Desde Mundo o Personaje se puede fijar un fondo disponible o seguir automáticamente el último desbloqueado. Cambiar el fondo conserva el rango, las monedas y las escenas de actividad de Hoy.
+
+### Vista Hoy
+- Mostrar tres próximas actividades o grupos de habitación. Preparar las acciones e ingredientes del resto al abrir el desplegable. El acceso directo al horario abre el historial y coloca el foco en su cabecera.
+- Mostrar los conflictos de salida y compromisos vencidos junto a la actividad actual. Conservar los avisos de alimentación, trabajo y cuidados.

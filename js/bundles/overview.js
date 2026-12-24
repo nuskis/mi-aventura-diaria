@@ -1598,7 +1598,17 @@ function closedDayPanel(plan, date) {
   const rows=plan.items.filter(i=>!i.reservationOnly).map(i=>'<li>'+esc(i.name)+' · '+({done:'Completada',pending:'Pendiente',skipped:'Omitida'}[i.status]||'')+'</li>').join('');
   return panel('Jornada terminada', `<p>${done} completadas · ${pending} pendientes conservadas</p><p class="muted">Cerrada a las ${clock(plan.closedAt)}. No se marcaron tareas como realizadas.</p>${rows?fold('Consultar actividades', '<ul>'+rows+'</ul>'):''}${date===day()?'<button class="primary" data-action="day-reopen">Reabrir jornada</button>':''}`);
 }
-function today() {
+function tasksWithoutPlan(date) {
+  const candidates=s.tasks.filter(task=>eligibleTask(task,date));
+  if (!candidates.length) return [];
+  const remaining=new Set(candidates.map(task=>task.id));
+  for (const plan of Object.values(s.plans || {})) {
+    for (const item of plan.items) remaining.delete(item.taskId);
+    if (!remaining.size) return [];
+  }
+  return candidates.filter(task=>remaining.has(task.id));
+}
+function today(deferRest=null) {
   if(s.plans?.[day()]?.closedAt != null) return closedDayPanel(s.plans[day()],day()) + fold('Registro de noche',checkin('night'));
   let d = day(),
     l = s.logs[d]?.morning,
@@ -1626,15 +1636,15 @@ function today() {
   const travelCard = travel ? currentTravelCard(p,d,travel) : '';
   const pauseCard = !meeting && !travel && !i?.run ? opportunityPanel(d,true) : '';
   const brief = morningBrief(p, d, i);
+  const conflicts=p ? overdueCommitmentNotice(p,d)+outingConflictPanel(p) : '';
   const ritualPending = !ritualCompleted(d) || ritualEditing;
   return (
     (ritualPending ? panel('Ritual de la mañana', ritual()) : '') +
     `<div class="today-focus">
-      ${meeting || travelCard || pauseCard || i || brief ? `<section class="panel lunar-command" aria-label="Actividad actual">${meetingCard || travelCard || pauseCard || (i ? currentActivityCard(i, d) : '')}${brief}</section>` : ''}
-      <section class="panel today-upcoming" aria-label="Lo que queda hoy">${nextActivity(p, meeting || travelCard || pauseCard ? null : i, d, meeting)}</section>
+      ${meeting || travelCard || pauseCard || i || brief || conflicts ? `<section class="panel lunar-command" aria-label="Actividad actual">${meetingCard || travelCard || pauseCard || (i ? currentActivityCard(i, d) : '')}${conflicts}${brief}</section>` : ''}
+      <section class="panel today-upcoming" aria-label="Lo que queda hoy">${nextActivity(p, meeting || travelCard || pauseCard ? null : i, d, meeting, deferRest)}${p ? '<button class="today-schedule" data-action="ritual-view-plan" aria-controls="today-plan">Ver horario e historial</button>' : ''}</section>
       <aside class="lunar-side">${workSummary(p, d)}${brief ? '' : nextFixedPanel(p, d)}</aside></div>` +
     expiredOutingPanel(p, d) +
-    (p ? overdueCommitmentNotice(p, d) + outingConflictPanel(p) : '') +
     dayLoadPanel(p, d) + pastManualConflictPanel(d) +
     chooseActivityPanel(d, !i) +
     shoppingSuggestionLink(d) +
@@ -1654,12 +1664,7 @@ function today() {
       '<div id="quick-add-target">' +
         addTaskForm() +
         '</div>' +
-        s.tasks
-          .filter(
-            (t) =>
-              eligibleTask(t, d) &&
-              !Object.values(s.plans || {}).some((p) => p.items.some((i) => i.taskId === t.id))
-          )
+        tasksWithoutPlan(d)
           .map(taskRow)
           .join('')
     ) +

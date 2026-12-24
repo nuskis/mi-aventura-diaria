@@ -681,7 +681,7 @@ function currentRoomMission(plan,item,date) {
   return group.steps.length>1 ? group : null;
 }
 
-const upcomingActivityLimit = 6;
+const upcomingActivityLimit = 3;
 
 function upcomingActivityRow(item, active, now) {
   const planned = Boolean(item.taskId);
@@ -702,7 +702,7 @@ function upcomingActivityRow(item, active, now) {
   return '<li><time>' + clock(item.start) + '–' + clock(item.end) + '</time><div>' + content + '</div></li>';
 }
 
-function nextActivity(p, i, d, currentMeeting = null) {
+function nextActivity(p, i, d, currentMeeting = null, deferRest = null) {
   const now = nowMinutes();
   const candidates = [
     ...(p?.items || []).filter((item) => item !== i && item.status === 'pending' &&
@@ -719,10 +719,11 @@ function nextActivity(p, i, d, currentMeeting = null) {
       '<li><time>'+clock(group.start)+'–'+clock(group.end)+'</time><details><summary>'+roomMissionTitle(group)+
       '</summary><ol class="next-activities">'+group.steps.map(step=>upcomingActivityRow(step,Boolean(i?.run),now)).join('')+'</ol></details></li>').join('') + '</ol>';
   const rest = rows.slice(upcomingActivityLimit);
+  if (rest.length && deferRest) deferRest(()=>list(rest));
   return '<div class="next-preview"><h2>Lo que queda hoy</h2>' +
     (i?.run ? '<p class="muted upcoming-status">Hay una actividad en curso.</p>' : '') +
     list(rows.slice(0, upcomingActivityLimit)) +
-    (rest.length ? fold('Ver todas las pendientes (' + rows.length + ')', list(rest)) : '') + '</div>';
+    (rest.length ? fold('Ver todas las pendientes (' + rows.length + ')', deferRest ? '' : list(rest)) : '') + '</div>';
 }
 
 function nextFixedPanel(p, d) {

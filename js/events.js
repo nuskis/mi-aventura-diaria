@@ -1024,9 +1024,12 @@ document.addEventListener('click', async (e) => {
       if (!reopenDailyPlan(p, nowMinutes(), d)) return;
       break;
     }
-    case 'ritual-view-plan':
-      openTodayPlan()?.scrollIntoView({ block: 'start', behavior: 'smooth' });
+    case 'ritual-view-plan': {
+      const details=openTodayPlan();
+      details?.querySelector('summary')?.focus({preventScroll:true});
+      details?.scrollIntoView({block:'start',behavior:window.matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'});
       return;
+    }
     case 'ritual-edit':
       if (s.plans?.[day()]?.closedAt != null) return;
       ritualEditing = true;

@@ -185,3 +185,9 @@
 .realm-gallery button:disabled .realm-canvas{filter:grayscale(.85) brightness(.65)}
 .realm-gallery button[aria-pressed=true]{outline:2px solid #85def5}
 .realm-gallery small{display:block}
+
+/* Controles de Hoy pensados para pulsar con el pulgar. */
+.today-upcoming .today-schedule{width:100%;margin-top:8px;min-height:44px}
+.today-focus :is(.upcoming-options,.current-options,.next-preview>.fold)>summary{min-height:44px;align-content:center}
+.today-focus :is(button,summary):focus-visible{outline:2px solid #8ce2ff;outline-offset:3px}
+#today-plan{scroll-margin-top:12px}

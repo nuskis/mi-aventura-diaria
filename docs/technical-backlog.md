@@ -809,3 +809,7 @@ Dependencias: el catálogo y las unidades preceden a las necesidades y movimient
 
 ### 0.17.221
 - Se reactiva el avatar vectorial en Personaje. El equipamiento y los paisajes dependen del progreso existente. La selección manual utiliza lunarLandscape, opcional y con retorno automático si el fondo deja de estar disponible.
+
+### 0.17.222
+- Hoy recupera la vista de tres próximas actividades. Carga diferida de filas adicionales, acceso directo al horario y controles táctiles de mayor tamaño. Las misiones sin programar se localizan recorriendo las agendas una vez.
+- La prueba de Hoy usa UTC de forma explícita para reproducir sus horas fijas en cualquier entorno. La aplicación conserva la hora local.

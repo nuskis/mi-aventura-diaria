@@ -135,13 +135,14 @@ function render() {
   $('location').textContent = '⌖ ' + s.context;
   let group = Object.keys(navGroups).find((k) => navGroups[k].includes(tab));
   renderNavigation($('nav'),tab,group);
+  let renderRemaining=null;
   $('app').innerHTML =
     alarmBanner() +
     (group
-      ? `<div class="subnav">${navGroups[group].map((t) => `<button data-tab="${t}" class="${tab === t ? 'active' : ''}">${t}</button>`).join('')}</div>`
+      ? `<div class="subnav">${navGroups[group].map((t) => `<button data-tab="${t}" ${tab===t ? 'aria-current="page"' : ''} class="${tab === t ? 'active' : ''}">${t}</button>`).join('')}</div>`
       : '') +
     {
-      Hoy: today,
+      Hoy: () => today(callback=>{renderRemaining=callback;}),
       Agenda: agenda,
       Objetivos: goals,
       Hábitos: habits,
@@ -154,6 +155,16 @@ function render() {
       Compra: () => shoppingPanel(day()),
       Dinero: () => financeAccessGranted() ? money() : moneyPinScreen(),
     }[tab]();
+  // Preparar acciones e ingredientes de las filas adicionales solo al abrir el listado.
+  const remaining=renderRemaining && $('app').querySelector('.next-preview > details.fold');
+  if (remaining) {
+    const body=remaining.querySelector('.fold-body');
+    const expand=()=>{
+      if (remaining.isConnected && !body.childElementCount) body.innerHTML=renderRemaining();
+    };
+    if (open.has(remaining.firstElementChild.textContent)) expand();
+    remaining.addEventListener('toggle',()=>{if (remaining.open) expand();});
+  }
   const timeline = tab === 'Hoy' && $('today-plan');
   if (timeline) {
     // Restaurar también los desplegables interiores si el horario ya estaba abierto.
