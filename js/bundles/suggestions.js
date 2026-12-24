@@ -567,7 +567,8 @@ function gapSuggestion(d, a, b, used, voluntaryBreak = false) {
   let n = d === day() ? Math.max(a, nowMinutes()) : a;
   // Las propuestas de Hoy y Agenda respetan la misma reserva que el planificador.
   if (!voluntaryBreak) n = protectedWorkGap(s.plans?.[d], d, n, b);
-  if (!voluntaryBreak && domesticPause(s.plans?.[d],d,n)) return null;
+  if (!voluntaryBreak && domesticPause(s.plans?.[d],d,n) &&
+      (dayPreferences(d).energy!=='Baja' || (typeof lightTravelDay==='function' && lightTravelDay(d)))) return null;
   const suggestionEnd=typeof plannedBedtime==='function'?Math.min(b,plannedBedtime(d)):b;
   let mins = suggestionEnd - n;
   if (mins < 5 || d < day() || s.gapRest?.[d] >= b) return null;
@@ -578,20 +579,23 @@ function selectGapSuggestion(d, a, b, used, voluntaryBreak, n, mins) {
   const lightTravel=typeof lightTravelDay==='function'&&lightTravelDay(d);
   // Ofrecer descanso sin convertir cada hueco libre en una tarea de agenda.
   const exhausted = dayPreferences(d).energy === 'Agotada';
+  const low = !lightTravel && dayPreferences(d).energy === 'Baja';
+  const recovering = low && domesticPause(s.plans?.[d],d,n);
   const quiet = ['descansar-sin-obligaciones','dedicarme-un-rato-sin-movil',
     'respiracion-consciente','leer-en-el-kindle','leer-libros-fisicos',
     'escuchar-audiolibros','escuchar-musica-sin-hacer-otra-cosa','escuchar-mis-discos-favoritos'];
   let choices = optionalChoices(d, null, mins, n, false, voluntaryBreak ? s.plans?.[d] : null).filter((x) => !used.has(x[0]))
     .filter(domesticAllowanceFilter(d, s.plans?.[d], n))
-    .filter(x=>exhausted
+    .filter(x=>exhausted || recovering
       ? (x[3]<=15 && quiet.includes(x[0])) || travelEssentialActivity(x)
-      : voluntaryBreak && ['respiracion-consciente','movilidad-estiramientos','descansar-sin-obligaciones','automasaje','dedicarme-un-rato-sin-movil','escuchar-musica-sin-hacer-otra-cosa'].includes(x[0]) || automaticGapAllowance(d,s.plans?.[d],used,lightTravel)(x));
+      : (low && x[3]<=15 && (quiet.includes(x[0]) || x[2]==='Hobbies')) ||
+        voluntaryBreak && ['respiracion-consciente','movilidad-estiramientos','descansar-sin-obligaciones','automasaje','dedicarme-un-rato-sin-movil','escuchar-musica-sin-hacer-otra-cosa'].includes(x[0]) || automaticGapAllowance(d,s.plans?.[d],used,lightTravel)(x));
   let groups = new Set([...used].map((k) => baseActivityCatalog().find((x) => x[0] === k)?.[2]));
   let key = d + ':' + a + ':' + b,
     skip = s.gapAlternatives?.[key] || [];
   if (s.restSlots?.[key]) return null;
   let eligible = choices.filter((x) => !skip.includes(x[0]));
-  if(voluntaryBreak && !exhausted){
+  if(voluntaryBreak && !exhausted && !low){
     const active=eligible.filter(x=>x[2]==='Casa'||x[2]==='Salud');
     if(active.length)eligible=active;
   }
@@ -612,6 +616,24 @@ function selectGapSuggestion(d, a, b, used, voluntaryBreak, n, mins) {
   // La misma preferencia se aplica a las propuestas, sin eliminar las alternativas elegidas.
   const room = recentDomesticRoom(s.plans?.[d], d, n);
   x = clusteredOpportunity(eligible, d, room, dayPreferences(d).priorities) || x;
+  if (low && x && !travelEssentialActivity(x)) {
+    // Solo cuentan actividades realizadas. Una sugerencia descartada no avanza el turno.
+    const group = row => hobbyGroup(row[0])==='rest' ? 'rest' :
+      row[2]==='Casa' ? 'home' : row[2]==='Hobbies' || quiet.includes(row[0]) ? 'hobby' : null;
+    const tasks=indexTasksById(s.tasks);
+    const previous=(s.plans?.[d]?.items || []).filter(i=>i.status==='done' && i.end<=n)
+      .sort((a,b)=>b.end-a.end).map(i=>{
+        const task=tasks.get(i.taskId);
+        return task && group([task.optionalKey || task.leisureKey,task.name,task.cat]);
+      }).find(Boolean);
+    const order=previous==='home' ? ['rest','hobby','home'] :
+      previous==='rest' ? ['hobby','home','rest'] :
+      previous==='hobby' ? ['home','rest','hobby'] : [];
+    for (const kind of order) {
+      const match=eligible.find(row=>group(row)===kind);
+      if (match) { x=match; break; }
+    }
+  }
   if (x) used.add(x[0]);
   return x;
 }

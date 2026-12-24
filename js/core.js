@@ -428,17 +428,21 @@ function nextBreakChore(d,b,used) {
 
 function gapActivityAlternatives(d,a,b,workBreak=false) {
   const used=new Set(), candidates=[];
+  let deferred;
   if (workBreak) {
     // Una ampliación de la misma pausa conserva las ideas descartadas.
     for (const [slot, keys] of Object.entries(s.gapAlternatives || {})) {
       if (slot.startsWith(d + ':' + a + ':')) for (const key of keys) used.add(key);
     }
     const pending = nextBreakChore(d,b,used);
+    const rotate = pending && dayPreferences(d).energy==='Baja' && !travelEssentialActivity([pending.key]);
     if (pending) {
       used.add(pending.key);
       const row = [pending.key, pending.item.name, 'Casa', pending.mins];
       row.pendingItem = pending.item;
-      candidates.push(row);
+      if (!rotate) candidates.push(row);
+      else if (!domesticPause(s.plans?.[d],d,nowMinutes()) && pending.mins<=15)
+        deferred=row;
     }
   }
   for(let i=0;i<6;i++){
@@ -447,6 +451,7 @@ function gapActivityAlternatives(d,a,b,workBreak=false) {
     if (!candidates.some(x => x[1].trim().toLowerCase() === choice[1].trim().toLowerCase()))
       candidates.push(choice);
   }
+  if (deferred && !candidates.some(x=>x[1]===deferred[1])) candidates.splice(1,0,deferred);
   return diverseActivityAlternatives(candidates,3);
 }
 function pendingBreakCard(choice, slot, end) {
