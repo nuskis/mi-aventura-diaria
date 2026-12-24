@@ -149,6 +149,10 @@ with sync_playwright() as pw:
       s.autoGapDismissed={};
       render();
     }''')
+    hide = focus.locator('.break-more button[data-action="gap-hide"]')
+    expect(hide).to_have_count(1)
+    expect(hide).to_be_hidden()
+    focus.get_by_text('Más opciones',exact=True).click(timeout=3000)
     focus.get_by_role('button',name='No volver a proponer',exact=True).click(timeout=3000)
     assert page.evaluate("s.optionalDisabled.includes('registrar-medidas-corporales') && valid(s)")
     page.evaluate('render()')
