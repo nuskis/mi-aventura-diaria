@@ -1,5 +1,7 @@
 'use strict';
 
+let agendaCompact = false;
+
 // Solo durante esta sesión de la pestaña. No reabrir Dinero automáticamente.
 const lastSectionByGroup = new Map();
 
@@ -1062,6 +1064,19 @@ document.addEventListener('click', async (e) => {
       showRitualStep();
       return;
     }
+    case 'agenda-jump': {
+      const schedule = document.getElementById('agenda-schedule');
+      if (schedule) {
+        schedule.focus({preventScroll:true});
+        schedule.scrollIntoView({block:'start'});
+      }
+      return;
+    }
+    case 'agenda-compact':
+      agendaCompact = !agendaCompact;
+      b.setAttribute('aria-pressed',String(agendaCompact));
+      for (const row of document.querySelectorAll('#app .agenda-slot')) row.open = !agendaCompact;
+      return;
     case 'agenda-prev':
     case 'agenda-next':
     case 'agenda-today':

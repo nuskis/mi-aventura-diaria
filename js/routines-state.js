@@ -1078,7 +1078,7 @@ function agenda() {
           (x, i) =>
             `<button class="${x === d ? 'active' : ''}" aria-pressed="${x===d}" ${x===day()?'aria-current="date"':''} data-action="agenda-pick" data-id="${x}"><small>${'LMXJVSD'[i]}</small><strong>${Number(x.slice(-2))}</strong><small>${(s.plans?.[x]?.items.filter((i) => i.status === 'pending').length || 0) + googleEvents(x).length}</small></button>`
         )
-        .join('')}</div>${addTaskForm()}`
+        .join('')}</div>${s.plans?.[d] && s.plans[d].closedAt==null ? '<button class="agenda-jump" data-action="agenda-jump">Ir al horario ↓</button>' : ''}${addTaskForm()}`
     ) +
     googleAgendaControls(d) +
     weatherPanel(d) +
