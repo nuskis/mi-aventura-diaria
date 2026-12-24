@@ -272,3 +272,8 @@
 .agenda-jump{float:right;min-height:42px;margin:0 0 4px 8px}
 .agenda-jump+.creation[open] form{clear:both}
 @media(max-width:365px){.agenda-jump{float:none;margin:0;width:100%}}
+
+#agenda-schedule{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+#agenda-schedule strong::first-letter{text-transform:uppercase}
+.slot.free .agenda-slot>summary{color:#c6dfed}
+.slot.free .agenda-slot>small:first-of-type,.slot.free .agenda-slot>summary+small+br{display:none}

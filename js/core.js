@@ -194,7 +194,7 @@ function planner() {
     gaps.push([cursor, p.end]);
   if (gaps.length) withOpportunityHistory(planDate(), () => {
     const usedSuggestions = new Set();
-    for (const [from, to] of gaps) rows.push(freeRow(from, to, usedSuggestions));
+    for (const [from, to] of gaps) rows.push(freeRow(from, to, usedSuggestions, compact));
   });
   let grouped = groupTimeline(rows),
     completed = grouped.done.map((x) => x.html).join(''),
@@ -205,7 +205,7 @@ function planner() {
     '<details class="panel"><summary>'+roomMissionTitle(group)+'</summary>'+group.steps.map(row=>row.html).join('')+'</details>').join('');
   return panel(
     '✦ Tu jornada de aventura',
-    `<p class="muted">${p.items.filter((i) => i.status === 'done').length}/${p.items.length} actividades · ${clock(p.start)}${p.openEnded ? ' · Hasta que termines el día' : '–' + clock(p.end)}</p>${tab === 'Hoy' ? '' : workSummary(p, planDate())}${fold('Configurar horario', form)}${tab === 'Agenda' ? treadmillAgenda(p,planDate()) : ''}${tab === 'Agenda' ? expiredOutingPanel(p, planDate()) + overdueCommitmentNotice(p, planDate()) + outingConflictPanel(p) : ''}${tab==='Agenda' ? '<div id="agenda-schedule" tabindex="-1"><button data-action="agenda-compact" aria-pressed="'+compact+'">Vista compacta</button></div>' : ''}<div class="timeline">${rows || empty('No tienes actividades programadas pendientes.')}</div><div class="timeline-archive">${completed ? fold('Completadas (' + grouped.done.length + ')', completed) : ''}${past ? fold('Compromisos pasados (' + grouped.past.length + ')', past) : ''}${deferred ? fold('Omitidas (' + grouped.deferred.length + ')', deferred) : ''}${unscheduled ? fold('Sin hueco (' + grouped.unscheduled.length + ')', unscheduled) : ''}</div>`
+    `<p class="muted">${p.items.filter((i) => i.status === 'done').length}/${p.items.length} actividades · ${clock(p.start)}${p.openEnded ? ' · Hasta que termines el día' : '–' + clock(p.end)}</p>${tab === 'Hoy' ? '' : workSummary(p, planDate())}${fold('Configurar horario', form)}${tab === 'Agenda' ? treadmillAgenda(p,planDate()) : ''}${tab === 'Agenda' ? expiredOutingPanel(p, planDate()) + overdueCommitmentNotice(p, planDate()) + outingConflictPanel(p) : ''}${tab==='Agenda' ? '<div id="agenda-schedule" tabindex="-1"><strong>'+esc(new Intl.DateTimeFormat('es-ES',{weekday:'short',day:'numeric',month:'short'}).format(new Date(planDate()+'T12:00:00')))+' · Horario</strong><button data-action="agenda-compact" aria-pressed="'+compact+'">Vista compacta</button></div>' : ''}<div class="timeline">${rows || empty('No tienes actividades programadas pendientes.')}</div><div class="timeline-archive">${completed ? fold('Completadas (' + grouped.done.length + ')', completed) : ''}${past ? fold('Compromisos pasados (' + grouped.past.length + ')', past) : ''}${deferred ? fold('Omitidas (' + grouped.deferred.length + ')', deferred) : ''}${unscheduled ? fold('Sin hueco (' + grouped.unscheduled.length + ')', unscheduled) : ''}</div>`
   );
 }
 

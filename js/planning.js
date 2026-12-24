@@ -2361,7 +2361,7 @@ function timingName(t) {
       ? 'Franja ' + clock(t.from) + '–' + clock(t.to)
       : 'Flexible';
 }
-function freeRow(a, b, used = new Set()) {
+function freeRow(a, b, used = new Set(), compact = false) {
   let d = planDate(),
     key = d + ':' + a + ':' + b,
     pause = protectedWorkGap(s.plans?.[d], d, a, b) >= b,
@@ -2371,10 +2371,12 @@ function freeRow(a, b, used = new Set()) {
     active = today && a <= nowMinutes() && b > nowMinutes();
   let attrs = ' data-slot="' + key + '"',
     busy = !!s.plans?.[d]?.items.some((i) => i.run);
+  const collapse = compact && !active && (rest || x || pause);
+  const title = rest ? 'Descanso elegido' : pause ? 'Descanso laboral' : 'Tiempo libre';
   return {
     start: a,
     end: b,
-    html: `<div class="slot free"><time>${clock(a)}<br>${clock(b)}</time><div class="quest"><small>${pause ? 'Descanso laboral' : 'Tiempo aprovechable'} · ${durationText(b - a)}</small>${rest ? '<p>Descanso elegido</p><button data-action="gap-unrest"' + attrs + '>Recuperar propuestas</button>' : x ? '<br><strong>' + esc(x[1]) + '</strong><br><small>Propuesta · ' + durationText(x[3]) + ' · ' + esc(opportunityReason(x, d)) + '</small><div class="actions">' + (today && !busy ? '<button class="primary" data-action="optional-start" data-id="' + esc(x[0]) + '">Empezar ahora</button>' + optionalQuickActions(x) : '') + '<details class="slot-more"><summary>Opciones</summary><div class="actions"><button data-action="optional-accept" data-id="' + esc(x[0]) + '"' + attrs + '>Programar</button><button data-action="gap-change" data-id="' + esc(x[0]) + '"' + attrs + '>Otra idea</button><button data-action="gap-slot-rest"' + attrs + '>Descansar</button></div></details></div>' : pause ? '<p>Descanso activo: levantarte, beber agua y descansar la vista.</p>' : ''}</div></div>`,
+    html: `<div class="slot free"><time>${clock(a)}<br>${clock(b)}</time><div class="quest">${collapse ? '<details class="agenda-slot"><summary>'+title+' · '+durationText(b-a)+'</summary>' : ''}<small>${pause ? 'Descanso laboral' : 'Tiempo aprovechable'} · ${durationText(b - a)}</small>${rest ? '<p>Descanso elegido</p><button data-action="gap-unrest"' + attrs + '>Recuperar propuestas</button>' : x ? '<br><strong>' + esc(x[1]) + '</strong><br><small>Propuesta · ' + durationText(x[3]) + ' · ' + esc(opportunityReason(x, d)) + '</small><div class="actions">' + (today && !busy ? '<button class="primary" data-action="optional-start" data-id="' + esc(x[0]) + '">Empezar ahora</button>' + optionalQuickActions(x) : '') + '<details class="slot-more"><summary>Opciones</summary><div class="actions"><button data-action="optional-accept" data-id="' + esc(x[0]) + '"' + attrs + '>Programar</button><button data-action="gap-change" data-id="' + esc(x[0]) + '"' + attrs + '>Otra idea</button><button data-action="gap-slot-rest"' + attrs + '>Descansar</button></div></details></div>' : pause ? '<p>Descanso activo: levantarte, beber agua y descansar la vista.</p>' : ''}${collapse ? '</details>' : ''}</div></div>`,
   };
 }
 function taskColor(i) {
