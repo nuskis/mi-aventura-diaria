@@ -20,7 +20,7 @@ test('Collaboration allows basic tasks without importing Valladolid responsibili
   for(const key of ['limpiar-el-arenero','limpiar-radiadores','organizar-el-armario','planchar-ropa-pendiente','vaciar-secadora','cambiar-las-sabanas','cambiar-las-toallas'])
     assert.equal(run(`collaborationActivityAllowed('Mataró', '${key}')`),false);
   assert.equal(run('domesticDailyAllowance(date)'),20);
-  assert.equal(run("collaborationMinutes('Mataró','Baja')===Infinity"),true);
+  assert.equal(run("collaborationMinutes('Mataró','Baja')"),30);
   assert.equal(run("collaborationMinutes('Mataró','Alta')"),30);
   assert.equal(run("collaborationMinutes('Valladolid','Media')"),null);
 });
@@ -49,3 +49,19 @@ test('Automatic collaboration excludes personal laundry and active cycle followu
     assert.equal(run(`countsDomesticAllowance(opportunityCatalog.find(x=>x[0]==='${key}'),date)`),false);
 });
 
+
+for(const context of ['Valladolid','Mataró']) test(context+' con energía baja descuenta tiempo efectivo y reservas sin margen extra',()=>{
+  const {box,run}=fixture(context);
+  const extra=['limpiar-el-lavabo','Lavabo','Casa',10];
+  const care=['limpiar-el-arenero','Arenero','Casa',10];
+  Object.assign(box,{dayPreferences:()=>({context,energy:'Baja'}),datePlus:()=>'',pauseMinutes:()=>5,
+    baseActivityCatalog:()=>[extra,care],domesticAdjacentPredecessor:()=>true,
+    plan:{items:[{taskId:1,status:'done',start:500,end:520},{taskId:2,status:'pending',duration:10},
+      {taskId:3,status:'done',duration:10},{taskId:1,status:'skipped',duration:10}]},care});
+  box.s.tasks=[1,2,3].map(id=>({id,optionalKey:id===3?care[0]:extra[0]}));
+  assert.equal(run('domesticUsedMinutes(plan,date)'),25);
+  assert.equal(run("domesticAllowanceFilter(date,plan,600)(['x','','Casa',5])"),true);
+  assert.equal(run("domesticAllowanceFilter(date,plan,600)(['x','','Casa',6])"),false);
+  assert.equal(run("domesticAllowanceFilter(date,{items:[]},600)(['x','','Casa',16])"),false);
+  assert.equal(run('domesticAllowanceFilter(date,plan,600)(care)'),true);
+});

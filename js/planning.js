@@ -80,7 +80,7 @@ function placePastMission(candidates,plan,date,start,end,houseEnd,lightTravel) {
         (item.kind==='window' && (start<item.from || finish>item.to))) continue;
     if (task.cat==='Casa') {
       const essential=householdLimit(task,houseEnd)===Infinity;
-      if (prefs.context==='Valladolid' && !essential && !task.priority &&
+      if ((prefs.energy==='Baja' || (prefs.context==='Valladolid' && !task.priority)) && !essential &&
           (!entry || countsDomesticAllowance(entry,date))) {
         used ??= domesticUsedMinutes(plan,date);
         allowance ??= domesticDailyAllowance(date);
@@ -89,7 +89,7 @@ function placePastMission(candidates,plan,date,start,end,houseEnd,lightTravel) {
           returning ??= Number.isFinite(domesticDailyAllowance(date,true));
           if (returning || used > 0 || !allowance) continue;
         }
-      } else if (entry && prefs.context!=='Valladolid' &&
+      } else if (prefs.energy!=='Baja' && entry && prefs.context!=='Valladolid' &&
                  !domesticAllowanceFilter(date,plan,start)(entry)) continue;
       if (finish>(departureHomeLatest(task,date)??Infinity)) continue;
       if (!essential && (lightTravel || prefs.energy==='Agotada' ||

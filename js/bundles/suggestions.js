@@ -437,7 +437,7 @@ function discretionaryDomestic(activity) {
 }
 function domesticDailyAllowance(date, returnOnly = false) {
   const preferences = dayPreferences(date);
-  let allowance = ({Agotada:0,Baja:Infinity,Media:45,Alta:90})[preferences.energy] ?? 45;
+  let allowance = ({Agotada:0,Baja:30,Media:45,Alta:90})[preferences.energy] ?? 45;
   const collaborationLimit = typeof collaborationMinutes === 'function' ? collaborationMinutes(preferences.context, preferences.energy) : null;
   if (returnOnly && preferences.context !== 'Valladolid') return Infinity;
   if (collaborationLimit !== null) return collaborationLimit;
@@ -458,7 +458,7 @@ function domesticDailyAllowance(date, returnOnly = false) {
 }
 function countsDomesticAllowance(activity, date) {
   const collaboration = date && typeof isCollaborativeDwelling === 'function' && isCollaborativeDwelling(dayPreferences(date).context);
-  return collaboration ? activity[2] === 'Casa' && activity[4] !== 'conditional' &&
+  return collaboration && dayPreferences(date).energy !== 'Baja' ? activity[2] === 'Casa' && activity[4] !== 'conditional' &&
     activity[0] !== 'poner-una-lavadora' : discretionaryDomestic(activity);
 }
 function domesticUsedMinutes(plan, date) {
@@ -472,7 +472,7 @@ function domesticUsedMinutes(plan, date) {
     const recovered = !entry && item.movedFrom && task?.cat === 'Casa' &&
       !task.shoppingStore && !task.routineKey && !task.laundryStart && !task.laundryFollowup &&
       !task.mealPreparationFor && !task.mealMoment && !task.outing &&
-      (home ??= dayPreferences(date).context) === 'Valladolid';
+      ((home ??= dayPreferences(date).context) === 'Valladolid' || (home === 'Mataró' && dayPreferences(date).energy === 'Baja'));
     if (!recovered && (!entry || !countsDomesticAllowance(entry, date))) return total;
     const actual = item.status === 'done' && Number.isFinite(item.start) && Number.isFinite(item.end) &&
       !item.resolvedWithoutTime ? Math.max(0,item.end-item.start-pauseMinutes(item.actualPauses,item.start,item.end)) : item.duration;
@@ -499,6 +499,7 @@ function domesticAllowanceFilter(date, plan, minute) {
     used ??= domesticUsedMinutes(plan, date);
     allowance ??= domesticDailyAllowance(date);
     if (activity[3] <= allowance - used) return true;
+    if (low) return false;
     if (typeof isCollaborativeDwelling !== 'function' || !isCollaborativeDwelling(dayPreferences(date).context) ||
         !Number.isFinite(minute) || allowance <= 0) return false;
     const margin = 15;

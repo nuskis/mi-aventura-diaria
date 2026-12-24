@@ -788,3 +788,6 @@ Dependencias: el catálogo y las unidades preceden a las necesidades y movimient
 
 - Con 28 tardes ficticias por duración y vivienda a las 18:00 con energía media, se observaron cinco opciones en cinco minutos, siete en diez y ocho en quince. Comentar libros apareció 11 veces en 28 tardes de quince minutos por su prioridad de catálogo.
 - Se comprueban frecuencias, energía, duración personalizada, descartes y exclusión de las opciones breves en bloques de 30 minutos. No se altera la duración del bloque ni se envían mensajes.
+
+### 0.17.215
+- Corregido el cupo ilimitado con energía baja y la ampliación por tareas consecutivas en Mataró. Se conserva la pausa doméstica.

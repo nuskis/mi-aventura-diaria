@@ -367,3 +367,6 @@ Cuando no hay actividad que asignar al inicio de un hueco, el planificador puede
 ### Tiempo personal breve (0.17.214)
 
 Entre 5 y 19 minutos se admite descansar o pasar un rato sin móvil. En casa, con energía media o alta, también se puede escribir cómo te sientes, buscar lecturas o comentar libros con amigas si caben. Música y descanso pueden adaptarse a cinco minutos salvo duración manual. El bloque de lectura independiente se mantiene.
+
+### Energía baja en ambas viviendas
+- Máximo de 30 minutos de mantenimiento adicional, hasta 15 por tarea y 15 de descanso entre tareas. Descontar tiempo realizado sin pausas y reservas pendientes. Sin margen de colaboración ni consumo por cuidados esenciales.

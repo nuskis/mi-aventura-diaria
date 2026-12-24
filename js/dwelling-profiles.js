@@ -96,7 +96,7 @@ function collaborationActivityAllowed(context, key) {
 function collaborationMinutes(context, energy) {
   if (!isCollaborativeDwelling(context)) return null;
   // Tope inicial conservador, no objetivo de limpieza.
-  return ({ Agotada: 0, Baja: Infinity, Media: 20, Alta: 30 })[energy] ?? 20;
+  return ({ Agotada: 0, Baja: 30, Media: 20, Alta: 30 })[energy] ?? 20;
 }
 
 function dwellingLaundryResource(context, resource) {
