@@ -1074,8 +1074,8 @@ document.addEventListener('click', async (e) => {
     }
     case 'agenda-compact':
       agendaCompact = !agendaCompact;
-      b.setAttribute('aria-pressed',String(agendaCompact));
-      for (const row of document.querySelectorAll('#app .agenda-slot')) row.open = !agendaCompact;
+      render();
+      document.querySelector('[data-action="agenda-compact"]')?.focus({preventScroll:true});
       return;
     case 'agenda-prev':
     case 'agenda-next':
