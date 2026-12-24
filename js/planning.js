@@ -33,27 +33,29 @@ function pastMissionCandidates(plan,date,review=false) {
     const previous=assigned.get(task.id);
     if (previous===null || previous?.item.kind==='fixed') continue;
     const partial=task.continuation || task.carryContinuation;
+    // Recuperar también lo aplazado al volver a casa, sin bonificarlo como avance.
+    const recoverable=partial || task.postponedHome;
     if (task.optionalKey && Object.hasOwn(laundryDependencies,task.optionalKey)) continue;
     const origin=task.optionalContext || s.logs?.[task.date]?.morning?.context || s.dayPreferences?.[task.date]?.context;
     const away=task.cat==='Casa' && ((origin && origin!==prefs.context) || !['Valladolid','Mataró'].includes(prefs.context));
     // Las misiones con fecha protegida solo se mueven por decisión expresa.
     // Una propuesta del catálogo sin progreso sigue su propia periodicidad.
     if (review) {
-      if (!previous || (task.optionalKey && !partial) || task.optionalKey==='poner-una-lavadora') continue;
+      if (!previous || (task.optionalKey && !recoverable) || task.optionalKey==='poner-una-lavadora') continue;
       const blocker=continuationBlocker(previous.item);
       const waiting=away ? (origin ? 'Al volver a '+origin : 'Al volver a casa') :
         blocker ? 'Después de '+blocker.name : '';
       candidates.push({task,previous,origin,waiting});
       continue;
     }
-    if (away || (task.keepDate&&!partial)) continue;
+    if (away || (task.keepDate&&!recoverable)) continue;
     const entry=task.optionalKey ? (catalog??=activityCatalog(date)).find(a=>a[0]===task.optionalKey) : null;
     if (task.optionalKey==='poner-una-lavadora') continue;
     // Una continuación manual conserva su vivienda aunque se retire la actividad del catálogo.
-    if (task.optionalKey && !partial && (!entry ||
+    if (task.optionalKey && !recoverable && (!entry ||
         !dwellingAutomaticActivityAllowed(prefs.context,entry))) continue;
-    if (task.optionalKey && !partial && (entry[2]!=='Casa' || entry[4]==='conditional')) continue;
-    if (entry && !partial) {
+    if (task.optionalKey && !recoverable && (entry[2]!=='Casa' || entry[4]==='conditional')) continue;
+    if (entry && !recoverable) {
       const last=opportunityLast(entry,date);
       if ((last && (last>=task.date || datePlus(last,Number(entry[5])||0)>date)) ||
           s.autoGapDismissed?.[date]?.includes(task.optionalKey) ||

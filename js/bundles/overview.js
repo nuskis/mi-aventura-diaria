@@ -722,7 +722,10 @@ function moveActivityTomorrow(plan, item, date) {
   if (task.cat==='Casa' && !task.routineKey) {
     task.optionalContext??=dayPreferences(date).context;
     if (started) task.carryContinuation=true;
-    else task.keepDate=true;
+    else {
+      task.keepDate=true;
+      task.postponedHome=true;
+    }
   }
   task.date = targetDate;
   delete task.autoGap;
