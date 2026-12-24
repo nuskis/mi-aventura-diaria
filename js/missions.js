@@ -300,8 +300,27 @@ function moveActivityTomorrow(plan, item, date) {
   const targetDate = datePlus(date, 1);
   const routineKey = task.routineKey &&
     'routine:' + targetDate + ':' + task.routineKey.split(':').at(-1);
-  const existing = routineKey && s.tasks.find((entry) => entry.routineKey === routineKey);
   const target = s.plans?.[targetDate];
+  if (target?.closedAt != null) {
+    alert('El día de mañana está cerrado. Se conserva la actividad de hoy.');
+    return false;
+  }
+  let existing = routineKey && s.tasks.find((entry) => entry.routineKey === routineKey);
+  if (!routineKey && task.optionalKey) {
+    const context = task.optionalContext || dayPreferences(date).context;
+    const matches = s.tasks.filter(t => t.date === targetDate && !t.routineKey &&
+      t.optionalKey === task.optionalKey && (task.cat !== 'Casa' ||
+        (t.optionalContext || dayPreferences(targetDate).context) === context));
+    existing = matches[0];
+    // Solo sustituir una propuesta generada sin trabajo registrado.
+    if (existing && (matches.length > 1 || !existing.autoGap || existing.keepDate ||
+        existing.priority || existing.carryContinuation || existing.continuation || existing.done ||
+        target?.items.some(i => i.taskId === existing.id &&
+          (i.run || i.status !== 'pending' || i.actualSteps?.length || i.actualPauses?.length)))) {
+      alert('Esta actividad ya está en la agenda de mañana. Se conservan ambas fechas.');
+      return false;
+    }
+  }
   if (existing && (existing.done || existing.continuation ||
       target?.items.some((entry) => entry.taskId === existing.id &&
         (entry.run || entry.status !== 'pending')))) {
@@ -309,6 +328,7 @@ function moveActivityTomorrow(plan, item, date) {
     return false;
   }
   const autoGap = task.autoGap;
+  const started = Boolean(item.run || task.continuation || item.actualSteps?.length);
   if (item.run) {
     const steps = remainingProgressSteps(item, date);
     const minutes = Math.min(720, Math.max(steps.length, executionEnd(item, nowMinutes()) - nowMinutes()));
@@ -336,7 +356,8 @@ function moveActivityTomorrow(plan, item, date) {
   }
   if (task.cat==='Casa' && !task.routineKey) {
     task.optionalContext??=dayPreferences(date).context;
-    task.carryContinuation=true;
+    if (started) task.carryContinuation=true;
+    else task.keepDate=true;
   }
   task.date = targetDate;
   delete task.autoGap;

@@ -623,6 +623,7 @@ function postponeOptionalActivity(plan,key,date,now) {
   const activity=activityCatalog(date).find(x=>x[0]===key);
   if (!activity || isPetFeeding({name:activity[1],optionalKey:key})) return false;
   const context=dayPreferences(date).context,targetDate=datePlus(date,1);
+  if (s.plans?.[targetDate]?.closedAt != null) return false;
   const matches=t=>!t.done && !t.routineKey && equivalentActivity(activity,t) &&
     (t.optionalKey===key || t.name.toLowerCase()===activity[1].toLowerCase()) &&
     (activity[2]!=='Casa' || !t.optionalContext || t.optionalContext===context);
@@ -632,13 +633,12 @@ function postponeOptionalActivity(plan,key,date,now) {
       Object.values(s.plans||{}).some(p=>p.items.some(i=>i.taskId===task.id&&i.run)))) return false;
   if (!task && !optionalChoices(date,null,1440,now,true).some(x=>x[0]===key)) return false;
   const nextTask=s.tasks.find(t=>t.date===targetDate && matches(t));
-  if (nextTask) {
-    // Solo reutilizar una propuesta futura si la de hoy no representa otra
-    // misión explícita o un avance que no deba perderse.
-    if(task) return false;
+  if (nextTask && !task) {
     const next=getOrCreateDayPlan(targetDate);
     let nextItem=next.items.find(i=>i.taskId===nextTask.id);
-    if(nextItem && (nextItem.status!=='pending'||nextItem.run)) return false;
+    if(nextTask.continuation || nextTask.carryContinuation ||
+        (nextItem && (nextItem.status!=='pending'||nextItem.run ||
+          nextItem.actualSteps?.length || nextItem.actualPauses?.length))) return false;
     if(nextTask.autoGap){
       nextTask.kind='flex';delete nextTask.from;delete nextTask.to;
       if(nextItem){nextItem.kind='flex';delete nextItem.from;delete nextItem.to;}
@@ -660,8 +660,10 @@ function postponeOptionalActivity(plan,key,date,now) {
     if(created)s.tasks=s.tasks.filter(t=>t!==task);
     return false;
   }
-  dismissOptionalForDate(key,date);
-  reschedule(plan,now,date);
+  if (task.optionalKey !== key) {
+    dismissOptionalForDate(key,date);
+    reschedule(plan,now,date);
+  }
   return true;
 }
 function completeOptionalActivity(plan, key, date, now) {
