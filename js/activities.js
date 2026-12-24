@@ -377,6 +377,16 @@ function gapSuggestion(d, a, b, used, voluntaryBreak = false) {
   return withOpportunityHistory(d, () => selectGapSuggestion(d, a, b, used, voluntaryBreak, n, mins));
 }
 
+// Desempatar solo entre extras que ya caben en el hueco y respetan el cupo.
+function mediumEnergyChoice(current,choices,prefs,minute) {
+  if (!current || prefs.energy!=='Media' || prefs.context==='De viaje') return current;
+  const flexible = row => !opportunityTier(row,prefs.priorities || []) &&
+    !travelEssentialActivity(row) && row[4]!=='habitual' &&
+    (leisureActivity(row) || ['Casa','Organización'].includes(row[2]));
+  const afternoon = minute >= 14*60;
+  if (!flexible(current) || leisureActivity(current)===afternoon) return current;
+  return choices.find(row=>flexible(row) && leisureActivity(row)===afternoon) || current;
+}
 function selectGapSuggestion(d, a, b, used, voluntaryBreak, n, mins) {
   const lightTravel=typeof lightTravelDay==='function'&&lightTravelDay(d);
   // Ofrecer descanso sin convertir cada hueco libre en una tarea de agenda.
@@ -418,6 +428,8 @@ function selectGapSuggestion(d, a, b, used, voluntaryBreak, n, mins) {
   // La misma preferencia se aplica a las propuestas, sin eliminar las alternativas elegidas.
   const room = recentDomesticRoom(s.plans?.[d], d, n);
   x = clusteredOpportunity(eligible, d, room, dayPreferences(d).priorities) || x;
+  if (!voluntaryBreak && !lightTravel)
+    x=mediumEnergyChoice(x,eligible,preferences,n);
   if (low && x && !travelEssentialActivity(x)) {
     // Solo cuentan actividades realizadas. Una sugerencia descartada no avanza el turno.
     const group = row => hobbyGroup(row[0])==='rest' ? 'rest' :
