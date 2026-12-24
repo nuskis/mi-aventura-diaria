@@ -400,6 +400,7 @@ function pendingBreakChores(d, b) {
         task.continuation || task.carryContinuation || task.laundryStart || task.laundryFollowup ||
         task.optionalKey === 'poner-una-lavadora' || task.optionalKey === 'hacer-la-compra' ||
         optionalActivityHidden(task) || mandatoryActivity(item) || cycleBound([task.optionalKey])) continue;
+    if (dayPreferences(d).energy === 'Agotada' && !travelEssentialActivity([task.optionalKey])) continue;
     if (item.kind === 'window' && now < item.from) continue;
     if (task.optionalKey && (!activityFitsTime([task.optionalKey],now) ||
         !weatherAllows([task.optionalKey,task.name,task.cat,item.duration],d,now))) continue;

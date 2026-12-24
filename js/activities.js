@@ -379,15 +379,22 @@ function gapSuggestion(d, a, b, used, voluntaryBreak = false) {
 
 function selectGapSuggestion(d, a, b, used, voluntaryBreak, n, mins) {
   const lightTravel=typeof lightTravelDay==='function'&&lightTravelDay(d);
+  // Ofrecer descanso sin convertir cada hueco libre en una tarea de agenda.
+  const exhausted = dayPreferences(d).energy === 'Agotada';
+  const quiet = ['descansar-sin-obligaciones','dedicarme-un-rato-sin-movil',
+    'respiracion-consciente','leer-en-el-kindle','leer-libros-fisicos',
+    'escuchar-audiolibros','escuchar-musica-sin-hacer-otra-cosa','escuchar-mis-discos-favoritos'];
   let choices = optionalChoices(d, null, mins, n, false, voluntaryBreak ? s.plans?.[d] : null).filter((x) => !used.has(x[0]))
     .filter(domesticAllowanceFilter(d, s.plans?.[d], n))
-    .filter(x=>voluntaryBreak && ['respiracion-consciente','movilidad-estiramientos','descansar-sin-obligaciones','automasaje','dedicarme-un-rato-sin-movil','escuchar-musica-sin-hacer-otra-cosa'].includes(x[0]) || automaticGapAllowance(d,s.plans?.[d],used,lightTravel)(x));
+    .filter(x=>exhausted
+      ? (x[3]<=15 && quiet.includes(x[0])) || travelEssentialActivity(x)
+      : voluntaryBreak && ['respiracion-consciente','movilidad-estiramientos','descansar-sin-obligaciones','automasaje','dedicarme-un-rato-sin-movil','escuchar-musica-sin-hacer-otra-cosa'].includes(x[0]) || automaticGapAllowance(d,s.plans?.[d],used,lightTravel)(x));
   let groups = new Set([...used].map((k) => baseActivityCatalog().find((x) => x[0] === k)?.[2]));
   let key = d + ':' + a + ':' + b,
     skip = s.gapAlternatives?.[key] || [];
   if (s.restSlots?.[key]) return null;
   let eligible = choices.filter((x) => !skip.includes(x[0]));
-  if(voluntaryBreak){
+  if(voluntaryBreak && !exhausted){
     const active=eligible.filter(x=>x[2]==='Casa'||x[2]==='Salud');
     if(active.length)eligible=active;
   }
