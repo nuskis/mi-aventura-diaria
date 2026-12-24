@@ -463,8 +463,9 @@ function pendingBreakCard(choice, slot, end) {
     '</small><h3>' + esc(item.name) + '</h3><small>' + timing +
     '</small><div class="actions"><button class="primary" data-action="run-start" data-id="' +
     esc(item.id) + '" data-break-end="' + end + '">Empezar</button>' +
+    '</div><details class="break-more"><summary>Más opciones</summary><div class="actions">' +
     '<button data-action="gap-change" data-id="' + esc(choice[0]) +
-    '" data-slot="' + esc(slot) + '">Otra idea</button>' + hide + '</div></div>';
+    '" data-slot="' + esc(slot) + '">Otra idea</button>' + hide + '</div></details></div>';
 }
 function opportunityPanel(d, breakOnly = false) {
   let p = s.plans?.[d],
@@ -503,7 +504,9 @@ function opportunityPanel(d, breakOnly = false) {
           key +
           '">Ver propuestas</button>'
         : choices.length
-          ? choices.map(x => x.pendingItem ? pendingBreakCard(x,key,g.b) : '<div class="assistant-pick"><small>' +
+          ? choices.map((x,index) => {
+            const compact = workBreak && index>0;
+            const card = x.pendingItem ? pendingBreakCard(x,key,g.b) : '<div class="assistant-pick"><small>' +
             esc(x[2]) +
             ' · ' +
             durationText(x[3]) +
@@ -514,11 +517,18 @@ function opportunityPanel(d, breakOnly = false) {
             '</small><div class="actions"><button class="primary" data-action="optional-start" data-id="' +
             esc(x[0]) +
             '"' + (workBreak ? ' data-break-end="' + g.b + '"' : '') +
-            '>Empezar</button>' + optionalQuickActions(x) + '<button data-action="gap-change" data-id="' +
+            '>Empezar</button>' + optionalQuickActions(x) +
+            (workBreak ? '</div><details class="break-more"><summary>Más opciones</summary><div class="actions">' : '') +
+            '<button data-action="gap-change" data-id="' +
             esc(x[0]) +
             '" data-slot="' +
             key +
-            '">Otra idea</button>' + (x[4]!=='conditional' && !isPetFeeding({name:x[1],optionalKey:x[0]}) ? '<button data-action="gap-hide" data-id="'+esc(x[0])+'">No volver a proponer</button>' : '') + '</div></div>').join('')
+            '">Otra idea</button>' + (x[4]!=='conditional' && !isPetFeeding({name:x[1],optionalKey:x[0]}) ? '<button data-action="gap-hide" data-id="'+esc(x[0])+'">No volver a proponer</button>' : '') + '</div>' +
+            (workBreak ? '</details>' : '') + '</div>';
+            if (!compact) return card;
+            return '<details class="break-alternative"><summary><span>' + esc(x[1]) +
+              '</span><small>' + durationText(x[3]) + '</small></summary>' + card + '</details>';
+          }).join('')
           : (workBreak ? '<p>Descansa la vista, bebe agua o camina un poco.</p>' : '')) +
       (g && !rest
         ? '<div class="actions"><button data-action="gap-rest">Descansar</button>' +

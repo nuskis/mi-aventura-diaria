@@ -238,3 +238,17 @@
   .today-focus>.panel{padding:15px 16px 10px}
   .today-focus>.today-upcoming{padding-bottom:3px}
 }
+
+/* Pausa laboral */
+.break-alternative{margin-top:7px;border:1px solid #405475;border-radius:12px;background:#1a253c}
+.break-alternative>summary,.break-more>summary{cursor:pointer;min-height:44px;display:flex;align-items:center;gap:10px;list-style:none}
+.break-alternative>summary{padding:5px 13px;font-size:15px;line-height:1.35}
+.break-alternative>summary span{flex:1;overflow-wrap:anywhere}
+.break-alternative>summary small{white-space:nowrap;color:#c1d3eb}
+.break-more>summary{width:fit-content;color:#c6defb;font-size:14px}
+.break-alternative>summary::-webkit-details-marker,.break-more>summary::-webkit-details-marker{display:none}
+.break-alternative>summary::after,.break-more>summary::after{content:"＋";color:#adc9ef}
+.break-alternative[open]>summary::after,.break-more[open]>summary::after{content:"−"}
+.break-alternative>.assistant-pick{background:none;border:0;padding:0 13px 5px}
+.break-alternative>.assistant-pick>h3,.break-alternative>.assistant-pick>small:first-child{display:none}
+.break-alternative>summary:focus-visible,.break-more>summary:focus-visible{outline:2px solid #a4edf0;outline-offset:2px}
