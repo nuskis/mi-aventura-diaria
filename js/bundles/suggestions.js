@@ -660,6 +660,8 @@ function postponeOptionalActivity(plan,key,date,now) {
     if(created)s.tasks=s.tasks.filter(t=>t!==task);
     return false;
   }
+  dismissOptionalForDate(key,date);
+  reschedule(plan,now,date);
   return true;
 }
 function completeOptionalActivity(plan, key, date, now) {
