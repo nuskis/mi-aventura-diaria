@@ -797,3 +797,6 @@ Dependencias: el catálogo y las unidades preceden a las necesidades y movimient
 
 ### 0.17.217
 - Favorecer sesiones largas de ocio en días sin trabajo. Se conserva la planificación laboral para evitar perder descansos breves. Las tareas domésticas cortas siguen siendo independientes.
+
+### 0.17.218
+- Agrupación visual por habitación con pasos independientes. Prueba móvil de finalización directa y con temporizador. El grupo se reconstruye con los pasos pendientes y el historial sigue siendo individual.

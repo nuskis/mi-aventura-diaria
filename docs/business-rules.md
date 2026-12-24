@@ -376,3 +376,6 @@ Con energía media o alta, al acumular 30 minutos de propuestas adicionales sin 
 
 ### Sesiones largas en días libres
 Con energía media o alta, si caben 40 minutos seguidos o más en un turno de ocio, favorecer aficiones ampliables como series, puzles, videojuegos, miniaturas o lectura. Se mantienen las duraciones manuales, el descanso explícito, las prioridades y la última hora tranquila. No se agrupan tareas independientes bajo una única casilla.
+
+### Misiones por habitación
+Hoy y Agenda agrupan propuestas automáticas consecutivas de Casa en la misma vivienda y habitación, de hasta 10 minutos por paso y 20 en conjunto. Cada paso mantiene sus controles e historial. Tras completar uno, los demás se conservan al limpiar propuestas automáticas. Los descansos y compromisos intermedios separan grupos.

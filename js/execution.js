@@ -197,6 +197,7 @@ function executionAdvance(p, i, n, d) {
     if(typeof confirmLaundryCompletion==='function'&&!confirmLaundryCompletion(task,d)){r.index--;r.actual.pop();return false;}
     if(task?.treadmillMission && !completeTreadmillMission(task,d)) {r.index--;r.actual.pop();return false;}
     i.actualSteps = r.actual;
+    if (typeof retainRoomSteps==='function') retainRoomSteps(p,i,d);
     i.actualPauses = r.pauses || [];
     i.status = 'done';
     i.end = n;

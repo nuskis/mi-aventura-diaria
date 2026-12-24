@@ -152,6 +152,7 @@ function planner() {
         a.start - b.start
     )
     .map((i) => ({
+      taskId: i.taskId,
       start: i.status === 'skipped' || i.unscheduled ? Infinity : i.start,
       end: i.end,
       block: !i.unscheduled && i.status !== 'skipped',
@@ -199,7 +200,8 @@ function planner() {
     deferred = grouped.deferred.map((x) => x.html).join(''),
     unscheduled = grouped.unscheduled.map((x) => x.html).join(''),
     past = grouped.past.map((x) => x.html).join('');
-  rows = grouped.pending.map((x) => x.html).join('');
+  rows = roomMissions(grouped.pending).map(group => group.steps.length===1 ? group.steps[0].html :
+    '<details class="panel"><summary>'+roomMissionTitle(group)+'</summary>'+group.steps.map(row=>row.html).join('')+'</details>').join('');
   return panel(
     '✦ Tu jornada de aventura',
     `<p class="muted">${p.items.filter((i) => i.status === 'done').length}/${p.items.length} actividades · ${clock(p.start)}${p.openEnded ? ' · Hasta que termines el día' : '–' + clock(p.end)}</p>${tab === 'Hoy' ? '' : workSummary(p, planDate())}${fold('Configurar horario', form)}${tab === 'Agenda' ? treadmillAgenda(p,planDate()) : ''}${tab === 'Agenda' ? expiredOutingPanel(p, planDate()) + overdueCommitmentNotice(p, planDate()) + outingConflictPanel(p) : ''}<div class="timeline">${rows || empty('No tienes actividades programadas pendientes.')}</div><div class="timeline-archive">${completed ? fold('Completadas (' + grouped.done.length + ')', completed) : ''}${past ? fold('Compromisos pasados (' + grouped.past.length + ')', past) : ''}${deferred ? fold('Omitidas (' + grouped.deferred.length + ')', deferred) : ''}${unscheduled ? fold('Sin hueco (' + grouped.unscheduled.length + ')', unscheduled) : ''}</div>`
@@ -638,6 +640,47 @@ function advanceWork(p, i, n, d) {
   return executionStart(p, i, n, d);
 }
 
+// Agrupación visual. Cada paso conserva su identificador, tiempo e historial.
+function roomMissions(rows) {
+  const groups=[];
+  const tasks=new Map(s.tasks.map(task=>[task.id,task]));
+  for (const row of rows) {
+    const task=tasks.get(row.taskId);
+    const room=task?.autoGap && task.cat==='Casa' && task.optionalKey && !task.priority &&
+      !task.continuation && !task.carryContinuation && !task.laundryStart && !task.laundryFollowup &&
+      row.end>row.start && row.end-row.start<=10 && typeof domesticRoom==='function' &&
+      domesticRoom([task.optionalKey,task.name,task.cat]);
+    const last=groups.at(-1);
+    if (room && last?.room===room && last.context===task.optionalContext &&
+        last.end===row.start && row.end-last.start<=20) {
+      last.steps.push(row);
+      last.end=row.end;
+    } else groups.push({room,context:task?.optionalContext,start:row.start,end:row.end,steps:[row]});
+  }
+  return groups;
+}
+function roomMissionTitle(group) {
+  const room=({salon:'salón',bano:'baño'})[group.room] || group.room;
+  return '<strong>Casa · '+esc(room)+'</strong> · '+group.steps.length+' pasos · '+(group.end-group.start)+' min';
+}
+function retainRoomSteps(plan,item,date) {
+  const task=s.tasks.find(t=>t.id===item.taskId);
+  if (!task?.autoGap || task.cat!=='Casa') return;
+  const rows=plan.items.filter(row=>row.status==='pending' && !row.unscheduled)
+    .concat(googleBlocks(date)).sort((a,b)=>a.start-b.start);
+  const group=roomMissions(rows).find(g=>g.steps.includes(item));
+  if (group?.steps.length>1) for (const step of group.steps) {
+    if (step!==item) step.roomInProgress=true;
+  }
+}
+function currentRoomMission(plan,item,date) {
+  if (!item || item.unscheduled || !plan) return null;
+  const rows=[item,...plan.items.filter(row=>row!==item && row.status==='pending' &&
+    !row.unscheduled && row.start>=item.end),...googleBlocks(date).filter(e=>e.start>=item.end)];
+  const group=roomMissions(rows.sort((a,b)=>a.start-b.start))[0];
+  return group.steps.length>1 ? group : null;
+}
+
 const upcomingActivityLimit = 6;
 
 function upcomingActivityRow(item, active, now) {
@@ -668,10 +711,13 @@ function nextActivity(p, i, d, currentMeeting = null) {
       (!currentMeeting || googleKey(event)!==googleKey(currentMeeting))),
   ].filter((entry) => entry.end > now).sort((a, b) => a.start - b.start);
   const distinct = new Map(candidates.map((entry) => [JSON.stringify([entry.start, entry.name]), entry]));
-  const rows = [...distinct.values()];
+  const current=currentRoomMission(p,i,d);
+  const rows = roomMissions([...distinct.values()].filter(row=>!current?.steps.includes(row)));
   if (!rows.length) return '<div class="next-preview"><small>Sin más actividades programadas</small></div>';
   const list = (items) => '<ol class="next-activities">' +
-    items.map((item) => upcomingActivityRow(item, Boolean(i?.run), now)).join('') + '</ol>';
+    items.map(group => group.steps.length===1 ? upcomingActivityRow(group.steps[0],Boolean(i?.run),now) :
+      '<li><time>'+clock(group.start)+'–'+clock(group.end)+'</time><details><summary>'+roomMissionTitle(group)+
+      '</summary><ol class="next-activities">'+group.steps.map(step=>upcomingActivityRow(step,Boolean(i?.run),now)).join('')+'</ol></details></li>').join('') + '</ol>';
   const rest = rows.slice(upcomingActivityLimit);
   return '<div class="next-preview"><h2>Lo que queda hoy</h2>' +
     (i?.run ? '<p class="muted upcoming-status">Hay una actividad en curso.</p>' : '') +

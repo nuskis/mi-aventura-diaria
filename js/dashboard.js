@@ -134,14 +134,18 @@ function currentActivityOptions(i) {
 }
 
 function currentActivityCard(item, date) {
+  const group=currentRoomMission(s.plans?.[date],item,date);
+  const heading=group ? '<p>'+roomMissionTitle(group)+'</p><small>Primer paso pendiente</small>' : '';
+  const following=group ? '<ol class="next-activities">'+group.steps.slice(1).map(step=>
+    upcomingActivityRow(step,Boolean(item.run),nowMinutes())).join('')+'</ol>' : '';
   const label = item.run ? 'EN CURSO' : item.unscheduled ? 'SIN HUECO' :
     item.start <= nowMinutes() ? 'ACTIVIDAD ACTUAL' : 'PRÓXIMA ACTIVIDAD';
   const priority = s.tasks.some((task) => task.id === item.taskId && task.priority);
   return '<div class="mission"><div class="current-activity"><small>' + label +
-    (priority ? ' · ★ PRIORITARIA' : '') + (item.unscheduled ? '' : ' · ' + clock(item.start)) + '</small><h3>' + esc(item.name) +
+    (priority ? ' · ★ PRIORITARIA' : '') + (item.unscheduled ? '' : ' · ' + clock(item.start)) + '</small>' + heading + '<h3>' + esc(item.name) +
     '</h3>' + (s.tasks.find(t=>t.id===item.taskId)?.optionalKey==='poner-una-lavadora' && !item.run ? '<button data-action="laundry-type" data-id="'+esc(item.taskId)+'">Elegir tipo de colada</button>' : '') + (workTask(item) && !isWorkMeeting(s.tasks.find(t=>t.id===item.taskId)) && treadmillOpen()?.treadmillPhase==='walking' ? '<small class="tag">🚶 Caminadora activa</small>' : '') + laundryDryingControls(item,date) + scheduledMealIngredients(item) + executionButtons(item, date, true) +
     (item.run ? '' : chooseActivityButton()) +
-    currentActivityOptions(item) + '</div></div>';
+    currentActivityOptions(item) + following + '</div></div>';
 }
 
 function currentTravelCard(plan,date,slot) {

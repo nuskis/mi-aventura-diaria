@@ -429,7 +429,7 @@ function clearAutoGaps(p, d) {
         const task = tasksById.get(item.taskId);
         return task?.autoGap && !task.continuation && !task.carryContinuation &&
           !continuationSources.has(item.taskId) &&
-          !item.actualSteps?.length && !item.actualPauses?.length && !item.deferUntil &&
+          !item.roomInProgress && !item.actualSteps?.length && !item.actualPauses?.length && !item.deferUntil &&
           !task.priority;
       })
       .map(item => item.taskId)

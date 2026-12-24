@@ -1460,6 +1460,7 @@ document.addEventListener('click', async (e) => {
         if(typeof textileReturnReady==='function'&&!textileReturnReady(t0,planDate()))return;
         if(typeof confirmLaundryCompletion==='function'&&!confirmLaundryCompletion(t0,planDate()))return;
         if(t0?.treadmillMission && !completeTreadmillMission(t0,planDate())) return;
+        if (typeof retainRoomSteps==='function') retainRoomSteps(p,i,planDate());
         i.status = 'done';
         i.unscheduled = false;
         if (workTask(i) && !i.run && i.kind !== 'fixed') {
