@@ -195,12 +195,20 @@ function workTask(i, t = s.tasks.find((t) => t.id === i.taskId)) {
 }
 // Calcula minutos efectivos o previstos mediante la unión de intervalos laborales.
 function workSpans(p, d, n, forecast = false, walking = null) {
-  let spans = s.tasks.flatMap((task) => (task.continuation?.records || [])
-    .filter((record) => record.date === d)
-    .flatMap((record) => record.workSpans || [])
-    .map(([start, end]) => [start, forecast ? end : Math.min(end, n)])
-    .filter(([start, end]) => end > start));
-  const tasksById = indexTasksById(s.tasks);
+  const spans = [];
+  const tasksById = new Map();
+  // Mantener la primera coincidencia por id y sumar avances en la misma pasada.
+  for (const task of s.tasks) {
+    if (!tasksById.has(task.id)) tasksById.set(task.id, task);
+    if (!task.continuation?.records) continue;
+    for (const record of task.continuation.records) {
+      if (record.date !== d || !record.workSpans) continue;
+      for (const [start, end] of record.workSpans) {
+        const until = forecast ? end : Math.min(end, n);
+        if (until > start) spans.push([start, until]);
+      }
+    }
+  }
   for (let i of p?.items || []) {
     if (i.unscheduled || i.status === 'skipped') continue;
     const t = tasksById.get(i.taskId);
@@ -393,29 +401,36 @@ function updateWorkProgress() {
   let d = day(),
     p = s.plans?.[d];
   if (!p) return;
-  for (let el of document.querySelectorAll('[data-closed-work="' + d + '"] [data-closed-actual]'))
-    el.textContent = durationText(workMinutes(p, d, nowMinutes()));
-  if(s.weeklyWorkEnabled) {
-    const stats=weeklyWorkStats(d);
-    for(const el of document.querySelectorAll('[data-week-work-actual]'))
-      el.textContent=durationText(stats.actual)+' / '+durationText(stats.base);
-    for(const el of document.querySelectorAll('[data-week-work-backlog]'))
-      el.textContent=durationText(stats.backlog);
+  const write = (node, value) => {
+    if (node.textContent !== value) node.textContent = value;
+  };
+  const closed = document.querySelectorAll('[data-closed-work="' + d + '"] [data-closed-actual]');
+  if (closed.length) {
+    const actual = durationText(workMinutes(p,d,nowMinutes()));
+    for (const el of closed) write(el,actual);
+  }
+  if (s.weeklyWorkEnabled) {
+    const totals = document.querySelectorAll('[data-week-work-actual]');
+    const backlog = document.querySelectorAll('[data-week-work-backlog]');
+    if (totals.length || backlog.length) {
+      const stats = weeklyWorkStats(d);
+      for (const el of totals) write(el,durationText(stats.actual)+' / '+durationText(stats.base));
+      for (const el of backlog) write(el,durationText(stats.backlog));
+    }
   }
   let els = document.querySelectorAll('[data-work-progress="' + d + '"]');
   if (!els.length) return;
-  let w = workProgress(p, d);
+  const w = workProgress(p,d);
+  const forecast = workForecastText(w,d);
   for (const el of els) {
-    el.querySelector('[data-work-percent]').textContent = w.percent + '%';
-    el.querySelector('[data-work-actual]').textContent =
-      durationText(w.actual) + ' / ' + durationText(w.target);
-    el.querySelector('[data-work-left]').textContent = w.left
-      ? 'Quedan ' + durationText(w.left)
-      : 'Objetivo alcanzado ✓';
-    let bar = el.querySelector('[data-work-bar]');
-    bar.max = w.target || 1;
-    bar.value = Math.min(w.target, w.actual);
-    el.querySelector('[data-work-forecast]').textContent = workForecastText(w,d);
+    write(el.querySelector('[data-work-percent]'), w.percent + '%');
+    write(el.querySelector('[data-work-actual]'), durationText(w.actual) + ' / ' + durationText(w.target));
+    write(el.querySelector('[data-work-left]'), w.left ? 'Quedan ' + durationText(w.left) : 'Objetivo alcanzado ✓');
+    const bar = el.querySelector('[data-work-bar]');
+    if (bar.max !== (w.target || 1)) bar.max = w.target || 1;
+    const value = Math.min(w.target, w.actual);
+    if (!bar.hasAttribute('value') || bar.value !== value) bar.value = value;
+    write(el.querySelector('[data-work-forecast]'), forecast);
   }
 }
 
@@ -2592,7 +2607,6 @@ function treadmillClock(seconds) {
   return String(Math.floor(seconds/60)).padStart(2,'0')+':'+String(seconds%60).padStart(2,'0');
 }
 function refreshTreadmillClock() {
-  const session=treadmillOpen();
   if(typeof ready!=='undefined' && !ready) return;
   for(const node of document.querySelectorAll('[data-treadmill-total]')) node.textContent=Math.floor(treadmillMinutes(day()));
   for(const node of document.querySelectorAll('[data-treadmill-remaining]')) node.textContent=Math.max(0,Math.ceil(treadmillDailyTarget(day())-treadmillMinutes(day())))+' min restantes';
