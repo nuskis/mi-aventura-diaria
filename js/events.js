@@ -1,5 +1,8 @@
 'use strict';
 
+// Solo durante esta sesión de la pestaña. No reabrir Dinero automáticamente.
+const lastSectionByGroup = new Map();
+
 function openTodayPlan() {
   const details = $('today-plan');
   if (details) {
@@ -640,7 +643,10 @@ document.addEventListener('click', async (e) => {
   if (b.dataset.tab) {
     selectedBuilding = null;
     if (b.dataset.tab === 'Agenda' && tab !== 'Agenda') agendaDate = day();
-    tab = navGroups[b.dataset.tab]?.[0] || b.dataset.tab;
+    const requested = b.dataset.tab;
+    const group = Object.keys(navGroups).find(key=>navGroups[key].includes(requested));
+    if (group && group !== 'Más') lastSectionByGroup.set(group,requested);
+    tab = lastSectionByGroup.get(requested) || navGroups[requested]?.[0] || requested;
     render();
     window.scrollTo(0, 0);
     return;

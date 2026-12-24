@@ -252,3 +252,13 @@
 .break-alternative>.assistant-pick{background:none;border:0;padding:0 13px 5px}
 .break-alternative>.assistant-pick>h3,.break-alternative>.assistant-pick>small:first-child{display:none}
 .break-alternative>summary:focus-visible,.break-more>summary:focus-visible{outline:2px solid #a4edf0;outline-offset:2px}
+
+/* Navegación y selector diario */
+.subnav{padding:4px;gap:4px;border-radius:14px;background:#151824}
+.subnav button{min-width:0;min-height:44px;padding:7px 4px;border-color:transparent;background:transparent;overflow-wrap:anywhere}
+.subnav button[aria-current=page]{font-weight:700}
+.agenda-date-controls{display:grid;grid-template-columns:44px minmax(0,1fr) 44px auto;gap:5px}
+.agenda-date-controls input,.agenda-date-controls button{min-width:0;min-height:44px;margin:0;padding:5px}
+.weekstrip button[aria-pressed=true]{box-shadow:inset 0 0 0 2px #bdb6fa}
+.weekstrip button[aria-current=date] strong{text-decoration:underline;text-underline-offset:3px}
+@media(max-width:370px){.agenda-date-controls{grid-template-columns:44px minmax(0,1fr) 44px}.agenda-date-controls button:last-child{grid-column:1/-1}}

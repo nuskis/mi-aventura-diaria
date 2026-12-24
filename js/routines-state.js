@@ -1057,16 +1057,26 @@ function buildDay(d, start, end, l) {
 function agenda() {
   let d = agendaDate,
     w = datePlus(d, -((new Date(d + 'T12:00:00').getDay() + 6) % 7));
+  const unscheduled = s.tasks
+        .filter(
+          (t) =>
+            !t.done &&
+            !optionalActivityHidden(t) &&
+            (!t.ventilationSource || t.optionalContext === (d === day() ? s.context : dayPreferences(d).context)) &&
+            (t.date || day()) === d &&
+            !Object.values(s.plans || {}).some((p) => p.items.some((i) => i.taskId === t.id))
+        );
+  const selectedLabel = new Intl.DateTimeFormat('es-ES',{weekday:'long',day:'numeric',month:'long'}).format(new Date(d+'T12:00:00'));
   return (
     panel(
-      '✦ Agenda de aventuras',
-      `<div class="actions"><button data-action="agenda-prev">←</button><input type="date" id="agenda-date" value="${d}" aria-label="Fecha de la agenda"><button data-action="agenda-next">→</button><button data-action="agenda-today">Hoy</button></div><div class="weekstrip">${Array.from(
+      'Agenda · ' + selectedLabel,
+      `<div class="actions agenda-date-controls"><button data-action="agenda-prev" aria-label="Día anterior">←</button><input type="date" id="agenda-date" value="${d}" aria-label="Fecha de la agenda"><button data-action="agenda-next" aria-label="Día siguiente">→</button><button data-action="agenda-today">Hoy</button></div><div class="weekstrip">${Array.from(
         { length: 7 },
         (_, i) => datePlus(w, i)
       )
         .map(
           (x, i) =>
-            `<button class="${x === d ? 'active' : ''}" data-action="agenda-pick" data-id="${x}"><small>${'LMXJVSD'[i]}</small><strong>${Number(x.slice(-2))}</strong><small>${(s.plans?.[x]?.items.filter((i) => i.status === 'pending').length || 0) + googleEvents(x).length}</small></button>`
+            `<button class="${x === d ? 'active' : ''}" aria-pressed="${x===d}" ${x===day()?'aria-current="date"':''} data-action="agenda-pick" data-id="${x}"><small>${'LMXJVSD'[i]}</small><strong>${Number(x.slice(-2))}</strong><small>${(s.plans?.[x]?.items.filter((i) => i.status === 'pending').length || 0) + googleEvents(x).length}</small></button>`
         )
         .join('')}</div>${addTaskForm()}`
     ) +
@@ -1077,19 +1087,6 @@ function agenda() {
     googleDay(d) +
     planner() +
     (!s.plans?.[d] ? routinePreview(d) : '') +
-    panel(
-      'Misiones sin programar',
-      s.tasks
-        .filter(
-          (t) =>
-            !t.done &&
-            !optionalActivityHidden(t) &&
-            (!t.ventilationSource || t.optionalContext === (d === day() ? s.context : dayPreferences(d).context)) &&
-            (t.date || day()) === d &&
-            !Object.values(s.plans || {}).some((p) => p.items.some((i) => i.taskId === t.id))
-        )
-        .map(taskRow)
-        .join('')
-    )
+    (unscheduled.length ? panel('Misiones sin programar',unscheduled.map(taskRow).join('')) : '')
   );
 }
