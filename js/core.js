@@ -702,7 +702,7 @@ function upcomingActivityRow(item, active, now) {
   return '<li><time>' + clock(item.start) + '–' + clock(item.end) + '</time><div>' + content + '</div></li>';
 }
 
-function nextActivity(p, i, d, currentMeeting = null, deferRest = null) {
+function nextActivity(p, i, d, currentMeeting = null, deferRest = null, visible = null) {
   const now = nowMinutes();
   const candidates = [
     ...(p?.items || []).filter((item) => item !== i && item.status === 'pending' &&
@@ -718,6 +718,9 @@ function nextActivity(p, i, d, currentMeeting = null, deferRest = null) {
     items.map(group => group.steps.length===1 ? upcomingActivityRow(group.steps[0],Boolean(i?.run),now) :
       '<li><time>'+clock(group.start)+'–'+clock(group.end)+'</time><details><summary>'+roomMissionTitle(group)+
       '</summary><ol class="next-activities">'+group.steps.map(step=>upcomingActivityRow(step,Boolean(i?.run),now)).join('')+'</ol></details></li>').join('') + '</ol>';
+  if (visible) for (const group of rows.slice(0,upcomingActivityLimit)) {
+    if (group.steps.length===1) visible.add(group.steps[0]);
+  }
   const rest = rows.slice(upcomingActivityLimit);
   if (rest.length && deferRest) deferRest(()=>list(rest));
   return '<div class="next-preview"><h2>Lo que queda hoy</h2>' +

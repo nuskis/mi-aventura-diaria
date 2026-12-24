@@ -17,7 +17,9 @@ test('Las tres primeras misiones se muestran antes de preparar las acciones del 
   let expand,called=0;
   box.upcomingActivityRow=i=>{called++;return i.name};
   const items=Array.from({length:40},(_,i)=>({name:'Fila '+i,start:500+i*10,end:510+i*10,status:'pending'}));
-  box.nextActivity({items},null,'2026-12-24',null,f=>{expand=f});
+  const visible=new Set();
+  box.nextActivity({items},null,'2026-12-24',null,f=>{expand=f},visible);
+  assert.deepEqual([...visible],items.slice(0,3));
   assert.equal(called,3);
   assert.match(expand(),/Fila 39/);
   assert.equal(called,40);

@@ -813,3 +813,6 @@ Dependencias: el catálogo y las unidades preceden a las necesidades y movimient
 ### 0.17.222
 - Hoy recupera la vista de tres próximas actividades. Carga diferida de filas adicionales, acceso directo al horario y controles táctiles de mayor tamaño. Las misiones sin programar se localizan recorriendo las agendas una vez.
 - La prueba de Hoy usa UTC de forma explícita para reproducir sus horas fijas en cualquier entorno. La aplicación conserva la hora local.
+
+### 0.17.223
+- Rediseño de Hoy para móvil y escritorio. Los elementos visibles se identifican en la propia selección de próximas actividades para evitar duplicados en el resumen matinal sin volver a calcular la agenda.

@@ -394,3 +394,6 @@ Con energía media y alta fuera de viajes ligeros, dar más peso a las actividad
 ### Vista Hoy
 - Mostrar tres próximas actividades o grupos de habitación. Preparar las acciones e ingredientes del resto al abrir el desplegable. El acceso directo al horario abre el historial y coloca el foco en su cabecera.
 - Mostrar los conflictos de salida y compromisos vencidos junto a la actividad actual. Conservar los avisos de alimentación, trabajo y cuidados.
+
+### Jerarquía visual de Hoy
+La tarjeta principal muestra la duración prevista y destaca Empezar ahora. La línea de tiempo conserva tres actividades. Tu mañana mantiene el próximo compromiso con su salida y evita repetir las actividades individuales visibles. Siguen disponibles las necesidades sin hueco y los pasos dentro de grupos plegados.

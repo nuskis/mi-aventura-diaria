@@ -141,8 +141,9 @@ function currentActivityCard(item, date) {
   const label = item.run ? 'EN CURSO' : item.unscheduled ? 'SIN HUECO' :
     item.start <= nowMinutes() ? 'ACTIVIDAD ACTUAL' : 'PRÓXIMA ACTIVIDAD';
   const priority = s.tasks.some((task) => task.id === item.taskId && task.priority);
-  return '<div class="mission"><div class="current-activity"><small>' + label +
-    (priority ? ' · ★ PRIORITARIA' : '') + (item.unscheduled ? '' : ' · ' + clock(item.start)) + '</small>' + heading + '<h3>' + esc(item.name) +
+  const duration=!item.run && !group && item.duration>0 ? ' · '+item.duration+' min' : '';
+  return '<div class="mission"><div class="current-activity"><small class="focus-label">' + label +
+    (priority ? ' · ★ PRIORITARIA' : '') + (item.unscheduled ? '' : ' · ' + clock(item.start)) + duration + '</small>' + heading + '<h3>' + esc(item.name) +
     '</h3>' + (s.tasks.find(t=>t.id===item.taskId)?.optionalKey==='poner-una-lavadora' && !item.run ? '<button data-action="laundry-type" data-id="'+esc(item.taskId)+'">Elegir tipo de colada</button>' : '') + (workTask(item) && !isWorkMeeting(s.tasks.find(t=>t.id===item.taskId)) && treadmillOpen()?.treadmillPhase==='walking' ? '<small class="tag">🚶 Caminadora activa</small>' : '') + laundryDryingControls(item,date) + scheduledMealIngredients(item) + executionButtons(item, date, true) +
     (item.run ? '' : chooseActivityButton()) +
     currentActivityOptions(item) + following + '</div></div>';
@@ -163,7 +164,7 @@ function currentTravelCard(plan,date,slot) {
     '</div></div>';
 }
 
-function morningBrief(plan, date, current) {
+function morningBrief(plan, date, current, visible=new Set()) {
   if (!plan || current?.run || nowMinutes() >= morningBriefEnd) return '';
   const tasks = new Map(s.tasks.map((task) => [task.id, task]));
   const pending = plan.items.filter((item) => item.status === 'pending' && !item.gymMealDeferred &&
@@ -176,7 +177,7 @@ function morningBrief(plan, date, current) {
     (tasks.get(item.taskId)?.priority || preferences.priorities.includes(tasks.get(item.taskId)?.cat)) &&
     !mandatoryActivity(item) && !item.mealRecipe && !tasks.get(item.taskId)?.mealPreparationFor &&
     item !== current);
-  const essentials = [...new Set([animals, breakfast, priority].filter(Boolean))].map((item) =>
+  const essentials = [...new Set([animals, breakfast, priority].filter(item=>item && item!==current && !visible.has(item)))].map((item) =>
     '<li>' + esc(item.name) + ' · ' + (item.unscheduled ? '⚠️ Sin hueco' : clock(item.start)) + '</li>').join('');
   return '<section class="morning-brief" aria-labelledby="morning-brief-title">' +
     '<div class="morning-brief-heading"><h2 id="morning-brief-title">Tu mañana</h2>' +
@@ -226,14 +227,16 @@ function today(deferRest=null) {
   const travel = !meeting && !i?.run ? currentTravelSlot(p,d,nowMinutes()) : null;
   const travelCard = travel ? currentTravelCard(p,d,travel) : '';
   const pauseCard = !meeting && !travel && !i?.run ? opportunityPanel(d,true) : '';
-  const brief = morningBrief(p, d, i);
+  const visible=new Set();
+  const upcoming=nextActivity(p,meeting || travelCard || pauseCard ? null : i,d,meeting,deferRest,visible);
+  const brief = morningBrief(p, d, meeting || travelCard || pauseCard ? null : i,visible);
   const conflicts=p ? overdueCommitmentNotice(p,d)+outingConflictPanel(p) : '';
   const ritualPending = !ritualCompleted(d) || ritualEditing;
   return (
     (ritualPending ? panel('Ritual de la mañana', ritual()) : '') +
     `<div class="today-focus">
       ${meeting || travelCard || pauseCard || i || brief || conflicts ? `<section class="panel lunar-command" aria-label="Actividad actual">${meetingCard || travelCard || pauseCard || (i ? currentActivityCard(i, d) : '')}${conflicts}${brief}</section>` : ''}
-      <section class="panel today-upcoming" aria-label="Lo que queda hoy">${nextActivity(p, meeting || travelCard || pauseCard ? null : i, d, meeting, deferRest)}${p ? '<button class="today-schedule" data-action="ritual-view-plan" aria-controls="today-plan">Ver horario e historial</button>' : ''}</section>
+      <section class="panel today-upcoming" aria-label="Lo que queda hoy">${upcoming}${p ? '<button class="today-schedule" data-action="ritual-view-plan" aria-controls="today-plan">Ver horario e historial</button>' : ''}</section>
       <aside class="lunar-side">${workSummary(p, d)}${brief ? '' : nextFixedPanel(p, d)}</aside></div>` +
     expiredOutingPanel(p, d) +
     dayLoadPanel(p, d) + pastManualConflictPanel(d) +
