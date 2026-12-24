@@ -582,15 +582,32 @@ setInterval(() => {
   if (typeof refreshTreadmillClock === 'function') refreshTreadmillClock();
 }, 1000);
 document.addEventListener('visibilitychange', alarmTick);
+// El foco, la visibilidad y el sondeo pueden coincidir al volver a la pestaña.
+// Compartir solo la lectura automática de la misma sesión, revisión y estado local.
+let backgroundRead = null;
+async function refreshInBackground() {
+  if (!canRefresh()) return;
+  if (backgroundRead && backgroundRead.session === sessionGeneration &&
+      backgroundRead.changes === changeGeneration && backgroundRead.base === revision)
+    return backgroundRead.promise;
+  const read = {session:sessionGeneration, changes:changeGeneration, base:revision, promise:refresh()};
+  backgroundRead = read;
+  try {
+    await read.promise;
+  } finally {
+    if (backgroundRead === read) backgroundRead = null;
+  }
+}
 setInterval(() => {
   if (dirty) flush();
-  else refresh();
+  else refreshInBackground();
 }, 15000);
 async function resumeAdventure() {
   if (!canUpdateVisibleState()) return;
   refreshTodayAtMidnight();
-  await refresh();
-  if (canUpdateVisibleState() && catchUpOverdueRun()) save();
+  const generation = sessionGeneration;
+  await refreshInBackground();
+  if (generation === sessionGeneration && canUpdateVisibleState() && catchUpOverdueRun()) save();
 }
 document.addEventListener('visibilitychange', resumeAdventure);
 window.addEventListener('focus', resumeAdventure);
