@@ -703,9 +703,9 @@ function fillIndexedAutoGaps(p, d, start, breaks = []) {
         choices.find(candidate => domesticAdjacentPredecessor(candidate,d,p,n) &&
           (!preferred || opportunityTier(candidate,priorities) >= opportunityTier(preferred,priorities)));
       let x = ready || dependent || cluster || alternate || preferred;
-      if (!lightTravel && !pause && !ready && !dependent && typeof mediumEnergyChoice==='function' &&
+      if (!lightTravel && !pause && !ready && !dependent && typeof timeOfDayChoice==='function' &&
           (n<14*60 ? extraMinutes<30 : lastCat!=='Hobbies'))
-        x=mediumEnergyChoice(x,choices,dayPreferences(d),n);
+        x=timeOfDayChoice(x,choices,dayPreferences(d),n);
       // Alternar dentro de los huecos sin desplazar cuidados ni prioridades del día.
       let recovery;
       // Aprovechar los huecos amplios con una afición que pueda mantenerse sin cortes.
