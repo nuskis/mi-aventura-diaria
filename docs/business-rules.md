@@ -370,3 +370,6 @@ Entre 5 y 19 minutos se admite descansar o pasar un rato sin móvil. En casa, co
 
 ### Energía baja en ambas viviendas
 - Máximo de 30 minutos de mantenimiento adicional, hasta 15 por tarea y 15 de descanso entre tareas. Descontar tiempo realizado sin pausas y reservas pendientes. Sin margen de colaboración ni consumo por cuidados esenciales.
+
+### Alternancia de ocio y descanso
+Con energía media o alta, al acumular 30 minutos de propuestas adicionales sin aficiones, favorecer descanso y ocio por turnos en el próximo hueco compatible. El descanso puede ampliarse a 20 minutos si no tiene duración manual. Mantener prioridades explícitas, cuidados, dependencias, pausas domésticas y viajes ligeros. No reservar huecos vacíos ni establecer cuotas de ocio.

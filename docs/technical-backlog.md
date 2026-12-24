@@ -791,3 +791,6 @@ Dependencias: el catálogo y las unidades preceden a las necesidades y movimient
 
 ### 0.17.215
 - Corregido el cupo ilimitado con energía baja y la ampliación por tareas consecutivas en Mataró. Se conserva la pausa doméstica.
+
+### 0.17.216
+- Alternancia de ocio y descanso en huecos automáticos. En jornadas libres largas aún pueden aparecer muchas propuestas cortas. Revisar la fragmentación sin reducir la cobertura del día.

@@ -167,3 +167,11 @@ for(const spec of cases)test('Auditoría integral: '+spec.name,t=>{
     assert.equal(result.cancelled.tomorrow.important.filter(i=>/^pet/.test(i.key)).length,3,'Recupera cuidado animal tras cancelar mediante la importación real');
   }
 });
+
+for(const energy of ['Media','Alta']) test('Día libre con energía '+energy+' intercala ocio y descanso',()=>{
+  const {first}=simulate({work:false,training:'No',energy});
+  assert.deepEqual(first.collisions,[]);
+  const hobbies=first.automaticExtras.filter(x=>x.category==='Hobbies');
+  assert.ok(hobbies.reduce((sum,x)=>sum+x.minutes,0)>=90);
+  assert.ok(first.autoGap.some(name=>/Descansar sin obligaciones|Dedicarme un rato sin móvil/i.test(name)));
+});

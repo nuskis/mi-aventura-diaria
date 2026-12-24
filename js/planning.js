@@ -575,6 +575,8 @@ function fillIndexedAutoGaps(p, d, start, breaks = []) {
   const householdEnd=eveningHouseholdCutoff(dayPreferences(d));
   const lightTravel=typeof lightTravelDay==='function'&&lightTravelDay(d);
   const past=pastMissionCandidates(p,d);
+  const balanceLeisure=!lightTravel && ['Media','Alta'].includes(dayPreferences(d).energy);
+  let extraMinutes=0, preferRest=true;
   const attendance = laundryAttentionBlocks(p,d);
   let cursor = Math.max(p.start, start, d === day() ? nowMinutes() : 0),
     priorities = dayPreferences(d).priorities,
@@ -697,7 +699,25 @@ function fillIndexedAutoGaps(p, d, start, breaks = []) {
         choices.find(candidate => domesticAdjacentPredecessor(candidate,d,p,n) &&
           (!preferred || opportunityTier(candidate,priorities) >= opportunityTier(preferred,priorities)));
       let x = ready || dependent || cluster || alternate || preferred;
-      if (!pause && !lightTravel && x?.[2]==='Hobbies' && typeof chooseGapHobby==='function')
+      // Alternar dentro de los huecos sin desplazar cuidados ni prioridades del día.
+      let recovery;
+      if (balanceLeisure && extraMinutes>=30 && !pause && !ready && !dependent && x && x[2]!=='Hobbies' &&
+          !opportunityTier(x,priorities) &&
+          !(typeof travelEssentialActivity==='function' && travelEssentialActivity(x))) {
+        const hobbies=choices.filter(a=>a[2]==='Hobbies');
+        const rest=candidates.find(a=>a[0]==='descansar-sin-obligaciones') ||
+          candidates.find(a=>a[0]==='dedicarme-un-rato-sin-movil');
+        recovery=(preferRest && rest) || hobbies.find(a=>a[3]>=20) || hobbies[0];
+        if (recovery) {
+          x=recovery.slice();
+          if (typeof leisureSessionMinutes==='function')
+            x[3]=leisureSessionMinutes(x,d,dayPreferences(d).energy,slotEnd-n);
+          if (recovery===rest && s.activityPrefs?.[x[0]]?.mins==null)
+            x[3]=Math.max(x[3],Math.min(20,Math.floor((slotEnd-n)/5)*5));
+          preferRest=recovery!==rest;
+        }
+      }
+      if (!recovery && !pause && !lightTravel && x?.[2]==='Hobbies' && typeof chooseGapHobby==='function')
         x=chooseGapHobby(x,choices,d,dayPreferences(d).energy,slotEnd-n,priorities,n);
       let leisure = false;
       if (pause && !ready && !(x && typeof travelEssentialActivity==='function' && travelEssentialActivity(x))) {
@@ -743,6 +763,7 @@ function fillIndexedAutoGaps(p, d, start, breaks = []) {
         if (window) {const block={start:window[0],end:window[1]};attendance.push(block);blocks.push(block);}
       }
       used.add(x[0]);
+      extraMinutes=x[2]==='Hobbies' ? 0 : extraMinutes+x[3];
       lastCat = x[2];
       const nextRoom = domesticRoom(x);
       roomStreak = nextRoom && nextRoom === room ? roomStreak + 1 : 0;
