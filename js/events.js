@@ -1065,6 +1065,12 @@ document.addEventListener('click', async (e) => {
             : datePlus(agendaDate, a === 'agenda-prev' ? -1 : 1);
       render();
       return;
+    case 'landscape': {
+      if (id==='auto') delete s.lunarLandscape;
+      else if (lunarScenes.some(scene=>scene.id===id && scene.need<=xp())) s.lunarLandscape=id;
+      else return;
+      break;
+    }
     case 'equip': {
       let n = b.dataset.name;
       if (!loot.some((r) => r.name === n && xp() >= r.need)) return;

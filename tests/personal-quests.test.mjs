@@ -41,3 +41,18 @@ test('Un proyecto conserva su historial y permite solo un paso pendiente',()=>{
   s.plans[today]={closedAt:700};
   assert.equal(add({...step,project:'Otro'}),false);
 });
+
+test('Los paisajes se desbloquean por XP y el fondo elegido no cambia el rango',()=>{
+  const {s,lunarStage,activeLandscape,avatarOrnaments}=fixture();
+  for(const [xp,id] of [[0,'pines'],[299,'pines'],[300,'spire'],[799,'spire'],[800,'aurora'],[1599,'aurora'],[1600,'eclipse']]){
+    assert.equal(lunarStage(xp).id,id);
+    assert.equal(activeLandscape(xp).id,id);
+  }
+  s.lunarLandscape='aurora';
+  assert.equal(activeLandscape(300).id,'spire');
+  assert.equal(activeLandscape(1600).id,'aurora');
+  assert.equal(lunarStage(1600).id,'eclipse');
+  s.equipped=['Cristal de la aurora'];
+  assert.equal(avatarOrnaments(149),'');
+  assert.match(avatarOrnaments(150),/42ddcd/);
+});

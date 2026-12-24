@@ -806,3 +806,6 @@ Dependencias: el catálogo y las unidades preceden a las necesidades y movimient
 
 ### 0.17.220
 - Retos semanales y proyectos personales en Personaje. Se reutilizan las cinco habilidades, el historial y las misiones flexibles sin migración. Las insignias se calculan para esta semana y la anterior. Los proyectos no importan avances de libros ni de aplicaciones externas.
+
+### 0.17.221
+- Se reactiva el avatar vectorial en Personaje. El equipamiento y los paisajes dependen del progreso existente. La selección manual utiliza lunarLandscape, opcional y con retorno automático si el fondo deja de estar disponible.

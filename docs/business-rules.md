@@ -386,3 +386,7 @@ Con energía media y alta fuera de viajes ligeros, dar más peso a las actividad
 ### Retos y proyectos de Personaje
 - De lunes a domingo se reconocen tres logros voluntarios. Completar misiones o hábitos de tres áreas, dedicar dos días distintos a aficiones y registrar un descanso compatible. Se muestran las insignias de la semana anterior. Los retos no alteran XP, monedas ni agenda.
 - Cada proyecto personal enlaza pasos flexibles de Hobbies por nombre. Se permite un único paso pendiente, de 5 a 120 minutos. El siguiente se añade manualmente con fecha. Los pasos completados conservan su historial y puntúan una sola vez con las reglas habituales.
+
+### Evolución visual de Personaje
+- El retrato muestra el equipamiento activo y los adornos del rango según la XP acumulada. A los 0, 300, 800 y 1600 XP se habilitan Bosque de medianoche, Observatorio de amatista, Fiordo de la aurora y Ciudad del eclipse.
+- Desde Mundo o Personaje se puede fijar un fondo disponible o seguir automáticamente el último desbloqueado. Cambiar el fondo conserva el rango, las monedas y las escenas de actividad de Hoy.

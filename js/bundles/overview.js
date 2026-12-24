@@ -20,12 +20,69 @@ const loot = [
   { name: 'Capa de las estrellas', icon: '✧', need: 100 },
   { name: 'Cristal de la aurora', icon: '💎', need: 150 },
 ];
+// Cada paisaje se abre con la experiencia global, sin gastar monedas.
+const lunarScenes=[
+  {id:'pines',name:'Bosque de medianoche',need:0,rank:'Aprendiz lunar',sky:'#142449',light:'#7db6ca'},
+  {id:'spire',name:'Observatorio de amatista',need:300,rank:'Guardiana astral',sky:'#302351',light:'#e997cb'},
+  {id:'aurora',name:'Fiordo de la aurora',need:800,rank:'Hechicera boreal',sky:'#052c46',light:'#55e4cb'},
+  {id:'eclipse',name:'Ciudad del eclipse',need:1600,rank:'Soberana del eclipse',sky:'#321935',light:'#ffb26a'}
+];
+function lunarStage(points) {
+  return lunarScenes.filter(scene=>scene.need<=points).at(-1);
+}
+function activeLandscape(points) {
+  return lunarScenes.find(scene=>scene.id===s.lunarLandscape && scene.need<=points) || lunarStage(points);
+}
+function landscapeArt(scene) {
+  const towers=scene.id==='spire'||scene.id==='eclipse';
+  const moon=scene.id==='eclipse'?'<circle cx="414" cy="79" r="44" fill="#281931" stroke="#ffe3a2" stroke-width="4"/>':
+    '<circle cx="414" cy="79" r="34" fill="#fff5d8"/>';
+  const skyline=Array.from({length:26},(_,i)=>{
+    const x=i*22-8,y=182+(i*43)%78;
+    if(towers) return `<g transform="translate(${x} ${y})"><path d="M0 130V0L10 -${i%3?22:56} 20 0V130Z" fill="#14132d"/><path d="M6 9v7m8 6v8M6 38v5" stroke="${scene.light}" stroke-width="2"/></g>`;
+    return `<path transform="translate(${x} ${y})" fill="#0b1c2f" d="M0 100V45H-22L-9 24H-17L-6 5H-11L2 -27 14 5H9L19 24H13L26 45H5V100Z"/>`;
+  }).join('');
+  return `<svg class="realm-view" viewBox="0 0 540 310" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+    ${Array.from({length:48},(_,i)=>`<circle cx="${i*137%540}" cy="${i*71%148}" r="${i%5?0.8:1.6}" fill="white" opacity=".75"/>`).join('')}
+    ${moon}
+    ${scene.id==='aurora'?'<path d="M-20 18Q84 175 258 51T570 73" fill="none" stroke="#83ffce" opacity=".6" stroke-width="44" style="filter:blur(13px)"/>':''}
+    <path d="M0 152L65 86 119 141 168 115 308 182 391 139 430 153 505 94 540 139V310H0Z" fill="#273453" opacity=".85"/>
+    <path d="M32 121L65 86 95 117 67 104 56 114 60 102ZM472 120L505 94 530 126 502 108 497 116 496 108Z" fill="#fff" opacity=".62"/>
+    ${skyline}<path d="M0 263Q122 241 274 265T540 251V310H0Z" fill="#071126"/>
+    </svg>`;
+}
+function landscapePanel(points) {
+  const active=activeLandscape(points);
+  return panel('Escenarios de la aventurera','<p>Fondo de Personaje · '+active.name+'</p>'+
+    '<button data-action="landscape" data-id="auto" aria-pressed="'+(s.lunarLandscape===undefined)+'">Automático · '+lunarStage(points).name+'</button>'+
+    '<div class="realm-gallery">'+lunarScenes.map(scene=>{
+      const locked=points<scene.need;
+      return `<button data-action="landscape" data-id="${scene.id}" ${locked?'disabled':''} aria-pressed="${scene===active && s.lunarLandscape===scene.id}">
+        <span class="realm-canvas" style="--sky:${scene.sky};--glow:${scene.light}">${landscapeArt(scene)}</span>
+        ${scene.name}<small>${locked?'Faltan '+(scene.need-points)+' XP':scene===active?'✓ En uso':'Elegir fondo'}</small></button>`;
+    }).join('')+'</div>');
+}
+function wardrobePortrait(points) {
+  const scene=activeLandscape(points), stage=lunarStage(points), next=lunarScenes.find(r=>r.need>points);
+  const items=loot.filter(r=>points>=r.need && s.equipped?.includes(r.name));
+  return `<div class="realm-canvas realm-avatar" style="--sky:${scene.sky};--glow:${scene.light}">${landscapeArt(scene)}${portrait()}</div>
+    <h3>${stage.rank}</h3><p>${scene.name} · ${next?'Faltan '+(next.need-points)+' XP para '+next.name:'Todos los escenarios desbloqueados'}</p>
+    <p class="muted">${items.length?items.map(r=>r.name).join(' · '):'Puedes equipar objetos en el inventario.'}</p>`;
+}
+function avatarOrnaments(points) {
+  const ion=points>=800?'#9dfde6':'#f6d598';
+  return (points>=300?`<path d="M114 116Q180 91 246 116L230 87 209 101 180 72 151 101 130 87Z" fill="#243357" stroke="${ion}" stroke-width="3"/><path d="M180 83l8 13-8 12-8-12Z" fill="${ion}"/>`:'')+
+    (points>=800?'<path d="M105 54L81 35 92 65 65 61 88 82M255 54L279 35 268 65 295 61 272 82" fill="none" stroke="#9dfde6" stroke-width="3"/>':'')+
+    (points>=1600?'<path fill="#ffdd94" d="M180 2l5 16 15 5-15 5-5 16-5-16-15-5 15-5Z"/>':'')+
+    (points>=100 && s.equipped?.includes(loot[2].name)?'<path d="M67 381l8-21 25-8 9-27 21 9M229 333l13-8 15 34 31 16" stroke="#bce3ff" stroke-width="2" fill="none" stroke-dasharray="3 4"/>':'')+
+    (points>=150 && s.equipped?.includes(loot[3].name)?'<g transform="translate(82 321)"><path d="M0 -28L17 -6 0 25-17 -6Z" fill="#42ddcd" stroke="#ecfffa" stroke-width="2"/><path d="M0 -28V25L17 -6Z" fill="#8a84ff"/><path d="M-17 -6H17L0 0Z" fill="#fff"/></g>':'');
+}
 function portrait() {
   let x = xp(),
     cape = x >= 100 && s.equipped?.includes('Capa de las estrellas'),
     moon = x >= 20 && s.equipped?.includes('Colgante lunar'),
     cat = x >= 50 && s.equipped?.includes('Familiar: gato de sombra');
-  return `<svg viewBox="0 0 360 400" role="img" aria-label="Ilustración vectorial de una aventurera de pelo azul"><defs><radialGradient id="halo"><stop stop-color="#83bfff" stop-opacity=".35"/><stop offset="1" stop-color="#83bfff" stop-opacity="0"/></radialGradient><linearGradient id="hair" x2="1" y2="1"><stop stop-color="#081c4a"/><stop offset=".5" stop-color="#245ed0"/><stop offset="1" stop-color="#55c9ef"/></linearGradient><linearGradient id="coat" x2="0" y2="1"><stop stop-color="${cape ? '#4964a5' : '#252739'}"/><stop offset="1" stop-color="#090d17"/></linearGradient></defs><circle cx="180" cy="170" r="158" fill="url(#halo)"/><circle cx="180" cy="170" r="132" fill="none" stroke="#8aadd6" stroke-opacity=".45"/><circle cx="180" cy="170" r="119" fill="none" stroke="#8aadd6" stroke-opacity=".25" stroke-dasharray="2 7"/>${Array.from({ length: 24 }, (_, i) => `<circle cx="${(i * 73 + 11) % 350}" cy="${(i * 41 + 13) % 350}" r="${i % 3 ? 1 : 2}" fill="#c6e1ff" opacity=".65"/>`).join('')}<path d="M57 400Q76 292 130 271L133 204Q88 177 103 110Q116 43 179 41Q263 36 264 132L281 336Q263 379 245 400Z" fill="url(#hair)" stroke="#10172c" stroke-width="3"/><path d="M60 400Q73 316 144 287L159 268H201L215 287Q288 310 304 400Z" fill="url(#coat)" stroke="#758bb3" stroke-width="2"/><path d="M158 235L155 280L180 307L205 280L202 235Z" fill="#d5a99d"/><path d="M122 146Q112 114 142 89Q180 65 218 91Q247 112 238 160L232 205Q217 253 180 260Q144 250 128 210Z" fill="#eac7b7" stroke="#7f5862" stroke-width="1.5"/><path d="M104 149Q87 67 151 49Q219 26 252 92Q268 131 246 203L235 259L232 135L217 122L215 147L144 147L143 127L128 154L121 281Q101 248 104 149Z" fill="url(#hair)" stroke="#182d68" stroke-width="2"/><path d="M139 174Q151 164 168 174M192 174Q207 164 220 174" fill="none" stroke="#483447" stroke-width="3"/><path d="M139 181Q154 174 167 181Q153 190 139 181M193 181Q207 174 221 181Q207 190 193 181" fill="#fff4e8" stroke="#29243b"/><circle cx="154" cy="181" r="4" fill="#785b48"/><circle cx="207" cy="181" r="4" fill="#785b48"/><path d="M180 183L175 207L182 209M166 228Q180 233 194 228" fill="none" stroke="#9c6870" stroke-width="2"/><path d="M175 208Q180 220 185 208" fill="none" stroke="#c2c9d8" stroke-width="2"/><path d="M145 290L180 318L217 290M180 318V400M112 325L145 350L127 400M248 325L215 350L234 400" fill="none" stroke="#8596bb" stroke-width="2"/><path d="M153 267L180 286L207 267" fill="none" stroke="#20202c" stroke-width="5"/>${moon ? '<path d="M180 282a10 10 0 1 0 9 15a8 8 0 0 1 -9 -15" fill="#f2d594"/>' : ''}${cat ? '<g transform="translate(270 322)"><path d="M-24 0L-24 -28L-7 -16L7 -16L24 -28L24 0Q24 22 0 24Q-24 22 -24 0" fill="#080c15" stroke="#7393bb"/><circle cx="-9" cy="0" r="3" fill="#a2f5ef"/><circle cx="9" cy="0" r="3" fill="#a2f5ef"/></g>' : ''}</svg>`;
+  return `<svg viewBox="0 0 360 400" role="img" aria-label="Ilustración vectorial de una aventurera de pelo azul"><defs><radialGradient id="halo"><stop stop-color="#83bfff" stop-opacity=".35"/><stop offset="1" stop-color="#83bfff" stop-opacity="0"/></radialGradient><linearGradient id="hair" x2="1" y2="1"><stop stop-color="#081c4a"/><stop offset=".5" stop-color="#245ed0"/><stop offset="1" stop-color="#55c9ef"/></linearGradient><linearGradient id="coat" x2="0" y2="1"><stop stop-color="${cape ? '#4964a5' : '#252739'}"/><stop offset="1" stop-color="#090d17"/></linearGradient></defs><circle cx="180" cy="170" r="158" fill="url(#halo)"/><circle cx="180" cy="170" r="132" fill="none" stroke="#8aadd6" stroke-opacity=".45"/><circle cx="180" cy="170" r="119" fill="none" stroke="#8aadd6" stroke-opacity=".25" stroke-dasharray="2 7"/>${Array.from({ length: 24 }, (_, i) => `<circle cx="${(i * 73 + 11) % 350}" cy="${(i * 41 + 13) % 350}" r="${i % 3 ? 1 : 2}" fill="#c6e1ff" opacity=".65"/>`).join('')}<path d="M57 400Q76 292 130 271L133 204Q88 177 103 110Q116 43 179 41Q263 36 264 132L281 336Q263 379 245 400Z" fill="url(#hair)" stroke="#10172c" stroke-width="3"/><path d="M60 400Q73 316 144 287L159 268H201L215 287Q288 310 304 400Z" fill="url(#coat)" stroke="#758bb3" stroke-width="2"/><path d="M158 235L155 280L180 307L205 280L202 235Z" fill="#d5a99d"/><path d="M122 146Q112 114 142 89Q180 65 218 91Q247 112 238 160L232 205Q217 253 180 260Q144 250 128 210Z" fill="#eac7b7" stroke="#7f5862" stroke-width="1.5"/><path d="M104 149Q87 67 151 49Q219 26 252 92Q268 131 246 203L235 259L232 135L217 122L215 147L144 147L143 127L128 154L121 281Q101 248 104 149Z" fill="url(#hair)" stroke="#182d68" stroke-width="2"/><path d="M139 174Q151 164 168 174M192 174Q207 164 220 174" fill="none" stroke="#483447" stroke-width="3"/><path d="M139 181Q154 174 167 181Q153 190 139 181M193 181Q207 174 221 181Q207 190 193 181" fill="#fff4e8" stroke="#29243b"/><circle cx="154" cy="181" r="4" fill="#785b48"/><circle cx="207" cy="181" r="4" fill="#785b48"/><path d="M180 183L175 207L182 209M166 228Q180 233 194 228" fill="none" stroke="#9c6870" stroke-width="2"/><path d="M175 208Q180 220 185 208" fill="none" stroke="#c2c9d8" stroke-width="2"/><path d="M145 290L180 318L217 290M180 318V400M112 325L145 350L127 400M248 325L215 350L234 400" fill="none" stroke="#8596bb" stroke-width="2"/><path d="M153 267L180 286L207 267" fill="none" stroke="#20202c" stroke-width="5"/>${moon ? '<path d="M180 282a10 10 0 1 0 9 15a8 8 0 0 1 -9 -15" fill="#f2d594"/>' : ''}${cat ? '<g transform="translate(270 322)"><path d="M-24 0L-24 -28L-7 -16L7 -16L24 -28L24 0Q24 22 0 24Q-24 22 -24 0" fill="#080c15" stroke="#7393bb"/><circle cx="-9" cy="0" r="3" fill="#a2f5ef"/><circle cx="9" cy="0" r="3" fill="#a2f5ef"/></g>' : ''}${avatarOrnaments(x)}</svg>`;
 }
 function worldArt() {
   let positions = [
@@ -159,7 +216,7 @@ function world() {
   return panel(
     'Tu refugio lunar',
     `<p class="muted">Explora tus edificios y consulta las actividades de cada área.</p>${worldArt()}<div class="world-grid">${realm.map((r, j) => `<div class="world-tile ${xp() < r.need ? 'locked' : ''}"><span class="medal">${r.icon}</span><strong>${r.name}</strong><small>${xp() >= r.need ? 'Desbloqueado' : r.need + ' XP para desbloquear'}</small><button data-action="building-open" data-id="${j}">${xp() >= r.need ? 'Entrar' : 'Vista previa'}</button></div>`).join('')}</div>`
-  );
+  ) + landscapePanel(xp());
 }
 
 // Los retos se derivan del historial. No guardan saldos ni conceden XP por segunda vez.
@@ -249,13 +306,19 @@ function schedulePersonalStep(values) {
 }
 
 function character() {
+  const inventory = wardrobeInventory();
+  return characterSummary() + inventory + landscapePanel(xp()) + weeklyQuestPanel() + personalProjectPanel() + skillTree();
+}
+function characterSummary() {
   return (
     panel(
       'La aventurera',
-      `<div class="character-art lunar-canonical" role="img" aria-label="Retrato de la bruja guerrera lunar"></div><div class="stats"><div class="stat"><small>Nivel</small><div class="big">${1 + Math.floor(xp() / 100)}</div></div><div class="stat"><small>Experiencia</small><div class="big">${xp()}</div></div><div class="stat"><small>Monedas</small><div class="big">${coins()}</div></div></div><div class="bar"><i style="width:${xp() % 100}%"></i></div>`
-    ) +
-    weeklyQuestPanel() + personalProjectPanel() +
-    panel(
+      `${wardrobePortrait(xp())}<div class="stats"><div class="stat"><small>Nivel</small><div class="big">${1 + Math.floor(xp() / 100)}</div></div><div class="stat"><small>Experiencia</small><div class="big">${xp()}</div></div><div class="stat"><small>Monedas</small><div class="big">${coins()}</div></div></div><div class="bar"><i style="width:${xp() % 100}%"></i></div>`
+    )
+  );
+}
+function skillTree() {
+  return panel(
       'Árbol de habilidades',
       cats
         .map(
@@ -263,8 +326,10 @@ function character() {
             `<div class="skill"><strong>${['⚔ Fuerza', '💎 Gestión económica', '🌿 Cuidado del hogar', '⌛ Organización', '✦ Conocimiento y creatividad'][i]}</strong><div class="bar"><i style="width:${skillXP(c) % 100}%"></i></div><small>Nivel ${1 + Math.floor(skillXP(c) / 100)} · ${skillXP(c)} XP</small></div>`
         )
         .join('')
-    ) +
-    panel(
+    );
+}
+function wardrobeInventory() {
+  return (panel(
       'Inventario y vestuario',
       `<div class="world-grid">${loot
         .map((r) => {
@@ -274,7 +339,7 @@ function character() {
         })
         .join(
           ''
-        )}</div><p class="muted">El equipamiento se conserva en tu inventario. Su representación en las nuevas ilustraciones queda pendiente.</p>`
+        )}</div><p class="muted">Los objetos equipados se ven en tu retrato de Personaje.</p>`
     )
   );
 }
