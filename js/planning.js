@@ -1022,14 +1022,14 @@ function recoverWorkPriority(p, d, start) {
     p.items.push(i);
   }
 }
-function mergeAdjacentFocus(p) {
+function mergeAdjacentFocus(p, tasksById = indexTasksById(s.tasks)) {
   let items = p.items
       .filter(
         (i) =>
           i.status === 'pending' &&
           !i.run &&
           !i.unscheduled &&
-          isAutoWork(s.tasks.find((t) => t.id === i.taskId))
+          isAutoWork(tasksById.get(i.taskId))
       )
       .sort((a, b) => a.start - b.start),
     removed = new Set();
@@ -1037,8 +1037,8 @@ function mergeAdjacentFocus(p) {
     let a = items[j],
       b = items[j + 1];
     if (a.end !== b.start || b.end - a.start > 50) continue;
-    let t = s.tasks.find((t) => t.id === a.taskId),
-      u = s.tasks.find((t) => t.id === b.taskId);
+    let t = tasksById.get(a.taskId),
+      u = tasksById.get(b.taskId);
     a.end = b.end;
     a.duration = a.end - a.start;
     a.to = Math.max(a.to, b.to, a.end);
@@ -1049,16 +1049,17 @@ function mergeAdjacentFocus(p) {
     items.splice(j + 1, 1);
     j--;
   }
+  if (!removed.size) return;
   p.items = p.items.filter((i) => !removed.has(i.taskId));
   s.tasks = s.tasks.filter((t) => !removed.has(t.id));
 }
 // Une bloques automáticos cortos separados únicamente por una pausa artificial.
-function compactShortWorkBlocks(p,d) {
+function compactShortWorkBlocks(p,d, tasksById = indexTasksById(s.tasks)) {
   const items=p.items.filter(i=>!i.unscheduled&&i.status!=='skipped').sort((a,b)=>a.start-b.start);
   const events=googleBlocks(d);
   const removed=new Set();
   for(let j=0;j<items.length-1;j++){
-    const a=items[j],b=items[j+1],t=s.tasks.find(t=>t.id===a.taskId),u=s.tasks.find(t=>t.id===b.taskId);
+    const a=items[j],b=items[j+1],t=tasksById.get(a.taskId),u=tasksById.get(b.taskId);
     if(!isAutoWork(t)||!isAutoWork(u)||a.run||b.run||a.status!=='pending'||b.status!=='pending')continue;
     const gap=b.start-a.end;
     if(gap<0||gap>20||a.duration+b.duration>50||events.some(e=>e.start<b.end&&e.end>a.start))continue;
@@ -1071,6 +1072,7 @@ function compactShortWorkBlocks(p,d) {
     t.mins=a.duration;t.to=a.to;t.workPause=u.workPause;
     removed.add(b.taskId);items.splice(j+1,1);j--;
   }
+  if (!removed.size) return;
   p.items=p.items.filter(i=>!removed.has(i.taskId));
   s.tasks=s.tasks.filter(t=>!removed.has(t.id));
 }
@@ -1524,8 +1526,10 @@ function planWorkAroundActivities(p, start, d) {
     recoverWorkGaps(p,d,start,missingWork);
     if (workMinutes(p,d,1440,true) < plannedWorkTarget(p,d)) recoverWorkPriority(p,d,start);
   }
-  mergeAdjacentFocus(p);
-  compactShortWorkBlocks(p,d);
+  // Ambas pasadas solo eliminan bloques y sus tareas. Tras recuperar huecos se vuelve a indexar.
+  const focusTasks = indexTasksById(s.tasks);
+  mergeAdjacentFocus(p,focusTasks);
+  compactShortWorkBlocks(p,d,focusTasks);
   validateFocus20(p, d);
   // La validación puede recortar concentración consecutiva tras haber alcanzado la previsión.
   // Recuperar una vez en huecos libres, preservando los bloques ya validados y sus pausas.
@@ -1710,12 +1714,13 @@ function rescheduleInternal(p,start,d,includeNeighbors) {
     rescheduleOutingNeighbors(p, d);
     const nextDate = datePlus(d, 1);
     const nextPlan = s.plans?.[nextDate];
-    const laundryScheduled = p.items.some((item) => item.status === 'pending' &&
-      !item.unscheduled && s.tasks.some((task) => task.id === item.taskId &&
-        Object.hasOwn(laundryDependencies, task.optionalKey)));
-    if (nextPlan && !laundryScheduled && dayPreferences(nextDate).context === dayPreferences(d).context &&
-        syncLaundryFollowup(nextPlan, nextDate))
-      reschedule(nextPlan, nextPlan.start, nextDate, false);
+    if (nextPlan && dayPreferences(nextDate).context === dayPreferences(d).context) {
+      const pendingIds = new Set(p.items.filter(i=>i.status==='pending' && !i.unscheduled).map(i=>i.taskId));
+      const laundryScheduled = s.tasks.some(task=>pendingIds.has(task.id) &&
+        Object.hasOwn(laundryDependencies, task.optionalKey));
+      if (!laundryScheduled && syncLaundryFollowup(nextPlan, nextDate))
+        reschedule(nextPlan, nextPlan.start, nextDate, false);
+    }
   }
 }
 
