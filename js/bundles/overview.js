@@ -162,12 +162,99 @@ function world() {
   );
 }
 
+// Los retos se derivan del historial. No guardan saldos ni conceden XP por segunda vez.
+function weeklyQuests(start, through) {
+  const areas=new Set(), leisureDays=new Set(), restDays=new Set();
+  for (const task of s.tasks) {
+    const date=task.doneDate;
+    if (!task.done || task.noReward || !date || date<start || date>through) continue;
+    if (cats.includes(task.cat)) areas.add(task.cat);
+    const key=task.optionalKey || task.leisureKey;
+    if (['descansar-sin-obligaciones','dedicarme-un-rato-sin-movil','respiracion-consciente'].includes(key))
+      restDays.add(date);
+    else if (task.cat==='Hobbies' || task.personalProject) leisureDays.add(date);
+  }
+  for (const habit of s.habits) {
+    if (cats.includes(habit.cat) && habitRewardDays(habit).some(d=>d>=start && d<=through))
+      areas.add(habit.cat);
+  }
+  return [
+    ['✦ Explorar tres áreas','Completa misiones o hábitos de tres áreas diferentes.',areas.size,3],
+    ['📚 Volver a una afición','Dedica dos días a aficiones o proyectos personales.',leisureDays.size,2],
+    ['☾ Tiempo para ti','Registra un descanso sin obligaciones, un rato sin móvil o respiración consciente.',restDays.size,1]
+  ];
+}
+function weeklyQuestPanel() {
+  const start=week(), today=day();
+  const previous=weeklyQuests(datePlus(start,-7),datePlus(start,-1));
+  const earned=previous.filter(([, ,count,target])=>count>=target).map(([title])=>title);
+  const label=d=>d.slice(8)+'/'+d.slice(5,7);
+  const rows=weeklyQuests(start,today).map(([title,description,count,target])=>{
+    const value=Math.min(count,target);
+    return '<div class="skill"><strong>'+title+'</strong><p>'+description+'</p><div class="bar"><i style="width:'+
+      Math.round(value/target*100)+'%"></i></div><small>'+(value===target?'✓ Insignia conseguida':value+' de '+target)+'</small></div>';
+  }).join('');
+  return panel('Retos semanales · '+label(start)+' – '+label(datePlus(start,6)),
+    '<p class="muted">Cada lunes empiezan tres retos opcionales. Puedes descansar sin perder niveles ni XP.</p>'+
+    rows+(earned.length?fold('Insignias de la semana pasada',earned.map(name=>'<p>'+name+'</p>').join('')):''));
+}
+
+function personalProjects() {
+  const groups=new Map();
+  for (const task of s.tasks) {
+    if (typeof task.personalProject!=='string' || !task.personalProject) continue;
+    if (!groups.has(task.personalProject)) groups.set(task.personalProject,[]);
+    groups.get(task.personalProject).push(task);
+  }
+  return groups;
+}
+function personalStepForm(project='') {
+  return '<form data-form="personal-step">'+(project?
+    '<input type="hidden" name="project" value="'+esc(project)+'">':
+    '<label>Proyecto<input required maxlength="80" name="project" placeholder="Mi puzle de 1000 piezas"></label>')+
+    '<label>Siguiente paso<input name="name" required maxlength="120" placeholder="Completar el borde superior"></label>'+
+    '<label>Día<input type="date" name="date" required min="'+day()+'" value="'+day()+'"></label>'+
+    '<label>Minutos<input type="number" name="mins" required min="5" max="120" value="30"></label>'+
+    '<button class="primary">Añadir a mi agenda</button></form>';
+}
+function personalProjectPanel() {
+  const rows=[...personalProjects()].map(([project,tasks])=>{
+    const pending=tasks.find(t=>!t.done);
+    const done=tasks.filter(t=>t.done).sort((a,b)=>String(b.doneDate).localeCompare(String(a.doneDate)) || tasks.indexOf(b)-tasks.indexOf(a));
+    const history=done.map(t=>'<p>'+esc(t.doneDate||'')+' · '+esc(t.name)+'</p>').join('');
+    return '<div class="skill" style="overflow-wrap:anywhere"><strong>'+esc(project)+'</strong>'+
+      (done.length?'<p>Último avance · '+esc(done[0].name)+'</p>':'')+
+      (pending?'<p>Pendiente · '+esc(pending.name)+' · '+esc(pending.date||'')+'</p>':fold('Continuar proyecto',personalStepForm(project)))+
+      (history?fold('Pasos completados ('+done.length+')',history):'')+'</div>';
+  }).join('');
+  return panel('Mis proyectos personales','<p>Retoma un libro, un puzle o un aprendizaje. Elige un paso cada vez y márcalo como hecho desde tu agenda.</p>'+
+    fold('Empezar un proyecto',personalStepForm())+rows);
+}
+function schedulePersonalStep(values) {
+  const project=String(values.project||'').trim(), name=String(values.name||'').trim();
+  const date=values.date, mins=Number(values.mins);
+  if (!project || !name || project.length>80 || name.length>120 || !Number.isInteger(mins) ||
+      mins<5 || mins>120 || !/^\d{4}-\d{2}-\d{2}$/.test(date) || date<day() ||
+      datePlus(date,0)!==date || s.plans?.[date]?.closedAt!=null) return false;
+  const existing=[...personalProjects()].find(([key])=>key.toLocaleLowerCase('es')===project.toLocaleLowerCase('es'));
+  if (existing?.[1].some(t=>!t.done)) return false;
+  const task={id:uid(),personalProject:existing?.[0]||project,name,cat:'Hobbies',mins,date,kind:'flex',done:false,priority:false};
+  s.tasks.push(task);
+  const plan=s.plans?.[date];
+  if (plan) {
+    plan.items.push(planItem(task));
+    reschedule(plan,date===day()?nowMinutes():plan.start,date);
+  }
+  return true;
+}
+
 function character() {
   return (
     panel(
       'La aventurera',
       `<div class="character-art lunar-canonical" role="img" aria-label="Retrato de la bruja guerrera lunar"></div><div class="stats"><div class="stat"><small>Nivel</small><div class="big">${1 + Math.floor(xp() / 100)}</div></div><div class="stat"><small>Experiencia</small><div class="big">${xp()}</div></div><div class="stat"><small>Monedas</small><div class="big">${coins()}</div></div></div><div class="bar"><i style="width:${xp() % 100}%"></i></div>`
     ) +
+    weeklyQuestPanel() + personalProjectPanel() +
     panel(
       'Árbol de habilidades',
       cats

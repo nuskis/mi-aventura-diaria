@@ -382,3 +382,7 @@ Hoy y Agenda agrupan propuestas automáticas consecutivas de Casa en la misma vi
 
 ### Variedad en los huecos automáticos
 Con energía media y alta fuera de viajes ligeros, dar más peso a las actividades sin realizar en jornadas registradas. Para Casa cuentan solo estancias de esa vivienda. Moderar la repetición de categorías automáticas y temas de aprendizaje recientes, manteniendo las prioridades explícitas, condiciones, cuidados y descansos. Una propuesta omitida no cuenta como realizada. La rotación no impone cuotas.
+
+### Retos y proyectos de Personaje
+- De lunes a domingo se reconocen tres logros voluntarios. Completar misiones o hábitos de tres áreas, dedicar dos días distintos a aficiones y registrar un descanso compatible. Se muestran las insignias de la semana anterior. Los retos no alteran XP, monedas ni agenda.
+- Cada proyecto personal enlaza pasos flexibles de Hobbies por nombre. Se permite un único paso pendiente, de 5 a 120 minutos. El siguiente se añade manualmente con fecha. Los pasos completados conservan su historial y puntúan una sola vez con las reglas habituales.

@@ -394,6 +394,12 @@ document.addEventListener('submit', (e) => {
       document.getElementById('meeting-dialog')?.close();
       break;
     }
+    case 'personal-step':
+      if (!schedulePersonalStep(v)) {
+        alert('Revisa el día y la duración. Si el proyecto ya tiene un paso pendiente, termínalo antes de añadir otro.');
+        return;
+      }
+      break;
     case 'home-project-step': {
       if(!addHomeProjectStep(day(),v.project,name,Number(v.mins))){
         alert('Revisa los datos o termina el paso pendiente de ese proyecto.');

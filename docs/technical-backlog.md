@@ -803,3 +803,6 @@ Dependencias: el catálogo y las unidades preceden a las necesidades y movimient
 
 ### 0.17.219
 - Rotación de propuestas por jornadas, categorías y temas en días con energía media o alta. Casa conserva su rotación independiente para evitar contabilizar dos veces la espera. Se usa el historial de realizaciones, sin registrar las propuestas vistas. No se garantiza recorrer todo el catálogo en tres semanas.
+
+### 0.17.220
+- Retos semanales y proyectos personales en Personaje. Se reutilizan las cinco habilidades, el historial y las misiones flexibles sin migración. Las insignias se calculan para esta semana y la anterior. Los proyectos no importan avances de libros ni de aplicaciones externas.
