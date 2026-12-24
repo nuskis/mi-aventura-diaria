@@ -701,6 +701,22 @@ function fillIndexedAutoGaps(p, d, start, breaks = []) {
       let x = ready || dependent || cluster || alternate || preferred;
       // Alternar dentro de los huecos sin desplazar cuidados ni prioridades del día.
       let recovery;
+      // Aprovechar los huecos amplios con una afición que pueda mantenerse sin cortes.
+      if (balanceLeisure && !dayPreferences(d).workToday && slotEnd-n>=40 && !pause && !ready && !dependent && x &&
+          (x[2]==='Hobbies' || (extraMinutes>=30 && !preferRest)) &&
+          s.activityPrefs?.[x[0]]?.mins==null && typeof extendedHobbies!=='undefined' && !lastLeisureHour(dayPreferences(d),n) &&
+          !(typeof travelEssentialActivity==='function' && travelEssentialActivity(x)) &&
+          !['descansar-sin-obligaciones','dedicarme-un-rato-sin-movil'].includes(x[0])) {
+        const session=choices.find(a=>extendedHobbies.has(a[0]) &&
+          opportunityTier(a,priorities)>=opportunityTier(x,priorities) &&
+          leisureSessionMinutes(a,d,dayPreferences(d).energy,slotEnd-n)>=40);
+        if (session) {
+          recovery=session;
+          x=session.slice();
+          x[3]=leisureSessionMinutes(x,d,dayPreferences(d).energy,slotEnd-n);
+          preferRest=true;
+        }
+      }
       if (balanceLeisure && extraMinutes>=30 && !pause && !ready && !dependent && x && x[2]!=='Hobbies' &&
           !opportunityTier(x,priorities) &&
           !(typeof travelEssentialActivity==='function' && travelEssentialActivity(x))) {

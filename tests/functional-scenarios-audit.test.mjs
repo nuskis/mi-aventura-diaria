@@ -173,5 +173,6 @@ for(const energy of ['Media','Alta']) test('Día libre con energía '+energy+' i
   assert.deepEqual(first.collisions,[]);
   const hobbies=first.automaticExtras.filter(x=>x.category==='Hobbies');
   assert.ok(hobbies.reduce((sum,x)=>sum+x.minutes,0)>=90);
+  assert.ok(hobbies.some(x=>x.minutes>=40),"Una sesión larga en el día libre de referencia");
   assert.ok(first.autoGap.some(name=>/Descansar sin obligaciones|Dedicarme un rato sin móvil/i.test(name)));
 });

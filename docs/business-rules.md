@@ -373,3 +373,6 @@ Entre 5 y 19 minutos se admite descansar o pasar un rato sin móvil. En casa, co
 
 ### Alternancia de ocio y descanso
 Con energía media o alta, al acumular 30 minutos de propuestas adicionales sin aficiones, favorecer descanso y ocio por turnos en el próximo hueco compatible. El descanso puede ampliarse a 20 minutos si no tiene duración manual. Mantener prioridades explícitas, cuidados, dependencias, pausas domésticas y viajes ligeros. No reservar huecos vacíos ni establecer cuotas de ocio.
+
+### Sesiones largas en días libres
+Con energía media o alta, si caben 40 minutos seguidos o más en un turno de ocio, favorecer aficiones ampliables como series, puzles, videojuegos, miniaturas o lectura. Se mantienen las duraciones manuales, el descanso explícito, las prioridades y la última hora tranquila. No se agrupan tareas independientes bajo una única casilla.

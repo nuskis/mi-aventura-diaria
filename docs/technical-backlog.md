@@ -794,3 +794,6 @@ Dependencias: el catálogo y las unidades preceden a las necesidades y movimient
 
 ### 0.17.216
 - Alternancia de ocio y descanso en huecos automáticos. En jornadas libres largas aún pueden aparecer muchas propuestas cortas. Revisar la fragmentación sin reducir la cobertura del día.
+
+### 0.17.217
+- Favorecer sesiones largas de ocio en días sin trabajo. Se conserva la planificación laboral para evitar perder descansos breves. Las tareas domésticas cortas siguen siendo independientes.
